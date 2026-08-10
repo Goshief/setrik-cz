@@ -1,0 +1,404 @@
+/* /hledani?q= — rychlé shrnutí + karty */
+
+.hledaniQuickSummary {
+  margin-bottom: 1.25rem;
+  padding: 1.15rem 1.2rem;
+  border-radius: 16px;
+  border: 1px solid #e0e7ff;
+  background: linear-gradient(180deg, #f8fafc 0%, #fff 100%);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+
+.hledaniQuickSummaryTitle {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+.hledaniQuickSummaryAmount {
+  margin: 0 0 0.35rem;
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #0f172a;
+}
+
+.hledaniQuickSummaryAmountMuted {
+  margin: 0 0 0.35rem;
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #94a3b8;
+}
+
+.hledaniQuickSummaryFoot {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #475569;
+  line-height: 1.45;
+}
+
+/* J. — právní shrnutí (není katalog / leták / e-shop) */
+.hledaniLegalSummary {
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.hledaniLegalSummaryTitle {
+  margin: 0 0 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #475569;
+}
+
+.hledaniLegalSummaryIntro {
+  margin: 0 0 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.hledaniLegalSummaryNot {
+  margin: 0 0 0.6rem;
+  padding-left: 1.2rem;
+  font-size: 0.88rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.hledaniLegalSummaryIs {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.45;
+}
+
+.hledaniLegalSummaryLead {
+  font-weight: 800;
+}
+
+.cardList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cardItem {
+  margin: 0;
+}
+
+.cardItemRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.cardThumbWrap {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  margin-top: 0.85rem;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+}
+
+.cardThumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cardThumbPlaceholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 1.1rem;
+  color: #94a3b8;
+}
+
+.cardCheckboxLabel {
+  flex: 0 0 auto;
+  padding-top: 0.9rem;
+  padding-left: 0.15rem;
+  cursor: pointer;
+}
+
+.cardCheckbox {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: #4f46e5;
+  cursor: pointer;
+}
+
+.cardLink {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+  padding: 1rem 1.1rem;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.cardLink:hover {
+  border-color: #c7d2fe;
+  box-shadow: 0 6px 18px rgba(30, 58, 138, 0.12);
+}
+
+.cardLink:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 2px;
+}
+
+.cardTitle {
+  margin: 0 0 0.45rem;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.cardMainDiff {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #14532d;
+}
+
+.cardMainDiffMuted {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #64748b;
+}
+
+.cardStatus {
+  margin: 0 0 0.35rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.cardHint {
+  margin: 0 0 0.25rem;
+  font-size: 0.88rem;
+  color: #334155;
+  line-height: 1.4;
+}
+
+.cardStoreLine {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+  color: #475569;
+  font-weight: 600;
+}
+
+.cardMicro {
+  margin: 0;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  line-height: 1.35;
+}
+
+.statusBuy {
+  color: #15803d;
+}
+
+.statusWait {
+  color: #a16207;
+}
+
+.statusNotWorth {
+  color: #b91c1c;
+}
+
+.cardsWithStickyWrap {
+  position: relative;
+}
+
+.stickyCtaBar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  padding: 0.65rem 1rem;
+  padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0));
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid #e2e8f0;
+  box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.1);
+}
+
+.stickyCtaInner {
+  max-width: 100%;
+  width: min(960px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  align-items: stretch;
+}
+
+.stickyCtaHint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #64748b;
+  text-align: center;
+  min-height: 1.1em;
+}
+
+.stickyCtaButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.stickyCtaPrimary {
+  flex: 1 1 260px;
+  max-width: 100%;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: none;
+  background: #111827;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.stickyCtaPrimary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.stickyCtaSecondary {
+  flex: 1 1 200px;
+  max-width: 100%;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.stickyCtaSecondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.stickyCtaSecondary:not(:disabled):hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+/* Esterka — horní pás (E.1) */
+.esterkaTop {
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px solid #ede9fe;
+  background: linear-gradient(120deg, #faf5ff 0%, #f8fafc 55%, #fff 100%);
+  box-shadow: 0 2px 8px rgba(91, 33, 182, 0.06);
+}
+
+.esterkaTopTitle {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6d28d9;
+}
+
+.esterkaTopQuote {
+  margin: 0 0 0.55rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #4c1d95;
+  line-height: 1.45;
+}
+
+.esterkaTopCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #5b21b6;
+  text-decoration: none;
+}
+
+.esterkaTopCta:hover {
+  text-decoration: underline;
+}
+
+.esterkaTopMicro {
+  margin: 0.55rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+/* Esterka — vložka mezi kartami (E.2) */
+.cardListEsterka {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.esterkaBetween {
+  margin: 4px 0 8px;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  border: 1px dashed #c4b5fd;
+  background: rgba(250, 245, 255, 0.65);
+}
+
+.esterkaBetweenHead {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #5b21b6;
+}
+
+.esterkaBetweenQuote {
+  margin: 0 0 0.35rem;
+  font-size: 0.86rem;
+  color: #4c1d95;
+  line-height: 1.4;
+}
+
+.esterkaBetweenMicro {
+  margin: 0;
+  font-size: 0.7rem;
+  color: #64748b;
+  line-height: 1.35;
+}

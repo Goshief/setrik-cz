@@ -1,0 +1,114 @@
+/* Stejný vizuál jako dřív `PrehledBottomNav` (odkazy, aktivní stav), pozice nahoře. */
+.wrap {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--background) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.nav {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 0.65rem 0.5rem;
+  padding-top: calc(0.65rem + env(safe-area-inset-top, 0));
+}
+
+.item,
+.itemActive {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  color: #6b7280;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.item:hover {
+  color: #374151;
+}
+
+.itemActive {
+  color: #1d4ed8;
+  background: #eff6ff;
+}
+
+.trailing {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding: 0.35rem 0.75rem 0.5rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.pillOk,
+.pillWarn {
+  font-size: 0.75rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.pillOk {
+  background: color-mix(in srgb, #16a34a 18%, transparent);
+  color: #166534;
+}
+
+.pillWarn {
+  background: color-mix(in srgb, #ca8a04 22%, transparent);
+  color: #854d0e;
+}
+
+@media (max-width: 760px) {
+  .nav {
+    justify-content: flex-start;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .item,
+  .itemActive {
+    flex: 0 0 auto;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .wrap {
+    border-color: #374151;
+  }
+
+  .item {
+    color: #9ca3af;
+  }
+
+  .item:hover {
+    color: #d1d5db;
+  }
+
+  .itemActive {
+    color: #93c5fd;
+    background: #1e3a5f;
+  }
+
+  .trailing {
+    border-color: #374151;
+  }
+
+  .pillOk {
+    color: #86efac;
+  }
+
+  .pillWarn {
+    color: #fde047;
+  }
+}

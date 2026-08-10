@@ -1,0 +1,42 @@
+import Link from "next/link";
+import styles from "./SiteFooter.module.css";
+
+export type SiteFooterLink = {
+  href: string;
+  label: string;
+};
+
+/**
+ * Globální patička — odkaz na úplné podmínky (právní minimum napříč app).
+ */
+export function SiteFooter({
+  legalLabel = "Podmínky užívání",
+  note = "Služba Šetřík zobrazuje orientační přehledy z letákových dat. Úplné znění práv a povinností uživatele i provozovatele je v dokumentu Podmínky užívání.",
+  legalHref = "/podminky",
+  links,
+}: {
+  legalLabel?: string;
+  note?: string;
+  legalHref?: string;
+  links?: SiteFooterLink[];
+}) {
+  const items =
+    links && links.length > 0
+      ? links
+      : [{ href: legalHref || "/podminky", label: legalLabel }];
+
+  return (
+    <footer className={styles.footer}>
+      <div className={styles.inner}>
+        <nav className={styles.links} aria-label="Právní informace">
+          {items.map((item) => (
+            <Link key={`${item.href}-${item.label}`} href={item.href}>
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+        <p className={styles.note}>{note}</p>
+      </div>
+    </footer>
+  );
+}

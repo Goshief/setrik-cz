@@ -1,0 +1,135 @@
+import {
+  fetchOffersForHome,
+  type HomeBrandTypeFilter,
+  type HomeOffersSort,
+} from "@/lib/fetchOffersVisible";
+import { enrichOffersWithCardImageUrls } from "@/lib/mapOfferToProductCard";
+import { runUserFacingOfferPipeline } from "@/domain/offers/userFacingPipeline";
+import { getOfferPipelineMode } from "@/domain/offers/env";
+import type { OfferRow } from "@/lib/offerDisplay";
+import type { UserFacingMetrics } from "@/domain/offers/userFacingPipeline";
+import { preferLoyaltyRowWhenFlyerPairExists } from "@/lib/mergeFlyerLoyaltyOffers";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { applyOfferEditorial, type EditorialRuntimeContext } from "@/lib/offerEditorial";
+import { applyOfferAdminOverrides } from "@/lib/offerAdminOverrides";
+import { applyOfferImageOverrides } from "@/lib/offerImageOverrides";
+
+export function todayUtcYmd(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+type FetchArgs = [
+  search?: string,
+  storeId?: string,
+  category?: string,
+  sort?: HomeOffersSort,
+  brandType?: HomeBrandTypeFilter,
+  rowLimit?: number,
+  supabase?: SupabaseClient,
+];
+
+export type UserFeedBundle = {
+  offers: OfferRow[];
+  metrics: UserFacingMetrics;
+  dataAsOfYmd: string;
+};
+
+/**
+ * Nabídky pro uživatelský feed / tabulku: stejné dotazy jako `fetchOffersForHome`,
+ * po načtení projde centrálním pipeline (platnost, publikace, deduplikace) a
+ * u páru leták + karta ponechá jen řádek s věrnostní cenou (sjednocení s přehledem).
+ */
+export async function fetchOffersForUserFeed(
+  ...args: FetchArgs
+): Promise<UserFeedBundle> {
+  return fetchOffersForUserFeedWithAbortSignal(undefined, ...args);
+}
+
+/** Serverový render předává signál timeoutu až do PostgREST dotazu. */
+export async function fetchOffersForUserFeedWithAbortSignal(
+  signal: AbortSignal | undefined,
+  ...args: FetchArgs
+): Promise<UserFeedBundle> {
+  return fetchOffersForUserFeedInternal(signal, args, {});
+}
+
+async function fetchOffersForUserFeedInternal(
+  signal: AbortSignal | undefined,
+  args: FetchArgs,
+  runtimeContext: EditorialRuntimeContext,
+): Promise<UserFeedBundle> {
+  const [
+    search,
+    storeId,
+    category,
+    sort,
+    brandType,
+    rowLimit,
+    supabase,
+  ] = args;
+  const raw = await fetchOffersForHome(
+    search,
+    storeId,
+    category,
+    sort,
+    brandType,
+    rowLimit,
+    supabase,
+    signal,
+  );
+  const bundle = runUserFacingOfferPipeline(
+    raw,
+    todayUtcYmd(),
+    getOfferPipelineMode(),
+  );
+  const deduplicated = preferLoyaltyRowWhenFlyerPairExists(bundle.offers);
+  // Publikační vrstvu aplikujeme až po validaci a deduplikaci. Editovaný název
+  // tak nemůže změnit identitu řádku během pipeline, ale na veřejné kartě se projeví.
+  let offers = deduplicated;
+  try {
+    const editorial = await applyOfferEditorial(deduplicated, runtimeContext);
+    // Historická produktová editorial data mohou sdílet širší entity_key mezi
+    // různými nabídkami. Název proto veřejně mění až jednoznačný offer override;
+    // ostatní produktová pole (ceny, platnost, SEO, pořadí) zůstávají aktivní.
+    const titleSafeEditorial = editorial.map((offer, index) => ({
+      ...offer,
+      extracted_name: deduplicated[index]?.extracted_name ?? offer.extracted_name,
+      editorial_title: deduplicated[index]?.editorial_title ?? null,
+    }));
+    const offerOverridden = await applyOfferAdminOverrides(titleSafeEditorial);
+    const imageOverridden = await applyOfferImageOverrides(offerOverridden);
+    offers = imageOverridden.filter((offer) => offer.editorial_hide_card !== true);
+  } catch (error) {
+    // Veřejný feed nesmí spadnout při dočasné nedostupnosti editační vrstvy.
+    console.warn(
+      "[fetchOffersForUserFeed] publikační vrstva nedostupná, použit zdrojový feed:",
+      error instanceof Error ? error.message : "unknown error",
+    );
+  }
+  return {
+    offers: enrichOffersWithCardImageUrls(offers),
+    metrics: {
+      ...bundle.metrics,
+      outputCount: offers.length,
+    },
+    dataAsOfYmd: bundle.dataAsOfYmd,
+  };
+}
+
+/** Administrační načtení celé sady nad existujícím cílovým feed pipeline. */
+export async function fetchAllOffersForUserFeed(
+  search?: string,
+  storeId?: string,
+  category?: string,
+  sort?: HomeOffersSort,
+  brandType?: HomeBrandTypeFilter,
+  _options: Record<string, unknown> = {},
+  _runtimeContext: EditorialRuntimeContext = {},
+): Promise<UserFeedBundle> {
+  void _options;
+  return fetchOffersForUserFeedInternal(
+    undefined,
+    [search, storeId, category, sort, brandType, 5000],
+    _runtimeContext,
+  );
+}

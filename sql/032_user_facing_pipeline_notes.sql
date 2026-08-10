@@ -1,0 +1,15 @@
+-- Dokumentace: user-facing pipeline (aplikace, nejen SQL)
+-- Aplikace po načtení `offers_visible` provádí:
+--   1) Filtr expirovaných nabídek (valid_to < dnes UTC)
+--   2) Publikační režim (NEXT_PUBLIC_OFFERS_PIPELINE_MODE=strict|legacy)
+--   3) Deduplikaci identity (produkt + obchod + promo + platnost + cena)
+--
+-- Doporučené hodnoty review_status pro produkci:
+--   published | approved | live  → ve strict režimu povoleno do feedu
+--   review | missing_packaging | suspicious_future_price | promo_too_aggressive → blokováno
+--
+-- Volitelné rozšíření schématu (migrace dle potřeby):
+--   ALTER TABLE public.offers_raw ADD COLUMN IF NOT EXISTS pipeline_status text;
+--   ALTER TABLE public.offers_raw ADD COLUMN IF NOT EXISTS canonical_name text;
+--   ALTER TABLE public.offers_raw ADD COLUMN IF NOT EXISTS canonical_category text;
+--   ALTER TABLE public.offers_raw ADD COLUMN IF NOT EXISTS brand_confidence real;

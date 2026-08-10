@@ -1,0 +1,80 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createResilientFetch } from "@/lib/supabase/resilientFetch";
+import {
+  getSupabaseServiceRoleKeyFromEnv,
+  getSupabaseUrlFromEnv,
+} from "./supabaseEnv";
+
+let adminClient: SupabaseClient | null = null;
+
+/** Decode JWT payload (no signature verification) — used only to reject anon/publishable keys. */
+function decodeJwtPayload(key: string): { role?: string } | null {
+  const parts = key.trim().split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const b64 = parts[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
+    const padded = b64.padEnd(Math.ceil(b64.length / 4) * 4, "=");
+    const json = Buffer.from(padded, "base64").toString("utf8");
+    return JSON.parse(json) as { role?: string };
+  } catch {
+    return null;
+  }
+}
+
+/** Thrown when `SUPABASE_SERVICE_ROLE_KEY` is set but is not a service_role JWT (e.g. anon key pasted by mistake). */
+export class InvalidSupabaseServiceRoleKeyError extends Error {
+  readonly code = "INVALID_SERVICE_ROLE_JWT" as const;
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidSupabaseServiceRoleKeyError";
+  }
+}
+
+/**
+ * Ensures the configured secret is a Supabase **service_role** JWT.
+ * If the anon/publishable key is pasted into SUPABASE_SERVICE_ROLE_KEY, PostgREST uses role `anon`
+ * and queries like `admin_users` fail with "permission denied" under RLS — same symptom as using the user client.
+ */
+export function assertSupabaseServiceRoleJwt(key: string): void {
+  const payload = decodeJwtPayload(key);
+  if (!payload?.role) return;
+  if (payload.role !== "service_role") {
+    throw new InvalidSupabaseServiceRoleKeyError(
+      "SUPABASE_SERVICE_ROLE_KEY must be the service_role JWT from Supabase (Settings → API). The configured key has role \"" +
+        payload.role +
+        "\" (often the anon key was pasted by mistake); admin_users lookups will hit RLS.",
+    );
+  }
+}
+
+export function getSupabaseAdmin(): SupabaseClient {
+  const supabaseUrl = getSupabaseUrlFromEnv();
+  const serviceRoleKey = getSupabaseServiceRoleKeyFromEnv();
+
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error(
+      "Supabase admin klient není nakonfigurován: chybí NEXT_PUBLIC_SUPABASE_URL/SUPABASE_URL nebo SUPABASE_SERVICE_ROLE_KEY v .env.local.",
+    );
+  }
+
+  assertSupabaseServiceRoleJwt(serviceRoleKey);
+
+  if (!adminClient) {
+    adminClient = createClient(supabaseUrl, serviceRoleKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+        detectSessionInUrl: false,
+      },
+      global: {
+        fetch: (input, init) =>
+          createResilientFetch(20_000)(input, {
+            ...init,
+            cache: "no-store",
+          }),
+      },
+    });
+  }
+
+  return adminClient;
+}

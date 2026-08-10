@@ -1,0 +1,371 @@
+.page {
+  width: min(100%, 1220px);
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3vw, 2.75rem) clamp(1rem, 3vw, 2rem) 3rem;
+  color: #172033;
+}
+
+.loading {
+  display: grid;
+  min-height: 45vh;
+  place-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  color: #5f6b7c;
+}
+
+.loading p {
+  margin: 0;
+}
+
+.spinner {
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid #dce4ef;
+  border-top-color: #176b3a;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.heading {
+  max-width: 720px;
+  margin-bottom: 1.4rem;
+}
+
+.heading h1 {
+  margin: 0.2rem 0 0.55rem;
+  font-size: clamp(2.25rem, 5vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+
+.heading > p:last-child,
+.panelHeading > p:last-child {
+  margin: 0;
+  color: #637086;
+  line-height: 1.55;
+}
+
+.eyebrow,
+.kicker {
+  margin: 0;
+  color: #176b3a;
+  font-size: 0.75rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.localNotice {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid #dbe3ec;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #566276;
+  font-size: 0.82rem;
+}
+
+.localNotice a,
+.actionList a {
+  color: #2456a6;
+  font-weight: 750;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.35fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+  padding: clamp(1.1rem, 3vw, 1.6rem);
+  border: 1px solid #cbd8e8;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #f8fbff, #f2faf5);
+}
+
+.balance {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+}
+
+.balance span,
+.progressHeading span,
+.activityStats dt {
+  color: #657186;
+  font-size: 0.78rem;
+}
+
+.balance strong {
+  font-size: clamp(3rem, 8vw, 5rem);
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+}
+
+.balance small {
+  margin-top: 0.25rem;
+  color: #176b3a;
+  font-weight: 800;
+}
+
+.progressPanel {
+  align-self: center;
+}
+
+.progressHeading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.progressHeading > div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.progressHeading strong {
+  overflow-wrap: anywhere;
+  font-size: 1.2rem;
+}
+
+.progressTrack {
+  height: 0.7rem;
+  margin-top: 1rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dfe7ee;
+}
+
+.progressTrack span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #178443;
+}
+
+.progressPanel > p {
+  margin: 0.55rem 0 0;
+  color: #667287;
+  font-size: 0.78rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.panel,
+.rewards,
+.coming {
+  min-width: 0;
+  border: 1px solid #dce3ed;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 6px 20px rgb(15 23 42 / 5%);
+}
+
+.panel {
+  padding: 1.25rem;
+}
+
+.panelHeading {
+  margin-bottom: 1rem;
+}
+
+.panelHeading h2,
+.coming h2 {
+  margin: 0.2rem 0 0;
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  letter-spacing: -0.03em;
+}
+
+.actionList,
+.rewardGrid,
+.coming ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.actionList {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.actionList li {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #e4e9f0;
+  border-radius: 13px;
+  background: #f8fafc;
+}
+
+.actionList h3,
+.rewardGrid h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+}
+
+.actionList p {
+  margin: 0.3rem 0;
+  color: #687487;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.done,
+.available {
+  flex: 0 0 auto;
+  padding: 0.3rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 850;
+}
+
+.done {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.available {
+  background: #e8f0fc;
+  color: #2456a6;
+}
+
+.activityStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 0 0 1rem;
+}
+
+.activityStats div {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.activityStats dd {
+  margin: 0;
+  font-weight: 850;
+}
+
+.rewards,
+.coming {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+}
+
+.rewardGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.rewardGrid li {
+  display: grid;
+  min-width: 0;
+  gap: 0.55rem;
+  padding: 1rem;
+  border: 1px solid #e3e8ef;
+  border-radius: 13px;
+  background: #f8fafc;
+}
+
+.rewardGrid li > span,
+.rewardGrid p {
+  margin: 0;
+  color: #687487;
+  font-size: 0.75rem;
+}
+
+.rewardGrid button,
+.coming button {
+  min-height: 38px;
+  border: 1px solid #d5dce6;
+  border-radius: 9px;
+  background: #eef1f5;
+  color: #747f90;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 750;
+  cursor: not-allowed;
+}
+
+.coming {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.35fr) minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.coming ul {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.coming li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.coming button {
+  min-width: 125px;
+}
+
+.page a:focus-visible,
+.page button:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .summary,
+  .columns,
+  .coming {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rewardGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .page {
+    padding-inline: 0.75rem;
+  }
+
+  .summary,
+  .rewardGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .progressHeading,
+  .actionList li,
+  .coming li {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .activityStats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coming button {
+    width: 100%;
+  }
+}

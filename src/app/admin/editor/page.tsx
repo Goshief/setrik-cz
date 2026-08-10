@@ -1,0 +1,74 @@
+import { requireAdminPage } from "@/lib/admin-guard";
+import { resolveContentEntries } from "@/lib/content";
+import { loadOfferAdminOverrideDetail } from "@/lib/offerAdminOverrideDetail";
+import { loadAdminEditorData } from "@/lib/loadAdminEditorData";
+import { AdminProductEditor } from "@/components/admin/AdminProductEditor";
+
+type PageProps = {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export async function generateMetadata() {
+  const content = await resolveContentEntries([
+    "route.admin.editor.title",
+    "route.admin.editor.subtitle",
+  ]);
+
+  return {
+    title:
+      content["route.admin.editor.title"]?.value ??
+      "Produktova a editacni vrstva",
+    description:
+      content["route.admin.editor.subtitle"]?.value ??
+      "Content management, SEO, synonyma, matching a review queue.",
+  };
+}
+
+function firstParam(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
+}
+
+export default async function AdminEditorialPage({ searchParams }: PageProps) {
+  await requireAdminPage("/admin/editor");
+
+  const params = (await searchParams) ?? {};
+  const offerId = firstParam(params.offerId).trim();
+
+  const [routeContent, editorData] = await Promise.all([
+    resolveContentEntries(["route.admin.editor.title", "route.admin.editor.subtitle"]),
+    loadAdminEditorData(),
+  ]);
+
+  const offerOverrideDetail = offerId
+    ? await loadOfferAdminOverrideDetail(offerId)
+    : null;
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#f8fafc", padding: 24, display: "grid", gap: 14 }}>
+      <header style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 14 }}>
+        <h1 style={{ margin: 0 }}>
+          {routeContent["route.admin.editor.title"]?.value ?? "Produktovy editor"}
+        </h1>
+        <p style={{ margin: "6px 0 0", color: "#475569" }}>
+          {routeContent["route.admin.editor.subtitle"]?.value ??
+            "Primarni workflow: najit homepage kartu, otevrit podle offer_id, upravit a ulozit."}
+        </p>
+        <div style={{ marginTop: 8, color: "#64748b", fontSize: 13 }}>
+          Homepage builder | Builder homepage feedu
+        </div>
+      </header>
+
+      <AdminProductEditor
+        selectedOffer={offerOverrideDetail}
+        homepageItems={editorData.homepageItems}
+        realItems={editorData.realItems}
+        debugItems={editorData.debugItems}
+        missingImageItems={editorData.missingImageItems}
+        featuredItems={editorData.featuredItems}
+        hiddenItems={editorData.hiddenItems}
+        homepagePreviewCount={editorData.homepagePreviewCount}
+        publicHomepageCount={editorData.publicHomepageCount}
+      />
+    </div>
+  );
+}

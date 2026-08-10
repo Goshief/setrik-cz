@@ -1,0 +1,99 @@
+import { cache } from "react";
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import {
+  type OfferDetailLoadResult,
+  loadOfferDetailById,
+} from "@/lib/loadOfferDetail";
+import {
+  parseOfferIdFromSlugParam,
+} from "@/lib/offerSlug";
+import { buildOfferDetailContext } from "@/lib/offerDetailContext";
+import { fetchSameProductOffersForDetail } from "@/lib/fetchSameProductOffersForDetail";
+import { buildOfferDetailMetadata } from "@/lib/offerDetailSeo";
+import { todayYmdInPrague } from "@/lib/pragueDate";
+import { OfferDetailHero } from "./OfferDetailHero";
+import { OfferDetailSections } from "./OfferDetailSections";
+import { OfferDetailStructuredData } from "./OfferDetailStructuredData";
+import styles from "./page.module.css";
+
+type PageProps = { params: Promise<{ slug: string }> };
+
+const loadCachedOfferDetail = cache((offerId: string, todayYmd: string) =>
+  loadOfferDetailById(offerId, todayYmd),
+);
+
+function reportAndThrow(result: Extract<OfferDetailLoadResult, { kind: "error" }>): never {
+  console.error("[offer-detail] load failed", {
+    offerId: result.offerId,
+    code: result.error.code,
+    message: result.error.message,
+    details: result.error.details,
+    hint: result.error.hint,
+  });
+  throw new Error(`OFFER_DETAIL_LOAD_FAILED:${result.error.code}`);
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const offerId = parseOfferIdFromSlugParam(slug);
+  if (!offerId) notFound();
+
+  const result = await loadCachedOfferDetail(offerId, todayYmdInPrague());
+  if (result.kind === "error") reportAndThrow(result);
+  if (result.kind === "not_found" || result.kind === "unavailable") notFound();
+
+  const vm = result.viewModel;
+  if (slug !== vm.identity.canonicalSlug) {
+    redirect(vm.identity.canonicalPath);
+  }
+  return buildOfferDetailMetadata(vm, result.kind === "expired");
+}
+
+export default async function NabidkyDetailPage({ params }: PageProps) {
+  const { slug } = await params;
+  const offerId = parseOfferIdFromSlugParam(slug);
+  if (!offerId) notFound();
+
+  const todayYmd = todayYmdInPrague();
+  const result = await loadCachedOfferDetail(offerId, todayYmd);
+  if (result.kind === "error") reportAndThrow(result);
+  if (result.kind === "not_found" || result.kind === "unavailable") notFound();
+
+  const vm = result.viewModel;
+  if (slug !== vm.identity.canonicalSlug) {
+    redirect(vm.identity.canonicalPath);
+  }
+
+  const expired = result.kind === "expired";
+  const comparableOffers = expired
+    ? []
+    : await fetchSameProductOffersForDetail(vm.shopping.offer, todayYmd);
+  const context = buildOfferDetailContext(
+    vm.shopping.offer,
+    comparableOffers,
+    todayYmd,
+  );
+
+  return (
+    <div className={styles.page}>
+      <OfferDetailStructuredData viewModel={vm} />
+      <main
+        className={styles.detail}
+        data-testid="offer-detail-page"
+        data-offer-id={vm.identity.offerId}
+        data-list-key={vm.shopping.listKey}
+      >
+        <OfferDetailHero viewModel={vm} expired={expired} />
+        <OfferDetailSections viewModel={vm} context={context} />
+
+        <p className={styles.notice}>
+          Ceny a dostupnost se mohou lišit podle prodejny. Podrobnosti ověřte v
+          nabídce obchodu.
+        </p>
+      </main>
+    </div>
+  );
+}

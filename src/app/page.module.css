@@ -1,0 +1,988 @@
+.page {
+  min-height: 100vh;
+  padding: 24px 12px;
+  background-color: #f5f5f5;
+  box-sizing: border-box;
+}
+
+.container {
+  max-width: 100%;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+  background-color: #ffffff;
+  border-radius: 8px;
+  padding: 24px 16px 32px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+/** Domovská landing — horní blok (červená lišta + hero) do krajů karty */
+.containerLanding {
+  padding-top: 0;
+  overflow: hidden;
+}
+
+.landingBleedTop {
+  margin: 0 -16px 1.25rem;
+}
+
+/** Prostor nad sticky CTA na /hledani (výběr nabídek) */
+.containerStickyCtaPad {
+  padding-bottom: 6rem;
+}
+
+.header {
+  margin-bottom: 24px;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.subtitle {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Hero — domovská stránka (marketing + právní mikro) */
+.hero {
+  margin-bottom: 1.5rem;
+}
+
+.heroTitle {
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #0f172a;
+  margin: 0 0 0.5rem;
+  line-height: 1.2;
+}
+
+.heroLead {
+  font-size: 1rem;
+  line-height: 1.55;
+  color: #334155;
+  margin: 0 0 1rem;
+}
+
+.heroBullets {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+  color: #1e293b;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.heroBullets li {
+  margin-bottom: 0.45rem;
+}
+
+.heroBullets li::marker {
+  color: #2563eb;
+}
+
+.heroMicro {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #fafafa;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #64748b;
+}
+
+/* Esterka — pruh pod hero */
+.esterkaStrip {
+  margin-bottom: 1.5rem;
+  padding: 1rem 1rem 1.05rem;
+  border-radius: 12px;
+  border: 1px solid #e9d5ff;
+  background: linear-gradient(135deg, #faf5ff 0%, #f5f3ff 100%);
+}
+
+.esterkaStripTitle {
+  margin: 0 0 0.45rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #5b21b6;
+}
+
+.esterkaStripText {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #4c1d95;
+}
+
+.esterkaStripActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  align-items: center;
+}
+
+.esterkaStripLink {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #6d28d9;
+  text-decoration: none;
+}
+
+.esterkaStripLink:hover {
+  text-decoration: underline;
+}
+
+.esterkaStripLinkMuted {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #7c3aed;
+  text-decoration: none;
+  opacity: 0.9;
+}
+
+.esterkaStripLinkMuted:hover {
+  text-decoration: underline;
+}
+
+.resultsBlock {
+  margin-bottom: 1rem;
+}
+
+.resultsHeading {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 0.25rem;
+}
+
+.resultsLead {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
+/* Formulář — vyhledávání první, obchody až v druhé řadě */
+.filtersForm {
+  margin-bottom: 20px;
+}
+
+.filtersPrimary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: stretch;
+  margin-bottom: 0.65rem;
+}
+
+.inputHero {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  font-size: 1rem;
+}
+
+.inputHero:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+  border-color: #93c5fd;
+}
+
+.heroSearchBtn {
+  flex: 0 0 auto;
+  padding: 12px 22px;
+  border-radius: 10px;
+  border: none;
+  background: #111827;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.heroSearchBtn:hover {
+  background: #1f2937;
+}
+
+.filtersAdvancedLabel {
+  margin: 0.85rem 0 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #94a3b8;
+}
+
+.tableSavingsLine {
+  margin-top: 12px;
+  font-size: 14px;
+  color: #166534;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.tableSavingsLineMuted {
+  margin-top: 12px;
+  font-size: 14px;
+  color: #6b7280;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.input,
+.select {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  font-size: 14px;
+  min-width: 0;
+}
+
+.input {
+  flex: 1 1 220px;
+}
+
+.select {
+  flex: 0 0 180px;
+}
+
+.filterButton {
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid #1d4ed8;
+  background-color: #2563eb;
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.filterButton:hover {
+  background-color: #1d4ed8;
+}
+
+.exportCsvLink {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background-color: #ffffff;
+  color: #1f2937;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.exportCsvLink:hover {
+  background-color: #f9fafb;
+  border-color: #9ca3af;
+}
+
+.resultCount {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.tableWrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: visible;
+}
+
+/**
+ * Tabulka nabídek: bez vodorovného posuvníku — sloupce sdílí šířku okna,
+ * text se zalamuje (místo nowrap u všech buněk).
+ */
+.offersTable {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.offersTable thead {
+  background-color: #f9fafb;
+}
+
+.offersTable th,
+.offersTable td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+  white-space: normal;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+  hyphens: auto;
+}
+
+.offersTable th {
+  font-weight: 500;
+  color: #4b5563;
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.offersTable tbody tr:nth-child(even) {
+  background-color: #f9fafb;
+}
+
+.shoppingCell {
+  vertical-align: top;
+  width: 6.5rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11px;
+}
+
+.badgeBrandPrivate {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: #fef9c3;
+  color: #854d0e;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.badgeBrandManufacturer {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: #dbeafe;
+  color: #1e40af;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.statusCell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  white-space: normal;
+}
+
+.badgeActive {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: #dcfce7;
+  color: #166534;
+  font-size: 11px;
+}
+
+.badgeFuture {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: #fef3c7;
+  color: #92400e;
+  font-size: 11px;
+}
+
+.priceCell {
+  white-space: normal;
+  vertical-align: top;
+}
+
+.priceCellMain {
+  display: block;
+}
+
+.savingsCell {
+  display: block;
+  color: #166534;
+  font-weight: 600;
+}
+
+.unitPriceSub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #6b7280;
+}
+
+.priceDetailSub {
+  display: block;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #4b5563;
+  max-width: 100%;
+}
+
+.pricePromoTag {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: lowercase;
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.dateCell {
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+}
+
+.reviewCell {
+  white-space: normal;
+  vertical-align: top;
+}
+
+.reviewBadge {
+  display: inline-block;
+  margin-bottom: 2px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  background-color: #f3f4f6;
+  color: #374151;
+}
+
+.reviewReason {
+  display: block;
+  font-size: 10px;
+  line-height: 1.25;
+  color: #6b7280;
+  word-break: break-word;
+}
+
+.muted {
+  color: #6b7280;
+}
+
+.error {
+  margin-top: 16px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background-color: #fef2f2;
+  color: #991b1b;
+  font-size: 13px;
+}
+
+.error p {
+  margin: 0 0 8px;
+}
+
+.errorDetail {
+  margin: 0;
+  padding: 10px;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f2937;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 280px;
+  overflow: auto;
+}
+
+.empty {
+  margin-top: 16px;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.siteFooter {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.homeFooterDisclaimer {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background: #fafafa;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+/** Domovská landing — krátký letákový disclaimer (doplňuje L1) */
+.footerLeaflet {
+  margin: 0 0 12px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #94a3b8;
+}
+
+.siteFooterLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.25rem;
+}
+
+.siteFooter a {
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.siteFooter a:hover {
+  text-decoration: underline;
+}
+
+.howItWorksText + .howItWorksText {
+  margin-top: 0.5rem;
+}
+
+.shoppingSummary {
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid #bfdbfe;
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+}
+
+.shoppingSummaryInner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shoppingSummaryTitle {
+  margin: 0;
+  font-size: 14px;
+  color: #1e3a8a;
+}
+
+.shoppingSummaryLine {
+  margin: 0;
+  font-size: 14px;
+  color: #1f2937;
+}
+
+.shoppingSummaryLineMuted {
+  margin: 0;
+  font-size: 13px;
+  color: #166534;
+}
+
+.shoppingSummaryInlineHint {
+  font-weight: 400;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.shoppingSummaryHint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #64748b;
+}
+
+.shoppingSummaryLink {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #2563eb;
+  text-decoration: none;
+  align-self: flex-start;
+}
+
+.shoppingSummaryLink:hover {
+  text-decoration: underline;
+}
+
+.dbBanner {
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid #fde68a;
+  background: #fffbeb;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: #92400e;
+}
+
+.dbBanner code {
+  font-size: 0.8rem;
+}
+
+/* Horní lišta (domů) */
+.topBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1.25rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.topBarLocal {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.topBarLink {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #1d4ed8;
+  text-decoration: none;
+}
+
+.topBarLink:hover {
+  text-decoration: underline;
+}
+
+.topBarBadge {
+  margin-left: 0.15rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+/* Hlavička výsledků hledání (/hledani?q=) */
+.searchPageHeader {
+  margin-bottom: 1.5rem;
+  padding: 1.25rem 1.2rem;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  background: linear-gradient(180deg, #f8fafc 0%, #fff 100%);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+
+.searchPageH1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.searchPageQuery {
+  font-weight: 800;
+  color: #1e3a8a;
+}
+
+.searchPageSub {
+  margin: 0 0 0.45rem;
+  font-size: 0.98rem;
+  color: #334155;
+  line-height: 1.45;
+}
+
+.searchPageMicro {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+/* Hlavní KPI karta */
+.mainKpiCard {
+  margin-bottom: 1.5rem;
+  padding: 1.25rem 1.2rem;
+  border-radius: 16px;
+  border: 1px solid #e0e7ff;
+  background: linear-gradient(180deg, #f8fafc 0%, #fff 100%);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+
+.mainKpiEyebrow {
+  margin: 0 0 0.15rem;
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.mainKpiHeading {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.mainKpiNumber {
+  margin: 0 0 0.45rem;
+  font-size: 2.35rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #0f172a;
+}
+
+.mainKpiNumberMuted {
+  font-weight: 700;
+  color: #94a3b8;
+  font-size: 1.75rem;
+}
+
+.mainKpiSub {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  color: #334155;
+  line-height: 1.45;
+}
+
+.mainKpiFoot {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+/* Vyhledávání — Google styl */
+.searchSection {
+  margin-bottom: 1.5rem;
+}
+
+.searchSectionTitle {
+  margin: 0 0 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.searchOnlyForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: stretch;
+  margin-bottom: 0.45rem;
+}
+
+.searchOnlyInput {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 14px 18px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  font-size: 1rem;
+}
+
+.searchOnlyInput:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+  border-color: #93c5fd;
+}
+
+.searchOnlySubmit {
+  flex: 0 0 auto;
+  padding: 14px 26px;
+  border-radius: 999px;
+  border: none;
+  background: #111827;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.searchOnlySubmit:hover {
+  background: #1f2937;
+}
+
+.searchOnlyHint {
+  margin: 0;
+  padding-left: 0.35rem;
+  font-size: 0.8rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.searchSortRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.45rem;
+}
+
+.searchSortLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: min(100%, 220px);
+}
+
+.searchSortLabelText {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.searchSortSelect {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #0f172a;
+  background: #fff;
+  max-width: 100%;
+}
+
+.searchSortHint {
+  margin: 0;
+  flex: 1 1 200px;
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+/* Esterka preview (domů) */
+.esterkaPreview {
+  margin: 1.75rem 0;
+  padding: 1.1rem 1.15rem;
+  border-radius: 14px;
+  border: 1px solid #e9d5ff;
+  background: linear-gradient(135deg, #faf5ff 0%, #f5f3ff 100%);
+}
+
+.esterkaPreviewTitle {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #5b21b6;
+}
+
+.esterkaPreviewFree {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+  color: #4c1d95;
+  line-height: 1.5;
+}
+
+.esterkaPreviewLock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #6d28d9;
+  text-decoration: none;
+  margin-bottom: 0.65rem;
+}
+
+.esterkaPreviewLock:hover {
+  text-decoration: underline;
+}
+
+.esterkaPreviewMicro {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+/* Rychlý náhled Nabídkové karty */
+.kartaPreview {
+  margin: 1.5rem 0;
+  padding: 1rem 1.1rem;
+  border-radius: 12px;
+  border: 1px solid #bfdbfe;
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+}
+
+.kartaPreviewTitle {
+  margin: 0 0 0.45rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #1e3a8a;
+}
+
+.kartaPreviewLine {
+  margin: 0 0 0.65rem;
+  font-size: 0.95rem;
+  color: #1e40af;
+  line-height: 1.45;
+}
+
+.kartaPreviewCta {
+  display: inline-block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  text-decoration: none;
+}
+
+.kartaPreviewCta:hover {
+  text-decoration: underline;
+}
+
+/* Edukační blok */
+.howItWorks {
+  margin: 1.75rem 0 1.25rem;
+  padding: 1.1rem 1.15rem;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  background: #fafafa;
+}
+
+.howItWorksTitle {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.howItWorksText {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: #475569;
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 16px;
+  }
+
+  .container {
+    padding: 16px;
+  }
+
+  .title {
+    font-size: 20px;
+  }
+}
+

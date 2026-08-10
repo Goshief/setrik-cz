@@ -1,0 +1,173 @@
+.card {
+  border-radius: 16px;
+  border: 2px solid #dbe2ea;
+  padding: 0.8rem;
+  background: #fff;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.tone_committed {
+  border-color: #22c55e;
+}
+
+.tone_quarantine {
+  border-color: #3b82f6;
+}
+
+.tone_rejected {
+  border-color: #ef4444;
+}
+
+.imageWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.imagePlaceholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-content: center;
+  gap: 0.35rem;
+  color: #94a3b8;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+}
+
+.imagePlaceholderIcon {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.store {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #64748b;
+}
+
+.name {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #111827;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mainPrice {
+  margin: 0;
+  font-size: 1.8rem;
+  line-height: 1.05;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.badges {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.badgeLoyalty,
+.badgePromo,
+.badgeState {
+  align-self: flex-start;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0.22rem 0.56rem;
+}
+
+.badgeLoyalty {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.badgePromo {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.badgeState {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.strike {
+  margin: 0;
+  text-decoration: line-through;
+  color: #64748b;
+  font-size: 0.86rem;
+}
+
+.strikeMuted {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 0.8rem;
+}
+
+.unitPrice,
+.validity {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #475569;
+}
+
+.detailBtn {
+  margin-top: 0.2rem;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+  border-radius: 10px;
+  border: 1px solid #dbe2ea;
+  padding: 0.55rem 0.72rem;
+  color: #0f172a;
+  background: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.detailBtn:hover {
+  background: #f8fafc;
+}
+
+@media (prefers-color-scheme: dark) {
+  .card {
+    background: #111827;
+    border-color: #374151;
+  }
+
+  .name {
+    color: #f9fafb;
+  }
+}

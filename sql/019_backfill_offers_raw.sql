@@ -1,0 +1,32 @@
+-- ============================================================================
+-- Backfill odvozených sloupců v public.offers_raw (existující řádky)
+-- ============================================================================
+--
+-- Kompletní pravidla jsou v aplikaci v jednom místě:
+--   src/lib/computeOffersRawDerivedFields.ts
+-- (stejná logika jako při INSERT importu v src/lib/importOffers.ts)
+--
+-- Doporučený způsob backfillu (UPDATE všech řádků stejně jako pipeline):
+--
+--   cd setrik
+--   npm run backfill:offers-raw
+--
+-- Volitelně jen ověření bez zápisu do DB:
+--
+--   npm run backfill:offers-raw -- --dry-run
+--
+-- Vyžaduje v .env.local např. SUPABASE_SERVICE_ROLE_KEY (UPDATE přes RLS často neprojde).
+--
+-- Proč zde není jeden velký UPDATE ... SET ...?
+-- Duplikovala by se logika normalizace, subcategory, brand_type, promo_type,
+-- multipack, jednotkové ceny atd. Při změně pipeline by SQL zastaralo.
+--
+-- Po doběhu spusť kontrolu počtů:
+--   sql/019_backfill_verification_report.sql
+--
+-- ============================================================================
+
+-- Žádný povinný příkaz – migrace sloupců jsou v sql/003 … sql/018.
+-- (Nespouštěj prázdný soubor jako jediný krok; použij npm skript výše.)
+
+select 'Backfill: použij npm run backfill:offers-raw' as instrukce;

@@ -1,0 +1,102 @@
+.wrap {
+  display: flex;
+  align-items: center;
+}
+
+.wrapCard {
+  width: 100%;
+}
+
+.btn {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #1f2937;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  background: #f3f4f6;
+  border-color: #9ca3af;
+}
+
+.btn:disabled {
+  opacity: 0.85;
+  cursor: default;
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #047857;
+}
+
+.btnCard {
+  width: 100%;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.55rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid #2563eb;
+  background: #eff6ff;
+  color: #1d4ed8;
+  cursor: pointer;
+}
+
+.btnCard:hover:not(:disabled) {
+  background: #dbeafe;
+  border-color: #1d4ed8;
+}
+
+.btnCard:disabled {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #047857;
+  opacity: 0.9;
+}
+
+.btnCardDetailPrimary {
+  border-color: #15803d;
+  background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+  color: #fff;
+  font-weight: 800;
+  font-size: 1rem;
+  padding: 0.75rem 1rem;
+  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
+}
+
+.btnCardDetailPrimary:hover:not(:disabled) {
+  filter: brightness(1.05);
+  border-color: #166534;
+}
+
+.btnCardDetailPrimary:disabled {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #047857;
+  opacity: 0.9;
+  box-shadow: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn {
+    background: #1f2937;
+    border-color: #4b5563;
+    color: #e5e7eb;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: #374151;
+  }
+
+  .btnCard {
+    background: #1e3a5f;
+    border-color: #3b82f6;
+    color: #93c5fd;
+  }
+
+  .btnCard:hover:not(:disabled) {
+    background: #1e40af;
+  }
+}

@@ -1,0 +1,52 @@
+import type { OfferRow } from "@/lib/offerDisplay";
+import { supabaseUrlHostSafe } from "@/lib/homeFeedDiagnostics";
+import { fetchAllOffersForHome } from "@/lib/fetchOffersVisible";
+import { isOfferRowActiveForFeed } from "@/lib/offerActiveEligibility";
+
+const HOME_DEFAULT_LIMIT = 100;
+
+function toErrorMessage(error: unknown): string {
+  if (error && typeof error === "object" && "message" in error) {
+    return String((error as { message?: unknown }).message ?? "Unknown error");
+  }
+  return String(error ?? "Unknown error");
+}
+
+function normalizeHomeRows(rows: OfferRow[]): OfferRow[] {
+  return rows.filter((row) => isOfferRowActiveForFeed(row));
+}
+
+/** Uncached homepage fallback fetch — always hits Supabase live. */
+export async function fetchOffersForHomeRaw(
+  limit = HOME_DEFAULT_LIMIT,
+): Promise<OfferRow[]> {
+  const safeLimit = Math.min(Math.max(1, limit), HOME_DEFAULT_LIMIT);
+
+  try {
+    console.info("[fetchOffersForHome] start", {
+      supabaseUrlHost: supabaseUrlHostSafe(),
+      limit: safeLimit,
+    });
+    const rows = await fetchAllOffersForHome(
+      undefined,
+      undefined,
+      undefined,
+      "date_desc",
+      "",
+      { activeOnly: true, enforcePublicImages: false },
+    );
+    const normalized = normalizeHomeRows(rows).slice(0, safeLimit);
+    console.info("[fetchOffersForHome] complete", {
+      supabaseUrlHost: supabaseUrlHostSafe(),
+      final_count: normalized.length,
+    });
+    return normalized;
+  } catch (error) {
+    throw new Error(`fetchOffersForHomeRaw failed: ${toErrorMessage(error)}`);
+  }
+}
+
+/** @deprecated Use fetchOffersForHomeRaw — kept for imports; no Next.js data cache. */
+export async function fetchOffersForHome(): Promise<OfferRow[]> {
+  return fetchOffersForHomeRaw(HOME_DEFAULT_LIMIT);
+}

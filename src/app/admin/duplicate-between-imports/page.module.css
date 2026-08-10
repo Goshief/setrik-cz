@@ -1,0 +1,114 @@
+.page {
+  min-height: 100vh;
+  padding: 32px 24px;
+  background-color: #f5f5f5;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  background-color: #ffffff;
+  border-radius: 8px;
+  padding: 24px 24px 32px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.header {
+  margin-bottom: 20px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  background-color: #fef3c7;
+  color: #92400e;
+  margin-bottom: 8px;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.subtitle {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.back {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 14px;
+  color: #2563eb;
+}
+
+.adminNav {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.adminNav a {
+  color: #2563eb;
+  margin-right: 12px;
+}
+
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tableWrapper :global(table) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.tableWrapper :global(thead) {
+  background-color: #f9fafb;
+}
+
+.tableWrapper :global(th),
+.tableWrapper :global(td) {
+  padding: 8px 10px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+  vertical-align: top;
+}
+
+.tableWrapper :global(th) {
+  font-weight: 500;
+  color: #4b5563;
+  font-size: 12px;
+}
+
+.tableWrapper :global(tbody tr:nth-child(even)) {
+  background-color: #f9fafb;
+}
+
+.keyCell {
+  white-space: normal;
+  word-break: break-word;
+  max-width: 420px;
+}
+
+.muted {
+  color: #6b7280;
+}
+
+.error {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background-color: #fef2f2;
+  color: #991b1b;
+  font-size: 14px;
+}
+
+.empty {
+  margin-top: 16px;
+  color: #6b7280;
+  font-size: 14px;
+}

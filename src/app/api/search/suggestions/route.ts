@@ -1,0 +1,41 @@
+import { NextResponse } from "next/server";
+import { sanitizeOfferSearchInput } from "@/lib/offerSearch";
+import { getSupabase } from "@/lib/supabaseClient";
+import {
+  buildSearchSuggestions,
+  SEARCH_SUGGESTION_MIN_CHARS,
+  SEARCH_SUGGESTION_QUERY_LIMIT,
+  SEARCH_SUGGESTION_SELECT,
+} from "@/lib/searchSuggestions";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  const rawQuery = new URL(request.url).searchParams.get("q") ?? "";
+  const query = sanitizeOfferSearchInput(rawQuery);
+  if (query.length < SEARCH_SUGGESTION_MIN_CHARS) {
+    return NextResponse.json({ suggestions: [] });
+  }
+
+  const pattern = `%${query}%`;
+  const quoted = `"${pattern.replace(/"/g, '""')}"`;
+
+  try {
+    const { data, error } = await getSupabase()
+      .from("offers_visible")
+      .select(SEARCH_SUGGESTION_SELECT)
+      .or(
+        `extracted_name.ilike.${quoted},normalized_name.ilike.${quoted},brand.ilike.${quoted},brand_canonical.ilike.${quoted}`,
+      )
+      .limit(SEARCH_SUGGESTION_QUERY_LIMIT);
+
+    if (error) throw error;
+    return NextResponse.json({
+      suggestions: buildSearchSuggestions(
+        (data ?? []) as unknown as Record<string, unknown>[],
+      ),
+    });
+  } catch {
+    return NextResponse.json({ suggestions: [] }, { status: 503 });
+  }
+}

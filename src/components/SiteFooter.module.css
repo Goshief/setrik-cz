@@ -1,0 +1,38 @@
+.footer {
+  margin-top: auto;
+  border-top: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+  background: color-mix(in srgb, var(--background) 96%, #f1f5f9);
+}
+
+.inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 1.5rem;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: #64748b;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.links a {
+  color: #334155;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.links a:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+.note {
+  margin: 0;
+  max-width: 52rem;
+}
