@@ -1,61 +1,89 @@
-# Šetřík
+# setrik.cz
 
-## Lokální vývoj
+setrik.cz is a Czech shopping and promotion web application. It imports and normalizes retailer offers, presents searchable product cards and offer details, supports shopping lists and price-oriented planning, and includes an authenticated administration area for editorial overrides, content, media, and offer presentation.
 
-**Musíš být ve složce projektu `setrik`** (ne jen na `Desktop`). Jinak uvidíš `ENOENT: package.json` a `localhost` odmítne spojení – server se vůbec nespustí.
+## Technology
 
-- **Windows:** dvojklik na **`run-dev.cmd`** ve složce `setrik`, nebo v terminálu:
+- Next.js 16 App Router, React 19, and TypeScript
+- Tailwind CSS and Radix UI components
+- Supabase for PostgreSQL, Auth, Storage, and server-side data access
+- Vitest for automated tests and ESLint for static checks
+- Vercel-compatible production build and deployment
+
+The repository contains the deployed web application. The ignored `parser/` directory contains separate experimental workspaces and is not part of the deployed setrik.cz application.
+
+## Requirements
+
+- Node.js 20 or newer
+- npm
+- A Supabase project with the required schema
+- A Vercel project or another Node.js hosting environment for deployment
+
+## Installation
 
 ```powershell
-cd C:\Users\klark\Desktop\setrik
-npm install
+npm ci
+Copy-Item .env.example .env.local
+```
+
+Fill `.env.local` with values from your own Supabase and deployment environments. Never commit `.env.local`.
+
+## Local development
+
+```powershell
 npm run dev
 ```
 
-(Nezkopíruj slovo „cesta“ – musí to být **tvoje** skutečná cesta ke složce `setrik`.)
+Open http://localhost:3000. On Windows, `run-dev.cmd` is also available.
 
-Otevři **http://localhost:3000** (Next.js vypíše port v konzoli, pokud je jiný).
+## Quality checks
 
-> Pozor na překlep: příkaz je **`npm`**, ne `nom`.
+```powershell
+npm run build
+npm run lint
+npm test
+```
 
-## Další skripty
+Useful additional commands:
 
-- `npm run build` – produkční build
-- `npm run import:sample` – ukázkový import (viz skript)
-- `npm run verify:classify` – rychlá kontrola pravidel raw vs karanténa (bez DB).
-- `npm run backfill:offers-raw` – **UPDATE** všech řádků v `offers_raw` stejnou logikou jako import (`computeOffersRawDerivedFields`). Doporučeno `SUPABASE_SERVICE_ROLE_KEY` v `.env.local`. Volitelně `--dry-run` (bez UPDATE). Na konci: plný report + **kontrolní metriky** (normalized_name, unit_base, subcategory, brand_type, promo_type, pipeline_version).
-- Čistý SQL backfill bez duplicity logiky není v repu (viz `sql/019_backfill_offers_raw.sql`). Ověření po běhu: `sql/019_backfill_verification_report.sql`.
+- `npm run test:watch` - run Vitest in watch mode.
+- `npm run verify:classify` - verify import classification without database writes.
+- `npm run import:sample` - run the sample import workflow.
+- `npm run backfill:offers-raw -- --dry-run` - preview the database backfill. Do not run it without `--dry-run` unless a database write was explicitly requested.
 
-## Konfigurace
+## Environment variables
 
-- Supabase: soubor **`.env.local`** ve složce **`setrik`** — **`NEXT_PUBLIC_SUPABASE_URL`** + **buď** `NEXT_PUBLIC_SUPABASE_ANON_KEY` **nebo** `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY` (co ukazuje dashboard). Šablona: **`env.example`** → zkopíruj jako `.env.local`.
-- Podrobnější postup: **`docs/KONFIG_SUPABASE.md`**, přihlášení a redirect URL: **`docs/KONFIG_AUTH.md`**.
-- **Klíče nesdílej** (chat, screenshoty) — při úniku je v dashboardu **obnov (Regenerate)**.
+See `.env.example` for the complete template.
 
-## Stránky a API (stručně)
+Required for normal application use:
 
-Kompletní přehled: **`docs/FUNKCE.md`**.
+- `NEXT_PUBLIC_SUPABASE_URL`
+- One of `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY` or `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 
-| Co | URL |
-|----|-----|
-| Nabídky (homepage) | `/` |
-| **Přehled (karty, filtry)** | `/prehled` — bez historie cen v DB jsou „průměr / nejnižší“ na kartách **odhad**; prázdná DB → ukázková data |
-| **Přihlášení** | `/prihlaseni` — po přihlášení se **sledované** synchronizují do DB (`user_watchlist`); viz `docs/KONFIG_AUTH.md` |
-| **Přehled nástrojů (admin)** | `/admin` |
-| Poslední importy (admin) | `/admin/last-import` |
-| Duplicate report | `/admin/duplicate-report` |
-| Duplicity mezi importy | `/admin/duplicate-between-imports` |
-| Přehled API (JSON) | `GET /api` |
-| Import dávky | `POST /api/import` |
-| Poslední importy (JSON) | `GET /api/import/last` |
-| **Healthcheck** (Supabase + view) | `GET /api/health` |
-| **Export CSV** (stejné filtry jako tabulka) | `GET /api/offers/export?search=&store_id=&category=` |
+Required only for privileged server operations:
 
-## SQL migrace
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `IMPORT_SECRET`
+- `ADMIN_EMAIL_ALLOWLIST` when the emergency administrative allowlist is intentionally enabled
 
-Skripty jsou ve složce **`sql/`** – spouštěj je v Supabase SQL Editoru v číslovaném pořadí podle potřeby.
+Optional runtime and diagnostic switches are documented in `.env.example`.
 
-- **`025_offer_price_snapshots.sql`** — historie cen: tabulka + trigger při importu do `offers_raw` + backfill. Bez tohoto skriptu přehled dál používá jen heuristiku cen.
-- **`026_user_watchlist.sql`** — sledované pro přihlášené uživatele (Auth). Bez něj zůstane jen `localStorage`.
+Variables prefixed with `NEXT_PUBLIC_` are exposed to browsers. Never put a service-role key, import secret, password, or other secret in a public variable.
 
-Po stažení kódu spusť v kořeni projektu **`npm install`** (přibyl balíček `@supabase/ssr`).
+## Database
+
+Supabase SQL files are stored in `sql/`. Review and apply them in numeric order as required by the target environment. Existing migration files may describe already-applied production state; do not rewrite them casually. Auth, RLS, admin access, storage policies, and service-role usage require an explicit security review.
+
+## Deployment
+
+The project is designed for Vercel:
+
+1. Connect the private GitHub repository to a Vercel project.
+2. Configure production and preview environment variables in Vercel; do not upload local env files.
+3. Apply the required SQL migrations to the matching Supabase project.
+4. Use `npm run build` as the production build command.
+5. Verify `/api/health`, authentication callbacks, admin access, and key public routes after deployment.
+
+The local `.vercel/` link is intentionally ignored because it contains machine/project-specific metadata.
+
+More detailed product, authentication, Supabase, and operational notes are available in `docs/`.

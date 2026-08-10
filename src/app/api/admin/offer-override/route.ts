@@ -42,6 +42,20 @@ function cleanJsonObject(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+function featuredBoundaryFromOfferValidity(
+  value: unknown,
+  boundary: "start" | "end",
+): string | null {
+  const raw = cleanText(value);
+  if (!raw) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+
+  const instant = new Date(`${raw}T00:00:00.000Z`);
+  if (Number.isNaN(instant.getTime())) return raw;
+  if (boundary === "end") instant.setUTCDate(instant.getUTCDate() + 1);
+  return instant.toISOString();
+}
+
 export async function GET(request: Request) {
   const guard = await requireAdminApi("/api/admin/offer-override", request);
   if (!guard.ok) return guard.response;
@@ -142,16 +156,6 @@ export async function POST(request: Request) {
       : String(body?.featured ?? "").toLowerCase() === "true";
 
   /** Obrázky karet jdou výhradně přes `/api/admin/images/override` → `offer_image_overrides`. */
-  await upsertOfferAdminOverride({
-    offerId,
-    entityKey,
-    imageUrl: null,
-    title: nextTitle,
-    price: nextPrice,
-    badge: nextBadge,
-    featured: nextFeatured,
-  });
-
   const extraPayload = cleanJsonObject(body?.extraPayload);
 
   const { data: existingEditorial, error: existingErr } = await guard.supabase
@@ -236,14 +240,51 @@ export async function POST(request: Request) {
   delete merged.hide_image;
   delete merged.alt_text;
 
-  await upsertProductEditorialOverride({
-    entityKey,
-    action: "override",
-    payload: merged,
-    adminLockAi: true,
-    actorUserId: guard.user.id,
-    actorEmail: guard.user.email ?? null,
-  });
+  // The simple editor exposes offer validity, not a separate campaign window.
+  // The offer end date is inclusive; featured runtime uses an exclusive end.
+  if (nextFeatured) {
+    if (!cleanText(merged.featured_starts_at)) {
+      const startsAt = featuredBoundaryFromOfferValidity(body?.validFrom, "start");
+      if (startsAt) merged.featured_starts_at = startsAt;
+    }
+    if (!cleanText(merged.featured_ends_at)) {
+      const endsAt = featuredBoundaryFromOfferValidity(body?.validTo, "end");
+      if (endsAt) merged.featured_ends_at = endsAt;
+    }
+  }
+
+  try {
+    await upsertOfferAdminOverride({
+      offerId,
+      entityKey,
+      imageUrl: null,
+      title: nextTitle,
+      price: nextPrice,
+      badge: nextBadge,
+      featured: nextFeatured,
+    });
+
+    await upsertProductEditorialOverride({
+      entityKey,
+      action: "override",
+      payload: merged,
+      adminLockAi: true,
+      actorUserId: guard.user.id,
+      actorEmail: guard.user.email ?? null,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Ulozeni override selhalo.";
+    console.error("[admin/offer-override] save failed", {
+      offerId,
+      entityKey,
+      correlationId: guard.correlationId,
+      error: message,
+    });
+    return NextResponse.json(
+      { error: message, correlationId: guard.correlationId },
+      { status: 400, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
 
   revalidatePath("/");
   revalidatePath("/prehled");

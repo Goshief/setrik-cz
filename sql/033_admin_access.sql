@@ -76,6 +76,6 @@ commit;
 -- =========================================================
 -- příklad:
 -- insert into public.admin_users (user_id, email)
--- values ('SEM-DEJ-SVE-USER-UUID', 'tvuj@email.cz')
+-- values ('SEM-DEJ-SVE-USER-UUID', 'admin@example.com')
 -- on conflict (user_id) do update
 -- set email = excluded.email;

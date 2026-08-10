@@ -1,7 +1,5 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
+# Dependencies
+/node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -9,48 +7,63 @@
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
+/.npm/
 
-# testing
-/coverage
-
-# next.js
+# Tests and generated output
+/coverage/
 /.next/
 /out/
+/build/
+*.tsbuildinfo
+next-env.d.ts
 
-# production
-/build
+# Environment and local secrets
+.env*
+!.env.example
 
-# misc
-.DS_Store
+# Private keys, certificates, and credential stores
 *.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.kdbx
+id_rsa*
+id_ed25519*
 
-# debug
+# Database backups and local databases
+*.dump
+*.backup
+*.bak
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+
+# Logs and temporary files
+*.log
+.tmp-*
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
-*.log
-.tmp-*
 
-# local editor / agent state
+# Hosting, editor, and agent-local state
+/.vercel/
 /.codex-runtime/
 /.cursor/
 /.vscode/
 /*.code-workspace
+/.agents/
 
-# separate parser/admin workspaces (own repositories, not deployed with setrik.cz)
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Separate experimental workspaces (not deployed with setrik.cz)
 /parser/
+
+# Local-only import parity test
 /src/lib/importPipelineParity.test.ts
-
-# env files (can opt-in for committing if needed)
-.env*
-!.env.example
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-
-.vercel

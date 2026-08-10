@@ -33,6 +33,7 @@ describe("/api/admin/offer-override", () => {
     requireAdminApiMock.mockResolvedValue({
       ok: true,
       user: { id: "admin-1", email: "admin@example.com" },
+      correlationId: "corr-1",
       supabase: {
         from: vi.fn(() => ({
           select: vi.fn(() => ({
@@ -88,5 +89,59 @@ describe("/api/admin/offer-override", () => {
         }),
       }),
     );
+  });
+
+  it("uses inclusive offer validity as the campaign window for simple featured offers", async () => {
+    const { POST } = await import("./route");
+    const response = await POST(
+      new Request("http://localhost/api/admin/offer-override", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          offerId: "439",
+          entityKey: "chleb-konzumni",
+          title: "Chleb Konzumni",
+          featured: true,
+          visible: true,
+          validFrom: "2026-05-17",
+          validTo: "2026-10-10",
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(upsertProductEditorialOverrideMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: expect.objectContaining({
+          featured: true,
+          featured_starts_at: "2026-05-17T00:00:00.000Z",
+          featured_ends_at: "2026-10-11T00:00:00.000Z",
+        }),
+      }),
+    );
+  });
+
+  it("returns a JSON error when persistence validation fails", async () => {
+    upsertProductEditorialOverrideMock.mockRejectedValueOnce(
+      new Error("Featured placement validation failed"),
+    );
+    const { POST } = await import("./route");
+    const response = await POST(
+      new Request("http://localhost/api/admin/offer-override", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          offerId: "439",
+          entityKey: "chleb-konzumni",
+          featured: true,
+          visible: true,
+        }),
+      }),
+    );
+    const json = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(json.error).toBe("Featured placement validation failed");
+    expect(json.correlationId).toBeDefined();
   });
 });
