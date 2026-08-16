@@ -15,6 +15,7 @@ Run `npm run lint`, `npm test`, `npm run typecheck`, `npm run build`, and `npm r
 - `wrangler.jsonc` owns the Worker name, compatibility date/flags, assets, image binding, observability, and production-safe non-secret variables.
 - Public Supabase values must be present during the OpenNext build and as Worker runtime variables/secrets.
 - Store `SUPABASE_SERVICE_ROLE_KEY`, `IMPORT_SECRET`, and optional `ADMIN_EMAIL_ALLOWLIST` with Wrangler secrets. Never commit or print their values.
+- Never copy production/server secrets into `.dev.vars`; OpenNext reads that file while building. Build with public values only and inject server secrets at Worker runtime.
 - Keep `ALLOW_DEV_ADMIN_BYPASS=false` in production.
 - Supabase Auth production Site URL is `https://setrik.cz`; allow `https://setrik.cz/auth/callback` exactly.
 

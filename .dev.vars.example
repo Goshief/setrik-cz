@@ -1,9 +1,7 @@
-# Local Wrangler preview only. Never put production secrets here.
+# Local Wrangler preview only. Never put production or server-only secrets here:
+# OpenNext reads this file during builds. Use non-production public values only.
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-SUPABASE_SERVICE_ROLE_KEY=
-IMPORT_SECRET=
-ADMIN_EMAIL_ALLOWLIST=
 ALLOW_DEV_ADMIN_BYPASS=false

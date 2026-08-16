@@ -21,6 +21,12 @@
     "NEXT_PUBLIC_SITE_URL": "https://setrik.cz",
     "ALLOW_DEV_ADMIN_BYPASS": "false"
   },
+  "routes": [
+    {
+      "pattern": "setrik.cz",
+      "custom_domain": true
+    }
+  ],
   "observability": {
     "enabled": true
   }
