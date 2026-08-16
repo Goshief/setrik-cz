@@ -15,11 +15,14 @@ describe("Cloudflare critical-route CPU guard", () => {
     const packageJson = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
     const wrangler = read("wrangler.jsonc");
     const publisher = read("scripts/publish-cloudflare-static-routes.mjs");
+    const assetHeaders = read("public/_headers");
 
     expect(packageJson.scripts["cf:build"]).toContain("publish-cloudflare-static-routes.mjs");
     expect(wrangler).toContain('"run_worker_first": false');
     expect(wrangler).toContain('"html_handling": "auto-trailing-slash"');
     expect(publisher).toContain('"index.html"');
     expect(publisher).toContain('"prihlaseni.html"');
+    expect(assetHeaders).toContain("X-Content-Type-Options: nosniff");
+    expect(assetHeaders).toContain("X-Frame-Options: DENY");
   });
 });
