@@ -22,7 +22,11 @@ describe("Cloudflare critical-route CPU guard", () => {
     expect(wrangler).toContain('"html_handling": "auto-trailing-slash"');
     expect(publisher).toContain('"index.html"');
     expect(publisher).toContain('"prihlaseni.html"');
+    expect(publisher).toContain('"api", "health"');
+    expect(publisher).toContain('supabase: "not_checked"');
     expect(assetHeaders).toContain("X-Content-Type-Options: nosniff");
     expect(assetHeaders).toContain("X-Frame-Options: DENY");
+    expect(assetHeaders).toContain("/api/health");
+    expect(read("src/app/api/health/readiness/route.ts")).toContain('.from("offers_visible")');
   });
 });
