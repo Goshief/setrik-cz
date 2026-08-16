@@ -67,3 +67,11 @@ Desktop.ini
 
 # Local-only import parity test
 /src/lib/importPipelineParity.test.ts
+
+# OpenNext
+.open-next
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example

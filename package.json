@@ -2,6 +2,9 @@
   "name": "setrik",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "clean": "node scripts/clean-next.mjs",
     "dev": "node scripts/dev.mjs",
@@ -10,8 +13,13 @@
     "build": "node scripts/build.mjs",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit --incremental false",
     "test": "vitest run",
     "test:watch": "vitest",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare build && wrangler deploy --keep-vars",
+    "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "import:sample": "tsx scripts/import-sample.ts",
     "backfill:offers-raw": "tsx scripts/backfill-offers-raw.ts",
     "verify:classify": "tsx scripts/verify-classify-import.ts"
@@ -23,25 +31,28 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",
-    "next": "16.1.6",
+    "next": "^16.3.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "tailwind-merge": "^2.6.0"
   },
   "devDependencies": {
-    "@types/node": "^20",
+    "@cloudflare/workers-types": "^5.20260816.1",
+    "@opennextjs/cloudflare": "^1.20.2",
+    "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "autoprefixer": "^10.4.20",
     "dotenv": "^17.3.1",
     "eslint": "^9",
-    "eslint-config-next": "16.1.6",
+    "eslint-config-next": "^16.3.1",
     "kill-port": "^2.0.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "tailwindcss-animate": "^1.0.7",
     "tsx": "^4.21.0",
     "typescript": "^5",
-    "vitest": "^3.0.5"
+    "vitest": "^3.0.5",
+    "wrangler": "^4.123.0"
   }
 }

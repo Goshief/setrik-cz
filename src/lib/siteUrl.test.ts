@@ -10,21 +10,17 @@ describe("site URL", () => {
     expect(siteOrigin({ NODE_ENV: "production" })).toBe("https://setrik.cz");
   });
 
-  it("uses the Vercel deployment URL and disables indexing in Preview", () => {
+  it("uses an explicit Cloudflare preview origin without indexing it", () => {
     const env = {
       NODE_ENV: "production",
-      VERCEL_ENV: "preview",
-      VERCEL_URL: "setrik-git-fix.example.vercel.app",
-      NEXT_PUBLIC_SITE_URL: "https://setrik.cz",
+      NEXT_PUBLIC_SITE_URL: "https://setrik-cz.example.workers.dev",
     } as const;
 
-    expect(siteOrigin(env)).toBe("https://setrik-git-fix.example.vercel.app");
+    expect(siteOrigin(env)).toBe("https://setrik-cz.example.workers.dev");
     expect(isIndexableProductionSite(env)).toBe(false);
   });
 
   it("accepts only absolute HTTP(S) configured URLs", () => {
-    expect(
-      siteOrigin({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "not a URL" }),
-    ).toBe("https://setrik.cz");
+    expect(siteOrigin({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "not a URL" })).toBe("https://setrik.cz");
   });
 });
