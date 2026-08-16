@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { OfferDetailViewModel } from "@/lib/offerDetailViewModel";
+import { siteOrigin } from "@/lib/siteUrl";
 
 type JsonLdRecord = Record<string, unknown>;
 
@@ -9,12 +10,7 @@ export type OfferDetailStructuredData = {
 };
 
 export function offerDetailSiteOrigin(): string {
-  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  try {
-    return new URL(configured || "http://localhost:3000").origin;
-  } catch {
-    return "http://localhost:3000";
-  }
+  return siteOrigin();
 }
 
 function absoluteUrl(path: string): string {

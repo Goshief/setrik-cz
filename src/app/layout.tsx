@@ -19,6 +19,7 @@ import {
   CMS_SITE_SETTINGS_KEY,
   parseSiteSettings,
 } from "@/lib/cmsSiteSettings";
+import { siteOrigin } from "@/lib/siteUrl";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -42,9 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
     : settings.description || HOME_SEO.description;
 
   const metadata: Metadata = {
-    metadataBase: new URL(
-      process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000",
-    ),
+    metadataBase: new URL(siteOrigin()),
     title: {
       default: title,
       template: `%s | ${settings.name || "Šetřík"}`,

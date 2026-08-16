@@ -169,6 +169,7 @@ export function inferProductTypeImageKey(
   );
   if (!signal) return null;
   const tokens = new Set(signal.split(" ").filter(Boolean));
+
   const hasAlias = (alias: string) => {
     const aliasTokens = normalize(alias).split(" ").filter(Boolean);
     return aliasTokens.length > 0 && aliasTokens.every((token) => tokens.has(token));
