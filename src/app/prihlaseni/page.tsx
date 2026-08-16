@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
 import { PrihlaseniClient } from "./PrihlaseniClient";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
 
 /**
  * useSearchParams vyžaduje Suspense hranici (Next.js App Router).

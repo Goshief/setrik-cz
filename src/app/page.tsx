@@ -36,8 +36,12 @@ type HomeProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
-/** Vždy čerstvý render — jinak může prohlížeč / CDN držet starou verzi domovské stránky. */
-export const dynamic = "force-dynamic";
+/**
+ * Cloudflare Workers Free has a 10 ms CPU limit that OpenNext SSR exceeds on
+ * cold starts. The production build prerenders this critical route and the
+ * Cloudflare post-build step serves it from Static Assets before the Worker.
+ */
+export const dynamic = "force-static";
 
 export default async function Home({ searchParams }: HomeProps) {
   const params = await awaitSearchParamsSafe(searchParams);
