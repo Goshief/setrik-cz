@@ -45,7 +45,7 @@ describe("resolveOfferImageDecision", () => {
       "/storage/v1/object/public/product-types/albert-kureci-sunka-362.jpg",
     );
     expect(offerImageFallbackUrl(decision, row)).toContain(
-      "kureci_maso.png",
+      "sunka.png",
     );
   });
 
@@ -57,8 +57,8 @@ describe("resolveOfferImageDecision", () => {
       confidence: "product_type",
       source: "inferred_product_type",
     });
-    expect(decision.candidateUrl).toContain("kureci_maso.png");
-    expect(offerImageFallbackUrl(decision)).toContain("kureci_maso.png");
+    expect(decision.candidateUrl).toContain("sunka.png");
+    expect(offerImageFallbackUrl(decision)).toContain("sunka.png");
   });
 
   it("nepřiřadí obrázek másla nebo brambor pouze podle přídavného jména", () => {
@@ -84,14 +84,15 @@ describe("resolveOfferImageDecision", () => {
     });
     expect(chips).toMatchObject({
       displayUrl: null,
-      candidateUrl: null,
-      confidence: "missing",
+      confidence: "product_type",
+      source: "inferred_product_type",
     });
+    expect(chips.candidateUrl).toContain("chipsy.png");
   });
 
   it("nezobrazí obecný produktový typ ani v approved_image_key", () => {
     const decision = resolveOfferImageDecision(
-      offer({ approved_image_key: "kureci_maso.png" }),
+      offer({ approved_image_key: "sunka.png" }),
     );
 
     expect(decision).toMatchObject({
@@ -151,7 +152,7 @@ describe("resolveOfferImageDecision", () => {
   it("upřednostní přesný admin asset před starým obecným approved klíčem", () => {
     const decision = resolveOfferImageDecision(
       offer({
-        approved_image_key: "kureci_maso.png",
+        approved_image_key: "sunka.png",
         image_key: "albert-kureci-sunka-362.webp",
         image_admin_approved: true,
       }),

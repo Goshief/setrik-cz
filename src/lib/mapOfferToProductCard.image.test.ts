@@ -29,7 +29,7 @@ describe("mapOfferRowToProductCard image trust", () => {
     const card = mapOfferRowToProductCard(offer(), 0, "2026-07-27");
 
     expect(card.imageUrl).toBeNull();
-    expect(card.imageFallbackUrl).toContain("kureci_maso.png");
+    expect(card.imageFallbackUrl).toContain("sunka.png");
     expect(card.imageConfidence).toBe("product_type");
     expect(card.imageSource).toBe("inferred_product_type");
   });
@@ -42,14 +42,14 @@ describe("mapOfferRowToProductCard image trust", () => {
     );
 
     expect(card.imageUrl).toContain("albert-kureci-sunka-362.jpg");
-    expect(card.imageFallbackUrl).toContain("kureci_maso.png");
+    expect(card.imageFallbackUrl).toContain("sunka.png");
     expect(card.imageConfidence).toBe("exact");
     expect(card.imageSource).toBe("approved_product_asset");
   });
 
   it("serverové obohacení nepovýší obecný ani neschválený obrázek na produktovou fotografii", () => {
     const [generic, candidate] = enrichOffersWithCardImageUrls([
-      offer({ approved_image_key: "kureci_maso.png" }),
+      offer({ approved_image_key: "sunka.png" }),
       offer({
         id: "363",
         candidate_image_url: "https://cdn.example.test/candidate.jpg",
@@ -61,12 +61,12 @@ describe("mapOfferRowToProductCard image trust", () => {
       card_image_confidence: "product_type",
       card_image_source: "approved_product_type",
     });
-    expect(generic?.card_image_fallback_url).toContain("kureci_maso.png");
+    expect(generic?.card_image_fallback_url).toContain("sunka.png");
     expect(candidate).toMatchObject({
       card_image_url: null,
       card_image_confidence: "probable",
       card_image_source: "candidate_asset",
     });
-    expect(candidate?.card_image_fallback_url).toContain("kureci_maso.png");
+    expect(candidate?.card_image_fallback_url).toContain("sunka.png");
   });
 });

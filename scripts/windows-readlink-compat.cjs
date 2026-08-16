@@ -4,6 +4,7 @@
  * Normalize only that platform-specific mismatch during local builds.
  */
 if (process.platform === "win32") {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- Preloaded CommonJS shim must patch fs synchronously.
   const fs = require("node:fs");
   const normalize = (error) => {
     if (error && error.code === "EISDIR" && error.syscall === "readlink") {

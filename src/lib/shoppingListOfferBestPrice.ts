@@ -47,7 +47,10 @@ export function savingsVersusReferenceKc(
  * nejvyšší resolverem doloženou úsporu jednoho aktivního řádku. Produktové párování
  * a seskupení zůstává stejné; ceny a reference se nekombinují mezi různými řádky.
  */
-export function aggregateProductSavingsKc(offers: OfferRow[]): number {
+export function aggregateProductSavingsKc(
+  offers: OfferRow[],
+  today?: string | Date,
+): number {
   const productGroups = new Map<string, OfferRow[]>();
   for (const o of offers) {
     const key = canonicalProductKeyForOffer(o);
@@ -60,7 +63,7 @@ export function aggregateProductSavingsKc(offers: OfferRow[]): number {
   for (const rows of productGroups.values()) {
     let bestSavings = 0;
     for (const o of rows) {
-      const savings = savingsVersusReferenceKc(o);
+      const savings = savingsVersusReferenceKc(o, today);
       if (savings > bestSavings) bestSavings = savings;
     }
     total += bestSavings;

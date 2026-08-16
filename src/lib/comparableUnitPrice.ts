@@ -12,7 +12,27 @@ import { extractPackHintsFromName } from "@/lib/offerNamePackHints";
 export function resolveComparableUnitBaseAndQty(
   offer: OfferRow,
 ): { base: "g" | "ml" | "ks"; qty: number } | null {
-  return resolveComparablePackageQuantity(offer);
+  const resolved = resolveComparablePackageQuantity(offer);
+  const fromPack = resolveComparablePackageQuantity({
+    ...offer,
+    unit_base: null,
+    unit_base_qty: null,
+    multipack_total_base_qty: null,
+  });
+  const fromText = textPackageQuantity(offer);
+
+  if (resolved && fromPack && fromText) {
+    const tolerance = Math.max(0.001, fromText.qty * 0.001);
+    const packMatchesText =
+      fromPack.base === fromText.base &&
+      Math.abs(fromPack.qty - fromText.qty) <= tolerance;
+    const resolvedMatchesText =
+      resolved.base === fromText.base &&
+      Math.abs(resolved.qty - fromText.qty) <= tolerance;
+    if (packMatchesText && !resolvedMatchesText) return fromPack;
+  }
+
+  return resolved;
 }
 
 function textPackageQuantity(

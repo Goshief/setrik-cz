@@ -94,7 +94,7 @@ describe("offer card and detail parity", () => {
     expect(card.imageUrl).toBeNull();
     expect(card.imageUrl).toBe(detail.identity.imageUrl);
     expect(card.imageFallbackUrl).toBe(detail.identity.imageFallbackUrl);
-    expect(card.imageFallbackUrl).toContain("/syr.png");
+    expect(card.imageFallbackUrl).toContain("/platkovy_syr.png");
     expect(card.imageConfidence).toBe(detail.identity.imageConfidence);
     expect(card.imageSource).toBe(detail.identity.imageSource);
   });

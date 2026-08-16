@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin-guard";
-import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 function cleanImageUrl(value: string | null | undefined): string | null {
   const t = String(value ?? "").trim();
   if (!t) return null;
@@ -18,7 +17,7 @@ function parseScope(raw: unknown): "offer" | "entity" | "product_type" | null {
 export async function POST(request: Request) {
   const guard = await requireAdminApi("/api/admin/images/override", request);
   if (!guard.ok) return guard.response;
-  const admin = getSupabaseAdmin();
+  const admin = guard.supabase;
 
   let body: Record<string, unknown>;
   try {
@@ -152,7 +151,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const guard = await requireAdminApi("/api/admin/images/override", request);
   if (!guard.ok) return guard.response;
-  const admin = getSupabaseAdmin();
+  const admin = guard.supabase;
 
   const url = new URL(request.url);
   const scope = parseScope(url.searchParams.get("scope"));

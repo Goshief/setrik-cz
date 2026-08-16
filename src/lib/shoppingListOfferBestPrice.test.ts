@@ -95,15 +95,15 @@ describe("aggregateProductSavingsKc", () => {
       }),
     ];
     const minPay = Math.min(
-      bestPayableOfferKc(offers[0]!)!,
-      bestPayableOfferKc(offers[1]!)!,
+      bestPayableOfferKc(offers[0]!, TODAY)!,
+      bestPayableOfferKc(offers[1]!, TODAY)!,
     );
-    const ref0 = referenceBeforeBestPayKc(offers[0]!, bestPayableOfferKc(offers[0]!)!);
-    const ref1 = referenceBeforeBestPayKc(offers[1]!, bestPayableOfferKc(offers[1]!)!);
+    const ref0 = referenceBeforeBestPayKc(offers[0]!, bestPayableOfferKc(offers[0]!, TODAY)!, TODAY);
+    const ref1 = referenceBeforeBestPayKc(offers[1]!, bestPayableOfferKc(offers[1]!, TODAY)!, TODAY);
     expect(minPay).toBe(50);
     expect(ref0).toBe(120);
     expect(ref1).toBeNull();
-    expect(aggregateProductSavingsKc(offers)).toBe(20);
+    expect(aggregateProductSavingsKc(offers, TODAY)).toBe(20);
   });
 
   it("nepoužije regálovou cenu jako referenci, když ji referenceBeforeBestPayKc odmítne", () => {
@@ -115,8 +115,8 @@ describe("aggregateProductSavingsKc", () => {
         price_standard: null,
       }),
     ];
-    expect(savingsVersusReferenceKc(offers[0]!)).toBe(0);
-    expect(aggregateProductSavingsKc(offers)).toBe(0);
+    expect(savingsVersusReferenceKc(offers[0]!, TODAY)).toBe(0);
+    expect(aggregateProductSavingsKc(offers, TODAY)).toBe(0);
   });
 
   it("zahrne řádek i po 100. pozici — dříve slice(0,100) vynechal vysoké úspory v patě výběru", () => {
@@ -135,8 +135,8 @@ describe("aggregateProductSavingsKc", () => {
       price_standard: 100,
     });
     const all = [...fillers, tail];
-    expect(aggregateProductSavingsKc(fillers)).toBe(0);
-    expect(aggregateProductSavingsKc(all)).toBe(60);
-    expect(aggregateProductSavingsKc(all.slice(0, 100))).toBe(0);
+    expect(aggregateProductSavingsKc(fillers, TODAY)).toBe(0);
+    expect(aggregateProductSavingsKc(all, TODAY)).toBe(60);
+    expect(aggregateProductSavingsKc(all.slice(0, 100), TODAY)).toBe(0);
   });
 });
