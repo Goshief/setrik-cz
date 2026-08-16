@@ -24,7 +24,7 @@ Run `npm run lint`, `npm test`, `npm run typecheck`, `npm run build`, and `npm r
 1. Confirm `main`, clean status, the intended GitHub remote, Node 22, and green gates.
 2. Run `npm run cf:deploy` without custom-domain routes and record the deployment/version ID and workers.dev URL.
 3. Smoke-test `/`, `/ping`, `/api`, `/api/health`, `/robots.txt`, `/sitemap.xml`, one real offer detail, one public product image, redirects, and response headers. Check Worker logs for durable 5xx without exposing secret values.
-4. Only after workers.dev smoke passes, add the `setrik.cz` custom-domain route, deploy again, and repeat the smoke tests on HTTPS production.
+4. Only after workers.dev smoke passes, add the `setrik.cz/*` Worker route over the existing proxied DNS, deploy again, and repeat the smoke tests on HTTPS production.
 5. Verify canonical metadata, Auth callback behavior, shopping list/plan, and admin/import authorization boundaries.
 
 ## Rollback

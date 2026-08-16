@@ -21,10 +21,11 @@
     "NEXT_PUBLIC_SITE_URL": "https://setrik.cz",
     "ALLOW_DEV_ADMIN_BYPASS": "false"
   },
+  "workers_dev": true,
   "routes": [
     {
-      "pattern": "setrik.cz",
-      "custom_domain": true
+      "pattern": "setrik.cz/*",
+      "zone_name": "setrik.cz"
     }
   ],
   "observability": {
