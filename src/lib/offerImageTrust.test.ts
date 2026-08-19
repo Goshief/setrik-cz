@@ -90,16 +90,18 @@ describe("resolveOfferImageDecision", () => {
     expect(chips.candidateUrl).toContain("chipsy.png");
   });
 
-  it("nezobrazí obecný produktový typ ani v approved_image_key", () => {
+  it("zobrazí explicitně schválený obecný produktový typ jako veřejnou ilustraci", () => {
     const decision = resolveOfferImageDecision(
       offer({ approved_image_key: "sunka.png" }),
     );
 
     expect(decision).toMatchObject({
-      displayUrl: null,
       confidence: "product_type",
       source: "approved_product_type",
     });
+    expect(decision.displayUrl).toContain(
+      "/storage/v1/object/public/product-types/sunka.png",
+    );
   });
 
   it("ponechá zdrojový ořez a kandidáta jen jako auditní kandidáty", () => {
