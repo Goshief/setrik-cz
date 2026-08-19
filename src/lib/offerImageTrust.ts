@@ -108,6 +108,34 @@ function keyUrl(value: unknown): string | null {
   return getProductTypeImageUrl(normalized);
 }
 
+/**
+ * Když DB už nese schválený klíč i absolutní veřejnou URL stejného objektu,
+ * použijeme ji přímo. Tím veřejné karty nejsou závislé na tom, zda je při
+ * Cloudflare SSR dostupná NEXT_PUBLIC_SUPABASE_URL/SUPABASE_URL.
+ */
+function approvedStorageUrlFromOffer(offer: OfferRow): string | null {
+  const rawKey = text(offer.approved_image_key);
+  const rawUrl = httpsUrl(offer.image_url);
+  if (!rawKey || !rawUrl) return null;
+
+  const key = normalizeOfferStorageKey(rawKey);
+  if (!key || !isTrustedProductTypeStorageKey(key)) return null;
+
+  try {
+    const url = new URL(rawUrl);
+    if (url.username || url.password) return null;
+    const marker = "/storage/v1/object/public/product-types/";
+    const markerIndex = url.pathname.indexOf(marker);
+    if (markerIndex < 0) return null;
+    const objectPath = decodeURIComponent(
+      url.pathname.slice(markerIndex + marker.length),
+    ).replace(/^\/+/, "");
+    return objectPath === key ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 function keyDecision(
   rawKey: unknown,
   options: {
@@ -167,6 +195,21 @@ function keyDecision(
 export function resolveOfferImageDecision(
   offer: OfferRow,
 ): OfferImageDecision {
+  const directApprovedUrl = approvedStorageUrlFromOffer(offer);
+  if (directApprovedUrl) {
+    const normalized = normalizeOfferStorageKey(text(offer.approved_image_key));
+    const generic = isGenericProductTypeStorageKey(normalized);
+    return {
+      displayUrl: directApprovedUrl,
+      candidateUrl: directApprovedUrl,
+      confidence: generic ? "product_type" : "exact",
+      source: generic ? "approved_product_type" : "approved_product_asset",
+      reason: generic
+        ? "Schválený produktový typ používá přímo ověřenou veřejnou Storage URL z databáze."
+        : "Schválený produktový asset používá přímo ověřenou veřejnou Storage URL z databáze.",
+    };
+  }
+
   const approved = keyDecision(offer.approved_image_key, {
     approved: true,
     exactSource: "approved_product_asset",
