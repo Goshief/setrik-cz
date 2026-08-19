@@ -38,7 +38,8 @@ export type OfferImageDecision = {
 };
 
 /**
- * Obecný produktový typ smí UI použít jen jako zřetelně ilustrační fallback.
+ * Obecný produktový typ smí UI použít jen jako zřetelně ilustrační fallback,
+ * pokud nebyl explicitně schválen automatickým/admin procesem.
  * Neschválené kandidáty konkrétních produktů zůstávají pouze auditními daty.
  */
 export function offerImageFallbackUrl(
@@ -130,12 +131,13 @@ function keyDecision(
   }
   if (isGenericProductTypeStorageKey(normalized)) {
     return {
-      displayUrl: null,
+      displayUrl: options.approved ? url : null,
       candidateUrl: url,
       confidence: "product_type",
       source: options.genericSource,
-      reason:
-        "Asset reprezentuje obecný produktový typ, nikoli konkrétní nabídku.",
+      reason: options.approved
+        ? "Produktový typ byl explicitně schválen pro veřejné ilustrační zobrazení."
+        : "Asset reprezentuje obecný produktový typ, nikoli konkrétní nabídku.",
     };
   }
   if (options.approved) {
