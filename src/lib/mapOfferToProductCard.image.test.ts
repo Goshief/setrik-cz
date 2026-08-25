@@ -34,7 +34,7 @@ describe("mapOfferRowToProductCard image trust", () => {
     expect(card.imageSource).toBe("inferred_product_type");
   });
 
-  it("přenese pouze produktově specifický schválený obrázek", () => {
+  it("přenese pouze produktově specifický schválený obrázek jako exact", () => {
     const card = mapOfferRowToProductCard(
       offer({ approved_image_key: "albert-kureci-sunka-362.jpg" }),
       0,
@@ -47,7 +47,7 @@ describe("mapOfferRowToProductCard image trust", () => {
     expect(card.imageSource).toBe("approved_product_asset");
   });
 
-  it("serverové obohacení nepovýší obecný ani neschválený obrázek na produktovou fotografii", () => {
+  it("serverové obohacení může použít ověřený produktový typ jako ilustrační obrázek", () => {
     const [generic, candidate] = enrichOffersWithCardImageUrls([
       offer({ approved_image_key: "sunka.png" }),
       offer({
@@ -57,11 +57,12 @@ describe("mapOfferRowToProductCard image trust", () => {
     ]);
 
     expect(generic).toMatchObject({
-      card_image_url: null,
       card_image_confidence: "product_type",
       card_image_source: "approved_product_type",
     });
+    expect(generic?.card_image_url).toContain("sunka.png");
     expect(generic?.card_image_fallback_url).toContain("sunka.png");
+
     expect(candidate).toMatchObject({
       card_image_url: null,
       card_image_confidence: "probable",
