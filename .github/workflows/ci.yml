@@ -66,12 +66,17 @@ jobs:
           done
 
           curl --silent --show-error --location https://setrik.cz/ -o /tmp/home-body
-          if grep -Eq "DB nepřipojena|Chybí připojení k databázi|V tomto výběru:.*>0<|V tomto výběru: 0 nabídek" /tmp/home-body; then
-            echo "Homepage lost Supabase connection or rendered an empty feed"
-            grep -Eo "DB nepřipojena|Chybí připojení k databázi|V tomto výběru:[^<]{0,80}" /tmp/home-body | head || true
+          if grep -Eq "DB nepřipojena|Chybí připojení k databázi" /tmp/home-body; then
+            echo "Homepage lost Supabase connection"
             exit 1
           fi
           grep -q "DB připojena" /tmp/home-body
+          sed 's/<[^>]*>/ /g' /tmp/home-body | tr -s '[:space:]' ' ' > /tmp/home-text
+          if ! grep -Eq "V tomto výběru:[[:space:]]*[1-9][0-9]*[[:space:]]*nabídek" /tmp/home-text; then
+            echo "Homepage does not show a non-zero offers feed"
+            grep -Eo "V tomto výběru:[^<]{0,100}" /tmp/home-body | head || true
+            exit 1
+          fi
 
           curl --silent --show-error --location https://setrik.cz/slevy -o /tmp/slevy-body
           grep -q "Najdi nabídky podle toho, co opravdu kupuješ" /tmp/slevy-body
