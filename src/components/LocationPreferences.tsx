@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export const LOCATION_STORAGE_KEY = "setrik-location-preferences-v1";
 
@@ -19,16 +19,19 @@ const DEFAULTS: LocationPreferencesValue = { city: "", postcode: "", latitude: n
 const radiusOptions = [1, 3, 5, 10, 20] as const;
 const storeOptions = [1, 2, 3] as const;
 
-export function LocationPreferences() {
-  const [prefs, setPrefs] = useState<LocationPreferencesValue>(DEFAULTS);
-  const [status, setStatus] = useState("");
+function loadInitialPreferences(): LocationPreferencesValue {
+  if (typeof window === "undefined") return DEFAULTS;
+  try {
+    const raw = window.localStorage.getItem(LOCATION_STORAGE_KEY);
+    return raw ? { ...DEFAULTS, ...JSON.parse(raw) } : DEFAULTS;
+  } catch {
+    return DEFAULTS;
+  }
+}
 
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(LOCATION_STORAGE_KEY);
-      if (raw) setPrefs({ ...DEFAULTS, ...JSON.parse(raw) });
-    } catch {}
-  }, []);
+export function LocationPreferences() {
+  const [prefs, setPrefs] = useState<LocationPreferencesValue>(loadInitialPreferences);
+  const [status, setStatus] = useState("");
 
   const save = (next: LocationPreferencesValue, message = "Nastavení uloženo.") => {
     const stamped = { ...next, updatedAt: new Date().toISOString() };
@@ -76,7 +79,7 @@ export function LocationPreferences() {
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{radiusOptions.map(value => <button key={value} type="button" aria-pressed={prefs.radiusKm === value} onClick={() => save({ ...prefs, radiusKm: value })} style={pill(prefs.radiusKm === value)}>{value} km</button>)}</div>
         <h2 style={{ margin: "24px 0 4px", fontSize: 20 }}>Do kolika obchodů chcete jet?</h2>
         <p style={{ margin: "5px 0 14px", color: "#6b7280" }}>Šetřík bude při plánování respektovat tento limit.</p>
-        <div style={{ display: "flex", gap: 8 }}>{storeOptions.map(value => <button key={value} type="button" aria-pressed={prefs.maxStores === value} onClick={() => save({ ...prefs, maxStores: value })} style={pill(prefs.maxStores === value)}>{value} {value === 1 ? "obchod" : value < 5 ? "obchody" : "obchodů"}</button>)}</div>
+        <div style={{ display: "flex", gap: 8 }}>{storeOptions.map(value => <button key={value} type="button" aria-pressed={prefs.maxStores === value} onClick={() => save({ ...prefs, maxStores: value })} style={pill(prefs.maxStores === value)}>{value} {value === 1 ? "obchod" : "obchody"}</button>)}</div>
       </div>
 
       <div style={{ marginTop: 18, padding: 18, border: "1px solid #bbf7d0", borderRadius: 16, background: "#f0fdf4" }}>
