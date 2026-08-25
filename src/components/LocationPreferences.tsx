@@ -25,12 +25,19 @@ export function LocationPreferences() {
   const [status, setStatus] = useState("");
 
   useEffect(() => {
+    let frame: number | null = null;
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setPrefs({ ...DEFAULTS, ...JSON.parse(raw) });
+      if (raw) {
+        const restored = { ...DEFAULTS, ...JSON.parse(raw) } as Preferences;
+        frame = window.requestAnimationFrame(() => setPrefs(restored));
+      }
     } catch {
       // Ignore invalid local state and keep safe defaults.
     }
+    return () => {
+      if (frame != null) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   const save = (next: Preferences) => {
