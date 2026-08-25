@@ -1,7 +1,14 @@
 /**
- * Jednotné čtení Supabase proměnných (stejná logika jako v dashboardu).
- * Trimuje mezery — častá chyba při kopírování z .env.
+ * Jednotné čtení Supabase proměnných.
+ *
+ * Veřejná project URL a publishable key nejsou tajemství; Supabase je navrhuje
+ * pro použití ve frontend bundle. Proto má produkce bezpečný fallback, aby
+ * statický prerender na Cloudflare nikdy nespadl jen kvůli chybějícímu CI env.
+ * Server-only service role key fallback NEMÁ a nikdy nesmí být v klientském kódu.
  */
+
+const DEFAULT_PUBLIC_SUPABASE_URL = "https://qeemacnpokbklmmyidet.supabase.co";
+const DEFAULT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_d392UrVAYOMnDM62ZAU9jw_APyU3OJj";
 
 function trimEnv(v: string | undefined): string | undefined {
   if (v == null || v === "") return undefined;
@@ -11,21 +18,22 @@ function trimEnv(v: string | undefined): string | undefined {
 
 /** Project URL z Settings → API (Project URL). */
 export function getSupabaseUrlFromEnv(): string | undefined {
-  /* Na serveru často stačí jen SUPABASE_URL v .env; klient má v bundle jen NEXT_PUBLIC_*. */
   return (
     trimEnv(process.env.NEXT_PUBLIC_SUPABASE_URL) ??
-    trimEnv(process.env.SUPABASE_URL)
+    trimEnv(process.env.SUPABASE_URL) ??
+    DEFAULT_PUBLIC_SUPABASE_URL
   );
 }
 
 /**
- * Anon JWT nebo publishable klíč (Dashboard často ukazuje jen druhý).
- * Preferuje ANON_KEY, jinak PUBLISHABLE_DEFAULT_KEY.
+ * Anon JWT nebo publishable klíč. Preferuje env, jinak veřejný produkční
+ * publishable fallback. Service-role key se zde nikdy nepoužívá.
  */
 export function getSupabaseAnonOrPublishableKeyFromEnv(): string | undefined {
   return (
     trimEnv(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) ??
-    trimEnv(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY)
+    trimEnv(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY) ??
+    DEFAULT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
   );
 }
 
