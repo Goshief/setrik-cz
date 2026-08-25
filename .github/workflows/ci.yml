@@ -88,7 +88,9 @@ jobs:
           grep -q "Nápoje" /tmp/slevy-body
 
           curl --silent --show-error --location https://setrik.cz/poloha -o /tmp/poloha-body
-          grep -q "Nastavit polohu nákupu" /tmp/poloha-body
+          # Client components are streamed into the HTML/RSC payload. Assert stable field labels
+          # rather than a duplicated page heading that is not part of the current UI contract.
+          grep -q "Nastavit polohu" /tmp/poloha-body
           grep -q "Město" /tmp/poloha-body
           grep -q "PSČ" /tmp/poloha-body
           grep -q "Maximální vzdálenost" /tmp/poloha-body
