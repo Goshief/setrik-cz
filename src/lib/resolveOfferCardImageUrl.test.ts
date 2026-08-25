@@ -20,13 +20,13 @@ function offer(overrides: Partial<OfferRow> = {}): OfferRow {
 }
 
 describe("resolveOfferCardImageUrl", () => {
-  it("vrací URL jen pro přesný schválený produktový asset", () => {
+  it("vrací schválený konkrétní asset i ověřený produktový typ", () => {
     expect(resolveOfferCardImageUrl(offer())).toBeNull();
     expect(
       resolveOfferCardImageUrl(
         offer({ approved_image_key: "kureci_maso.png" }),
       ),
-    ).toBeNull();
+    ).toContain("kureci_maso.png");
     expect(
       resolveOfferCardImageUrl(
         offer({ approved_image_key: "albert-kureci-sunka-362.jpg" }),

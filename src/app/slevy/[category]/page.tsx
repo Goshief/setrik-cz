@@ -1,0 +1,82 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { HomeOfferCarousel } from "@/app/HomeOfferCarousel";
+import {
+  PUBLIC_RETAIL_CATEGORIES,
+  publicRetailCategoryById,
+} from "@/domain/offers/publicRetailTaxonomy";
+import { loadPublicCategoryOffers } from "@/lib/publicCategoryOffers";
+import { mapOfferRowToProductCard } from "@/lib/mapOfferToProductCard";
+import { offerCardMapKey } from "@/lib/offerId";
+import { todayYmdInPrague } from "@/lib/pragueDate";
+import type { ProductCardData } from "@/components/prehled/types";
+
+type PageProps = { params: Promise<{ category: string }> };
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { category } = await params;
+  const node = publicRetailCategoryById(category);
+  if (!node) return {};
+  return {
+    title: `${node.label} v akci | Šetřík`,
+    description: `Aktuální nabídky v kategorii ${node.label}. Porovnej ceny, jednotkové ceny a dostupné akce.`,
+    alternates: { canonical: `/slevy/${node.id}` },
+  };
+}
+
+export default async function SlevyCategoryPage({ params }: PageProps) {
+  const { category } = await params;
+  const node = publicRetailCategoryById(category);
+  if (!node) notFound();
+
+  const todayYmd = todayYmdInPrague();
+  const result = await loadPublicCategoryOffers(node.id, todayYmd);
+  const cardsByOfferId: Record<string, ProductCardData> = {};
+  for (let index = 0; index < result.offers.length; index++) {
+    const offer = result.offers[index]!;
+    cardsByOfferId[offerCardMapKey(offer)] = mapOfferRowToProductCard(
+      offer,
+      index,
+      todayYmd,
+    );
+  }
+
+  return (
+    <main style={{ maxWidth: 1280, margin: "0 auto", padding: "24px 16px 64px" }}>
+      <nav aria-label="Kategorie" style={{ marginBottom: 20 }}>
+        <Link href="/slevy">Všechny kategorie</Link>
+      </nav>
+      <header style={{ marginBottom: 24 }}>
+        <p style={{ margin: 0, opacity: 0.65 }}>Aktuální nabídky</p>
+        <h1 style={{ margin: "6px 0 8px" }}>{node.label}</h1>
+        <p style={{ margin: 0 }}>
+          {result.offers.length} nabídek v této kategorii podle veřejné taxonomie Šetříku.
+        </p>
+      </header>
+
+      {result.offers.length ? (
+        <HomeOfferCarousel
+          offers={result.offers}
+          statusDateYmd={todayYmd}
+          productCardsByOfferId={cardsByOfferId}
+          maxCards={48}
+          ariaLabel={`Nabídky: ${node.label}`}
+        />
+      ) : (
+        <p>V této kategorii teď nemáme publikovatelnou aktivní nabídku.</p>
+      )}
+
+      <section style={{ marginTop: 40 }} aria-labelledby="other-categories">
+        <h2 id="other-categories">Další kategorie</h2>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          {PUBLIC_RETAIL_CATEGORIES.filter((item) => item.id !== node.id).map((item) => (
+            <Link key={item.id} href={`/slevy/${item.id}`}>
+              {item.label}
+            </Link>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}

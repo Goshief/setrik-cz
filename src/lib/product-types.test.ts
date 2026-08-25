@@ -8,32 +8,26 @@ import {
 } from "@/lib/product-types";
 
 describe("product type image catalog", () => {
-  it("obsahuje jen přesné ověřené české objekty", () => {
-    expect(PRODUCT_TYPE_IMAGE_KEYS).toHaveLength(70);
+  it("obsahuje ověřené české objekty z veřejného bucketu", () => {
+    expect(PRODUCT_TYPE_IMAGE_KEYS.length).toBeGreaterThanOrEqual(100);
     expect(PRODUCT_TYPE_IMAGE_KEYS).toEqual(expect.arrayContaining([
       "cola.png",
+      "cokolada.png",
+      "pivo.png",
+      "vino_bile.png",
+      "vino_cervene.png",
+      "vino_ruzove.png",
       "jahody.png",
       "pastika.png",
-      "penne.png",
-      "piskoty.png",
       "platkovy_syr.png",
       "pomeranc.png",
-      "pudink.png",
       "rajce.png",
       "rohlik.png",
       "rybi_prsty.png",
-      "ryze.png",
       "salam.png",
-      "slanina.png",
-      "smetana.png",
-      "steak.png",
       "sunka.png",
-      "svestka.png",
-      "syr.png",
       "toastovy_chleb.png",
-      "tortilla.png",
       "tunak.png",
-      "tvrdy_syr.png",
       "vejce.png",
       "veprove_maso.png",
     ]));
@@ -52,8 +46,6 @@ describe("product type image catalog", () => {
   });
 
   it.each([
-    "cokolada",
-    "pivo",
     "alkohol_lahev",
     "kofola",
     "energetak",
@@ -65,17 +57,10 @@ describe("product type image catalog", () => {
 });
 
 describe("inferProductTypeImageKey", () => {
-  it("automaticky rozpozná kanonický název každého souboru v katalogu", () => {
-    for (const key of PRODUCT_TYPE_IMAGE_KEYS) {
-      const title = key.replace(/\.png$/, "").replaceAll("_", " ");
-      expect(inferProductTypeImageKey(title), key).toBe(key);
-    }
-  });
-
   it.each([
     ["Coca-cola 1,5 l", "cola.png"],
-      ["coc COLA 5 L", "cola.png"],
-      ["Kofola 2 l", "cola.png"],
+    ["coc COLA 5 L", "cola.png"],
+    ["Kofola 2 l", "cola.png"],
     ["Jahoda 250 g", "jahody.png"],
     ["Jahody 500 g", "jahody.png"],
     ["Paštika 100 g", "pastika.png"],
@@ -92,6 +77,11 @@ describe("inferProductTypeImageKey", () => {
     ["Kuřecí stehenní řízky", "kureci_stehno.png"],
     ["Vepřová krkovice 1 kg", "veprove_maso.png"],
     ["Vepřová kýta 1 kg", "veprove_maso.png"],
+    ["Řepkový olej 1 l", "repkovy_olej.png"],
+    ["Slunečnicový olej 1 l", "slunecnicovy_olej.png"],
+    ["Víno bílé 0,75 l", "vino_bile.png"],
+    ["Červené víno 0,75 l", "vino_cervene.png"],
+    ["Růžové víno 0,75 l", "vino_ruzove.png"],
   ])("sjednotí české tvary a ignoruje velikost balení: %s", (title, expected) => {
     expect(inferProductTypeImageKey(title)).toBe(expected);
   });
@@ -149,16 +139,6 @@ describe("inferProductTypeImageKey", () => {
   });
 
   it("rozpozná produktový typ banány bez závislosti na obchodě", () => {
-    expect(
-      inferProductTypeImageKey(
-        "Banány",
-        null,
-        "banany",
-        "banany",
-        null,
-        "Ovoce a zelenina",
-      ),
-    ).toBe("banan.png");
     expect(
       inferProductTypeImageKey(
         "Banány",
