@@ -65,6 +65,14 @@ jobs:
             fi
           done
 
+          curl --silent --show-error --location https://setrik.cz/ -o /tmp/home-body
+          if grep -Eq "DB nepřipojena|Chybí připojení k databázi|V tomto výběru:.*>0<|V tomto výběru: 0 nabídek" /tmp/home-body; then
+            echo "Homepage lost Supabase connection or rendered an empty feed"
+            grep -Eo "DB nepřipojena|Chybí připojení k databázi|V tomto výběru:[^<]{0,80}" /tmp/home-body | head || true
+            exit 1
+          fi
+          grep -q "DB připojena" /tmp/home-body
+
           curl --silent --show-error --location https://setrik.cz/slevy -o /tmp/slevy-body
           grep -q "Najdi nabídky podle toho, co opravdu kupuješ" /tmp/slevy-body
           grep -q "Nápoje" /tmp/slevy-body
@@ -84,6 +92,7 @@ jobs:
             --write-out '%{http_code}' \
             "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/offers_visible?select=id&limit=1")
           test "$supabase_code" = "200"
+          grep -q '"id"' /tmp/supabase-offers
 
           image_code=$(curl --silent --show-error --location --output /tmp/vino-image --write-out '%{http_code}' "https://qeemacnpokbklmmyidet.supabase.co/storage/v1/object/public/product-types/vino_bile.png")
           test "$image_code" = "200"
