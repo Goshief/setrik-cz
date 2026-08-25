@@ -70,7 +70,12 @@ jobs:
             echo "Homepage lost Supabase connection"
             exit 1
           fi
-          grep -q "DB připojena" /tmp/home-body
+          grep -q "Nastavit polohu" /tmp/home-body
+          grep -q "Kategorie" /tmp/home-body
+          if grep -q "8 000 Kč měsíčně" /tmp/home-body; then
+            echo "Unverified 8 000 Kč monthly claim returned to homepage"
+            exit 1
+          fi
           sed 's/<[^>]*>/ /g' /tmp/home-body | tr -s '[:space:]' ' ' > /tmp/home-text
           if ! grep -Eq "V tomto výběru:[[:space:]]*[1-9][0-9]*[[:space:]]*nabídek" /tmp/home-text; then
             echo "Homepage does not show a non-zero offers feed"
@@ -83,7 +88,11 @@ jobs:
           grep -q "Nápoje" /tmp/slevy-body
 
           curl --silent --show-error --location https://setrik.cz/poloha -o /tmp/poloha-body
-          grep -q "Nastav" /tmp/poloha-body
+          grep -q "Nastavit polohu nákupu" /tmp/poloha-body
+          grep -q "Město" /tmp/poloha-body
+          grep -q "PSČ" /tmp/poloha-body
+          grep -q "Maximální vzdálenost" /tmp/poloha-body
+          grep -q "Maximální počet obchodů" /tmp/poloha-body
 
           curl --silent --show-error --location https://setrik.cz/akce -o /tmp/akce-body
           if grep -q "Chybí připojení k databázi" /tmp/akce-body; then
