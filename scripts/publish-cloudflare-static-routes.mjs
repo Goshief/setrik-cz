@@ -8,6 +8,8 @@ const staticRoutes = [
   ["prihlaseni.html", "prihlaseni.html"],
   ["slevy.html", "slevy.html"],
   ["poloha.html", "poloha.html"],
+  ["zrnka.html", "zrnka.html"],
+  ["podminky.html", "podminky.html"],
 ];
 
 const mappings = staticRoutes.map(([sourceName, destinationName]) => [
