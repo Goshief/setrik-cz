@@ -17,6 +17,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: a3ade7c4621e226f23fe0d3dae611ef6
       NEXT_PUBLIC_SUPABASE_URL: https://qeemacnpokbklmmyidet.supabase.co
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: sb_publishable_d392UrVAYOMnDM62ZAU9jw_APyU3OJj
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,6 +28,14 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run typecheck
+      - name: Verify production server secret on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          if [[ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY is not configured as a GitHub Actions repository secret."
+            exit 1
+          fi
       - run: npm run build
       - run: npm run cf:build
       - name: Deploy to Cloudflare
@@ -37,6 +46,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          fail() {
+            echo "::error::$1"
+            exit 1
+          }
+          require_text() {
+            local file="$1"
+            local pattern="$2"
+            local label="$3"
+            if ! grep -q "$pattern" "$file"; then
+              echo "Missing expected marker: $pattern"
+              head -c 1600 "$file" || true
+              fail "$label"
+            fi
+          }
+
           routes=(
             "https://setrik.cz/"
             "https://setrik.cz/akce"
@@ -55,51 +79,43 @@ jobs:
             code=$(curl --silent --show-error --location --retry 3 --retry-delay 2 --output /tmp/smoke-body --write-out '%{http_code}' "$url")
             echo "HTTP $code"
             if [[ ! "$code" =~ ^2[0-9][0-9]$ ]]; then
-              echo "Smoke test failed for $url"
-              head -c 1200 /tmp/smoke-body || true
-              exit 1
+              head -c 1600 /tmp/smoke-body || true
+              fail "Production route returned HTTP $code: $url"
             fi
             if grep -qi "Internal Error" /tmp/smoke-body; then
-              echo "Internal Error marker found for $url"
-              exit 1
+              fail "Internal Error marker found for $url"
             fi
           done
 
           curl --silent --show-error --location https://setrik.cz/ -o /tmp/home-body
           if grep -Eq "DB nepřipojena|Chybí připojení k databázi" /tmp/home-body; then
-            echo "Homepage lost Supabase connection"
-            exit 1
+            fail "Homepage lost Supabase connection"
           fi
-          grep -q "Nastavit polohu" /tmp/home-body
-          grep -q "Kategorie" /tmp/home-body
+          require_text /tmp/home-body "Nastavit polohu" "Homepage is missing location CTA"
+          require_text /tmp/home-body "Kategorie" "Homepage is missing categories"
           if grep -q "8 000 Kč měsíčně" /tmp/home-body; then
-            echo "Unverified 8 000 Kč monthly claim returned to homepage"
-            exit 1
+            fail "Unverified 8 000 Kč monthly claim returned to homepage"
           fi
           sed 's/<[^>]*>/ /g' /tmp/home-body | tr -s '[:space:]' ' ' > /tmp/home-text
           if ! grep -Eq "V tomto výběru:[[:space:]]*[1-9][0-9]*[[:space:]]*nabídek" /tmp/home-text; then
-            echo "Homepage does not show a non-zero offers feed"
             grep -Eo "V tomto výběru:[^<]{0,100}" /tmp/home-body | head || true
-            exit 1
+            fail "Homepage does not show a non-zero offers feed"
           fi
 
           curl --silent --show-error --location https://setrik.cz/slevy -o /tmp/slevy-body
-          grep -q "Najdi nabídky podle toho, co opravdu kupuješ" /tmp/slevy-body
-          grep -q "Nápoje" /tmp/slevy-body
+          require_text /tmp/slevy-body "Najdi nabídky podle toho, co opravdu kupuješ" "Slevy page lost its main copy"
+          require_text /tmp/slevy-body "Nápoje" "Slevy page lost category content"
 
           curl --silent --show-error --location https://setrik.cz/poloha -o /tmp/poloha-body
-          # Client components are streamed into the HTML/RSC payload. Assert stable field labels
-          # rather than a duplicated page heading that is not part of the current UI contract.
-          grep -q "Nastavit polohu" /tmp/poloha-body
-          grep -q "Město" /tmp/poloha-body
-          grep -q "PSČ" /tmp/poloha-body
-          grep -q "Maximální vzdálenost" /tmp/poloha-body
-          grep -q "Maximální počet obchodů" /tmp/poloha-body
+          require_text /tmp/poloha-body "Nastavit polohu" "Location page lost CTA"
+          require_text /tmp/poloha-body "Město" "Location page lost city field"
+          require_text /tmp/poloha-body "PSČ" "Location page lost postcode field"
+          require_text /tmp/poloha-body "Maximální vzdálenost" "Location page lost distance field"
+          require_text /tmp/poloha-body "Maximální počet obchodů" "Location page lost store limit field"
 
           curl --silent --show-error --location https://setrik.cz/akce -o /tmp/akce-body
           if grep -q "Chybí připojení k databázi" /tmp/akce-body; then
-            echo "Production offers page is missing Supabase configuration"
-            exit 1
+            fail "Production offers page is missing Supabase configuration"
           fi
 
           supabase_code=$(curl --silent --show-error --location \
@@ -107,9 +123,21 @@ jobs:
             --output /tmp/supabase-offers \
             --write-out '%{http_code}' \
             "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/offers_visible?select=id&limit=1")
-          test "$supabase_code" = "200"
-          grep -q '"id"' /tmp/supabase-offers
+          if [[ "$supabase_code" != "200" ]]; then
+            cat /tmp/supabase-offers || true
+            fail "Supabase offers_visible REST smoke returned HTTP $supabase_code"
+          fi
+          if ! grep -q '"id"' /tmp/supabase-offers; then
+            cat /tmp/supabase-offers || true
+            fail "Supabase offers_visible REST smoke returned no offer id"
+          fi
 
           image_code=$(curl --silent --show-error --location --output /tmp/vino-image --write-out '%{http_code}' "https://qeemacnpokbklmmyidet.supabase.co/storage/v1/object/public/product-types/vino_bile.png")
-          test "$image_code" = "200"
-          test -s /tmp/vino-image
+          if [[ "$image_code" != "200" ]]; then
+            fail "Product image vino_bile.png returned HTTP $image_code"
+          fi
+          if [[ ! -s /tmp/vino-image ]]; then
+            fail "Product image vino_bile.png returned an empty body"
+          fi
+
+          echo "P0 production smoke passed"
