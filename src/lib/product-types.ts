@@ -36,10 +36,6 @@ function publicObjectUrl(objectPath: string): string | null {
   return `${base}/storage/v1/object/public/${BUCKET}/${encodedPath}`;
 }
 
-/**
- * Staré anglické klíče z DB → český kanonický objekt v bucketu.
- * Alias je pouze vstupní kompatibilita; resolver vždy sestaví českou URL.
- */
 const LEGACY_BASE_TO_CZECH = Object.fromEntries(
   Object.entries(LEGACY_PRODUCT_TYPE_IMAGE_ALIASES).map(([legacy, key]) => [
     legacy,
@@ -51,7 +47,6 @@ const CZECH_CATALOG_BASES = new Set(
   PRODUCT_TYPE_IMAGE_KEYS.map((key) => key.replace(/\.png$/, "")),
 );
 
-/** Obecný katalogový typ není fotografií konkrétního produktu. */
 export function isGenericProductTypeStorageKey(
   raw: string | null | undefined,
 ): boolean {
@@ -82,16 +77,11 @@ function storageKeyBaseLower(imageKey: string): string {
     .toLowerCase();
 }
 
-/** Základ názvu po přemapování z angličtiny. */
 export function czechStorageBaseFromKey(raw: string): string {
   const base = storageKeyBaseLower(raw);
   return LEGACY_BASE_TO_CZECH[base] ?? base;
 }
 
-/**
- * Klíč je použitelný pro Storage URL: žádné generické špatné hodnoty,
- * po případné normalizaci angličtiny je základ v českém katalogu nebo jde o vlastní soubor.
- */
 export function isTrustedProductTypeStorageKey(
   raw: string | null | undefined,
 ): boolean {
@@ -105,7 +95,6 @@ export function isTrustedProductTypeStorageKey(
   const czechBase = czechStorageBaseFromKey(s);
   if (CZECH_CATALOG_BASES.has(czechBase)) return true;
 
-  /* Vlastní upload (např. mandarinka.png, lidl-foo-2024.png) — pouze bezpečný název souboru. */
   if (/^[a-z0-9][a-z0-9._-]*\.(png|jpg|jpeg|webp)$/i.test(s)) return true;
   return false;
 }
@@ -129,7 +118,6 @@ function normalizeStorageObjectPath(imageKey: string): string {
   return `${czechBase}.${ext}`;
 }
 
-/** `null` = chybí env nebo klíč; UI nezobrazí obrázek. */
 export function getProductTypeImageUrl(imageKey?: string | null): string | null {
   if (imageKey == null || String(imageKey).trim() === "") return null;
   if (!isTrustedProductTypeStorageKey(String(imageKey).trim())) return null;
@@ -140,9 +128,6 @@ export function getProductTypeImageUrl(imageKey?: string | null): string | null 
   return publicObjectUrl(path);
 }
 
-/**
- * Český fallback z názvu produktu — žádné anglické názvy souborů, žádné generické „sýr“ z názvu.
- */
 export function inferProductTypeImageKey(
   offerName?: string | null,
   brand?: string | null,
@@ -160,8 +145,6 @@ export function inferProductTypeImageKey(
       .trim()
       .replace(/\s+/g, " ");
 
-  // Balení (1,5 l / 5 l / 100 g) zůstává jen jako nesouvisející token;
-  // typ produktu určují slova z názvu, entity, normalizace a značky.
   const signal = normalize(
     [productFamilyKey, normalizedNameCanonical, normalizedName, offerName, brand]
       .filter(Boolean)
@@ -186,6 +169,14 @@ export function inferProductTypeImageKey(
     "hovezi_maso.png",
     "mlete_maso.png",
     "veprove_maso.png",
+    "repkovy_olej.png",
+    "slunecnicovy_olej.png",
+    "vino_bile.png",
+    "vino_cervene.png",
+    "vino_ruzove.png",
+    "cerny_caj.png",
+    "zeleny_caj.png",
+    "pomerancovy_dzus.png",
     "cola.png",
     ...PRODUCT_TYPE_IMAGE_KEYS,
   ] as const;
@@ -197,8 +188,6 @@ export function inferProductTypeImageKey(
     if (aliases.some(hasAlias)) return key;
   }
 
-  // „Hroznové víno“ je ovoce jen při hmotnostním balení; nápoj v litrech
-  // se nesmí zaměnit za hrozny.
   if (
     tokens.has("hroznove") &&
     tokens.has("vino") &&
