@@ -20,10 +20,9 @@ describe("Cloudflare critical-route CPU guard", () => {
     expect(packageJson.scripts["cf:build"]).toContain("publish-cloudflare-static-routes.mjs");
     expect(wrangler).toContain('"run_worker_first": false');
     expect(wrangler).toContain('"html_handling": "auto-trailing-slash"');
-    expect(publisher).toContain('["index.html", "index.html"]');
-    expect(publisher).toContain('["prihlaseni.html", "prihlaseni.html"]');
-    expect(publisher).toContain('["slevy.html", "slevy.html"]');
-    expect(publisher).toContain('["poloha.html", "poloha.html"]');
+    for (const route of ["index", "prihlaseni", "slevy", "poloha", "zrnka", "podminky"]) {
+      expect(publisher).toContain(`["${route}.html", "${route}.html"]`);
+    }
     expect(publisher).toContain('"api", "health"');
     expect(publisher).toContain('supabase: "not_checked"');
     expect(assetHeaders).toContain("X-Content-Type-Options: nosniff");
