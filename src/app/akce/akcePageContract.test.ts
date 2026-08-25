@@ -15,15 +15,17 @@ describe("/akce page contract", () => {
     expect(page).toContain('action="/akce"');
   });
 
-  it("/hledani je alias a navigace obsahuje viditelné Akce", () => {
+  it("/hledani je alias a hlavní navigace zpřístupňuje klíčové produktové vstupy", () => {
     const alias = source("../hledani/page.tsx");
     const nav = source("../../components/AppNav.tsx");
     expect(alias).toContain("buildAkceAliasTarget");
     expect(alias).toContain("redirect(");
+    expect(nav).toContain('{ href: "/", label: "Domů" }');
     expect(nav).toContain('{ href: "/akce", label: "Akce" }');
-    expect(nav).toContain('{ href: "/", label: "Dom\\u016f" }');
-    expect(nav).not.toContain("styles.brand");
-    expect(nav).not.toContain('aria-label="\\u0160et\\u0159\\u00edk');
+    expect(nav).toContain('{ href: "/slevy", label: "Kategorie" }');
+    expect(nav).toContain('href="/poloha"');
+    expect(nav).toContain("Nastavit polohu");
+    expect(nav).toContain("styles.brand");
     expect(nav).not.toContain('{ href: "/hledani", label:');
   });
 
