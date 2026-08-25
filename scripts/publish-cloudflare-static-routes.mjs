@@ -3,10 +3,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const mappings = [
-  [path.join(root, ".next", "server", "app", "index.html"), path.join(root, ".open-next", "assets", "index.html")],
-  [path.join(root, ".next", "server", "app", "prihlaseni.html"), path.join(root, ".open-next", "assets", "prihlaseni.html")],
+const staticRoutes = [
+  ["index.html", "index.html"],
+  ["prihlaseni.html", "prihlaseni.html"],
+  ["slevy.html", "slevy.html"],
+  ["poloha.html", "poloha.html"],
 ];
+
+const mappings = staticRoutes.map(([sourceName, destinationName]) => [
+  path.join(root, ".next", "server", "app", sourceName),
+  path.join(root, ".open-next", "assets", destinationName),
+]);
 
 for (const [source, destination] of mappings) {
   if (!fs.existsSync(source)) {
@@ -16,6 +23,7 @@ for (const [source, destination] of mappings) {
   fs.copyFileSync(source, destination);
   process.stdout.write(`Published Static Asset ${path.relative(root, destination)}\n`);
 }
+
 const healthDestination = path.join(root, ".open-next", "assets", "api", "health");
 fs.mkdirSync(path.dirname(healthDestination), { recursive: true });
 fs.writeFileSync(
