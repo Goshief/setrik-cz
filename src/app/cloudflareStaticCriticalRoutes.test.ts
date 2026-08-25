@@ -6,7 +6,7 @@ const root = process.cwd();
 const read = (relativePath: string) => fs.readFileSync(path.join(root, relativePath), "utf8");
 
 describe("Cloudflare critical-route CPU guard", () => {
-  it("prerenders homepage and login", () => {
+  it("prerenders critical public routes", () => {
     expect(read("src/app/page.tsx")).toContain('export const dynamic = "force-static"');
     expect(read("src/app/prihlaseni/page.tsx")).toContain('export const dynamic = "force-static"');
   });
@@ -20,8 +20,10 @@ describe("Cloudflare critical-route CPU guard", () => {
     expect(packageJson.scripts["cf:build"]).toContain("publish-cloudflare-static-routes.mjs");
     expect(wrangler).toContain('"run_worker_first": false');
     expect(wrangler).toContain('"html_handling": "auto-trailing-slash"');
-    expect(publisher).toContain('"index.html"');
-    expect(publisher).toContain('"prihlaseni.html"');
+    expect(publisher).toContain('["index.html", "index.html"]');
+    expect(publisher).toContain('["prihlaseni.html", "prihlaseni.html"]');
+    expect(publisher).toContain('["slevy.html", "slevy.html"]');
+    expect(publisher).toContain('["poloha.html", "poloha.html"]');
     expect(publisher).toContain('"api", "health"');
     expect(publisher).toContain('supabase: "not_checked"');
     expect(assetHeaders).toContain("X-Content-Type-Options: nosniff");
