@@ -37,9 +37,15 @@ jobs:
           set -euo pipefail
           routes=(
             "https://setrik.cz/"
+            "https://setrik.cz/akce"
             "https://setrik.cz/slevy"
-            "https://setrik.cz/poloha"
             "https://setrik.cz/slevy/napoje"
+            "https://setrik.cz/poloha"
+            "https://setrik.cz/muj-nakupni-seznam"
+            "https://setrik.cz/plan-nakupu"
+            "https://setrik.cz/zrnka"
+            "https://setrik.cz/prihlaseni"
+            "https://setrik.cz/podminky"
             "https://setrik.cz/api/health"
           )
           for url in "${routes[@]}"; do
@@ -51,4 +57,19 @@ jobs:
               head -c 1200 /tmp/smoke-body || true
               exit 1
             fi
+            if grep -qi "Internal Error" /tmp/smoke-body; then
+              echo "Internal Error marker found for $url"
+              exit 1
+            fi
           done
+
+          curl --silent --show-error --location https://setrik.cz/slevy -o /tmp/slevy-body
+          grep -q "Najdi nabídky podle toho, co opravdu kupuješ" /tmp/slevy-body
+          grep -q "Nápoje" /tmp/slevy-body
+
+          curl --silent --show-error --location https://setrik.cz/poloha -o /tmp/poloha-body
+          grep -q "Nastav" /tmp/poloha-body
+
+          image_code=$(curl --silent --show-error --location --output /tmp/vino-image --write-out '%{http_code}' "https://qeemacnpokbklmmyidet.supabase.co/storage/v1/object/public/product-types/vino_bile.png")
+          test "$image_code" = "200"
+          test -s /tmp/vino-image
