@@ -174,6 +174,13 @@ export const PUBLIC_RETAIL_CATEGORIES = [
 
 export type PublicRetailCategoryId = (typeof PUBLIC_RETAIL_CATEGORIES)[number]["id"];
 
+function normalizeTaxonomyText(value: unknown): string {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("cs-CZ");
+}
+
 function offerHaystack(offer: OfferRow): string {
   return [
     offer.category,
@@ -203,6 +210,12 @@ export function publicRetailSubcategoryById(categoryId: string, subcategoryId: s
 }
 
 export function publicRetailCategoryForOffer(offer: OfferRow) {
+  const sourceCategory = normalizeTaxonomyText(offer.category);
+  const explicit = sourceCategory
+    ? PUBLIC_RETAIL_CATEGORIES.find((category) => category.test.test(sourceCategory))
+    : null;
+  if (explicit) return explicit;
+
   const haystack = offerHaystack(offer);
   return PUBLIC_RETAIL_CATEGORIES.find((category) => category.test.test(haystack)) ?? null;
 }
