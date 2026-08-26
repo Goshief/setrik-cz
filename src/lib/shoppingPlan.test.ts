@@ -250,6 +250,8 @@ describe("computeShoppingPlan", () => {
       complete: false,
       totalKc: null,
     });
+    expect(plan.recommendedStoreLimit).toBe(2);
+    expect(plan.possibleSavingsKc).toBe(25);
   });
 
   it("při stejné ceně deterministicky vybere bližší řetězec", () => {
