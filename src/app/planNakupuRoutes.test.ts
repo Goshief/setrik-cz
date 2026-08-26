@@ -43,9 +43,9 @@ describe("Plán nákupu routes", () => {
     expect(client).not.toContain("Vyzkoušet Premium");
   });
 
-  it("nevykresluje prázdné podrobnosti bez skutečných položek", () => {
+  it("vykreslí podrobnosti jen pro variantu se skutečnými položkami", () => {
     const client = source("./plan-nakupu/PlanNakupuClient.tsx");
-    expect(client).toContain("{variant.items.length > 0 ? (");
+    expect(client).toMatch(/variant\.items\.length\s*\?\s*<details/);
     expect(client).not.toContain("detailItemsEmpty");
   });
 });
