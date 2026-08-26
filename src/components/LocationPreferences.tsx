@@ -15,28 +15,29 @@ export type LocationPreferencesValue = {
   updatedAt: string | null;
 };
 
-const DEFAULTS: LocationPreferencesValue = { city: "", postcode: "", latitude: null, longitude: null, radiusKm: 5, maxStores: 2, updatedAt: null };
+export const DEFAULT_LOCATION_PREFERENCES: LocationPreferencesValue = { city: "", postcode: "", latitude: null, longitude: null, radiusKm: 5, maxStores: 2, updatedAt: null };
 const radiusOptions = [1, 3, 5, 10, 20] as const;
 const storeOptions = [1, 2, 3] as const;
 
-function loadInitialPreferences(): LocationPreferencesValue {
-  if (typeof window === "undefined") return DEFAULTS;
+export function readLocationPreferences(): LocationPreferencesValue {
+  if (typeof window === "undefined") return DEFAULT_LOCATION_PREFERENCES;
   try {
     const raw = window.localStorage.getItem(LOCATION_STORAGE_KEY);
-    return raw ? { ...DEFAULTS, ...JSON.parse(raw) } : DEFAULTS;
+    return raw ? { ...DEFAULT_LOCATION_PREFERENCES, ...JSON.parse(raw) } : DEFAULT_LOCATION_PREFERENCES;
   } catch {
-    return DEFAULTS;
+    return DEFAULT_LOCATION_PREFERENCES;
   }
 }
 
 export function LocationPreferences() {
-  const [prefs, setPrefs] = useState<LocationPreferencesValue>(loadInitialPreferences);
+  const [prefs, setPrefs] = useState<LocationPreferencesValue>(readLocationPreferences);
   const [status, setStatus] = useState("");
 
   const save = (next: LocationPreferencesValue, message = "Nastavení uloženo.") => {
     const stamped = { ...next, updatedAt: new Date().toISOString() };
     setPrefs(stamped);
     window.localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(stamped));
+    window.dispatchEvent(new CustomEvent("setrik-location-changed", { detail: stamped }));
     setStatus(message);
   };
 
