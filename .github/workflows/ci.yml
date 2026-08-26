@@ -51,6 +51,25 @@ jobs:
               fail "$label"
             fi
           }
+          fetch_until_text() {
+            local url="$1"
+            local file="$2"
+            local pattern="$3"
+            local label="$4"
+            local separator="?"
+            if [[ "$url" == *"?"* ]]; then separator="&"; fi
+            for attempt in 1 2 3 4 5 6; do
+              curl --silent --show-error --location \
+                --header "Cache-Control: no-cache" \
+                "${url}${separator}__smoke=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${attempt}" \
+                -o "$file"
+              if grep -q "$pattern" "$file"; then
+                return 0
+              fi
+              sleep 3
+            done
+            require_text "$file" "$pattern" "$label"
+          }
 
           routes=(
             "https://setrik.cz/"
@@ -59,6 +78,7 @@ jobs:
             "https://setrik.cz/slevy/napoje"
             "https://setrik.cz/poloha"
             "https://setrik.cz/obchody"
+            "https://setrik.cz/obchody/lidl"
             "https://setrik.cz/slevy/lekarna"
             "https://setrik.cz/slevy/napoje?subcategory=alkohol"
             "https://setrik.cz/muj-nakupni-seznam"
@@ -96,18 +116,33 @@ jobs:
             fail "Homepage does not show a non-zero offers feed"
           fi
 
+          for viewport in desktop mobile; do
+            if [[ "$viewport" == "mobile" ]]; then
+              user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"
+            else
+              user_agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/127 Safari/537.36"
+            fi
+            curl --silent --show-error --location --user-agent "$user_agent" https://setrik.cz/ -o "/tmp/nav-${viewport}"
+            require_text "/tmp/nav-${viewport}" "Kategorie" "${viewport} navigation lost categories"
+            require_text "/tmp/nav-${viewport}" "Obchody" "${viewport} navigation lost stores"
+            require_text "/tmp/nav-${viewport}" "Nákupní seznam" "${viewport} navigation lost basket"
+            require_text "/tmp/nav-${viewport}" "Nastavit polohu" "${viewport} navigation lost location"
+          done
+
           curl --silent --show-error --location https://setrik.cz/slevy -o /tmp/slevy-body
           require_text /tmp/slevy-body "Najdi nabídky podle toho, co opravdu kupuješ" "Slevy page lost its main copy"
           require_text /tmp/slevy-body "Nápoje" "Slevy page lost category content"
-
-          curl --silent --show-error --location https://setrik.cz/slevy -o /tmp/slevy-body
           require_text /tmp/slevy-body "Lékárna" "Slevy page lost the pharmacy category"
 
-          curl --silent --show-error --location "https://setrik.cz/slevy/napoje?subcategory=alkohol" -o /tmp/alkohol-body
-          require_text /tmp/alkohol-body "Alkoholické nápoje" "Drinks page lost the alcohol subcategory"
+          fetch_until_text \
+            "https://setrik.cz/slevy/napoje?subcategory=alkohol" \
+            /tmp/alkohol-body \
+            "Alkoholické nápoje" \
+            "Drinks page lost the alcohol subcategory"
 
           curl --silent --show-error --location https://setrik.cz/obchody -o /tmp/obchody-body
           require_text /tmp/obchody-body "Obchody v nabídkách Šetříku" "Stores page lost its heading"
+          fetch_until_text https://setrik.cz/obchody/lidl /tmp/lidl-body "Lidl" "Lidl retailer page is unavailable"
 
           curl --silent --show-error --location https://setrik.cz/poloha -o /tmp/poloha-body
           require_text /tmp/poloha-body "Kde chcete nakupovat?" "Location page lost heading"
@@ -140,7 +175,7 @@ jobs:
             --header "apikey: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY}" \
             --output /tmp/supabase-branches \
             --write-out '%{http_code}' \
-            "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/store_branches?select=retailer_id,city,postal_code&city=eq.Vy%C5%A1kov&is_active=eq.true")
+            "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/store_branches?select=id,retailer_id,branch_name,city,postal_code&city=eq.Vy%C5%A1kov&is_active=eq.true")
           if [[ "$branches_code" != "200" ]]; then
             cat /tmp/supabase-branches || true
             fail "Supabase store_branches REST smoke returned HTTP $branches_code"
@@ -157,6 +192,17 @@ jobs:
             fi
           done
 
+          lidl_branch_id=$(jq -r '[.[] | select(.retailer_id == "lidl")][0].id // empty' /tmp/supabase-branches)
+          if [[ -z "$lidl_branch_id" ]]; then
+            fail "Cannot derive an active Lidl branch for deep-link smoke"
+          fi
+          fetch_until_text \
+            "https://setrik.cz/obchody/lidl/${lidl_branch_id}" \
+            /tmp/lidl-branch-body \
+            "Lidl Vyškov" \
+            "Lidl branch deep-link is unavailable"
+          require_text /tmp/lidl-branch-body "Upravit nákupní oblast" "Branch page lost area preferences"
+
           image_code=$(curl --silent --show-error --location --output /tmp/vino-image --write-out '%{http_code}' "https://qeemacnpokbklmmyidet.supabase.co/storage/v1/object/public/product-types/vino_bile.png")
           if [[ "$image_code" != "200" ]]; then
             fail "Product image vino_bile.png returned HTTP $image_code"
@@ -165,4 +211,4 @@ jobs:
             fail "Product image vino_bile.png returned an empty body"
           fi
 
-          echo "P01 production smoke passed"
+          echo "P00-P03 production smoke passed"

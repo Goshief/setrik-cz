@@ -24,9 +24,18 @@ describe("P02 public navigation contract", () => {
     expect(nav).toContain('name="q"');
   });
 
+  it("keeps the navigation usable on narrow mobile viewports", () => {
+    const css = read("src/components/AppNav.module.css");
+    expect(css).toContain("@media (max-width: 520px)");
+    expect(css).toContain("overflow-x: auto");
+    expect(css).toContain("flex-basis: 100%");
+    expect(css).toContain("white-space: nowrap");
+  });
+
   it("does not create a dead stores navigation link", () => {
     const storesPage = read("src/app/obchody/page.tsx");
     expect(storesPage).toContain("loadAkceOffersPage");
+    expect(storesPage).toContain("/obchody/${encodeURIComponent(store.value)}");
     expect(storesPage).toContain("/akce?store=");
     expect(storesPage).toContain("publikovatelnou aktivní nabídku");
   });
