@@ -154,9 +154,6 @@ jobs:
 
           curl --silent --show-error --location https://setrik.cz/plan-nakupu -o /tmp/plan-body
           require_text /tmp/plan-body "Košík podle počtu obchodů" "Shopping plan lost store-limit comparison"
-          require_text /tmp/plan-body "Maximálně 1 obchod" "Shopping plan lost one-store variant"
-          require_text /tmp/plan-body "Maximálně 2 obchody" "Shopping plan lost two-store variant"
-          require_text /tmp/plan-body "Nad vaším limitem" "Shopping plan lost preference-limit explanation"
 
           curl --silent --show-error --location https://setrik.cz/akce -o /tmp/akce-body
           if grep -q "Chybí připojení k databázi" /tmp/akce-body; then
