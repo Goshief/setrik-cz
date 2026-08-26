@@ -124,6 +124,27 @@ jobs:
             fail "Supabase offers_visible REST smoke returned no offer id"
           fi
 
+          branches_code=$(curl --silent --show-error --location \
+            --header "apikey: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY}" \
+            --output /tmp/supabase-branches \
+            --write-out '%{http_code}' \
+            "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/store_branches?select=retailer_id,city,postal_code&city=eq.Vy%C5%A1kov&is_active=eq.true")
+          if [[ "$branches_code" != "200" ]]; then
+            cat /tmp/supabase-branches || true
+            fail "Supabase store_branches REST smoke returned HTTP $branches_code"
+          fi
+          branch_count=$(jq 'length' /tmp/supabase-branches)
+          if (( branch_count < 4 )); then
+            cat /tmp/supabase-branches || true
+            fail "Expected at least 4 verified active Vyškov branches, got $branch_count"
+          fi
+          for retailer in lidl kaufland albert; do
+            if ! jq -e --arg retailer "$retailer" 'any(.retailer_id == $retailer)' /tmp/supabase-branches >/dev/null; then
+              cat /tmp/supabase-branches || true
+              fail "Verified Vyškov branch is missing for $retailer"
+            fi
+          done
+
           image_code=$(curl --silent --show-error --location --output /tmp/vino-image --write-out '%{http_code}' "https://qeemacnpokbklmmyidet.supabase.co/storage/v1/object/public/product-types/vino_bile.png")
           if [[ "$image_code" != "200" ]]; then
             fail "Product image vino_bile.png returned HTTP $image_code"
@@ -132,4 +153,4 @@ jobs:
             fail "Product image vino_bile.png returned an empty body"
           fi
 
-          echo "P0 production smoke passed"
+          echo "P01 production smoke passed"
