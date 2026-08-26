@@ -9,8 +9,9 @@ const read = (relativePath: string) => fs.readFileSync(path.join(root, relativeP
 describe("P02 public navigation contract", () => {
   it("keeps exactly 16 public category entry points including pharmacy", () => {
     expect(PUBLIC_RETAIL_CATEGORIES).toHaveLength(16);
-    expect(PUBLIC_RETAIL_CATEGORIES.some((item) => item.id === "lekarna")).toBe(true);
-    expect(PUBLIC_RETAIL_CATEGORIES.some((item) => item.id === "alkohol")).toBe(false);
+    const ids = new Set<string>(PUBLIC_RETAIL_CATEGORIES.map((item) => item.id));
+    expect(ids.has("lekarna")).toBe(true);
+    expect(ids.has("alkohol")).toBe(false);
   });
 
   it("exposes categories, stores, location, basket and global search", () => {
