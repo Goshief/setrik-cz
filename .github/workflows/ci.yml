@@ -145,8 +145,11 @@ jobs:
             "Alkoholické nápoje" \
             "Drinks page lost the alcohol subcategory"
 
-          curl --silent --show-error --location https://setrik.cz/obchody -o /tmp/obchody-body
-          require_text /tmp/obchody-body "Obchody v nabídkách Šetříku" "Stores page lost its heading"
+          fetch_until_text \
+            "https://setrik.cz/obchody" \
+            /tmp/obchody-body \
+            "Obchody v nabídkách Šetříku" \
+            "Stores page lost its heading"
           fetch_until_text https://setrik.cz/obchody/lidl /tmp/lidl-body "Lidl" "Lidl retailer page is unavailable"
 
           curl --silent --show-error --location https://setrik.cz/poloha -o /tmp/poloha-body
