@@ -212,7 +212,11 @@ jobs:
             /tmp/lidl-branch-body \
             "Lidl Vyškov" \
             "Lidl branch deep-link is unavailable"
-          require_text /tmp/lidl-branch-body "Upravit nákupní oblast" "Branch page lost area preferences"
+          fetch_until_text \
+            "https://setrik.cz/obchody/lidl/${lidl_branch_id}" \
+            /tmp/lidl-branch-body \
+            "Upravit nákupní oblast" \
+            "Branch page lost area preferences"
 
           image_code=$(curl --silent --show-error --location --output /tmp/vino-image --write-out '%{http_code}' "https://qeemacnpokbklmmyidet.supabase.co/storage/v1/object/public/product-types/vino_bile.png")
           if [[ "$image_code" != "200" ]]; then
