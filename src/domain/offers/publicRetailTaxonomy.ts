@@ -215,8 +215,9 @@ export function publicRetailSubcategoryForOffer(offer: OfferRow, categoryId: str
 }
 
 export function offerMatchesPublicRetailCategory(offer: OfferRow, id: string): boolean {
-  const category = publicRetailCategoryById(id);
-  return category ? category.test.test(offerHaystack(offer)) : false;
+  const requested = publicRetailCategoryById(id);
+  const assigned = publicRetailCategoryForOffer(offer);
+  return requested != null && assigned?.id === requested.id;
 }
 
 export function offerMatchesPublicRetailSubcategory(
