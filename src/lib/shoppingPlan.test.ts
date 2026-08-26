@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { OfferRow } from "@/lib/offerDisplay";
 import type { ShoppingListEntry } from "@/lib/shoppingListTypes";
 import { computeShoppingPlan } from "@/lib/shoppingPlan";
+import { selectStoreBranchesForPreferences } from "@/lib/storeBranches";
 
 const TODAY = "2026-07-29";
 
@@ -151,6 +152,60 @@ describe("computeShoppingPlan", () => {
       TODAY,
       { allowedStoreIds: ["lidl"] },
     );
+    expect(
+      plan.variants.find((variant) => variant.id === "today")?.items[0],
+    ).toMatchObject({ storeName: "Lidl", unitPriceKc: 20 });
+  });
+
+  it("propojí GPS radius, povolené store_id a limit obchodů end-to-end", () => {
+    const selection = selectStoreBranchesForPreferences(
+      [
+        {
+          id: 1,
+          retailer_id: "lidl",
+          branch_name: "Lidl Vyškov",
+          address_line: "Brněnská 471/11",
+          city: "Vyškov",
+          postal_code: "68201",
+          latitude: 49.27417,
+          longitude: 16.99199,
+          is_active: true,
+        },
+        {
+          id: 2,
+          retailer_id: "albert",
+          branch_name: "Albert Brno",
+          address_line: "Brno",
+          city: "Brno",
+          postal_code: "60200",
+          latitude: 49.1951,
+          longitude: 16.6068,
+          is_active: true,
+        },
+      ],
+      {
+        city: "",
+        postcode: "",
+        latitude: 49.2775,
+        longitude: 16.9989,
+        radiusKm: 3,
+      },
+    );
+    const product = comparableProduct("milk|1l", "Mléko");
+    const plan = computeShoppingPlan(
+      [entry("1", "Mléko")],
+      [
+        offer("1", "lidl", 20, product),
+        offer("2", "albert", 10, product),
+      ],
+      TODAY,
+      {
+        maxStores: 1,
+        allowedStoreIds: selection.allowedStoreIds,
+      },
+    );
+
+    expect(selection.allowedStoreIds).toEqual(["lidl"]);
     expect(
       plan.variants.find((variant) => variant.id === "today")?.items[0],
     ).toMatchObject({ storeName: "Lidl", unitPriceKc: 20 });
