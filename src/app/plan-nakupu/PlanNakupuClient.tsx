@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   readLocationPreferences,
+  writeLocationPreferences,
   type LocationPreferencesValue,
 } from "@/components/LocationPreferences";
 import { useShoppingList } from "@/hooks/useShoppingList";
@@ -178,6 +179,11 @@ export function PlanNakupuClient({ offers }: Props) {
     (variant) => variant.maxStores === plan.recommendedStoreLimit,
   );
 
+  const selectStoreLimit = (maxStores: 1 | 2 | 3) => {
+    const current = location ?? readLocationPreferences();
+    setLocation(writeLocationPreferences({ ...current, maxStores }));
+  };
+
   const branchStatus =
     activeBranchFilter?.status === "ready"
       ? activeBranchFilter.mode === "radius"
@@ -263,6 +269,8 @@ export function PlanNakupuClient({ offers }: Props) {
                   recommended={
                     variant.maxStores === plan.recommendedStoreLimit
                   }
+                  selected={variant.maxStores === (location?.maxStores ?? 2)}
+                  onSelect={selectStoreLimit}
                 />
               ))}
             </div>
@@ -325,9 +333,13 @@ export function PlanNakupuClient({ offers }: Props) {
 function StoreLimitCard({
   variant,
   recommended,
+  selected,
+  onSelect,
 }: {
   variant: ShoppingStoreLimitVariant;
   recommended: boolean;
+  selected: boolean;
+  onSelect: (maxStores: 1 | 2 | 3) => void;
 }) {
   const title =
     variant.maxStores === 1
@@ -384,6 +396,20 @@ function StoreLimitCard({
         </p>
       ) : null}
       <p className={styles.explanation}>{variant.explanation}</p>
+      <div className={styles.variantAction}>
+        <button
+          type="button"
+          aria-pressed={selected}
+          onClick={() => onSelect(variant.maxStores)}
+        >
+          {selected
+            ? "Aktuální limit"
+            : variant.withinPreference
+              ? "Použít tuto variantu"
+              : "Povolit a přepočítat"}
+        </button>
+        <span>{selected ? "Vybráno" : "Změnit limit"}</span>
+      </div>
     </article>
   );
 }
