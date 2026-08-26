@@ -101,7 +101,25 @@ describe("PlanNakupuClient", () => {
     expect(html).toContain("Lidl");
     expect(html).toContain("29,9");
     expect(html).toContain("<strong>Termín:</strong> Dnes");
+    expect(html).toContain("Košík podle počtu obchodů");
+    expect(html).toContain("Maximálně 1 obchod");
+    expect(html).toContain("Maximálně 2 obchody");
+    expect(html).toContain("Nad vaším limitem");
+    expect(html).toContain("Doporučeno Šetříkem");
     expect(html).toContain("Připravujeme");
     expect(html.match(/Vybrat tuto variantu/g)).toHaveLength(1);
+  });
+
+  it("nevydává variantu nad uloženým limitem za dostupnou", () => {
+    state.entries = [entry("1", "Mléko")];
+
+    const html = renderToStaticMarkup(
+      createElement(PlanNakupuClient, {
+        offers: [offer("1", "Mléko polotučné 1 l")],
+      }),
+    );
+
+    expect(html).toContain("Varianta překračuje váš limit 2 obchodů.");
+    expect(html.match(/Nad vaším limitem/g)).toHaveLength(1);
   });
 });
