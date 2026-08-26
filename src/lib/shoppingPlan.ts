@@ -1,6 +1,10 @@
 import { resolveOfferPrice } from "@/domain/offers/priceModel";
 import type { OfferRow } from "@/lib/offerDisplay";
-import { isCompatibleComparableOffer } from "@/lib/offerDetailContext";
+import {
+  COMPARABLE_OFFER_MATCH_POLICY,
+  offerMatchesPolicy,
+  type OfferMatchPolicy,
+} from "@/lib/offerMatchPolicy";
 import { formatOfferNameWithPackaging } from "@/lib/offerPackaging";
 import { getOffersForShoppingEntry } from "@/lib/shoppingListResolveOffers";
 import type { ShoppingListEntry } from "@/lib/shoppingListTypes";
@@ -12,6 +16,8 @@ export type ShoppingPlanOptions = {
   allowedStoreIds?: readonly string[];
   /** Nejkratší vzdušná vzdálenost k pobočce řetězce; slouží jen jako tie-break a pro vysvětlení. */
   storeDistancesKm?: Readonly<Record<string, number>>;
+  /** Výslovná pravidla, zda smí plán použít srovnatelnou nabídku nebo substituci. */
+  matchPolicy?: OfferMatchPolicy;
 };
 
 export type ShoppingPlanItem = {
@@ -85,6 +91,7 @@ function filterOffers(
 function comparableOffersForEntry(
   entry: ShoppingListEntry,
   offers: OfferRow[],
+  matchPolicy: OfferMatchPolicy,
 ): OfferRow[] {
   const exact = getOffersForShoppingEntry(entry, offers)[0];
   if (!exact) return [];
@@ -94,7 +101,7 @@ function comparableOffersForEntry(
     ...offers.filter(
       (candidate) =>
         String(candidate.id) !== String(exact.id) &&
-        isCompatibleComparableOffer(exact, candidate),
+        offerMatchesPolicy(exact, candidate, matchPolicy),
     ),
   ];
 }
@@ -104,8 +111,9 @@ function pricedCandidatesForEntry(
   offers: OfferRow[],
   todayYmd: string,
   validity: "active" | "future",
+  matchPolicy: OfferMatchPolicy,
 ): PricedCandidate[] {
-  return comparableOffersForEntry(entry, offers)
+  return comparableOffersForEntry(entry, offers, matchPolicy)
     .map((offer) => {
       const price = resolveOfferPrice(offer, "shopping", todayYmd);
       if (
@@ -225,9 +233,10 @@ function resolveItems(
   validity: "active" | "future",
   maxStores: 1 | 2 | 3,
   storeDistancesKm: Readonly<Record<string, number>> = {},
+  matchPolicy: OfferMatchPolicy = COMPARABLE_OFFER_MATCH_POLICY,
 ): ShoppingPlanItem[] {
   const groups = entries.map((entry) =>
-    pricedCandidatesForEntry(entry, offers, todayYmd, validity),
+    pricedCandidatesForEntry(entry, offers, todayYmd, validity, matchPolicy),
   );
   const selected = chooseBestCandidates(
     groups,
@@ -307,10 +316,19 @@ function buildStoreLimitVariant(
   maxStores: 1 | 2 | 3,
   preferenceLimit: 1 | 2 | 3,
   storeDistancesKm: Readonly<Record<string, number>>,
+  matchPolicy: OfferMatchPolicy,
 ): ShoppingStoreLimitVariant {
   const withinPreference = maxStores <= preferenceLimit;
   const items = withinPreference
-    ? resolveItems(entries, offers, todayYmd, "active", maxStores, storeDistancesKm)
+    ? resolveItems(
+        entries,
+        offers,
+        todayYmd,
+        "active",
+        maxStores,
+        storeDistancesKm,
+        matchPolicy,
+      )
     : [];
   const documentedSubtotalKc = items.length
     ? round2(items.reduce((sum, item) => sum + item.totalPriceKc, 0))
@@ -363,6 +381,7 @@ export function computeShoppingPlan(
   const maxStores = options.maxStores ?? 3;
   const eligibleOffers = filterOffers(offers, options);
   const storeDistancesKm = options.storeDistancesKm ?? {};
+  const matchPolicy = options.matchPolicy ?? COMPARABLE_OFFER_MATCH_POLICY;
   const activeItems = resolveItems(
     entries,
     eligibleOffers,
@@ -370,6 +389,7 @@ export function computeShoppingPlan(
     "active",
     maxStores,
     storeDistancesKm,
+    matchPolicy,
   );
   const futureItems = resolveItems(
     entries,
@@ -378,6 +398,7 @@ export function computeShoppingPlan(
     "future",
     maxStores,
     storeDistancesKm,
+    matchPolicy,
   );
   const activeStores = [...new Set(activeItems.map((item) => item.storeName))];
 
@@ -467,6 +488,7 @@ export function computeShoppingPlan(
       limit,
       maxStores,
       storeDistancesKm,
+      matchPolicy,
     ),
   );
 
