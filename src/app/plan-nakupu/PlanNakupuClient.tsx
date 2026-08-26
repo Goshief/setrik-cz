@@ -130,6 +130,7 @@ export function PlanNakupuClient({ offers }: Props) {
             mode: "unset",
             allowedStoreIds: undefined,
             branchCount: 0,
+            storeDistancesKm: undefined,
           });
         }
       }
