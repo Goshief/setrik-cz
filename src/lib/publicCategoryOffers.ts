@@ -1,6 +1,9 @@
 import { getOfferPipelineMode } from "@/domain/offers/env";
 import { runUserFacingOfferPipeline } from "@/domain/offers/userFacingPipeline";
-import { offerMatchesPublicRetailCategory } from "@/domain/offers/publicRetailTaxonomy";
+import {
+  offerMatchesPublicRetailCategory,
+  offerMatchesPublicRetailSubcategory,
+} from "@/domain/offers/publicRetailTaxonomy";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { normalizeDatabaseOfferId } from "@/lib/offerId";
 import { filterOffersForPublicSearch } from "@/lib/offerInternalTestFilter";
@@ -32,13 +35,24 @@ async function readVisibleOffers(): Promise<OfferRow[]> {
   return rows;
 }
 
-export async function loadPublicCategoryOffers(categoryId: string, todayYmd: string) {
+export async function loadPublicCategoryOffers(
+  categoryId: string,
+  todayYmd: string,
+  subcategoryId?: string,
+) {
   const raw = await readVisibleOffers();
-  const publicRows = filterOffersForPublicSearch(raw as unknown as Record<string, unknown>[]) as OfferRow[];
+  const publicRows = filterOffersForPublicSearch(
+    raw as unknown as Record<string, unknown>[],
+  ) as OfferRow[];
   const pipeline = runUserFacingOfferPipeline(publicRows, todayYmd, getOfferPipelineMode());
-  const active = preferLoyaltyRowWhenFlyerPairExists(pipeline.offers).filter((offer) =>
+  const categoryOffers = preferLoyaltyRowWhenFlyerPairExists(pipeline.offers).filter((offer) =>
     offerMatchesPublicRetailCategory(offer, categoryId),
   );
+  const active = subcategoryId
+    ? categoryOffers.filter((offer) =>
+        offerMatchesPublicRetailSubcategory(offer, categoryId, subcategoryId),
+      )
+    : categoryOffers;
   return {
     offers: enrichOffersWithCardImageUrls(active),
     dataAsOfYmd: pipeline.dataAsOfYmd,

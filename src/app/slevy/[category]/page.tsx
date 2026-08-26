@@ -5,6 +5,7 @@ import { HomeOfferCarousel } from "@/app/HomeOfferCarousel";
 import {
   PUBLIC_RETAIL_CATEGORIES,
   publicRetailCategoryById,
+  publicRetailSubcategoryById,
 } from "@/domain/offers/publicRetailTaxonomy";
 import { loadPublicCategoryOffers } from "@/lib/publicCategoryOffers";
 import { mapOfferRowToProductCard } from "@/lib/mapOfferToProductCard";
@@ -12,7 +13,10 @@ import { offerCardMapKey } from "@/lib/offerId";
 import { todayYmdInPrague } from "@/lib/pragueDate";
 import type { ProductCardData } from "@/components/prehled/types";
 
-type PageProps = { params: Promise<{ category: string }> };
+type PageProps = {
+  params: Promise<{ category: string }>;
+  searchParams: Promise<{ subcategory?: string | string[] }>;
+};
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { category } = await params;
@@ -25,13 +29,22 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function SlevyCategoryPage({ params }: PageProps) {
+export default async function SlevyCategoryPage({ params, searchParams }: PageProps) {
   const { category } = await params;
+  const query = await searchParams;
   const node = publicRetailCategoryById(category);
   if (!node) notFound();
 
+  const requestedSubcategory = Array.isArray(query.subcategory)
+    ? query.subcategory[0]
+    : query.subcategory;
+  const subcategory = requestedSubcategory
+    ? publicRetailSubcategoryById(node.id, requestedSubcategory)
+    : null;
+  if (requestedSubcategory && !subcategory) notFound();
+
   const todayYmd = todayYmdInPrague();
-  const result = await loadPublicCategoryOffers(node.id, todayYmd);
+  const result = await loadPublicCategoryOffers(node.id, todayYmd, subcategory?.id);
   const cardsByOfferId: Record<string, ProductCardData> = {};
   for (let index = 0; index < result.offers.length; index++) {
     const offer = result.offers[index]!;
@@ -49,11 +62,28 @@ export default async function SlevyCategoryPage({ params }: PageProps) {
       </nav>
       <header style={{ marginBottom: 24 }}>
         <p style={{ margin: 0, opacity: 0.65 }}>Aktuální nabídky</p>
-        <h1 style={{ margin: "6px 0 8px" }}>{node.label}</h1>
+        <h1 style={{ margin: "6px 0 8px" }}>
+          {node.label}{subcategory ? ` · ${subcategory.label}` : ""}
+        </h1>
         <p style={{ margin: 0 }}>
-          {result.offers.length} nabídek v této kategorii podle veřejné taxonomie Šetříku.
+          {result.offers.length} nabídek podle veřejné taxonomie Šetříku.
         </p>
       </header>
+
+      <nav aria-label="Podkategorie" style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 24 }}>
+        <Link href={`/slevy/${node.id}`} aria-current={!subcategory ? "page" : undefined}>
+          Vše
+        </Link>
+        {node.subcategories.map((item) => (
+          <Link
+            key={item.id}
+            href={`/slevy/${node.id}?subcategory=${item.id}`}
+            aria-current={subcategory?.id === item.id ? "page" : undefined}
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
 
       {result.offers.length ? (
         <HomeOfferCarousel
@@ -61,7 +91,7 @@ export default async function SlevyCategoryPage({ params }: PageProps) {
           statusDateYmd={todayYmd}
           productCardsByOfferId={cardsByOfferId}
           maxCards={48}
-          ariaLabel={`Nabídky: ${node.label}`}
+          ariaLabel={`Nabídky: ${node.label}${subcategory ? ` – ${subcategory.label}` : ""}`}
         />
       ) : (
         <p>V této kategorii teď nemáme publikovatelnou aktivní nabídku.</p>
