@@ -10,8 +10,8 @@ Tento dokument je zdroj pravdy pro pořadí práce. Bod je **DONE** pouze tehdy,
 |---|---|---|---|---|
 | P00 | Provozní základ a důvěryhodnost | DB feed funguje; kritické routy bez 5xx; žádné neověřené KPI; obrázkový fallback; bezpečný veřejný build | lint, celá testovací sada, typecheck, Next build, Cloudflare build, deploy, produkční route/DB/image smoke | DONE |
 | P01 | Poloha, pobočky a geografické omezení | město/PSČ/GPS, radius 1/3/5/10/20 km, max. 1/2/3 obchody; ověřené pobočky; radius vytváří `allowedStoreIds`; plán respektuje povolené řetězce | Haversine/radius, manuální oblast, RLS anon read/no public write, integrace poloha → pobočky → allowedStoreIds → plán, produkční REST smoke | DONE |
-| P02 | Navigace a veřejná taxonomie | stabilních 16 hlavních kategorií; podkategorie; viditelné Kategorie/Akce/Obchody/Poloha/Košík; žádné raw kategorie jako veřejný kontrakt | slug/mapping, navigační kontrakt, deep-linky, mobilní/desktop smoke | IN PROGRESS |
-| P03 | Řetězce a pobočkové stránky | stránka každého řetězce a pobočky; nabídky, adresa, vzdálenost, oblast a preference uživatele | retailer/branch routing, prázdný stav, RLS/API, produkční deep-link smoke | TODO |
+| P02 | Navigace a veřejná taxonomie | stabilních 16 hlavních kategorií; podkategorie; viditelné Kategorie/Akce/Obchody/Poloha/Košík; žádné raw kategorie jako veřejný kontrakt | slug/mapping, navigační kontrakt, deep-linky, mobilní/desktop smoke | DONE |
+| P03 | Řetězce a pobočkové stránky | stránka každého řetězce a pobočky; nabídky, adresa, vzdálenost, oblast a preference uživatele | retailer/branch routing, prázdný stav, RLS/API, produkční deep-link smoke | DONE |
 | P04 | Chytrý košík a globální optimizer | varianty 1/2/3 obchody; maximalizace pokrytí; minimum ceny; vzdálenost a počet zastávek; transparentní důvod volby | přesná/comparable shoda, subset optimizer, nedostupná položka, radius, stabilní deterministický výsledek, E2E plán | PARTIAL |
 | P05 | Alternativy a produktové párování | přesná shoda oddělená od substituce; povolit/zakázat jinou značku a balení; žádné falešné ekvivalence | collision fixtures, exact/comparable/substitute režimy, manuální override audit | PARTIAL |
 | P06 | Chytrý produkt | kanonický detail produktu napříč obchody; běžná/akční/loyalty/jednotková cena; okolní pobočky a alternativy | product identity, cenová parita karty/detailu, SEO/deep-link, empty/error stavy | PARTIAL |
@@ -45,3 +45,20 @@ Výjimka je povolena pouze pro bezpečnostní incident nebo produkční regresi;
 - veřejné čtení je chráněno RLS policy pouze pro aktivní pobočky, veřejné zápisy jsou odebrané;
 - integrační test prochází cestu radius → `allowedStoreIds` → plán;
 - CI #57: lint, testy, typecheck, Next build, Cloudflare build, deploy a produkční smoke = SUCCESS.
+
+## Evidence dokončení P02
+
+- veřejná taxonomie má přesně 16 stabilních hlavních kategorií a podkategorie; alkohol zůstává pod Nápoji, ne jako 17. kategorie;
+- při mapování má explicitní zdrojová kategorie přednost před vedlejšími slovy v názvu produktu, takže jedna nabídka nekoliduje mezi veřejnými kategoriemi;
+- globální navigace obsahuje Kategorie, Akce, Obchody, Polohu, Nákupní seznam a vyhledávání; úzký viewport zachovává ovladatelné položky horizontálním overflow a vyhledávání přes celý řádek;
+- produkční smoke kontroluje navigační markery s desktop i mobile user-agentem a deep-link podkategorie alkoholu;
+- CI #68: lint, celá testovací sada, typecheck, Next build, Cloudflare build, deploy a produkční smoke = SUCCESS.
+
+## Evidence dokončení P03
+
+- `/obchody` vede na veřejné stránky řetězců a zachovává deep-link na jejich aktivní nabídky;
+- stránka řetězce čte aktivní `store_branches`, vypisuje adresy, prázdný stav, aktuální nabídky a odkazy na pobočky;
+- detail pobočky zobrazuje adresu, oblast a vzdálenost od uložené GPS polohy a odkaz na změnu nákupní oblasti;
+- produkční data obsahují čtyři aktivní ověřené pobočky ve Vyškově pro Lidl, Kaufland a Albert;
+- release smoke odvozuje skutečné ID aktivní Lidl pobočky z veřejného RLS/API čtení a ověřuje její produkční deep-link;
+- CI #68: retailer route, branch route, RLS/API, lint, testy, typecheck, build, deploy a produkční smoke = SUCCESS.
