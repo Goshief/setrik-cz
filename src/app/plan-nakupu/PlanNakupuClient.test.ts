@@ -106,6 +106,8 @@ describe("PlanNakupuClient", () => {
     expect(html).toContain("Maximálně 2 obchody");
     expect(html).toContain("Nad vaším limitem");
     expect(html).toContain("Doporučeno Šetříkem");
+    expect(html).toContain("Aktuální limit");
+    expect(html).toContain("Povolit a přepočítat");
     expect(html).toContain("Připravujeme");
     expect(html.match(/Vybrat tuto variantu/g)).toHaveLength(1);
   });
