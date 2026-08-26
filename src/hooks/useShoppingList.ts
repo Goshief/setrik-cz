@@ -26,9 +26,14 @@ import {
   normalizeShoppingQuantity,
   parseShoppingQuantityInput,
   shoppingEntriesHaveSameIdentity,
+  shoppingListEntryMatchPolicy,
   shoppingListKeyForOffer,
   type ShoppingListEntry,
 } from "@/lib/shoppingListTypes";
+import {
+  normalizeOfferMatchPolicy,
+  type OfferMatchPolicy,
+} from "@/lib/offerMatchPolicy";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { stableOfferIdString } from "@/lib/offerId";
 import { displayNameFromOffer } from "@/domain/offers/normalizeName";
@@ -213,6 +218,28 @@ type ShoppingSyncTask = {
   reapply?: () => void;
 };
 
+function shoppingListMatchPolicyPayload(entry: ShoppingListEntry) {
+  const policy = shoppingListEntryMatchPolicy(entry);
+  return {
+    match_mode: policy.mode,
+    allow_different_brand: policy.allowDifferentBrand,
+    allow_different_package: policy.allowDifferentPackage,
+  };
+}
+
+function sameShoppingListMatchPolicy(
+  left: ShoppingListEntry,
+  right: ShoppingListEntry,
+): boolean {
+  const a = shoppingListEntryMatchPolicy(left);
+  const b = shoppingListEntryMatchPolicy(right);
+  return (
+    a.mode === b.mode &&
+    a.allowDifferentBrand === b.allowDifferentBrand &&
+    a.allowDifferentPackage === b.allowDifferentPackage
+  );
+}
+
 function shoppingListInsertPayload(
   userId: string,
   entry: ShoppingListEntry,
@@ -232,6 +259,7 @@ function shoppingListInsertPayload(
       entry.type === "manual"
         ? (entry.category ?? null)
         : (entry.nameHint ?? null),
+    ...shoppingListMatchPolicyPayload(entry),
   };
 }
 
@@ -247,14 +275,28 @@ function rowToEntry(r: {
   store_id: string | null;
   name_hint: string | null;
   quantity: number | null;
+  match_mode?: unknown;
+  allow_different_brand?: unknown;
+  allow_different_package?: unknown;
 }): ShoppingListEntry | null {
   if (r.entry_type !== "product" || !r.offer_id?.trim()) return null;
   const manual = r.offer_id.startsWith("manual:") || r.list_key.startsWith("m:");
+  const policy = normalizeOfferMatchPolicy({
+    mode:
+      typeof r.match_mode === "string"
+        ? (r.match_mode as OfferMatchPolicy["mode"])
+        : undefined,
+    allowDifferentBrand: r.allow_different_brand === true,
+    allowDifferentPackage: r.allow_different_package === true,
+  });
   const entry: ShoppingListEntry = {
     listKey: r.list_key,
     type: manual ? "manual" : "product",
     label: r.label,
     quantity: normalizeShoppingQuantity(r.quantity),
+    matchMode: policy.mode,
+    allowDifferentBrand: policy.allowDifferentBrand,
+    allowDifferentPackage: policy.allowDifferentPackage,
     ...(manual
       ? { category: r.name_hint ?? undefined }
       : {
@@ -370,7 +412,7 @@ function useShoppingListState() {
             await supabase
               .from("user_shopping_list")
               .select(
-                "list_key, entry_type, label, offer_id, store_id, name_hint, quantity",
+                "list_key, entry_type, label, offer_id, store_id, name_hint, quantity, match_mode, allow_different_brand, allow_different_package",
               ),
           ) as unknown[] | null;
         } catch (error) {
@@ -399,12 +441,22 @@ function useShoppingListState() {
                 listKey: e.listKey,
               };
             }
-          } else if (remoteEntry.quantity !== e.quantity) {
+          } else if (
+            remoteEntry.quantity !== e.quantity ||
+            !sameShoppingListMatchPolicy(remoteEntry, e)
+          ) {
+            const values: Record<string, unknown> = {};
+            if (remoteEntry.quantity !== e.quantity) {
+              values.quantity = e.quantity;
+            }
+            if (!sameShoppingListMatchPolicy(remoteEntry, e)) {
+              Object.assign(values, shoppingListMatchPolicyPayload(e));
+            }
             try {
               supabaseResponseData(
                 await supabase
                   .from("user_shopping_list")
-                  .update({ quantity: e.quantity })
+                  .update(values)
                   .eq("list_key", e.listKey)
                   .eq("user_id", verifiedUserId),
               );
@@ -930,6 +982,105 @@ function useShoppingListState() {
     [enqueueShoppingSync, userId],
   );
 
+  const setMatchPolicy = useCallback(
+    (listKey: string, requestedPolicy: OfferMatchPolicy) => {
+      const nextPolicy = normalizeOfferMatchPolicy(requestedPolicy);
+      setEntries((previousEntries) => {
+        const current = previousEntries.find(
+          (entry) => entry.listKey === listKey && entry.type === "product",
+        );
+        if (!current) return previousEntries;
+        const previousPolicy = shoppingListEntryMatchPolicy(current);
+        if (
+          previousPolicy.mode === nextPolicy.mode &&
+          previousPolicy.allowDifferentBrand ===
+            nextPolicy.allowDifferentBrand &&
+          previousPolicy.allowDifferentPackage ===
+            nextPolicy.allowDifferentPackage
+        ) {
+          return previousEntries;
+        }
+
+        const applyPolicy = (
+          entriesToChange: ShoppingListEntry[],
+          expected: OfferMatchPolicy,
+          replacement: OfferMatchPolicy,
+        ) => {
+          const next = entriesToChange.map((entry) => {
+            if (entry.listKey !== listKey || entry.type !== "product") {
+              return entry;
+            }
+            const actual = shoppingListEntryMatchPolicy(entry);
+            if (
+              actual.mode !== expected.mode ||
+              actual.allowDifferentBrand !== expected.allowDifferentBrand ||
+              actual.allowDifferentPackage !== expected.allowDifferentPackage
+            ) {
+              return entry;
+            }
+            return {
+              ...entry,
+              matchMode: replacement.mode,
+              allowDifferentBrand: replacement.allowDifferentBrand,
+              allowDifferentPackage: replacement.allowDifferentPackage,
+            };
+          });
+          setShoppingListToStorage(next);
+          return next;
+        };
+
+        const next = applyPolicy(
+          previousEntries,
+          previousPolicy,
+          nextPolicy,
+        );
+        if (isSupabaseConfigured() && userId) {
+          enqueueShoppingSync({
+            operation: "update",
+            listKey,
+            run: async () => {
+              const supabase = createBrowserSupabaseClient();
+              const verifiedUserId = await authenticatedUserId(supabase, userId);
+              const data = supabaseResponseData(
+                await supabase
+                  .from("user_shopping_list")
+                  .update({
+                    match_mode: nextPolicy.mode,
+                    allow_different_brand: nextPolicy.allowDifferentBrand,
+                    allow_different_package: nextPolicy.allowDifferentPackage,
+                  })
+                  .eq("list_key", listKey)
+                  .eq("user_id", verifiedUserId)
+                  .select(
+                    "list_key, match_mode, allow_different_brand, allow_different_package",
+                  )
+                  .maybeSingle(),
+              );
+              if (data == null) {
+                throw {
+                  code: "SHOPPING_LIST_UPDATE_NO_ROW",
+                  message:
+                    "Match-policy UPDATE did not match a shopping-list row",
+                  details: `list_key=${listKey}`,
+                };
+              }
+            },
+            rollback: () =>
+              setEntries((entriesToChange) =>
+                applyPolicy(entriesToChange, nextPolicy, previousPolicy),
+              ),
+            reapply: () =>
+              setEntries((entriesToChange) =>
+                applyPolicy(entriesToChange, previousPolicy, nextPolicy),
+              ),
+          });
+        }
+        return next;
+      });
+    },
+    [enqueueShoppingSync, userId],
+  );
+
   const previewKeyForOffer = useCallback((offer: OfferRow) => {
     return shoppingListKeyForOffer(offer);
   }, []);
@@ -949,6 +1100,7 @@ function useShoppingListState() {
       incrementQuantity,
       decrementQuantity,
       setQuantity,
+      setMatchPolicy,
       addProductFromOffer,
       addManualEntry,
       renameManualEntry,
@@ -969,6 +1121,7 @@ function useShoppingListState() {
       incrementQuantity,
       decrementQuantity,
       setQuantity,
+      setMatchPolicy,
       addProductFromOffer,
       addManualEntry,
       renameManualEntry,

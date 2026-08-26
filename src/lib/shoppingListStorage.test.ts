@@ -34,6 +34,32 @@ describe("shopping list LocalStorage", () => {
     expect(getShoppingListFromStorage()[0]?.quantity).toBe(expected);
   });
 
+  it("normalizuje neplatné nebo nebezpečné substituční preference", () => {
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: () =>
+          JSON.stringify([
+            {
+              listKey: "p:1",
+              type: "product",
+              label: "Máslo",
+              offerId: "1",
+              quantity: 1,
+              matchMode: "comparable",
+              allowDifferentBrand: true,
+              allowDifferentPackage: true,
+            },
+          ]),
+      },
+    });
+
+    expect(getShoppingListFromStorage()[0]).toMatchObject({
+      matchMode: "comparable",
+      allowDifferentBrand: false,
+      allowDifferentPackage: false,
+    });
+  });
+
   it("při merge zachová lokální quantity pro shodný listKey", () => {
     const base: Omit<ShoppingListEntry, "quantity"> = {
       listKey: "p:1",

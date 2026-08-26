@@ -373,6 +373,9 @@ describe("ShoppingListProvider Supabase quantity sync", () => {
       quantity: 1,
       store_id: null,
       name_hint: null,
+      match_mode: "comparable",
+      allow_different_brand: false,
+      allow_different_package: false,
     });
     expect(database.updates.at(-1)).toEqual({
       values: { quantity: 2 },
@@ -405,6 +408,52 @@ describe("ShoppingListProvider Supabase quantity sync", () => {
         ["list_key", listKey],
         ["user_id", "user-1"],
       ],
+    });
+    act(() => mounted.root.unmount());
+  });
+
+  it("uloží pravidlo substituce lokálně i do Supabase", async () => {
+    const mounted = await mount();
+
+    act(() =>
+      mounted.current().addEntry({
+        type: "product",
+        label: "Madeta máslo",
+        offerId: "1",
+      }),
+    );
+    const listKey = mounted.current().entries[0]!.listKey;
+    await act(flushAsyncWork);
+
+    act(() =>
+      mounted.current().setMatchPolicy(listKey, {
+        mode: "substitute",
+        allowDifferentBrand: true,
+        allowDifferentPackage: false,
+      }),
+    );
+    await act(flushAsyncWork);
+
+    expect(mounted.current().entries[0]).toMatchObject({
+      matchMode: "substitute",
+      allowDifferentBrand: true,
+      allowDifferentPackage: false,
+    });
+    expect(database.updates.at(-1)).toEqual({
+      values: {
+        match_mode: "substitute",
+        allow_different_brand: true,
+        allow_different_package: false,
+      },
+      filters: [
+        ["list_key", listKey],
+        ["user_id", "user-1"],
+      ],
+    });
+    expect(JSON.parse(stored.get("setrik_shopping_list_v1")!)[0]).toMatchObject({
+      matchMode: "substitute",
+      allowDifferentBrand: true,
+      allowDifferentPackage: false,
     });
     act(() => mounted.root.unmount());
   });

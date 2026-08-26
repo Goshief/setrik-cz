@@ -330,6 +330,44 @@ describe("computeShoppingPlan", () => {
       .toMatchObject({ storeId: "albert", unitPriceKc: 59.9 });
   });
 
+  it("respektuje substituční pravidlo uložené přímo u položky", () => {
+    const madeta = offer("madeta", "albert", 59.9, {
+      extracted_name: "Madeta Jihočeské máslo 250 g",
+      normalized_name: "madeta jihoceske maslo",
+      product_family_key: "madeta|jihoceske maslo",
+      comparable_group_key: "maslo|g",
+      brand: "Madeta",
+      category: "Mléčné a chlazené",
+      pack_unit: "g",
+      pack_unit_qty: 250,
+      unit_base: "g",
+      unit_base_qty: 250,
+    });
+    const privateLabel = offer("private", "lidl", 39.9, {
+      extracted_name: "Pilos máslo 250 g",
+      normalized_name: "pilos maslo",
+      product_family_key: "pilos|maslo",
+      comparable_group_key: "maslo|g",
+      brand: "Pilos",
+      category: "Mléčné a chlazené",
+      pack_unit: "g",
+      pack_unit_qty: 250,
+      unit_base: "g",
+      unit_base_qty: 250,
+    });
+    const selected = {
+      ...entry("madeta", "Madeta máslo"),
+      matchMode: "substitute" as const,
+      allowDifferentBrand: true,
+      allowDifferentPackage: false,
+    };
+
+    const plan = computeShoppingPlan([selected], [madeta, privateLabel], TODAY);
+
+    expect(plan.variants.find((variant) => variant.id === "today")?.items[0])
+      .toMatchObject({ storeId: "lidl", unitPriceKc: 39.9 });
+  });
+
   it("použije jinou značku až po explicitním povolení substituce", () => {
     const madeta = offer("madeta", "albert", 59.9, {
       extracted_name: "Madeta Jihočeské máslo 250 g",

@@ -2,6 +2,11 @@
 import type { OfferRow } from "@/lib/offerDisplay";
 import { stableOfferIdString } from "@/lib/offerId";
 import { displayNameFromOffer } from "@/domain/offers/normalizeName";
+import {
+  normalizeOfferMatchPolicy,
+  type OfferMatchMode,
+  type OfferMatchPolicy,
+} from "@/lib/offerMatchPolicy";
 
 export type ShoppingEntryType = "product" | "manual";
 
@@ -24,7 +29,24 @@ export type ShoppingListEntry = {
   category?: string;
   price?: number;
   detailPath?: string;
+  /** Uživatelská pravidla pro bezpečné párování a substituce této položky. */
+  matchMode?: OfferMatchMode;
+  allowDifferentBrand?: boolean;
+  allowDifferentPackage?: boolean;
 };
+
+export function shoppingListEntryMatchPolicy(
+  entry: Pick<
+    ShoppingListEntry,
+    "matchMode" | "allowDifferentBrand" | "allowDifferentPackage"
+  >,
+): OfferMatchPolicy {
+  return normalizeOfferMatchPolicy({
+    mode: entry.matchMode,
+    allowDifferentBrand: entry.allowDifferentBrand,
+    allowDifferentPackage: entry.allowDifferentPackage,
+  });
+}
 
 export function parseShoppingQuantityInput(value: unknown): number | null {
   const text = typeof value === "string" ? value.trim() : value;

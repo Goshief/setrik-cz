@@ -3,6 +3,7 @@ import {
   makeListKey,
   normalizeShoppingQuantity,
   shoppingEntriesHaveSameIdentity,
+  shoppingListEntryMatchPolicy,
   type ShoppingListEntry,
 } from "./shoppingListTypes";
 
@@ -44,6 +45,16 @@ export function getShoppingListFromStorage(): ShoppingListEntry[] {
           label,
           quantity: normalizeShoppingQuantity(entry.quantity),
         };
+        if (
+          "matchMode" in entry ||
+          "allowDifferentBrand" in entry ||
+          "allowDifferentPackage" in entry
+        ) {
+          const policy = shoppingListEntryMatchPolicy(candidate);
+          candidate.matchMode = policy.mode;
+          candidate.allowDifferentBrand = policy.allowDifferentBrand;
+          candidate.allowDifferentPackage = policy.allowDifferentPackage;
+        }
         if (type === "product" && !candidate.offerId?.trim()) return null;
         const canonicalKey = makeListKey(candidate);
         if (!canonicalKey) return null;

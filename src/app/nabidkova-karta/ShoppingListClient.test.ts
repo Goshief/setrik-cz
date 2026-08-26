@@ -45,6 +45,7 @@ function renderRow(item: ShoppingListEntry, offers: OfferRow[] = [offer]) {
       onDecrement: vi.fn(),
       onSetQuantity: vi.fn(),
       onRename: vi.fn(() => true),
+      onMatchPolicyChange: vi.fn(),
     }),
   );
 }
@@ -72,6 +73,17 @@ describe("ShoppingListClient quantity row", () => {
     expect(atThree).toContain("Máslo");
     expect(atThree).toContain("250 g");
     expect(atThree).not.toContain("0.25 0.25 kg");
+  });
+
+  it("nabídne bezpečné uživatelské režimy substitucí", () => {
+    const html = renderRow(entry(1));
+    expect(html).toContain("Jaké alternativy smí Šetřík použít?");
+    expect(html).toContain("Pouze přesně tento produkt");
+    expect(html).toContain("Stejný produkt v jiném obchodě");
+    expect(html).toContain("Povolit bezpečnou alternativu");
+    expect(html).toContain("Může být jiná značka");
+    expect(html).toContain("Může být jiné balení");
+    expect(html).toContain('value="comparable" checked=""');
   });
 
   it("v řádku používá sale cenu, ne nižší loyalty cenu", () => {

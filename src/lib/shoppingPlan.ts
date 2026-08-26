@@ -1,13 +1,15 @@
 import { resolveOfferPrice } from "@/domain/offers/priceModel";
 import type { OfferRow } from "@/lib/offerDisplay";
 import {
-  COMPARABLE_OFFER_MATCH_POLICY,
   offerMatchesPolicy,
   type OfferMatchPolicy,
 } from "@/lib/offerMatchPolicy";
 import { formatOfferNameWithPackaging } from "@/lib/offerPackaging";
 import { getOffersForShoppingEntry } from "@/lib/shoppingListResolveOffers";
-import type { ShoppingListEntry } from "@/lib/shoppingListTypes";
+import {
+  shoppingListEntryMatchPolicy,
+  type ShoppingListEntry,
+} from "@/lib/shoppingListTypes";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 
 export type ShoppingPlanVariantId = "today" | "wait" | "split";
@@ -233,10 +235,16 @@ function resolveItems(
   validity: "active" | "future",
   maxStores: 1 | 2 | 3,
   storeDistancesKm: Readonly<Record<string, number>> = {},
-  matchPolicy: OfferMatchPolicy = COMPARABLE_OFFER_MATCH_POLICY,
+  matchPolicy?: OfferMatchPolicy,
 ): ShoppingPlanItem[] {
   const groups = entries.map((entry) =>
-    pricedCandidatesForEntry(entry, offers, todayYmd, validity, matchPolicy),
+    pricedCandidatesForEntry(
+      entry,
+      offers,
+      todayYmd,
+      validity,
+      matchPolicy ?? shoppingListEntryMatchPolicy(entry),
+    ),
   );
   const selected = chooseBestCandidates(
     groups,
@@ -316,7 +324,7 @@ function buildStoreLimitVariant(
   maxStores: 1 | 2 | 3,
   preferenceLimit: 1 | 2 | 3,
   storeDistancesKm: Readonly<Record<string, number>>,
-  matchPolicy: OfferMatchPolicy,
+  matchPolicy?: OfferMatchPolicy,
 ): ShoppingStoreLimitVariant {
   const withinPreference = maxStores <= preferenceLimit;
   const items = withinPreference
@@ -381,7 +389,7 @@ export function computeShoppingPlan(
   const maxStores = options.maxStores ?? 3;
   const eligibleOffers = filterOffers(offers, options);
   const storeDistancesKm = options.storeDistancesKm ?? {};
-  const matchPolicy = options.matchPolicy ?? COMPARABLE_OFFER_MATCH_POLICY;
+  const matchPolicy = options.matchPolicy;
   const activeItems = resolveItems(
     entries,
     eligibleOffers,

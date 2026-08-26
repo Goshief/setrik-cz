@@ -20,8 +20,13 @@ import {
 } from "@/lib/shoppingListCheckedStorage";
 import {
   parseShoppingQuantityInput,
+  shoppingListEntryMatchPolicy,
   type ShoppingListEntry,
 } from "@/lib/shoppingListTypes";
+import type {
+  OfferMatchMode,
+  OfferMatchPolicy,
+} from "@/lib/offerMatchPolicy";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { mapOfferRowToProductCard } from "@/lib/mapOfferToProductCard";
 import type { ProductCardData } from "@/components/prehled/types";
@@ -81,6 +86,7 @@ export function ShoppingListClient({ offers, sharedEntries = [] }: Props) {
     incrementQuantity,
     decrementQuantity,
     setQuantity,
+    setMatchPolicy,
   } = useShoppingList();
   const [viewMode, setViewMode] = useState<ViewMode>("categories");
   const [buyOnly, setBuyOnly] = useState(false);
@@ -526,6 +532,12 @@ export function ShoppingListClient({ offers, sharedEntries = [] }: Props) {
                         onRename={(label) =>
                           renameManualEntry(e.listKey, label)
                         }
+                        onMatchPolicyChange={(policy) =>
+                          setMatchPolicy(e.listKey, policy)
+                        }
+                        onMatchPolicyChange={(policy) =>
+                          setMatchPolicy(e.listKey, policy)
+                        }
                       />
                     ))}
                   </ul>
@@ -680,6 +692,7 @@ export function ListEntryRow({
   onDecrement,
   onSetQuantity,
   onRename,
+  onMatchPolicyChange,
 }: {
   entry: ShoppingListEntry;
   offers: OfferRow[];
@@ -689,12 +702,23 @@ export function ListEntryRow({
   onDecrement: () => void;
   onSetQuantity: (quantity: number) => void;
   onRename: (label: string) => boolean;
+  onMatchPolicyChange: (policy: OfferMatchPolicy) => void;
 }) {
   const [quantityDraft, setQuantityDraft] = useState(String(entry.quantity));
   const [quantityError, setQuantityError] = useState("");
   const [editing, setEditing] = useState(false);
   const [nameDraft, setNameDraft] = useState(entry.label);
   const [nameError, setNameError] = useState("");
+  const matchPolicy = shoppingListEntryMatchPolicy(entry);
+  const changeMatchMode = (mode: OfferMatchMode) => {
+    onMatchPolicyChange({
+      mode,
+      allowDifferentBrand:
+        mode === "substitute" ? matchPolicy.allowDifferentBrand : false,
+      allowDifferentPackage:
+        mode === "substitute" ? matchPolicy.allowDifferentPackage : false,
+    });
+  };
   const commitQuantity = () => {
     const quantity = parseShoppingQuantityInput(quantityDraft);
     if (quantity == null) {
@@ -861,6 +885,80 @@ export function ListEntryRow({
       ) : (
         <p className={styles.noMatch}>V aktuálních datech žádná shoda</p>
       )}
+      {entry.type === "product" ? (
+        <details className={styles.matchPolicy} data-testid="substitution-policy">
+          <summary>Jaké alternativy smí Šetřík použít?</summary>
+          <fieldset className={styles.matchPolicyFields}>
+            <legend>Pravidlo pro tuto položku</legend>
+            <label>
+              <input
+                type="radio"
+                name={`match-mode-${entry.listKey}`}
+                value="exact"
+                checked={matchPolicy.mode === "exact"}
+                onChange={() => changeMatchMode("exact")}
+              />
+              Pouze přesně tento produkt
+            </label>
+            <label>
+              <input
+                type="radio"
+                name={`match-mode-${entry.listKey}`}
+                value="comparable"
+                checked={matchPolicy.mode === "comparable"}
+                onChange={() => changeMatchMode("comparable")}
+              />
+              Stejný produkt v jiném obchodě
+            </label>
+            <label>
+              <input
+                type="radio"
+                name={`match-mode-${entry.listKey}`}
+                value="substitute"
+                checked={matchPolicy.mode === "substitute"}
+                onChange={() => changeMatchMode("substitute")}
+              />
+              Povolit bezpečnou alternativu
+            </label>
+            <div className={styles.matchPolicyOptions}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={matchPolicy.allowDifferentBrand}
+                  disabled={matchPolicy.mode !== "substitute"}
+                  onChange={(event) =>
+                    onMatchPolicyChange({
+                      ...matchPolicy,
+                      mode: "substitute",
+                      allowDifferentBrand: event.target.checked,
+                    })
+                  }
+                />
+                Může být jiná značka
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={matchPolicy.allowDifferentPackage}
+                  disabled={matchPolicy.mode !== "substitute"}
+                  onChange={(event) =>
+                    onMatchPolicyChange({
+                      ...matchPolicy,
+                      mode: "substitute",
+                      allowDifferentPackage: event.target.checked,
+                    })
+                  }
+                />
+                Může být jiné balení
+              </label>
+            </div>
+          </fieldset>
+          <p className={styles.matchPolicyHint}>
+            Výchozí pravidlo značku ani balení nemění. Každou změnu přihlášeného
+            uživatele ukládáme a auditujeme.
+          </p>
+        </details>
+      ) : null}
       <div className={styles.itemActions}>
         {entry.type === "manual" ? (
           <button

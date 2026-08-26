@@ -32,6 +32,25 @@ export const COMPARABLE_OFFER_MATCH_POLICY: OfferMatchPolicy = {
   allowDifferentPackage: false,
 };
 
+export function normalizeOfferMatchPolicy(
+  value?: Partial<OfferMatchPolicy> | null,
+): OfferMatchPolicy {
+  const mode: OfferMatchMode =
+    value?.mode === "exact" ||
+    value?.mode === "comparable" ||
+    value?.mode === "substitute"
+      ? value.mode
+      : "comparable";
+  const substitutionsEnabled = mode === "substitute";
+  return {
+    mode,
+    allowDifferentBrand:
+      substitutionsEnabled && value?.allowDifferentBrand === true,
+    allowDifferentPackage:
+      substitutionsEnabled && value?.allowDifferentPackage === true,
+  };
+}
+
 function normalized(value: unknown): string {
   return String(value ?? "")
     .normalize("NFKD")
