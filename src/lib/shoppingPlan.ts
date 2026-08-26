@@ -60,6 +60,7 @@ export type ShoppingPlan = {
   coveredItemCount: number;
   possibleSavingsKc: number | null;
   recommendedVariantId: ShoppingPlanVariantId | null;
+  recommendedStoreLimit: 1 | 2 | 3 | null;
   variants: ShoppingPlanVariant[];
   storeLimitVariants: ShoppingStoreLimitVariant[];
 };
@@ -469,16 +470,35 @@ export function computeShoppingPlan(
     ),
   );
 
+  const rankedStoreLimits = storeLimitVariants
+    .filter((variant) => variant.complete && variant.totalKc != null)
+    .sort(
+      (a, b) =>
+        (a.totalKc ?? 0) - (b.totalKc ?? 0) ||
+        a.stopCount - b.stopCount ||
+        (a.distanceKm ?? Number.POSITIVE_INFINITY) -
+          (b.distanceKm ?? Number.POSITIVE_INFINITY) ||
+        a.maxStores - b.maxStores,
+    );
+  const storeTotals = [
+    ...new Set(rankedStoreLimits.map((variant) => variant.totalKc as number)),
+  ];
+  const storeSavingsKc =
+    storeTotals.length >= 2
+      ? round2(Math.max(...storeTotals) - Math.min(...storeTotals))
+      : null;
+
   return {
     itemCount: entries.length,
     coveredItemCount: Math.max(
       0,
       ...variants.map((variant) => variant.coveredItemCount),
     ),
-    possibleSavingsKc: comparable
-      ? round2(Math.max(...totals) - Math.min(...totals))
-      : null,
+    possibleSavingsKc:
+      storeSavingsKc ??
+      (comparable ? round2(Math.max(...totals) - Math.min(...totals)) : null),
     recommendedVariantId: comparable ? (ranked[0]?.id ?? null) : null,
+    recommendedStoreLimit: rankedStoreLimits[0]?.maxStores ?? null,
     variants,
     storeLimitVariants,
   };
