@@ -55,14 +55,23 @@ export default async function ObchodyPage() {
       {result.facets.stores.length ? (
         <section aria-label="Obchody" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 14 }}>
           {result.facets.stores.map((store) => (
-            <Link
+            <article
               key={store.value}
-              href={`/akce?store=${encodeURIComponent(store.value)}`}
-              style={{ padding: 18, border: "1px solid rgba(0,0,0,.12)", borderRadius: 16, textDecoration: "none", color: "inherit" }}
+              style={{ padding: 18, border: "1px solid rgba(0,0,0,.12)", borderRadius: 16 }}
             >
               <strong>{store.label}</strong>
-              <span style={{ display: "block", marginTop: 6, opacity: 0.65 }}>Zobrazit aktivní nabídky →</span>
-            </Link>
+              <span style={{ display: "block", marginTop: 6, opacity: 0.65 }}>
+                Pobočky, vzdálenost a nabídky
+              </span>
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 12 }}>
+                <Link href={`/obchody/${encodeURIComponent(store.value)}`}>
+                  Detail řetězce →
+                </Link>
+                <Link href={`/akce?store=${encodeURIComponent(store.value)}`}>
+                  Všechny nabídky
+                </Link>
+              </div>
+            </article>
           ))}
         </section>
       ) : (
