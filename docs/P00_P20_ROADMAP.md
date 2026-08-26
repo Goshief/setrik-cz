@@ -12,7 +12,7 @@ Tento dokument je zdroj pravdy pro pořadí práce. Bod je **DONE** pouze tehdy,
 | P01 | Poloha, pobočky a geografické omezení | město/PSČ/GPS, radius 1/3/5/10/20 km, max. 1/2/3 obchody; ověřené pobočky; radius vytváří `allowedStoreIds`; plán respektuje povolené řetězce | Haversine/radius, manuální oblast, RLS anon read/no public write, integrace poloha → pobočky → allowedStoreIds → plán, produkční REST smoke | DONE |
 | P02 | Navigace a veřejná taxonomie | stabilních 16 hlavních kategorií; podkategorie; viditelné Kategorie/Akce/Obchody/Poloha/Košík; žádné raw kategorie jako veřejný kontrakt | slug/mapping, navigační kontrakt, deep-linky, mobilní/desktop smoke | DONE |
 | P03 | Řetězce a pobočkové stránky | stránka každého řetězce a pobočky; nabídky, adresa, vzdálenost, oblast a preference uživatele | retailer/branch routing, prázdný stav, RLS/API, produkční deep-link smoke | DONE |
-| P04 | Chytrý košík a globální optimizer | varianty 1/2/3 obchody; maximalizace pokrytí; minimum ceny; vzdálenost a počet zastávek; transparentní důvod volby | přesná/comparable shoda, subset optimizer, nedostupná položka, radius, stabilní deterministický výsledek, E2E plán | IN PROGRESS |
+| P04 | Chytrý košík a globální optimizer | varianty 1/2/3 obchody; maximalizace pokrytí; minimum ceny; vzdálenost a počet zastávek; transparentní důvod volby | přesná/comparable shoda, subset optimizer, nedostupná položka, radius, stabilní deterministický výsledek, E2E plán | DONE |
 | P05 | Alternativy a produktové párování | přesná shoda oddělená od substituce; povolit/zakázat jinou značku a balení; žádné falešné ekvivalence | collision fixtures, exact/comparable/substitute režimy, manuální override audit | PARTIAL |
 | P06 | Chytrý produkt | kanonický detail produktu napříč obchody; běžná/akční/loyalty/jednotková cena; okolní pobočky a alternativy | product identity, cenová parita karty/detailu, SEO/deep-link, empty/error stavy | PARTIAL |
 | P07 | Historie ceny a Kup/Počkej | archiv pozorování; minimum/medián/typická akce; vysvětlitelné Kup/Počkej/Do zásoby bez vymyšlených tvrzení | snapshot idempotence, historické agregace, minimum dat, confidence a fallback | PARTIAL |
@@ -62,3 +62,13 @@ Výjimka je povolena pouze pro bezpečnostní incident nebo produkční regresi;
 - produkční data obsahují čtyři aktivní ověřené pobočky ve Vyškově pro Lidl, Kaufland a Albert;
 - release smoke odvozuje skutečné ID aktivní Lidl pobočky z veřejného RLS/API čtení a ověřuje její produkční deep-link;
 - CI #68: retailer route, branch route, RLS/API, lint, testy, typecheck, build, deploy a produkční smoke = SUCCESS.
+
+## Evidence dokončení P04
+
+- optimizer vytváří porovnatelné varianty pro maximálně 1, 2 a 3 obchody a respektuje uživatelský limit;
+- pořadí variant maximalizuje pokrytí položek, poté minimalizuje cenu, počet zastávek a vzdálenost, se stabilním deterministickým výsledkem;
+- plán rozlišuje přesnou a srovnatelnou shodu, zachovává nedostupné položky a vysvětluje doporučenou variantu i možnou úsporu;
+- klient načítá vzdálenosti nejbližších povolených poboček a výběr varianty zapisuje do sdílených preferencí polohy;
+- produkční stránka `/plan-nakupu` má trvalý kontrakt pro porovnání podle počtu obchodů i při prázdném anonymním košíku;
+- CI používá concurrency gate, takže starší workflow už nemůže přepsat novější produkční deploy;
+- CI #87: lint, celá testovací sada, typecheck, Next build, Cloudflare build, deploy a produkční P00–P04 smoke = SUCCESS.
