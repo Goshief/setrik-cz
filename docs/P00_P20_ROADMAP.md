@@ -1,0 +1,47 @@
+# Šetřík — závazná roadmapa P00–P20
+
+Aktualizováno: 2026-08-26
+
+Tento dokument je zdroj pravdy pro pořadí práce. Bod je **DONE** pouze tehdy, když má implementaci, cílené testy, zelené celé CI, produkční deploy a produkční smoke odpovídající danému bodu. Částečně existující UI nebo databázová tabulka nejsou DONE.
+
+## Stav
+
+| Bod | Oblast | Cíl / akceptační kritérium | Povinný test | Stav |
+|---|---|---|---|---|
+| P00 | Provozní základ a důvěryhodnost | DB feed funguje; kritické routy bez 5xx; žádné neověřené KPI; obrázkový fallback; bezpečný veřejný build | lint, celá testovací sada, typecheck, Next build, Cloudflare build, deploy, produkční route/DB/image smoke | DONE |
+| P01 | Poloha, pobočky a geografické omezení | město/PSČ/GPS, radius 1/3/5/10/20 km, max. 1/2/3 obchody; ověřené pobočky; radius vytváří `allowedStoreIds`; plán respektuje povolené řetězce | Haversine/radius, manuální oblast, RLS anon read/no public write, integrace poloha → pobočky → allowedStoreIds → plán, produkční REST smoke | DONE |
+| P02 | Navigace a veřejná taxonomie | stabilních 16 hlavních kategorií; podkategorie; viditelné Kategorie/Akce/Obchody/Poloha/Košík; žádné raw kategorie jako veřejný kontrakt | slug/mapping, navigační kontrakt, deep-linky, mobilní/desktop smoke | IN PROGRESS |
+| P03 | Řetězce a pobočkové stránky | stránka každého řetězce a pobočky; nabídky, adresa, vzdálenost, oblast a preference uživatele | retailer/branch routing, prázdný stav, RLS/API, produkční deep-link smoke | TODO |
+| P04 | Chytrý košík a globální optimizer | varianty 1/2/3 obchody; maximalizace pokrytí; minimum ceny; vzdálenost a počet zastávek; transparentní důvod volby | přesná/comparable shoda, subset optimizer, nedostupná položka, radius, stabilní deterministický výsledek, E2E plán | PARTIAL |
+| P05 | Alternativy a produktové párování | přesná shoda oddělená od substituce; povolit/zakázat jinou značku a balení; žádné falešné ekvivalence | collision fixtures, exact/comparable/substitute režimy, manuální override audit | PARTIAL |
+| P06 | Chytrý produkt | kanonický detail produktu napříč obchody; běžná/akční/loyalty/jednotková cena; okolní pobočky a alternativy | product identity, cenová parita karty/detailu, SEO/deep-link, empty/error stavy | PARTIAL |
+| P07 | Historie ceny a Kup/Počkej | archiv pozorování; minimum/medián/typická akce; vysvětlitelné Kup/Počkej/Do zásoby bez vymyšlených tvrzení | snapshot idempotence, historické agregace, minimum dat, confidence a fallback | PARTIAL |
+| P08 | Letáky a provenance | seznam dokumentů, retailer, platnost, oblast a zdroj; veřejně jen právně dovolený obsah; nabídka má auditovatelný původ | duplicita PDF/hash, platnost, source URL, oprávnění k publikaci, route smoke | PARTIAL |
+| P09 | Oblíbené, watchlist a cenové alerty | hlídat produkt/značku/kategorii/cílovou cenu; local + účet sync; deduplikace | RLS ownership, offline/online merge, alert threshold, opakované doručení | PARTIAL |
+| P10 | Účet a preference domácnosti | bezpečné přihlášení; poloha, obchody, loyalty, značky, substituce a domácnost v uživatelském profilu | auth callback/session, RLS izolace, export/smazání, mobilní flow | PARTIAL |
+| P11 | Historie nákupů a skutečných úspor | úspora z doložené reference; nákup/měsíc/rok; bez marketingových odhadů vydávaných za skutečnost | výpočet reference, záporné/nulové úspory, agregace, audit zdroje | PARTIAL |
+| P12 | Účtenky a OCR | nahrání/foto; retailer/datum/položky/ceny; review nejistých řádků; vazba na produkt a skutečnou cenu | OCR fixtures, confidence/quarantine, duplicitní účtenka, RLS, storage security | TODO |
+| P13 | Zrnka a gamifikace | vlastní transparentní odměny navázané na prokazatelné akce a úspory | idempotence událostí, anti-abuse, synchronizace účtu, audit podmínek | PARTIAL |
+| P14 | Sdílení, rodinný seznam a export | sdílený seznam s rolemi; živé odškrtávání; bezpečný link; CSV/PDF/export | oprávnění owner/editor/viewer, expirovaný link, konflikt změn, offline stav | PARTIAL |
+| P15 | PWA a mobilní nákupní režim | instalace, offline seznam, kamera, geolokace, push a ovládání u regálu | manifest/service worker, offline reload, permission denial, zařízení viewporty | TODO |
+| P16 | SEO a distribuční vrstva | indexovatelné kategorie/produkty/řetězce; sitemap/robots/structured data; admin noindex | canonical, metadata, sitemap coverage, structured-data validation, noindex | PARTIAL |
+| P17 | Analytika, consent a experimenty | jednotná event taxonomie; funnel hledání → seznam → plán → nákup; privacy/consent | event schema, consent gate, žádné PII v eventech, dashboard reconciliation | PARTIAL |
+| P18 | Monetizace a transparentnost | premium/affiliate/sponzorované pozice bez skrytého pořadí; měřitelná hodnota | entitlement, platba/webhook, označení reklamy, organický ranking isolation | PARTIAL |
+| P19 | Admin/data cockpit a bezpečnost | import, QA, matching, obrázky, pobočky, anomálie, audit; auth na všech write API; RLS klasifikace tabulek | 401/403, admin role, RLS matrix, audit log, rollback/override, security advisor | PARTIAL |
+| P20 | Datový engine a expanze PL/CEE | canonical product graph, retailer konektory, škálovatelná QA, lokalizace CZ/PL a měřené unit economics | vícejazyčné normalizace, retailer contract tests, load/cost/accuracy KPI, PL pilot smoke | TODO |
+
+## Pevné pořadí
+
+P00 → P01 → P02 → P03 → P04 → P05 → P06 → P07 → P08 → P09 → P10 → P11 → P12 → P13 → P14 → P15 → P16 → P17 → P18 → P19 → P20.
+
+Výjimka je povolena pouze pro bezpečnostní incident nebo produkční regresi; ta se řeší okamžitě a po opravě se pokračuje v původním bodu.
+
+## Evidence dokončení P01
+
+- optimizer vybírá povolené obchody a respektuje `maxStores`;
+- klient plánu načítá veřejné aktivní `store_branches`;
+- GPS používá Haversine radius, město/PSČ ověřenou oblast;
+- v produkci jsou čtyři ověřené pobočky ve Vyškově pro Lidl, Kaufland a Albert;
+- veřejné čtení je chráněno RLS policy pouze pro aktivní pobočky, veřejné zápisy jsou odebrané;
+- integrační test prochází cestu radius → `allowedStoreIds` → plán;
+- CI #57: lint, testy, typecheck, Next build, Cloudflare build, deploy a produkční smoke = SUCCESS.
