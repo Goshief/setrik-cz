@@ -244,7 +244,9 @@ export function PlanNakupuClient({ offers }: Props) {
         >
           <h2 id="empty-title">Nákupní seznam je prázdný</h2>
           <p>
-            Přidej položky a potom se sem vrať pro doložené porovnání.
+            Přidej položky a potom se sem vrať. Šetřík zobrazí Košík podle
+            počtu obchodů a porovná cenu, pokrytí, zastávky i dostupnou
+            vzdálenost.
           </p>
           <Link href="/muj-nakupni-seznam">Upravit nákupní seznam</Link>
         </section>
