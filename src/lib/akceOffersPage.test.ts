@@ -125,7 +125,7 @@ describe("akce offers page", () => {
     ]);
     expect(result.facets.categories).toEqual(
       expect.arrayContaining([
-        { value: "mlecne_chlazene", label: "Mléčné a chlazené" },
+        { value: "pekarna_cukrarna", label: "Pekárna a cukrárna" },
         { value: "trvanlive", label: "Trvanlivé potraviny" },
       ]),
     );

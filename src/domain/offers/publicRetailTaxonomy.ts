@@ -35,9 +35,9 @@ export const PUBLIC_RETAIL_CATEGORIES = [
   {
     id: "mlecne_chlazene",
     label: "Mléčné a chlazené",
-    test: /ml[eé]k|jogurt|syr|maslo|smetan|kefir|tvaroh|mozzarell|cottage|pudink/i,
+    test: /mle[c k]|jogurt|syr|maslo|smetan|kefir|tvaroh|mozzarell|cottage|pudink/i,
     subcategories: [
-      { id: "mleko_jogurty", label: "Mléko a jogurty", test: /ml[eé]k|jogurt|kefir|pudink/i },
+      { id: "mleko_jogurty", label: "Mléko a jogurty", test: /mle[c k]|jogurt|kefir|pudink/i },
       { id: "syry", label: "Sýry", test: /syr|mozzarell|cottage/i },
       { id: "maslo_smetana", label: "Máslo, tvaroh a smetana", test: /maslo|smetan|tvaroh/i },
     ],
@@ -184,7 +184,10 @@ function offerHaystack(offer: OfferRow): string {
     offer.product_family_key,
   ]
     .filter(Boolean)
-    .join(" ");
+    .join(" ")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("cs-CZ");
 }
 
 export function publicRetailCategoryById(id: string) {
