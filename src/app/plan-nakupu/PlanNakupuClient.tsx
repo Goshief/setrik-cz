@@ -8,7 +8,11 @@ import {
 } from "@/components/LocationPreferences";
 import { useShoppingList } from "@/hooks/useShoppingList";
 import { formatDateCs, type OfferRow } from "@/lib/offerDisplay";
-import { computeShoppingPlan, type ShoppingPlanVariant } from "@/lib/shoppingPlan";
+import {
+  computeShoppingPlan,
+  type ShoppingPlanVariant,
+  type ShoppingStoreLimitVariant,
+} from "@/lib/shoppingPlan";
 import {
   hasConfiguredLocation,
   selectStoreBranchesForPreferences,
@@ -37,6 +41,19 @@ function itemWord(count: number) {
   if (count === 1) return "položka";
   if (count >= 2 && count <= 4) return "položky";
   return "položek";
+}
+
+function storeLimitRecommendationText(
+  variant: ShoppingStoreLimitVariant | undefined,
+) {
+  if (!variant || variant.totalKc == null) {
+    return "Z dostupných dat zatím nelze doporučit variantu, která pokryje celý seznam.";
+  }
+  const distance =
+    variant.distanceKm != null
+      ? ` Součet přímých vzdáleností k nejbližším pobočkám je ${variant.distanceKm} km.`
+      : "";
+  return `Nejlevnější úplná povolená varianta vychází na ${formatKc(variant.totalKc)} v ${variant.stopCount} ${variant.stopCount === 1 ? "obchodě" : "obchodech"}.${distance}`;
 }
 
 function recommendationText(variant: ShoppingPlanVariant | undefined) {
@@ -139,6 +156,10 @@ export function PlanNakupuClient({ offers }: Props) {
           activeBranchFilter?.status === "ready"
             ? activeBranchFilter.allowedStoreIds
             : undefined,
+        storeDistancesKm:
+          activeBranchFilter?.status === "ready"
+            ? activeBranchFilter.storeDistancesKm
+            : undefined,
       }),
     [
       entries,
@@ -146,10 +167,14 @@ export function PlanNakupuClient({ offers }: Props) {
       location?.maxStores,
       activeBranchFilter?.status,
       activeBranchFilter?.allowedStoreIds,
+      activeBranchFilter?.storeDistancesKm,
     ],
   );
   const recommended = plan.variants.find(
     (variant) => variant.id === plan.recommendedVariantId,
+  );
+  const recommendedStoreLimit = plan.storeLimitVariants.find(
+    (variant) => variant.maxStores === plan.recommendedStoreLimit,
   );
 
   const branchStatus =
@@ -218,7 +243,30 @@ export function PlanNakupuClient({ offers }: Props) {
         </section>
       ) : (
         <>
-          <section aria-labelledby="variants-title">
+          <section aria-labelledby="store-limits-title">
+            <div className={styles.sectionHeading}>
+              <div>
+                <p className={styles.sectionKicker}>Cena × počet zastávek</p>
+                <h2 id="store-limits-title">Košík podle počtu obchodů</h2>
+              </div>
+              <p>
+                Nejdřív maximalizujeme pokrytí seznamu, potom minimalizujeme
+                cenu. Při shodě vyhraje méně zastávek a kratší vzdálenost.
+              </p>
+            </div>
+            <div className={styles.variantGrid}>
+              {plan.storeLimitVariants.map((variant) => (
+                <StoreLimitCard
+                  key={variant.maxStores}
+                  variant={variant}
+                  recommended={
+                    variant.maxStores === plan.recommendedStoreLimit
+                  }
+                />
+              ))}
+            </div>
+          </section>
+          <section aria-labelledby="variants-title" className={styles.timingSection}>
             <div className={styles.sectionHeading}>
               <div>
                 <p className={styles.sectionKicker}>Dostupné možnosti</p>
@@ -246,7 +294,11 @@ export function PlanNakupuClient({ offers }: Props) {
                 Rozhodnutí podle vypočtených variant
               </h2>
             </div>
-            <p>{recommendationText(recommended)}</p>
+            <p>
+              {recommendedStoreLimit
+                ? storeLimitRecommendationText(recommendedStoreLimit)
+                : recommendationText(recommended)}
+            </p>
             <small>
               Doporučení vychází z aktuálně dostupných nabídek a nemusí
               zahrnovat všechny prodejny nebo podmínky akcí.
@@ -266,6 +318,72 @@ export function PlanNakupuClient({ offers }: Props) {
         zařízení.
       </p>
     </>
+  );
+}
+
+function StoreLimitCard({
+  variant,
+  recommended,
+}: {
+  variant: ShoppingStoreLimitVariant;
+  recommended: boolean;
+}) {
+  const title =
+    variant.maxStores === 1
+      ? "Maximálně 1 obchod"
+      : `Maximálně ${variant.maxStores} obchody`;
+  return (
+    <article
+      className={`${styles.variant} ${recommended ? styles.variantRecommended : ""}`}
+    >
+      <div className={styles.variantHeader}>
+        {recommended ? (
+          <span className={styles.recommendedBadge}>Doporučeno Šetříkem</span>
+        ) : null}
+        {!variant.withinPreference ? (
+          <span className={styles.limitBadge}>Nad vaším limitem</span>
+        ) : null}
+        <h3>{title}</h3>
+        <p
+          className={
+            variant.complete
+              ? styles.coverageComplete
+              : styles.coveragePartial
+          }
+        >
+          Pokryto {variant.coveredItemCount} z {variant.totalItemCount} položek
+        </p>
+      </div>
+      {variant.totalKc != null ? (
+        <dl className={styles.variantTotals}>
+          <div>
+            <dt>Celkem</dt>
+            <dd>{formatKc(variant.totalKc)}</dd>
+          </div>
+          <div>
+            <dt>Skutečné zastávky</dt>
+            <dd>{variant.stopCount}</dd>
+          </div>
+          {variant.distanceKm != null ? (
+            <div>
+              <dt>Součet přímých vzdáleností</dt>
+              <dd>{variant.distanceKm} km</dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : variant.documentedSubtotalKc != null ? (
+        <p className={styles.partialPrice}>
+          Doložená část:{" "}
+          <strong>{formatKc(variant.documentedSubtotalKc)}</strong>
+        </p>
+      ) : null}
+      {variant.storeNames.length ? (
+        <p className={styles.storeLine}>
+          <strong>Obchody:</strong> {variant.storeNames.join(" + ")}
+        </p>
+      ) : null}
+      <p className={styles.explanation}>{variant.explanation}</p>
+    </article>
   );
 }
 
