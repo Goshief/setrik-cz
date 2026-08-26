@@ -17,7 +17,6 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: a3ade7c4621e226f23fe0d3dae611ef6
       NEXT_PUBLIC_SUPABASE_URL: https://qeemacnpokbklmmyidet.supabase.co
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: sb_publishable_d392UrVAYOMnDM62ZAU9jw_APyU3OJj
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,14 +27,6 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run typecheck
-      - name: Verify production server secret on main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        shell: bash
-        run: |
-          if [[ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]]; then
-            echo "::error::SUPABASE_SERVICE_ROLE_KEY is not configured as a GitHub Actions repository secret."
-            exit 1
-          fi
       - run: npm run build
       - run: npm run cf:build
       - name: Deploy to Cloudflare
@@ -107,11 +98,12 @@ jobs:
           require_text /tmp/slevy-body "Nápoje" "Slevy page lost category content"
 
           curl --silent --show-error --location https://setrik.cz/poloha -o /tmp/poloha-body
-          require_text /tmp/poloha-body "Nastavit polohu" "Location page lost CTA"
+          require_text /tmp/poloha-body "Kde chcete nakupovat?" "Location page lost heading"
           require_text /tmp/poloha-body "Město" "Location page lost city field"
           require_text /tmp/poloha-body "PSČ" "Location page lost postcode field"
-          require_text /tmp/poloha-body "Maximální vzdálenost" "Location page lost distance field"
-          require_text /tmp/poloha-body "Maximální počet obchodů" "Location page lost store limit field"
+          require_text /tmp/poloha-body "Použít moji aktuální polohu" "Location page lost geolocation action"
+          require_text /tmp/poloha-body "Jak daleko chcete pro nabídky?" "Location page lost distance choices"
+          require_text /tmp/poloha-body "Do kolika obchodů chcete jet?" "Location page lost store limit choices"
 
           curl --silent --show-error --location https://setrik.cz/akce -o /tmp/akce-body
           if grep -q "Chybí připojení k databázi" /tmp/akce-body; then
