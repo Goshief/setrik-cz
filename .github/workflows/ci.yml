@@ -152,6 +152,12 @@ jobs:
           require_text /tmp/poloha-body "Jak daleko chcete pro nabídky?" "Location page lost distance choices"
           require_text /tmp/poloha-body "Do kolika obchodů chcete jet?" "Location page lost store limit choices"
 
+          curl --silent --show-error --location https://setrik.cz/plan-nakupu -o /tmp/plan-body
+          require_text /tmp/plan-body "Košík podle počtu obchodů" "Shopping plan lost store-limit comparison"
+          require_text /tmp/plan-body "Maximálně 1 obchod" "Shopping plan lost one-store variant"
+          require_text /tmp/plan-body "Maximálně 2 obchody" "Shopping plan lost two-store variant"
+          require_text /tmp/plan-body "Nad vaším limitem" "Shopping plan lost preference-limit explanation"
+
           curl --silent --show-error --location https://setrik.cz/akce -o /tmp/akce-body
           if grep -q "Chybí připojení k databázi" /tmp/akce-body; then
             fail "Production offers page is missing Supabase configuration"
@@ -211,4 +217,4 @@ jobs:
             fail "Product image vino_bile.png returned an empty body"
           fi
 
-          echo "P00-P03 production smoke passed"
+          echo "P00-P04 production smoke passed"
