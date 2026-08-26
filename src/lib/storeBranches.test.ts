@@ -54,7 +54,13 @@ describe("store branch selection", () => {
       mode: "radius",
       allowedStoreIds: ["kaufland", "lidl"],
       branchCount: 2,
+      storeDistancesKm: {
+        kaufland: expect.any(Number),
+        lidl: expect.any(Number),
+      },
     });
+    expect(result.storeDistancesKm?.lidl).toBeLessThan(1);
+    expect(result.storeDistancesKm?.kaufland).toBeLessThan(1);
   });
 
   it("ruční město a PSČ spáruje bez ohledu na mezery a diakritiku", () => {
@@ -84,6 +90,7 @@ describe("store branch selection", () => {
       mode: "unset",
       allowedStoreIds: undefined,
       branchCount: 0,
+      storeDistancesKm: undefined,
     });
   });
 });

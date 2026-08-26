@@ -10,12 +10,15 @@ export type ShoppingPlanVariantId = "today" | "wait" | "split";
 export type ShoppingPlanOptions = {
   maxStores?: 1 | 2 | 3;
   allowedStoreIds?: readonly string[];
+  /** Nejkratší vzdušná vzdálenost k pobočce řetězce; slouží jen jako tie-break a pro vysvětlení. */
+  storeDistancesKm?: Readonly<Record<string, number>>;
 };
 
 export type ShoppingPlanItem = {
   listKey: string;
   label: string;
   quantity: number;
+  storeId: string;
   storeName: string;
   unitPriceKc: number;
   totalPriceKc: number;
@@ -37,12 +40,28 @@ export type ShoppingPlanVariant = {
   items: ShoppingPlanItem[];
   unavailableReason: string | null;
 };
+export type ShoppingStoreLimitVariant = {
+  maxStores: 1 | 2 | 3;
+  withinPreference: boolean;
+  complete: boolean;
+  coveredItemCount: number;
+  totalItemCount: number;
+  totalKc: number | null;
+  documentedSubtotalKc: number | null;
+  storeNames: string[];
+  stopCount: number;
+  distanceKm: number | null;
+  items: ShoppingPlanItem[];
+  explanation: string;
+};
+
 export type ShoppingPlan = {
   itemCount: number;
   coveredItemCount: number;
   possibleSavingsKc: number | null;
   recommendedVariantId: ShoppingPlanVariantId | null;
   variants: ShoppingPlanVariant[];
+  storeLimitVariants: ShoppingStoreLimitVariant[];
 };
 
 type PricedCandidate = {
@@ -131,6 +150,7 @@ function storeCombinations(stores: string[], maxStores: number): string[][] {
 function chooseBestCandidates(
   candidateGroups: PricedCandidate[][],
   maxStores: 1 | 2 | 3,
+  storeDistancesKm: Readonly<Record<string, number>> = {},
 ): Array<PricedCandidate | null> {
   const stores = [
     ...new Set(
@@ -145,6 +165,7 @@ function chooseBestCandidates(
         selected: Array<PricedCandidate | null>;
         covered: number;
         total: number;
+        distanceKm: number;
         stores: string[];
       }
     | undefined;
@@ -165,6 +186,11 @@ function chooseBestCandidates(
       (sum, candidate) => sum + candidate.effectivePrice,
       0,
     );
+    const distanceKm = storesInPlan.reduce(
+      (sum, storeId) =>
+        sum + (storeDistancesKm[storeId] ?? Number.POSITIVE_INFINITY),
+      0,
+    );
 
     const isBetter =
       !best ||
@@ -176,10 +202,15 @@ function chooseBestCandidates(
       (covered === best.covered &&
         Math.abs(total - best.total) <= 0.009 &&
         storesInPlan.length === best.stores.length &&
+        distanceKm < best.distanceKm - 0.001) ||
+      (covered === best.covered &&
+        Math.abs(total - best.total) <= 0.009 &&
+        storesInPlan.length === best.stores.length &&
+        Math.abs(distanceKm - best.distanceKm) <= 0.001 &&
         storesInPlan.join("|") < best.stores.join("|"));
 
     if (isBetter) {
-      best = { selected, covered, total, stores: storesInPlan };
+      best = { selected, covered, total, distanceKm, stores: storesInPlan };
     }
   }
 
@@ -192,11 +223,16 @@ function resolveItems(
   todayYmd: string,
   validity: "active" | "future",
   maxStores: 1 | 2 | 3,
+  storeDistancesKm: Readonly<Record<string, number>> = {},
 ): ShoppingPlanItem[] {
   const groups = entries.map((entry) =>
     pricedCandidatesForEntry(entry, offers, todayYmd, validity),
   );
-  const selected = chooseBestCandidates(groups, maxStores);
+  const selected = chooseBestCandidates(
+    groups,
+    maxStores,
+    storeDistancesKm,
+  );
   const items: ShoppingPlanItem[] = [];
 
   entries.forEach((entry, index) => {
@@ -208,6 +244,7 @@ function resolveItems(
       listKey: entry.listKey,
       label: formatOfferNameWithPackaging(candidate.offer) || entry.label,
       quantity: entry.quantity,
+      storeId: String(candidate.offer.store_id),
       storeName: formatStoreDisplayName(candidate.offer.store_id),
       unitPriceKc,
       totalPriceKc: round2(unitPriceKc * entry.quantity),
@@ -262,6 +299,58 @@ function buildVariant({
   };
 }
 
+function buildStoreLimitVariant(
+  entries: ShoppingListEntry[],
+  offers: OfferRow[],
+  todayYmd: string,
+  maxStores: 1 | 2 | 3,
+  preferenceLimit: 1 | 2 | 3,
+  storeDistancesKm: Readonly<Record<string, number>>,
+): ShoppingStoreLimitVariant {
+  const withinPreference = maxStores <= preferenceLimit;
+  const items = withinPreference
+    ? resolveItems(entries, offers, todayYmd, "active", maxStores, storeDistancesKm)
+    : [];
+  const documentedSubtotalKc = items.length
+    ? round2(items.reduce((sum, item) => sum + item.totalPriceKc, 0))
+    : null;
+  const complete =
+    withinPreference && entries.length > 0 && items.length === entries.length;
+  const storeIds = [...new Set(items.map((item) => item.storeId))];
+  const knownDistances = storeIds
+    .map((storeId) => storeDistancesKm[storeId])
+    .filter((value): value is number => Number.isFinite(value));
+  const distanceKm =
+    storeIds.length > 0 && knownDistances.length === storeIds.length
+      ? round2(knownDistances.reduce((sum, value) => sum + value, 0))
+      : null;
+  const stopCount = storeIds.length;
+  const explanation = !withinPreference
+    ? `Varianta překračuje váš limit ${preferenceLimit} obchodů.`
+    : entries.length === 0
+      ? "Nejdřív přidejte položky do nákupního seznamu."
+      : !complete
+        ? `Doložené nabídky pokrývají ${items.length} z ${entries.length} položek.`
+        : distanceKm != null
+          ? `Celý seznam za ${documentedSubtotalKc} Kč v ${stopCount} ${stopCount === 1 ? "obchodě" : "obchodech"}; součet přímých vzdáleností k nejbližším pobočkám je ${distanceKm} km.`
+          : `Celý seznam za ${documentedSubtotalKc} Kč v ${stopCount} ${stopCount === 1 ? "obchodě" : "obchodech"}.`;
+
+  return {
+    maxStores,
+    withinPreference,
+    complete,
+    coveredItemCount: items.length,
+    totalItemCount: entries.length,
+    totalKc: complete ? documentedSubtotalKc : null,
+    documentedSubtotalKc,
+    storeNames: [...new Set(items.map((item) => item.storeName))],
+    stopCount,
+    distanceKm,
+    items,
+    explanation,
+  };
+}
+
 const ORDER: ShoppingPlanVariantId[] = ["today", "wait", "split"];
 
 export function computeShoppingPlan(
@@ -272,12 +361,14 @@ export function computeShoppingPlan(
 ): ShoppingPlan {
   const maxStores = options.maxStores ?? 3;
   const eligibleOffers = filterOffers(offers, options);
+  const storeDistancesKm = options.storeDistancesKm ?? {};
   const activeItems = resolveItems(
     entries,
     eligibleOffers,
     todayYmd,
     "active",
     maxStores,
+    storeDistancesKm,
   );
   const futureItems = resolveItems(
     entries,
@@ -285,6 +376,7 @@ export function computeShoppingPlan(
     todayYmd,
     "future",
     maxStores,
+    storeDistancesKm,
   );
   const activeStores = [...new Set(activeItems.map((item) => item.storeName))];
 
@@ -366,6 +458,17 @@ export function computeShoppingPlan(
       return ORDER.indexOf(a.id) - ORDER.indexOf(b.id);
     });
 
+  const storeLimitVariants = ([1, 2, 3] as const).map((limit) =>
+    buildStoreLimitVariant(
+      entries,
+      eligibleOffers,
+      todayYmd,
+      limit,
+      maxStores,
+      storeDistancesKm,
+    ),
+  );
+
   return {
     itemCount: entries.length,
     coveredItemCount: Math.max(
@@ -377,5 +480,6 @@ export function computeShoppingPlan(
       : null,
     recommendedVariantId: comparable ? (ranked[0]?.id ?? null) : null,
     variants,
+    storeLimitVariants,
   };
 }

@@ -211,6 +211,69 @@ describe("computeShoppingPlan", () => {
     ).toMatchObject({ storeName: "Lidl", unitPriceKc: 20 });
   });
 
+  it("porovná varianty pro jeden, dva a tři obchody a respektuje preference", () => {
+    const milk = comparableProduct("milk|1l", "Mléko");
+    const bread = comparableProduct("bread|1l", "Chléb");
+    const plan = computeShoppingPlan(
+      [entry("1", "Mléko"), entry("2", "Chléb")],
+      [
+        offer("1", "lidl", 30, milk),
+        offer("2", "lidl", 40, bread),
+        offer("3", "albert", 20, milk),
+        offer("4", "kaufland", 25, bread),
+      ],
+      TODAY,
+      {
+        maxStores: 2,
+        storeDistancesKm: { lidl: 0.7, albert: 1.1, kaufland: 0.8 },
+      },
+    );
+
+    expect(plan.storeLimitVariants).toHaveLength(3);
+    expect(plan.storeLimitVariants[0]).toMatchObject({
+      maxStores: 1,
+      complete: true,
+      totalKc: 70,
+      stopCount: 1,
+      distanceKm: 0.7,
+    });
+    expect(plan.storeLimitVariants[1]).toMatchObject({
+      maxStores: 2,
+      complete: true,
+      totalKc: 45,
+      stopCount: 2,
+      distanceKm: 1.9,
+    });
+    expect(plan.storeLimitVariants[2]).toMatchObject({
+      maxStores: 3,
+      withinPreference: false,
+      complete: false,
+      totalKc: null,
+    });
+  });
+
+  it("při stejné ceně deterministicky vybere bližší řetězec", () => {
+    const product = comparableProduct("milk|1l", "Mléko");
+    const plan = computeShoppingPlan(
+      [entry("1", "Mléko")],
+      [
+        offer("1", "lidl", 20, product),
+        offer("2", "albert", 20, product),
+      ],
+      TODAY,
+      {
+        maxStores: 1,
+        storeDistancesKm: { lidl: 2.5, albert: 0.6 },
+      },
+    );
+
+    expect(plan.storeLimitVariants[0]).toMatchObject({
+      complete: true,
+      storeNames: ["Albert"],
+      distanceKm: 0.6,
+    });
+  });
+
   it("nepovažuje podobný název bez shodné identity a balení za alternativu", () => {
     const plan = computeShoppingPlan(
       [entry("1", "Mléko")],

@@ -24,6 +24,8 @@ export type StoreBranchSelection = {
   mode: "radius" | "area" | "unset";
   allowedStoreIds: string[] | undefined;
   branchCount: number;
+  /** Nejkratší vzdušná vzdálenost k aktivní pobočce každého řetězce. */
+  storeDistancesKm: Record<string, number> | undefined;
 };
 
 function normalizeText(value: string): string {
@@ -74,10 +76,19 @@ export function selectStoreBranchesForPreferences(
         radiusKm: preferences.radiusKm,
       },
     );
+    const storeDistancesKm: Record<string, number> = {};
+    for (const branch of nearby) {
+      const retailerId = String(branch.retailer_id);
+      const known = storeDistancesKm[retailerId];
+      if (known == null || branch.distanceKm < known) {
+        storeDistancesKm[retailerId] = branch.distanceKm;
+      }
+    }
     return {
       mode: "radius",
       allowedStoreIds: uniqueRetailers(nearby),
       branchCount: nearby.length,
+      storeDistancesKm,
     };
   }
 
@@ -94,8 +105,14 @@ export function selectStoreBranchesForPreferences(
       mode: "area",
       allowedStoreIds: uniqueRetailers(matching),
       branchCount: matching.length,
+      storeDistancesKm: undefined,
     };
   }
 
-  return { mode: "unset", allowedStoreIds: undefined, branchCount: 0 };
+  return {
+    mode: "unset",
+    allowedStoreIds: undefined,
+    branchCount: 0,
+    storeDistancesKm: undefined,
+  };
 }
