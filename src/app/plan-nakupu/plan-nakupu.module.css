@@ -247,13 +247,25 @@
 .variantAction button {
   min-height: 40px;
   padding: 0.55rem 0.8rem;
-  border: 1px solid #cfd7e2;
+  border: 1px solid #166534;
   border-radius: 9px;
-  background: #e9edf2;
-  color: #6f7a8a;
+  background: #15803d;
+  color: #fff;
   font: inherit;
   font-size: 0.78rem;
   font-weight: 800;
+  cursor: pointer;
+}
+
+.variantAction button[aria-pressed="true"] {
+  border-color: #1d4ed8;
+  background: #2563eb;
+}
+
+.variantAction button:disabled {
+  border-color: #cfd7e2;
+  background: #e9edf2;
+  color: #6f7a8a;
   cursor: not-allowed;
 }
 
