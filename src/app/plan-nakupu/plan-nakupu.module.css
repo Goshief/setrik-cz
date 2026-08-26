@@ -444,3 +444,27 @@
     text-align: left;
   }
 }
+
+
+.limitBadge {
+  justify-self: start;
+  padding: 0.25rem 0.52rem;
+  border-radius: 999px;
+  background: #fff7ed;
+  color: #9a4d08;
+  font-size: 0.68rem;
+  font-weight: 850;
+}
+
+.explanation {
+  margin: 0;
+  padding: 0.8rem 1rem 1rem;
+  border-top: 1px solid #eef2f6;
+  color: #59667a;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.timingSection {
+  margin-top: 2rem;
+}
