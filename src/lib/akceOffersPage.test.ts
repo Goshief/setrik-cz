@@ -109,7 +109,7 @@ describe("akce offers page", () => {
       filters({
         q: "cokolada",
         store: "albert",
-        category: "Sladkosti",
+        category: "trvanlive",
         promo: "loyalty_card",
         loyaltyOnly: true,
         minPrice: 20,
@@ -123,6 +123,12 @@ describe("akce offers page", () => {
       { value: "albert", label: "Albert" },
       { value: "lidl", label: "Lidl" },
     ]);
+    expect(result.facets.categories).toEqual(
+      expect.arrayContaining([
+        { value: "mlecne_chlazene", label: "Mléčné a chlazené" },
+        { value: "trvanlive", label: "Trvanlivé potraviny" },
+      ]),
+    );
   });
 
   it.each([
@@ -195,12 +201,12 @@ describe("akce offers page", () => {
     );
     const category = filterAndPaginateAkceOffers(
       rows,
-      filters({ category: "Mléčné výrobky" }),
+      filters({ category: "mlecne_chlazene" }),
       "2026-07-27",
     );
     const intersection = filterAndPaginateAkceOffers(
       rows,
-      filters({ store: "albert", category: "Mléčné výrobky" }),
+      filters({ store: "albert", category: "mlecne_chlazene" }),
       "2026-07-27",
     );
 
@@ -570,7 +576,7 @@ describe("akce sorting regressions", () => {
     const selected = filters({
       q: "maslo",
       store: "albert",
-      category: "Mléčné výrobky",
+      category: "mlecne_chlazene",
       minPrice: 15,
       maxPrice: 35,
       sort: "price_asc",
@@ -584,7 +590,7 @@ describe("akce sorting regressions", () => {
 
     expect(result.offers.map((item) => item.id)).toEqual(["2", "1"]);
     expect(href).toContain(
-      "q=maslo&store=albert&category=Ml%C3%A9%C4%8Dn%C3%A9+v%C3%BDrobky",
+      "q=maslo&store=albert&category=mlecne_chlazene",
     );
     expect(href).toContain("min=15&max=35&sort=price_asc");
   });

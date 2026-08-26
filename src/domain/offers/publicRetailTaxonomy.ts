@@ -65,11 +65,12 @@ export const PUBLIC_RETAIL_CATEGORIES = [
   {
     id: "trvanlive",
     label: "Trvanlivé potraviny",
-    test: /trvanliv|r[yý][zž]|t[eě]stovin|penne|mouka|cukr|olej|ke[cč]up|ho[rř][cč]ic|majon[eé]z|fazol|kuku[rř]ic|vlo[cč]k|m[uü]sli|nutella|strouhank|s[uů]l/i,
+    test: /trvanliv|r[yý][zž]|t[eě]stovin|penne|mouka|cukr|olej|ke[cč]up|ho[rř][cč]ic|majon[eé]z|fazol|kuku[rř]ic|vlo[cč]k|m[uü]sli|nutella|strouhank|s[uů]l|[cč]okol[aá]d|bonbon|sladkost/i,
     subcategories: [
       { id: "prilohy", label: "Rýže a těstoviny", test: /r[yý][zž]|t[eě]stovin|penne/i },
       { id: "peceni", label: "Pečení", test: /mouka|cukr|strouhank|s[uů]l/i },
       { id: "konzervy_omacky", label: "Konzervy a omáčky", test: /ke[cč]up|ho[rř][cč]ic|majon[eé]z|fazol|kuku[rř]ic/i },
+      { id: "sladkosti", label: "Sladkosti", test: /[cč]okol[aá]d|bonbon|sladkost/i },
     ],
   },
   {

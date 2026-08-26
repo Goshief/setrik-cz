@@ -174,8 +174,8 @@ export default async function AkcePage({ searchParams }: PageProps) {
             <select name="category" defaultValue={filters.category}>
               <option value="">Všechny kategorie</option>
               {result.facets.categories.map((category) => (
-                <option value={category} key={category}>
-                  {category}
+                <option value={category.value} key={category.value}>
+                  {category.label}
                 </option>
               ))}
             </select>

@@ -6,6 +6,10 @@ import { resolveOfferPrice } from "@/domain/offers/priceModel";
 import { runUserFacingOfferPipeline } from "@/domain/offers/userFacingPipeline";
 import { comparableUnitPriceForPrice } from "@/lib/comparableUnitPrice";
 import {
+  offerMatchesPublicRetailCategory,
+  publicRetailCategoryForOffer,
+} from "@/domain/offers/publicRetailTaxonomy";
+import {
   buildAkceSearchSuggestionOptions,
   normalizeAkceSearchText,
   type AkceSearchSuggestionOption,
@@ -59,7 +63,7 @@ export type AkceOffersPageResult = {
   statusDateYmd: string;
   facets: {
     stores: AkceFacetOption[];
-    categories: string[];
+    categories: AkceFacetOption[];
     promos: string[];
   };
   searchSuggestions: AkceSearchSuggestionOption[];
@@ -200,15 +204,15 @@ export function filterAndPaginateAkceOffers(
     (offer) => publicPrice(offer, todayYmd) != null,
   );
   const stores = new Map<string, string>();
-  const categories = new Set<string>();
+  const categories = new Map<string, string>();
   const promos = new Set<string>();
 
   for (const offer of safeOffers) {
     const store = String(offer.store_id ?? "").trim();
-    const category = String(offer.category ?? "").trim();
+    const category = publicRetailCategoryForOffer(offer);
     const promo = String(offer.promo_type ?? "").trim();
     if (store) stores.set(store, formatStoreDisplayName(store));
-    if (category) categories.add(category);
+    if (category) categories.set(category.id, category.label);
     if (promo) promos.add(promo);
   }
 
@@ -224,7 +228,7 @@ export function filterAndPaginateAkceOffers(
     }
     if (
       filters.category &&
-      String(offer.category ?? "").trim() !== filters.category
+      !offerMatchesPublicRetailCategory(offer, filters.category)
     ) {
       return false;
     }
@@ -275,7 +279,9 @@ export function filterAndPaginateAkceOffers(
       stores: [...stores.entries()]
         .map(([value, label]) => ({ value, label }))
         .sort((a, b) => a.label.localeCompare(b.label, "cs")),
-      categories: [...categories].sort((a, b) => a.localeCompare(b, "cs")),
+      categories: [...categories.entries()]
+        .map(([value, label]) => ({ value, label }))
+        .sort((a, b) => a.label.localeCompare(b.label, "cs")),
       promos: [...promos].sort((a, b) => a.localeCompare(b, "cs")),
     },
     searchSuggestions: buildAkceSearchSuggestionOptions(safeOffers),
