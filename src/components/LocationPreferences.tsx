@@ -29,15 +29,23 @@ export function readLocationPreferences(): LocationPreferencesValue {
   }
 }
 
+export function writeLocationPreferences(
+  next: LocationPreferencesValue,
+): LocationPreferencesValue {
+  const stamped = { ...next, updatedAt: new Date().toISOString() };
+  window.localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(stamped));
+  window.dispatchEvent(
+    new CustomEvent("setrik-location-changed", { detail: stamped }),
+  );
+  return stamped;
+}
+
 export function LocationPreferences() {
   const [prefs, setPrefs] = useState<LocationPreferencesValue>(readLocationPreferences);
   const [status, setStatus] = useState("");
 
   const save = (next: LocationPreferencesValue, message = "Nastavení uloženo.") => {
-    const stamped = { ...next, updatedAt: new Date().toISOString() };
-    setPrefs(stamped);
-    window.localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(stamped));
-    window.dispatchEvent(new CustomEvent("setrik-location-changed", { detail: stamped }));
+    setPrefs(writeLocationPreferences(next));
     setStatus(message);
   };
 
