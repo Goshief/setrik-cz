@@ -58,6 +58,9 @@ jobs:
             "https://setrik.cz/slevy"
             "https://setrik.cz/slevy/napoje"
             "https://setrik.cz/poloha"
+            "https://setrik.cz/obchody"
+            "https://setrik.cz/slevy/lekarna"
+            "https://setrik.cz/slevy/napoje?subcategory=alkohol"
             "https://setrik.cz/muj-nakupni-seznam"
             "https://setrik.cz/plan-nakupu"
             "https://setrik.cz/zrnka"
@@ -96,6 +99,15 @@ jobs:
           curl --silent --show-error --location https://setrik.cz/slevy -o /tmp/slevy-body
           require_text /tmp/slevy-body "Najdi nabídky podle toho, co opravdu kupuješ" "Slevy page lost its main copy"
           require_text /tmp/slevy-body "Nápoje" "Slevy page lost category content"
+
+          curl --silent --show-error --location https://setrik.cz/slevy -o /tmp/slevy-body
+          require_text /tmp/slevy-body "Lékárna" "Slevy page lost the pharmacy category"
+
+          curl --silent --show-error --location "https://setrik.cz/slevy/napoje?subcategory=alkohol" -o /tmp/alkohol-body
+          require_text /tmp/alkohol-body "Alkoholické nápoje" "Drinks page lost the alcohol subcategory"
+
+          curl --silent --show-error --location https://setrik.cz/obchody -o /tmp/obchody-body
+          require_text /tmp/obchody-body "Obchody v nabídkách Šetříku" "Stores page lost its heading"
 
           curl --silent --show-error --location https://setrik.cz/poloha -o /tmp/poloha-body
           require_text /tmp/poloha-body "Kde chcete nakupovat?" "Location page lost heading"

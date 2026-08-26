@@ -21,6 +21,7 @@ export const PUBLIC_NAV_ITEMS: { href: string; label: string }[] = [
 
 const PRODUCT_NAV_ITEMS = [
   { href: "/slevy", label: "Kategorie" },
+  { href: "/obchody", label: "Obchody" },
 ] as const;
 
 export function isAppNavItemActive(pathname: string, href: string): boolean {
@@ -51,6 +52,21 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
         >
           <span aria-hidden="true">📍</span> Nastavit polohu
         </Link>
+        <form className={styles.search} action="/akce" method="get" role="search">
+          <label className={styles.searchLabel} htmlFor="global-offer-search">
+            Hledat produkt, značku nebo obchod
+          </label>
+          <input
+            className={styles.searchInput}
+            id="global-offer-search"
+            name="q"
+            type="search"
+            placeholder="Hledat produkt, značku nebo obchod"
+          />
+          <button className={styles.searchButton} type="submit">
+            Hledat
+          </button>
+        </form>
         <div className={styles.trailing} suppressHydrationWarning>
           {dbOk ? <AuthNav /> : null}
         </div>

@@ -1,0 +1,64 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { loadAkceOffersPage, type AkceFilters } from "@/lib/akceOffersPage";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Obchody v aktuálních nabídkách | Šetřík",
+  description: "Řetězce, pro které má Šetřík právě publikovatelné aktivní nabídky.",
+  alternates: { canonical: "/obchody" },
+};
+
+const EMPTY_FILTERS: AkceFilters = {
+  q: "",
+  store: "",
+  category: "",
+  validity: "",
+  promo: "",
+  loyaltyOnly: false,
+  minPrice: null,
+  maxPrice: null,
+  sort: "store_asc",
+  page: 1,
+};
+
+export default async function ObchodyPage() {
+  try {
+    const result = await loadAkceOffersPage(EMPTY_FILTERS);
+    return (
+      <main style={{ maxWidth: 1180, margin: "0 auto", padding: "32px 16px 64px" }}>
+        <header style={{ marginBottom: 28 }}>
+          <p style={{ margin: 0, opacity: 0.65 }}>Aktuální veřejná data</p>
+          <h1 style={{ margin: "6px 0 10px" }}>Obchody v nabídkách Šetříku</h1>
+          <p>Ukazujeme pouze řetězce, které mají právě publikovatelnou aktivní nabídku.</p>
+        </header>
+        {result.facets.stores.length ? (
+          <section aria-label="Obchody" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 14 }}>
+            {result.facets.stores.map((store) => (
+              <Link
+                key={store.value}
+                href={`/akce?store=${encodeURIComponent(store.value)}`}
+                style={{ padding: 18, border: "1px solid rgba(0,0,0,.12)", borderRadius: 16, textDecoration: "none", color: "inherit" }}
+              >
+                <strong>{store.label}</strong>
+                <span style={{ display: "block", marginTop: 6, opacity: 0.65 }}>Zobrazit aktivní nabídky →</span>
+              </Link>
+            ))}
+          </section>
+        ) : (
+          <p>Teď nemáme žádný řetězec s publikovatelnou aktivní nabídkou.</p>
+        )}
+      </main>
+    );
+  } catch (error) {
+    console.error("[obchody] store facets load failed", error);
+    return (
+      <main style={{ maxWidth: 760, margin: "0 auto", padding: "48px 16px" }}>
+        <h1>Obchody teď nelze načíst</h1>
+        <p>Zkuste to prosím znovu. Nabídky můžete dál otevřít na stránce Akce.</p>
+        <Link href="/akce">Přejít na Akce</Link>
+      </main>
+    );
+  }
+}
