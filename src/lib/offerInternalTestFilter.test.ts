@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   filterOffersForPublicSearch,
+  isInternalTestStoreId,
   isOfferHiddenFromPublicSearch,
 } from "./offerInternalTestFilter";
 
@@ -20,10 +21,33 @@ describe("isOfferHiddenFromPublicSearch", () => {
     ).toBe(true);
   });
 
+  it("skryje běžně pojmenovaný produkt z testovacího obchodu", () => {
+    expect(
+      isOfferHiddenFromPublicSearch({
+        extracted_name: "Nutella",
+        store_id: "test-store-1",
+      }),
+    ).toBe(true);
+    expect(
+      isOfferHiddenFromPublicSearch({
+        extracted_name: "Máslo 250 g",
+        store_id: "e2e-bod36-store-1778404345036",
+      }),
+    ).toBe(true);
+  });
+
+  it("rozpozná jen interní prefixy store_id", () => {
+    expect(isInternalTestStoreId("test-store-1")).toBe(true);
+    expect(isInternalTestStoreId("e2e-bod36-store-1")).toBe(true);
+    expect(isInternalTestStoreId("tesco")).toBe(false);
+    expect(isInternalTestStoreId("albert")).toBe(false);
+  });
+
   it("neskryje běžný název", () => {
     expect(
       isOfferHiddenFromPublicSearch({
         extracted_name: "Máslo 250 g",
+        store_id: "lidl",
         notes: null,
       }),
     ).toBe(false);
@@ -41,9 +65,10 @@ describe("isOfferHiddenFromPublicSearch", () => {
   it("filterOffersForPublicSearch odfiltruje řádky", () => {
     const out = filterOffersForPublicSearch([
       { extracted_name: "E2E-X", id: 1 },
-      { extracted_name: "Normální", id: 2 },
+      { extracted_name: "Nutella", store_id: "test-store-1", id: 2 },
+      { extracted_name: "Normální", store_id: "lidl", id: 3 },
     ]);
     expect(out).toHaveLength(1);
-    expect(out[0]?.id).toBe(2);
+    expect(out[0]?.id).toBe(3);
   });
 });
