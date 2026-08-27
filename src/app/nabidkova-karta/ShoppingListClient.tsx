@@ -535,9 +535,6 @@ export function ShoppingListClient({ offers, sharedEntries = [] }: Props) {
                         onMatchPolicyChange={(policy) =>
                           setMatchPolicy(e.listKey, policy)
                         }
-                        onMatchPolicyChange={(policy) =>
-                          setMatchPolicy(e.listKey, policy)
-                        }
                       />
                     ))}
                   </ul>
@@ -567,6 +564,9 @@ export function ShoppingListClient({ offers, sharedEntries = [] }: Props) {
                         }
                         onRename={(label) =>
                           renameManualEntry(e.listKey, label)
+                        }
+                        onMatchPolicyChange={(policy) =>
+                          setMatchPolicy(e.listKey, policy)
                         }
                       />
                     ))}
