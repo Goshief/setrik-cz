@@ -1,27 +1,18 @@
 # Historie cen (`offer_price_snapshots`)
 
-## Co to dělá
+Historie se čte výhradně z append-only tabulky `public.offer_price_snapshots`.
+Aktuální řádek v `offers_raw` není časová řada a nesmí se za ni vydávat.
 
-1. **`sql/025_offer_price_snapshots.sql`** vytvoří tabulku `public.offer_price_snapshots` a trigger **po každém INSERTu** do `offers_raw` uloží řádek s cenou, `store_id`, `comparable_group_key` a vazbou na `offers_raw_id`.
-2. **Backfill** v tom samém skriptu doplní snapshot pro už existující řádky v `offers_raw` (kde ještě snapshot není).
+- `025_offer_price_snapshots.sql` založilo původní tabulku.
+- `040_offer_price_snapshots_hardening.sql` navazuje privátní trigger funkcí,
+  doplňuje produktovou rodinu, indexy, read-only veřejný přístup a idempotentní backfill.
+- INSERT nebo skutečná změna `price_total` vytvoří další revizi.
+- Stejný `offers_raw_id + snapshot_revision` nelze vložit dvakrát.
 
-Údaje lze použít na **reporty / grafy** (např. dotaz přes `fetchOfferPriceStatsBatch.ts`). **Přehledové karty** (`/prehled`) už z historie nepočítají průměr — sleva je jen z **ceny před vs po** (viz níže).
+Veřejná statistika používá denní minimum stejného produktu, aby počet řetězců
+nezkresloval medián. Bez nejméně tří různých dnů a 14 dní historie se zobrazí
+jen pravdivé „Historie se teprve sbírá“. „Do zásoby“ je povoleno pouze pro
+produkt s explicitně doloženou vhodností k delšímu skladování.
 
-## Agregace (pro případné reporty)
-
-- Pokud má nabídka **`store_id` + `comparable_group_key`**, berou se snapshoty se stejným párem.
-- Jinak jen **`offers_raw_id`**.
-
-## Nasazení
-
-Spusť celý `025_offer_price_snapshots.sql` v Supabase SQL Editoru jedním dotazem.
-
-## Úspory na `/prehled` (aktuální logika)
-
-- **`price_standard`** (před slevou) a **`price_total`** (po slevě) z `offers_visible` / `mapOfferToProductCard.ts`.
-- **`hasSale`** = `price_standard` &gt; `price_total`. Bez toho se **neukáže** sleva (%) ani řádek „Před slevou“; úspory nahoře jsou 0 pro tyto položky.
-- Viz `src/lib/savingsFromProductCard.ts` — součet jen u `hasSale`.
-
-## Další rozšíření
-
-- Graf v UI z `offer_price_snapshots` (`order by created_at`).
+Role anon/authenticated mají jen SELECT. Trigger je `security definer` v
+privátním schématu s uzamčeným `search_path` a veřejné role jej nespustí.
