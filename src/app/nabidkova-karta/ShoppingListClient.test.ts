@@ -83,7 +83,9 @@ describe("ShoppingListClient quantity row", () => {
     expect(html).toContain("Povolit bezpečnou alternativu");
     expect(html).toContain("Může být jiná značka");
     expect(html).toContain("Může být jiné balení");
-    expect(html).toContain('value="comparable" checked=""');
+    expect(html).toMatch(
+      /<input[^>]*(?:checked=""[^>]*value="comparable"|value="comparable"[^>]*checked="")/,
+    );
   });
 
   it("v řádku používá sale cenu, ne nižší loyalty cenu", () => {
