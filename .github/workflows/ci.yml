@@ -175,6 +175,28 @@ jobs:
             fail "Anonymous substitution-audit read must be denied, got HTTP $audit_code"
           fi
 
+          offer_path=$(grep -Eo 'href="/nabidky/[^"]+"' /tmp/home-body | head -n 1 | cut -d'"' -f2 || true)
+          if [[ -z "$offer_path" ]]; then
+            fail "Cannot derive a concrete offer detail from homepage"
+          fi
+          fetch_until_text \
+            "https://setrik.cz${offer_path}" \
+            /tmp/offer-detail-body \
+            "Otevřít samostatné porovnání produktu" \
+            "Offer detail lost canonical product deep-link"
+          product_path=$(grep -Eo 'href="/produkt/[^"]+"' /tmp/offer-detail-body | head -n 1 | cut -d'"' -f2 || true)
+          if [[ -z "$product_path" ]]; then
+            fail "Cannot derive canonical product deep-link"
+          fi
+          fetch_until_text \
+            "https://setrik.cz${product_path}" \
+            /tmp/product-detail-body \
+            "Chytrý produkt" \
+            "Canonical product page is unavailable"
+          require_text /tmp/product-detail-body "Ceny stejného produktu" "Product page lost cross-store prices"
+          require_text /tmp/product-detail-body "Nejbližší pobočky s nabídkami" "Product page lost nearby branches"
+          require_text /tmp/product-detail-body "Bezpečné alternativy" "Product page lost safe alternatives"
+
           curl --silent --show-error --location https://setrik.cz/akce -o /tmp/akce-body
           if grep -q "Chybí připojení k databázi" /tmp/akce-body; then
             fail "Production offers page is missing Supabase configuration"
@@ -238,4 +260,4 @@ jobs:
             fail "Product image vino_bile.png returned an empty body"
           fi
 
-          echo "P00-P05 production smoke passed"
+          echo "P00-P06 production smoke passed"
