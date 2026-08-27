@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { loadAkceOffersPage, type AkceFilters } from "@/lib/akceOffersPage";
+import { isInternalTestStoreId } from "@/lib/offerInternalTestFilter";
+import { formatStoreDisplayName } from "@/lib/storeDisplayName";
+import {
+  getSupabaseAnonOrPublishableKeyFromEnv,
+  getSupabaseUrlFromEnv,
+} from "@/lib/supabaseEnv";
 
 export const dynamic = "force-dynamic";
 
@@ -10,32 +15,52 @@ export const metadata: Metadata = {
   alternates: { canonical: "/obchody" },
 };
 
-const EMPTY_FILTERS: AkceFilters = {
-  q: "",
-  store: "",
-  category: "",
-  validity: "",
-  promo: "",
-  loyaltyOnly: false,
-  minPrice: null,
-  maxPrice: null,
-  sort: "store_asc",
-  page: 1,
-};
+type StoreFacet = { value: string; label: string };
 
-async function loadStoreFacets() {
+async function loadStoreFacets(): Promise<StoreFacet[] | null> {
+  const supabaseUrl = getSupabaseUrlFromEnv();
+  const publishableKey = getSupabaseAnonOrPublishableKeyFromEnv();
+  if (!supabaseUrl || !publishableKey) return null;
+
+  const endpoint = new URL("/rest/v1/offers_visible", supabaseUrl);
+  endpoint.searchParams.set("select", "store_id");
+  endpoint.searchParams.set("is_active_today", "eq.true");
+  endpoint.searchParams.set("limit", "1000");
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12_000);
   try {
-    return await loadAkceOffersPage(EMPTY_FILTERS);
+    const response = await fetch(endpoint, {
+      headers: { accept: "application/json", apikey: publishableKey },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      console.error("[obchody] store facets HTTP", response.status);
+      return null;
+    }
+    const rows = (await response.json()) as Array<{ store_id?: unknown }>;
+    const stores = new Map<string, string>();
+    for (const row of rows) {
+      const value = String(row.store_id ?? "").trim();
+      if (!value || isInternalTestStoreId(value)) continue;
+      stores.set(value, formatStoreDisplayName(value));
+    }
+    return [...stores.entries()]
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, "cs"));
   } catch (error) {
     console.error("[obchody] store facets load failed", error);
     return null;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
 export default async function ObchodyPage() {
-  const result = await loadStoreFacets();
+  const stores = await loadStoreFacets();
 
-  if (!result) {
+  if (!stores) {
     return (
       <main style={{ maxWidth: 760, margin: "0 auto", padding: "48px 16px" }}>
         <h1>Obchody teď nelze načíst</h1>
@@ -52,9 +77,9 @@ export default async function ObchodyPage() {
         <h1 style={{ margin: "6px 0 10px" }}>Obchody v nabídkách Šetříku</h1>
         <p>Ukazujeme pouze řetězce, které mají právě publikovatelnou aktivní nabídku.</p>
       </header>
-      {result.facets.stores.length ? (
+      {stores.length ? (
         <section aria-label="Obchody" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 14 }}>
-          {result.facets.stores.map((store) => (
+          {stores.map((store) => (
             <article
               key={store.value}
               style={{ padding: 18, border: "1px solid rgba(0,0,0,.12)", borderRadius: 16 }}
