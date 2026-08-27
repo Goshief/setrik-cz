@@ -18,6 +18,7 @@ function card(id: string, storeName: string, price: number): OfferDetailContextC
   return {
     offerId: id,
     canonicalPath: `/nabidky/maslo-${id}`,
+    storeId: storeName.toLowerCase(),
     storeName,
     name: "Máslo",
     packaging: "250 g",
@@ -43,6 +44,8 @@ describe("ProductDetailView", () => {
       React.createElement(ProductDetailView, {
         viewModel: vm,
         offers: [card("1", "Albert", 39.9), card("2", "Lidl", 44.9)],
+        alternatives: [],
+        branches: [],
         concreteOfferPath: "/nabidky/maslo-albert-1",
       }),
     );
@@ -53,6 +56,8 @@ describe("ProductDetailView", () => {
     expect(html).toContain("39,90");
     expect(html).toContain("bez falešných záměn");
     expect(html).toContain("/nabidky/maslo-2");
+    expect(html).toContain("Bezpečné alternativy");
+    expect(html).toContain("Nastavte přesnou polohu");
   });
 
   it("má pravdivý prázdný stav", () => {
@@ -60,6 +65,8 @@ describe("ProductDetailView", () => {
       React.createElement(ProductDetailView, {
         viewModel: vm,
         offers: [],
+        alternatives: [],
+        branches: [],
         concreteOfferPath: "/nabidky/maslo-albert-1",
       }),
     );

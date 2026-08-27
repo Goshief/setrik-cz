@@ -1,11 +1,15 @@
 import Link from "next/link";
 import type { OfferDetailContextCard } from "@/lib/offerDetailContext";
 import type { OfferDetailViewModel } from "@/lib/offerDetailViewModel";
+import type { StoreBranchRow } from "@/lib/storeBranches";
+import { ProductNearbyBranches } from "./ProductNearbyBranches";
 import styles from "./page.module.css";
 
 type Props = {
   viewModel: OfferDetailViewModel;
   offers: OfferDetailContextCard[];
+  alternatives: OfferDetailContextCard[];
+  branches: StoreBranchRow[];
   concreteOfferPath: string;
 };
 
@@ -24,6 +28,8 @@ function unitPrice(card: OfferDetailContextCard): string {
 export function ProductDetailView({
   viewModel: vm,
   offers,
+  alternatives,
+  branches,
   concreteOfferPath,
 }: Props) {
   const best = offers[0] ?? null;
@@ -91,6 +97,36 @@ export function ProductDetailView({
         ) : (
           <p className={styles.empty} data-testid="product-prices-empty">
             Pro tento produkt nyní nemáme žádnou bezpečně porovnatelnou aktivní nabídku.
+          </p>
+        )}
+      </section>
+
+      <ProductNearbyBranches branches={branches} />
+
+      <section className={styles.panel} aria-labelledby="product-alternatives-title">
+        <div className={styles.heading}>
+          <div>
+            <h2 id="product-alternatives-title">Bezpečné alternativy</h2>
+            <p>Jde o podobné výrobky, ne o totožný produkt. Vždy je označujeme odděleně.</p>
+          </div>
+          <Link href="/muj-nakupni-seznam">Upravit pravidla alternativ</Link>
+        </div>
+        {alternatives.length > 0 ? (
+          <ul className={styles.alternativeList}>
+            {alternatives.map((offer) => (
+              <li key={offer.offerId}>
+                <div>
+                  <strong>{offer.name}{offer.packaging ? ` · ${offer.packaging}` : ""}</strong>
+                  <small>{offer.storeName} · Bezpečná alternativa, není stejný produkt</small>
+                </div>
+                <b>{kc(offer.mainPriceKc)}</b>
+                <Link href={offer.canonicalPath}>Zobrazit</Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={styles.empty} data-testid="product-alternatives-empty">
+            Nemáme bezpečně doloženou alternativu odpovídající stejné produktové skupině.
           </p>
         )}
       </section>

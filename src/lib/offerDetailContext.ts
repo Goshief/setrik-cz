@@ -19,6 +19,7 @@ import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 export type OfferDetailContextCard = {
   offerId: string;
   canonicalPath: string;
+  storeId: string;
   storeName: string;
   name: string;
   packaging: string | null;
@@ -80,6 +81,7 @@ export function mapOfferToDetailContextCard(
   return {
     offerId: String(offer.id),
     canonicalPath: offerDetailPath(slug),
+    storeId: String(offer.store_id ?? ""),
     storeName: formatStoreDisplayName(offer.store_id),
     name: presentation.name,
     packaging: presentation.packaging,

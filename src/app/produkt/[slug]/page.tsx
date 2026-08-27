@@ -14,6 +14,8 @@ import {
   mapOfferToDetailContextCard,
 } from "@/lib/offerDetailContext";
 import { fetchSameProductOffersForDetail } from "@/lib/fetchSameProductOffersForDetail";
+import { fetchProductAlternatives } from "@/lib/fetchProductAlternatives";
+import { loadActiveStoreBranches } from "@/lib/storeDirectory";
 import { todayYmdInPrague } from "@/lib/pragueDate";
 import { ProductDetailView } from "./ProductDetailView";
 
@@ -46,10 +48,11 @@ async function loadProduct(slug: string) {
   const canonicalSlug = buildProductSlug(viewModel.shopping.offer);
   if (slug !== canonicalSlug) redirect(productDetailPath(canonicalSlug));
 
-  const candidates = await fetchSameProductOffersForDetail(
-    viewModel.shopping.offer,
-    todayYmd,
-  );
+  const [candidates, alternatives, allBranches] = await Promise.all([
+    fetchSameProductOffersForDetail(viewModel.shopping.offer, todayYmd),
+    fetchProductAlternatives(viewModel.shopping.offer, todayYmd),
+    loadActiveStoreBranches().catch(() => []),
+  ]);
   const context = buildOfferDetailContext(
     viewModel.shopping.offer,
     candidates,
@@ -69,7 +72,12 @@ async function loadProduct(slug: string) {
         a.storeName.localeCompare(b.storeName, "cs"),
     );
 
-  return { viewModel, offers, canonicalSlug };
+  const retailerIds = new Set(offers.map((offer) => offer.storeId));
+  const branches = allBranches.filter((branch) =>
+    retailerIds.has(String(branch.retailer_id)),
+  );
+
+  return { viewModel, offers, alternatives, branches, canonicalSlug };
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -93,11 +101,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ProductDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const { viewModel, offers } = await loadProduct(slug);
+  const { viewModel, offers, alternatives, branches } = await loadProduct(slug);
   return (
     <ProductDetailView
       viewModel={viewModel}
       offers={offers}
+      alternatives={alternatives}
+      branches={branches}
       concreteOfferPath={offerDetailPath(buildOfferSlug(viewModel.shopping.offer))}
     />
   );
