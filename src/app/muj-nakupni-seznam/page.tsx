@@ -5,6 +5,8 @@ import type { OfferRow } from "@/lib/offerDisplay";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
 import { decodeSharedShoppingList } from "@/lib/shoppingListExchange";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: {
     absolute: "Můj nákupní seznam | Šetřík",
