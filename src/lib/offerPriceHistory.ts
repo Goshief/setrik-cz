@@ -333,20 +333,20 @@ export async function fetchOfferPriceHistoryBatch(
       const entity =
         entityType === "product_family_key"
           ? getOfferHistoryEntity({
-              id: row.offers_raw_id,
+              id: String(row.offers_raw_id),
               store_id: row.store_id ?? storeIdRaw,
               product_family_key: row.product_family_key ?? null,
               comparable_group_key: null,
             })
           : entityType === "comparable_group_key"
             ? getOfferHistoryEntity({
-                id: row.offers_raw_id,
+                id: String(row.offers_raw_id),
                 store_id: row.store_id ?? storeIdRaw,
                 product_family_key: null,
                 comparable_group_key: row.comparable_group_key ?? null,
               })
             : getOfferHistoryEntity({
-                id: row.offers_raw_id,
+                id: String(row.offers_raw_id),
                 store_id: row.store_id ?? storeIdRaw,
                 product_family_key: null,
                 comparable_group_key: null,
