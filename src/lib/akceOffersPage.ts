@@ -337,31 +337,21 @@ export function prepareAkcePublicOffers(
 
 async function fetchAllVisibleOffers(signal: AbortSignal): Promise<OfferRow[]> {
   const supabase = await createServerSupabaseClient();
-  const rows: OfferRow[] = [];
-  let offset = 0;
+  const { data, error } = await supabase
+    .from("offers_visible")
+    .select(AKCE_VISIBLE_SELECT)
+    .eq("is_active_today", true)
+    .limit(READ_CHUNK_SIZE)
+    .abortSignal(signal);
+  if (error) throw error;
 
-  while (true) {
-    const { data, error } = await supabase
-      .from("offers_visible")
-      .select(AKCE_VISIBLE_SELECT)
-      .order("id", { ascending: true })
-      .range(offset, offset + READ_CHUNK_SIZE - 1)
-      .abortSignal(signal);
-    if (error) throw error;
-
-    const chunk = (data ?? []).map((row) => {
-      const record = row as unknown as Record<string, unknown>;
-      return {
-        ...record,
-        id: normalizeDatabaseOfferId(record.id),
-      } as unknown as OfferRow;
-    });
-    rows.push(...chunk);
-    if (chunk.length < READ_CHUNK_SIZE) break;
-    offset += READ_CHUNK_SIZE;
-  }
-
-  return rows;
+  return (data ?? []).map((row) => {
+    const record = row as unknown as Record<string, unknown>;
+    return {
+      ...record,
+      id: normalizeDatabaseOfferId(record.id),
+    } as unknown as OfferRow;
+  });
 }
 
 export async function loadAkceOffersPage(
