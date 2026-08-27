@@ -22,6 +22,7 @@ export const SEARCH_SUGGESTION_COLUMNS = [
   "normalized_name",
   "brand",
   "brand_canonical",
+  "notes",
   "price_total",
   "pack_qty",
   "pack_unit",
