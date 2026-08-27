@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { HomeOfferCarousel } from "@/app/HomeOfferCarousel";
 import {
   buildAkceHref,
@@ -13,7 +14,7 @@ import { mapOfferRowToProductCard } from "@/lib/mapOfferToProductCard";
 import { offerCardMapKey } from "@/lib/offerId";
 import type { ProductCardData } from "@/components/prehled/types";
 import { AkceSearchCombobox } from "./AkceSearchCombobox";
-import { AkceEmptyState, AkceErrorState } from "./AkcePageStates";
+import { AkceEmptyState } from "./AkcePageStates";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -33,8 +34,10 @@ export const metadata: Metadata = {
   },
 };
 
+type SearchParams = Record<string, string | string[] | undefined>;
+
 type PageProps = {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+  searchParams?: Promise<SearchParams>;
 };
 
 function parseNonNegativePrice(value: string): number | null {
@@ -52,9 +55,7 @@ function parseValidity(value: string): AkceValidity {
   return value === "ends_today" || value === "ends_soon" ? value : "";
 }
 
-function parseFilters(
-  params: Record<string, string | string[] | undefined>,
-): AkceFilters {
+function parseFilters(params: SearchParams): AkceFilters {
   const legacySort = firstQueryValue(params.sort);
   return {
     q: firstQueryValue(params.q).trim(),
@@ -87,12 +88,13 @@ function promoLabel(value: string): string {
 function pageNumbers(current: number, total: number): number[] {
   const start = Math.max(1, Math.min(current - 2, total - 4));
   const end = Math.min(total, start + 4);
-  return Array.from({ length: Math.max(0, end - start + 1) }, (_, i) => start + i);
+  return Array.from(
+    { length: Math.max(0, end - start + 1) },
+    (_, i) => start + i,
+  );
 }
 
-function serializeCurrentSearchParams(
-  params: Record<string, string | string[] | undefined>,
-): string {
+function serializeCurrentSearchParams(params: SearchParams): string {
   const output = new URLSearchParams();
   for (const [key, rawValue] of Object.entries(params)) {
     if (Array.isArray(rawValue)) {
@@ -104,7 +106,21 @@ function serializeCurrentSearchParams(
   return output.toString();
 }
 
-export default async function AkcePage({ searchParams }: PageProps) {
+function AkceCatalogLoading() {
+  return (
+    <section
+      className={styles.loading}
+      role="status"
+      aria-live="polite"
+      data-testid="akce-loading-state"
+    >
+      <h2>Načítáme nabídky</h2>
+      <p>Připravujeme aktuální akce a filtry.</p>
+    </section>
+  );
+}
+
+async function AkceCatalog({ searchParams }: PageProps) {
   const params = (await searchParams) ?? {};
   const filters = parseFilters(params);
   const currentQueryString = serializeCurrentSearchParams(params);
@@ -114,7 +130,17 @@ export default async function AkcePage({ searchParams }: PageProps) {
     result = await loadAkceOffersPage(filters);
   } catch (error) {
     console.error("[akce] active offers load failed", error);
-    return <AkceErrorState />;
+    return (
+      <section
+        className={styles.error}
+        role="alert"
+        data-testid="akce-error-state"
+      >
+        <h2>Nabídky se nepodařilo načíst</h2>
+        <p>Zkuste stránku načíst znovu. Chyba není prezentována jako prázdný seznam.</p>
+        <Link href="/akce">Zkusit znovu</Link>
+      </section>
+    );
   }
 
   const cardsByOfferId: Record<string, ProductCardData> = {};
@@ -128,195 +154,201 @@ export default async function AkcePage({ searchParams }: PageProps) {
   }
 
   return (
-      <div className={styles.page}>
-        <header className={styles.hero}>
-          <p className={styles.eyebrow}>Aktuální veřejná data</p>
-          <h1>Všechny aktivní nabídky</h1>
-          <p>
-            Vyhledávejte a filtrujte nabídky, které právě procházejí stejnými
-            bezpečnostními pravidly jako karty na homepage.
-          </p>
-        </header>
-
-        <form
-          key={buildAkceHref(filters, 1)}
-          className={styles.filters}
-          method="get"
-          action="/akce"
-        >
-          <div className={styles.searchField}>
-            <label htmlFor="akce-search">
-              <span>Hledat nabídku</span>
-            </label>
-            <AkceSearchCombobox
-              id="akce-search"
-              defaultValue={filters.q}
-              placeholder="Například máslo nebo Albert"
-              options={result.searchSuggestions}
-              currentQueryString={currentQueryString}
-            />
-          </div>
-
-          <label>
-            <span>Obchod</span>
-            <select name="store" defaultValue={filters.store}>
-              <option value="">Všechny obchody</option>
-              {result.facets.stores.map((option) => (
-                <option value={option.value} key={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+    <>
+      <form
+        key={buildAkceHref(filters, 1)}
+        className={styles.filters}
+        method="get"
+        action="/akce"
+      >
+        <div className={styles.searchField}>
+          <label htmlFor="akce-search">
+            <span>Hledat nabídku</span>
           </label>
-
-          <label>
-            <span>Kategorie</span>
-            <select name="category" defaultValue={filters.category}>
-              <option value="">Všechny kategorie</option>
-              {result.facets.categories.map((category) => (
-                <option value={category.value} key={category.value}>
-                  {category.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            <span>Platnost</span>
-            <select name="validity" defaultValue={filters.validity}>
-              <option value="">Aktivní nyní</option>
-              <option value="ends_today">Končí dnes</option>
-              <option value="ends_soon">Končí do 7 dnů</option>
-            </select>
-          </label>
-
-          <label>
-            <span>Promo typ</span>
-            <select name="promo" defaultValue={filters.promo}>
-              <option value="">Všechny promo typy</option>
-              {result.facets.promos.map((promo) => (
-                <option value={promo} key={promo}>
-                  {promoLabel(promo)}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            <span>Řazení</span>
-            <select name="sort" defaultValue={filters.sort}>
-              <option value="recommended">Doporučené</option>
-              <option value="savings_desc">Největší doložená úspora</option>
-              <option value="price_asc">Nejnižší cena</option>
-              <option value="unit_price_asc">Nejnižší jednotková cena</option>
-              <option value="valid_to_asc">Končí nejdříve</option>
-              <option value="store_asc">Obchod A–Z</option>
-            </select>
-          </label>
-
-          <fieldset className={styles.priceRange}>
-            <legend>Cenové rozpětí</legend>
-            <label>
-              <span>Od Kč</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name="min"
-                defaultValue={filters.minPrice ?? ""}
-              />
-            </label>
-            <label>
-              <span>Do Kč</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                name="max"
-                defaultValue={filters.maxPrice ?? ""}
-              />
-            </label>
-          </fieldset>
-
-          <label className={styles.checkField}>
-            <input
-              type="checkbox"
-              name="loyalty"
-              value="1"
-              defaultChecked={filters.loyaltyOnly}
-            />
-            <span>Pouze klubové nabídky</span>
-          </label>
-
-          <div className={styles.filterActions}>
-            <button type="submit">Použít filtry</button>
-            <Link href="/akce">Vymazat</Link>
-          </div>
-        </form>
-
-        <div className={styles.resultsHeader}>
-          <p role="status">
-            Celkem <strong>{result.total}</strong>{" "}
-            {offerWord(result.total)} v tomto výběru
-          </p>
-          {result.total > 0 ? (
-            <p>
-              Stránka {result.page} z {result.totalPages}
-            </p>
-          ) : null}
+          <AkceSearchCombobox
+            id="akce-search"
+            defaultValue={filters.q}
+            placeholder="Například máslo nebo Albert"
+            options={result.searchSuggestions}
+            currentQueryString={currentQueryString}
+          />
         </div>
 
-        {result.offers.length > 0 ? (
-          <section aria-labelledby="akce-results-title">
-            <h2 id="akce-results-title" className={styles.visuallyHidden}>
-              Výsledky nabídek
-            </h2>
-            <HomeOfferCarousel
-              offers={result.offers}
-              statusDateYmd={result.statusDateYmd}
-              productCardsByOfferId={cardsByOfferId}
-              maxCards={result.pageSize}
-              ariaLabel="Aktivní nabídky"
+        <label>
+          <span>Obchod</span>
+          <select name="store" defaultValue={filters.store}>
+            <option value="">Všechny obchody</option>
+            {result.facets.stores.map((option) => (
+              <option value={option.value} key={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          <span>Kategorie</span>
+          <select name="category" defaultValue={filters.category}>
+            <option value="">Všechny kategorie</option>
+            {result.facets.categories.map((category) => (
+              <option value={category.value} key={category.value}>
+                {category.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          <span>Platnost</span>
+          <select name="validity" defaultValue={filters.validity}>
+            <option value="">Aktivní nyní</option>
+            <option value="ends_today">Končí dnes</option>
+            <option value="ends_soon">Končí do 7 dnů</option>
+          </select>
+        </label>
+
+        <label>
+          <span>Promo typ</span>
+          <select name="promo" defaultValue={filters.promo}>
+            <option value="">Všechny promo typy</option>
+            {result.facets.promos.map((promo) => (
+              <option value={promo} key={promo}>
+                {promoLabel(promo)}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          <span>Řazení</span>
+          <select name="sort" defaultValue={filters.sort}>
+            <option value="recommended">Doporučené</option>
+            <option value="savings_desc">Největší doložená úspora</option>
+            <option value="price_asc">Nejnižší cena</option>
+            <option value="unit_price_asc">Nejnižší jednotková cena</option>
+            <option value="valid_to_asc">Končí nejdříve</option>
+            <option value="store_asc">Obchod A–Z</option>
+          </select>
+        </label>
+
+        <fieldset className={styles.priceRange}>
+          <legend>Cenové rozpětí</legend>
+          <label>
+            <span>Od Kč</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="min"
+              defaultValue={filters.minPrice ?? ""}
             />
-          </section>
-        ) : (
-          <AkceEmptyState />
-        )}
+          </label>
+          <label>
+            <span>Do Kč</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              name="max"
+              defaultValue={filters.maxPrice ?? ""}
+            />
+          </label>
+        </fieldset>
 
-        {result.totalPages > 1 ? (
-          <nav className={styles.pagination} aria-label="Stránkování nabídek">
-            {result.page > 1 ? (
-              <Link href={buildAkceHref(filters, result.page - 1)}>
-                Předchozí
-              </Link>
-            ) : (
-              <span aria-disabled="true">Předchozí</span>
-            )}
-            <div>
-              {pageNumbers(result.page, result.totalPages).map((page) => (
-                <Link
-                  href={buildAkceHref(filters, page)}
-                  aria-current={page === result.page ? "page" : undefined}
-                  key={page}
-                >
-                  {page}
-                </Link>
-              ))}
-            </div>
-            {result.page < result.totalPages ? (
-              <Link href={buildAkceHref(filters, result.page + 1)}>
-                Další
-              </Link>
-            ) : (
-              <span aria-disabled="true">Další</span>
-            )}
-          </nav>
-        ) : null}
+        <label className={styles.checkField}>
+          <input
+            type="checkbox"
+            name="loyalty"
+            value="1"
+            defaultChecked={filters.loyaltyOnly}
+          />
+          <span>Pouze klubové nabídky</span>
+        </label>
 
-        <p className={styles.notice}>
-          Ceny a dostupnost se mohou lišit podle prodejny. Podrobnosti ověřte v
-          nabídce obchodu.
+        <div className={styles.filterActions}>
+          <button type="submit">Použít filtry</button>
+          <Link href="/akce">Vymazat</Link>
+        </div>
+      </form>
+
+      <div className={styles.resultsHeader}>
+        <p role="status">
+          Celkem <strong>{result.total}</strong>{" "}
+          {offerWord(result.total)} v tomto výběru
         </p>
+        {result.total > 0 ? (
+          <p>
+            Stránka {result.page} z {result.totalPages}
+          </p>
+        ) : null}
       </div>
+
+      {result.offers.length > 0 ? (
+        <section aria-labelledby="akce-results-title">
+          <h2 id="akce-results-title" className={styles.visuallyHidden}>
+            Výsledky nabídek
+          </h2>
+          <HomeOfferCarousel
+            offers={result.offers}
+            statusDateYmd={result.statusDateYmd}
+            productCardsByOfferId={cardsByOfferId}
+            maxCards={result.pageSize}
+            ariaLabel="Aktivní nabídky"
+          />
+        </section>
+      ) : (
+        <AkceEmptyState />
+      )}
+
+      {result.totalPages > 1 ? (
+        <nav className={styles.pagination} aria-label="Stránkování nabídek">
+          {result.page > 1 ? (
+            <Link href={buildAkceHref(filters, result.page - 1)}>Předchozí</Link>
+          ) : (
+            <span aria-disabled="true">Předchozí</span>
+          )}
+          <div>
+            {pageNumbers(result.page, result.totalPages).map((page) => (
+              <Link
+                href={buildAkceHref(filters, page)}
+                aria-current={page === result.page ? "page" : undefined}
+                key={page}
+              >
+                {page}
+              </Link>
+            ))}
+          </div>
+          {result.page < result.totalPages ? (
+            <Link href={buildAkceHref(filters, result.page + 1)}>Další</Link>
+          ) : (
+            <span aria-disabled="true">Další</span>
+          )}
+        </nav>
+      ) : null}
+    </>
+  );
+}
+
+export default function AkcePage({ searchParams }: PageProps) {
+  return (
+    <div className={styles.page}>
+      <header className={styles.hero}>
+        <p className={styles.eyebrow}>Aktuální veřejná data</p>
+        <h1>Všechny aktivní nabídky</h1>
+        <p>
+          Vyhledávejte a filtrujte nabídky, které právě procházejí stejnými
+          bezpečnostními pravidly jako karty na homepage.
+        </p>
+      </header>
+
+      <Suspense fallback={<AkceCatalogLoading />}>
+        <AkceCatalog searchParams={searchParams} />
+      </Suspense>
+
+      <p className={styles.notice}>
+        Ceny a dostupnost se mohou lišit podle prodejny. Podrobnosti ověřte v
+        nabídce obchodu.
+      </p>
+    </div>
   );
 }
