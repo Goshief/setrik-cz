@@ -13,6 +13,11 @@ export type DedupeResult = {
   }>;
 };
 
+export type DedupeOptions = {
+  /** Diagnostický O(n²) scan není potřeba v běžném user-facing feedu. */
+  includeNearDuplicateHints?: boolean;
+};
+
 function priceKey(offer: OfferRow): string {
   const v = offer.price_total;
   if (v == null) return "";
@@ -45,7 +50,10 @@ export function offerIdentityKey(offer: OfferRow): string {
 /**
  * Sloučí identické nabídky; ponechá první výskyt (stabilní řazení vstupu).
  */
-export function dedupeOffers(offers: OfferRow[]): DedupeResult {
+export function dedupeOffers(
+  offers: OfferRow[],
+  options: DedupeOptions = {},
+): DedupeResult {
   const seen = new Map<string, OfferRow>();
   let duplicateDropped = 0;
 
@@ -59,10 +67,13 @@ export function dedupeOffers(offers: OfferRow[]): DedupeResult {
   }
 
   const merged = [...seen.values()];
-
   const nearDuplicateHints: DedupeResult["nearDuplicateHints"] = [];
+
+  if (options.includeNearDuplicateHints === false) {
+    return { merged, duplicateDropped, nearDuplicateHints };
+  }
+
   const keys = merged.map((o) => ({
-    offer: o,
     id: offerIdentityKey(o),
     soft: buildDedupeIdentityKey(o),
   }));
@@ -72,7 +83,7 @@ export function dedupeOffers(offers: OfferRow[]): DedupeResult {
       const a = keys[i]!;
       const b = keys[j]!;
       if (a.id === b.id) continue;
-      if (a.soft === b.soft && a.id !== b.id) {
+      if (a.soft === b.soft) {
         nearDuplicateHints.push({
           keyA: a.id,
           keyB: b.id,

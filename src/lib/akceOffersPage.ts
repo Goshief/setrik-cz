@@ -69,6 +69,15 @@ export type AkceOffersPageResult = {
   searchSuggestions: AkceSearchSuggestionOption[];
 };
 
+type AkceOfferMetrics = {
+  price: number;
+  savingsKc: number;
+  savingsPercent: number;
+  unitPrice: number | null;
+  validTo: string;
+  storeLabel: string;
+};
+
 function normalizeSearch(value: unknown): string {
   return normalizeAkceSearchText(value);
 }
@@ -84,11 +93,37 @@ function idCompareDesc(a: OfferRow, b: OfferRow): number {
   return bId.localeCompare(aId, "cs", { numeric: true });
 }
 
-function publicPrice(offer: OfferRow, todayYmd: string): number | null {
+function metricsForOffer(
+  offer: OfferRow,
+  todayYmd: string,
+): AkceOfferMetrics | null {
   const resolved = resolveOfferPrice(offer, "shopping", todayYmd);
-  return resolved.isPubliclyUsable && resolved.validityState === "active"
-    ? resolved.effectivePrice
-    : null;
+  if (
+    !resolved.isPubliclyUsable ||
+    resolved.validityState !== "active" ||
+    resolved.effectivePrice == null
+  ) {
+    return null;
+  }
+
+  const savingsKc = resolved.savingsAmount ?? 0;
+  const savingsPercent =
+    resolved.savingsAmount != null &&
+    resolved.referencePrice != null &&
+    resolved.referencePrice > 0
+      ? Math.round(
+          (resolved.savingsAmount / resolved.referencePrice) * 10_000,
+        ) / 100
+      : 0;
+
+  return {
+    price: resolved.effectivePrice,
+    savingsKc,
+    savingsPercent,
+    unitPrice: comparableUnitPriceForPrice(offer, resolved.effectivePrice).value,
+    validTo: parseOfferDateYmd(offer.valid_to) ?? "9999-12-31",
+    storeLabel: formatStoreDisplayName(offer.store_id),
+  };
 }
 
 function hasUsableLoyaltyPrice(offer: OfferRow): boolean {
@@ -98,34 +133,17 @@ function hasUsableLoyaltyPrice(offer: OfferRow): boolean {
   );
 }
 
-function savingsPercent(offer: OfferRow, todayYmd: string): number {
-  const price = resolveOfferPrice(offer, "shopping", todayYmd);
-  if (
-    price.savingsAmount == null ||
-    price.referencePrice == null ||
-    price.referencePrice <= 0
-  ) {
-    return 0;
-  }
-  return Math.round((price.savingsAmount / price.referencePrice) * 10_000) / 100;
-}
-
-function savingsKc(offer: OfferRow, todayYmd: string): number {
-  const price = resolveOfferPrice(offer, "shopping", todayYmd);
-  return price.isPubliclyUsable ? (price.savingsAmount ?? 0) : 0;
-}
-
-function validToValue(offer: OfferRow): string {
-  return parseOfferDateYmd(offer.valid_to) ?? "9999-12-31";
-}
-
 function addDaysYmd(todayYmd: string, days: number): string {
   const date = new Date(`${todayYmd}T00:00:00.000Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
 
-function matchesSearch(offer: OfferRow, q: string): boolean {
+function matchesSearch(
+  offer: OfferRow,
+  q: string,
+  storeLabel: string,
+): boolean {
   if (!q) return true;
   const haystack = normalizeSearch(
     [
@@ -133,7 +151,7 @@ function matchesSearch(offer: OfferRow, q: string): boolean {
       offer.normalized_name,
       offer.brand,
       offer.category,
-      formatStoreDisplayName(offer.store_id),
+      storeLabel,
     ].join(" "),
   );
   return haystack.includes(q);
@@ -142,52 +160,41 @@ function matchesSearch(offer: OfferRow, q: string): boolean {
 function sortOffers(
   offers: OfferRow[],
   sort: AkceSort,
-  todayYmd: string,
+  metrics: WeakMap<OfferRow, AkceOfferMetrics>,
 ): OfferRow[] {
   const copy = [...offers];
   copy.sort((a, b) => {
+    const aMetrics = metrics.get(a)!;
+    const bMetrics = metrics.get(b)!;
+
     if (sort === "savings_desc") {
-      return (
-        savingsKc(b, todayYmd) -
-          savingsKc(a, todayYmd) || idCompareDesc(a, b)
-      );
+      return bMetrics.savingsKc - aMetrics.savingsKc || idCompareDesc(a, b);
     }
     if (sort === "price_asc") {
-      return (
-        (publicPrice(a, todayYmd) ?? Number.POSITIVE_INFINITY) -
-          (publicPrice(b, todayYmd) ?? Number.POSITIVE_INFINITY) ||
-        idCompareDesc(a, b)
-      );
+      return aMetrics.price - bMetrics.price || idCompareDesc(a, b);
     }
     if (sort === "unit_price_asc") {
       return (
-        (comparableUnitPriceForPrice(a, publicPrice(a, todayYmd)).value ??
-          Number.POSITIVE_INFINITY) -
-          (comparableUnitPriceForPrice(b, publicPrice(b, todayYmd)).value ??
-            Number.POSITIVE_INFINITY) ||
+        (aMetrics.unitPrice ?? Number.POSITIVE_INFINITY) -
+          (bMetrics.unitPrice ?? Number.POSITIVE_INFINITY) ||
         idCompareDesc(a, b)
       );
     }
     if (sort === "valid_to_asc") {
       return (
-        validToValue(a).localeCompare(validToValue(b)) || idCompareDesc(a, b)
+        aMetrics.validTo.localeCompare(bMetrics.validTo) || idCompareDesc(a, b)
       );
     }
     if (sort === "store_asc") {
       return (
-        formatStoreDisplayName(a.store_id).localeCompare(
-          formatStoreDisplayName(b.store_id),
-          "cs",
-        ) || idCompareDesc(a, b)
+        aMetrics.storeLabel.localeCompare(bMetrics.storeLabel, "cs") ||
+        idCompareDesc(a, b)
       );
     }
-    // Doporučené: doložené procento úspory, poté úspora v Kč a konec platnosti.
     return (
-      savingsPercent(b, todayYmd) -
-        savingsPercent(a, todayYmd) ||
-      savingsKc(b, todayYmd) -
-        savingsKc(a, todayYmd) ||
-      validToValue(a).localeCompare(validToValue(b)) ||
+      bMetrics.savingsPercent - aMetrics.savingsPercent ||
+      bMetrics.savingsKc - aMetrics.savingsKc ||
+      aMetrics.validTo.localeCompare(bMetrics.validTo) ||
       idCompareDesc(a, b)
     );
   });
@@ -200,18 +207,23 @@ export function filterAndPaginateAkceOffers(
   todayYmd: string,
   dataAsOfYmd = todayYmd,
 ): AkceOffersPageResult {
-  const safeOffers = activeOffers.filter(
-    (offer) => publicPrice(offer, todayYmd) != null,
-  );
+  const safeOffers: OfferRow[] = [];
+  const metrics = new WeakMap<OfferRow, AkceOfferMetrics>();
   const stores = new Map<string, string>();
   const categories = new Map<string, string>();
   const promos = new Set<string>();
 
-  for (const offer of safeOffers) {
+  for (const offer of activeOffers) {
+    const offerMetrics = metricsForOffer(offer, todayYmd);
+    if (!offerMetrics) continue;
+
+    safeOffers.push(offer);
+    metrics.set(offer, offerMetrics);
+
     const store = String(offer.store_id ?? "").trim();
     const category = publicRetailCategoryForOffer(offer);
     const promo = String(offer.promo_type ?? "").trim();
-    if (store) stores.set(store, formatStoreDisplayName(store));
+    if (store) stores.set(store, offerMetrics.storeLabel);
     if (category) categories.set(category.id, category.label);
     if (promo) promos.add(promo);
   }
@@ -219,7 +231,8 @@ export function filterAndPaginateAkceOffers(
   const query = normalizeSearch(filters.q);
   const soonYmd = addDaysYmd(todayYmd, 7);
   const filtered = safeOffers.filter((offer) => {
-    if (!matchesSearch(offer, query)) return false;
+    const offerMetrics = metrics.get(offer)!;
+    if (!matchesSearch(offer, query, offerMetrics.storeLabel)) return false;
     if (
       filters.store &&
       String(offer.store_id ?? "").trim() !== filters.store
@@ -238,30 +251,29 @@ export function filterAndPaginateAkceOffers(
     ) {
       return false;
     }
-    if (
-      filters.loyaltyOnly &&
-      !hasUsableLoyaltyPrice(offer)
-    ) {
+    if (filters.loyaltyOnly && !hasUsableLoyaltyPrice(offer)) {
       return false;
     }
-    const validTo = parseOfferDateYmd(offer.valid_to);
+    const validTo = offerMetrics.validTo;
     if (filters.validity === "ends_today" && validTo !== todayYmd) {
       return false;
     }
     if (
       filters.validity === "ends_soon" &&
-      (!validTo || validTo < todayYmd || validTo > soonYmd)
+      (validTo < todayYmd || validTo > soonYmd)
     ) {
       return false;
     }
-    const price = publicPrice(offer, todayYmd);
-    if (price == null) return false;
-    if (filters.minPrice != null && price < filters.minPrice) return false;
-    if (filters.maxPrice != null && price > filters.maxPrice) return false;
+    if (filters.minPrice != null && offerMetrics.price < filters.minPrice) {
+      return false;
+    }
+    if (filters.maxPrice != null && offerMetrics.price > filters.maxPrice) {
+      return false;
+    }
     return true;
   });
 
-  const ordered = sortOffers(filtered, filters.sort, todayYmd);
+  const ordered = sortOffers(filtered, filters.sort, metrics);
   const total = ordered.length;
   const totalPages = Math.max(1, Math.ceil(total / AKCE_PAGE_SIZE));
   const page = Math.min(Math.max(1, filters.page), totalPages);
