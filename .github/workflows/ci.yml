@@ -163,8 +163,11 @@ jobs:
           curl --silent --show-error --location https://setrik.cz/plan-nakupu -o /tmp/plan-body
           require_text /tmp/plan-body "Košík podle počtu obchodů" "Shopping plan lost store-limit comparison"
 
-          curl --silent --show-error --location https://setrik.cz/muj-nakupni-seznam -o /tmp/shopping-list-body
-          require_text /tmp/shopping-list-body "bezpečná pravidla alternativ" "Shopping list lost P05 substitution controls"
+          fetch_until_text \
+            "https://setrik.cz/muj-nakupni-seznam" \
+            /tmp/shopping-list-body \
+            "bezpečná pravidla alternativ" \
+            "Shopping list lost P05 substitution controls"
 
           audit_code=$(curl --silent --show-error --location             --header "apikey: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY}"             --output /tmp/substitution-audit-anon             --write-out '%{http_code}'             "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/user_shopping_match_policy_audit?select=id&limit=1")
           if [[ "$audit_code" != "401" && "$audit_code" != "403" ]]; then
