@@ -14,7 +14,7 @@ Tento dokument je zdroj pravdy pro pořadí práce. Bod je **DONE** pouze tehdy,
 | P03 | Řetězce a pobočkové stránky | stránka každého řetězce a pobočky; nabídky, adresa, vzdálenost, oblast a preference uživatele | retailer/branch routing, prázdný stav, RLS/API, produkční deep-link smoke | DONE |
 | P04 | Chytrý košík a globální optimizer | varianty 1/2/3 obchody; maximalizace pokrytí; minimum ceny; vzdálenost a počet zastávek; transparentní důvod volby | přesná/comparable shoda, subset optimizer, nedostupná položka, radius, stabilní deterministický výsledek, E2E plán | DONE |
 | P05 | Alternativy a produktové párování | přesná shoda oddělená od substituce; povolit/zakázat jinou značku a balení; žádné falešné ekvivalence | collision fixtures, exact/comparable/substitute režimy, manuální override audit | DONE |
-| P06 | Chytrý produkt | kanonický detail produktu napříč obchody; běžná/akční/loyalty/jednotková cena; okolní pobočky a alternativy | product identity, cenová parita karty/detailu, SEO/deep-link, empty/error stavy | PARTIAL |
+| P06 | Chytrý produkt | kanonický detail produktu napříč obchody; běžná/akční/loyalty/jednotková cena; okolní pobočky a alternativy | product identity, cenová parita karty/detailu, SEO/deep-link, empty/error stavy | DONE |
 | P07 | Historie ceny a Kup/Počkej | archiv pozorování; minimum/medián/typická akce; vysvětlitelné Kup/Počkej/Do zásoby bez vymyšlených tvrzení | snapshot idempotence, historické agregace, minimum dat, confidence a fallback | PARTIAL |
 | P08 | Letáky a provenance | seznam dokumentů, retailer, platnost, oblast a zdroj; veřejně jen právně dovolený obsah; nabídka má auditovatelný původ | duplicita PDF/hash, platnost, source URL, oprávnění k publikaci, route smoke | PARTIAL |
 | P09 | Oblíbené, watchlist a cenové alerty | hlídat produkt/značku/kategorii/cílovou cenu; local + účet sync; deduplikace | RLS ownership, offline/online merge, alert threshold, opakované doručení | PARTIAL |
@@ -82,3 +82,13 @@ Výjimka je povolena pouze pro bezpečnostní incident nebo produkční regresi;
 - každá skutečná změna pravidla vytváří triggerem auditní záznam; přihlášený uživatel může číst jen vlastní audit a anonymní role nemá přístup;
 - rollbacknutý DB smoke ověřil právě jeden auditní záznam bez zanechání testovacích dat;
 - CI #98: lint, 588 testů, typecheck, Next build, Cloudflare build, deploy a produkční P00–P05 smoke = SUCCESS.
+
+
+## Evidence dokončení P06
+
+- `/produkt/[slug]` je samostatný kanonický produktový detail; už nepřesměrovává na jedinou nabídku.
+- porovnání zahrnuje pouze stejnou produktovou identitu a fyzicky srovnatelné balení; používá jednotný cenový resolver pro akční, běžnou, klubovou a jednotkovou cenu.
+- bezpečné alternativy jsou vybírány přes explicitní P05 substituční klasifikaci a jsou viditelně označené jako podobný, nikoli totožný produkt.
+- okolní pobočky respektují uložené GPS souřadnice a radius; bez přesné polohy nebo bez pobočky mají pravdivý prázdný stav.
+- produktový slug vynechává retailer, canonical metadata a deep-link z konkrétní nabídky jsou testované.
+- unit/render testy pokrývají identitu, balení, cenovou paritu, alternativy a prázdné stavy; CI #105 prošlo lintem, 593 testy, typecheckem, Next/Cloudflare buildem, deployem a dynamickým produkčním smoke testem.
