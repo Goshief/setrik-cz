@@ -25,7 +25,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const AKCE_PAGE_SIZE = 24;
 const READ_CHUNK_SIZE = 1000;
-const PUBLIC_READ_TIMEOUT_MS = 15_000;
+const PUBLIC_READ_TIMEOUT_MS = 45_000;
 
 export const AKCE_SORTS = [
   "recommended",
