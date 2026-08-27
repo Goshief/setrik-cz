@@ -279,6 +279,7 @@ export function ShoppingListClient({ offers, sharedEntries = [] }: Props) {
       <p className={styles.shortIntro}>
         Plán nákupu z <Link href="/">domů</Link> a{" "}
         <Link href="/hledani">přehledu</Link>. Po přihlášení se synchronizuje.
+        U každé konkrétní položky můžete nastavit bezpečná pravidla alternativ.
       </p>
 
       <section className={styles.summaryCards} aria-labelledby="cart-kpi-title">
