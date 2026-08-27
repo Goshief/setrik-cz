@@ -19,7 +19,7 @@ import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 export type OfferDetailContextCard = {
   offerId: string;
   canonicalPath: string;
-  storeId: string;
+  storeId?: string;
   storeName: string;
   name: string;
   packaging: string | null;
