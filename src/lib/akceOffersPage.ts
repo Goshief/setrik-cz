@@ -26,6 +26,21 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 export const AKCE_PAGE_SIZE = 24;
 const READ_CHUNK_SIZE = 1000;
 const PUBLIC_READ_TIMEOUT_MS = 45_000;
+const AKCE_VISIBLE_SELECT = [
+  "id", "store_id", "extracted_name", "normalized_name", "product_family_key",
+  "comparable_group_key", "price_total", "price_corrected_total", "price_standard",
+  "price_after_sale", "price_with_loyalty_card", "has_loyalty_card_price",
+  "price_public_blocked", "price_anomaly_flag", "price_anomaly_severity", "promo_type",
+  "brand", "brand_type", "category", "subcategory", "subcategory_canonical",
+  "pack_qty", "pack_unit", "pack_unit_qty", "unit_base", "unit_base_qty",
+  "multipack_count", "multipack_item_qty", "multipack_total_base_qty",
+  "valid_from", "valid_to", "is_active_today", "is_future",
+  "unit_price_value", "unit_price_unit", "image_url", "candidate_image_url",
+  "approved_image_key", "suggested_image_key", "image_key", "candidate_image_key",
+  "primary_image_asset_id", "display_image_source_type", "image_admin_approved",
+  "image_shadow_disabled", "image_shadow_review_status", "source_type",
+  "review_status", "review_reason",
+].join(",");
 
 export const AKCE_SORTS = [
   "recommended",
@@ -328,7 +343,7 @@ async function fetchAllVisibleOffers(signal: AbortSignal): Promise<OfferRow[]> {
   while (true) {
     const { data, error } = await supabase
       .from("offers_visible")
-      .select("*")
+      .select(AKCE_VISIBLE_SELECT)
       .order("id", { ascending: true })
       .range(offset, offset + READ_CHUNK_SIZE - 1)
       .abortSignal(signal);

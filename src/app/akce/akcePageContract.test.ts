@@ -14,6 +14,8 @@ describe("/akce page contract", () => {
     expect(loader).toContain("const READ_CHUNK_SIZE = 1000");
     expect(loader).toContain("new AbortController()");
     expect(loader).toContain(".abortSignal(signal)");
+    expect(loader).toContain(".select(AKCE_VISIBLE_SELECT)");
+    expect(loader).not.toContain('.select("*")');
     expect(loader).toContain("clearTimeout(timeout)");
     expect(page).toContain("maxCards={result.pageSize}");
     expect(page).toContain("buildAkceHref(filters, result.page + 1)");
