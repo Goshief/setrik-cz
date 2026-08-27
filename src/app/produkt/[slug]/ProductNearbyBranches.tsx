@@ -7,9 +7,15 @@ import {
   type LocationPreferencesValue,
 } from "@/components/LocationPreferences";
 import { branchesWithinRadius } from "@/lib/location";
-import { formatBranchAddress } from "@/lib/storeDirectory";
 import type { StoreBranchRow } from "@/lib/storeBranches";
 import styles from "./page.module.css";
+
+function formatBranchAddress(branch: StoreBranchRow): string {
+  return [branch.address_line, branch.postal_code, branch.city]
+    .map((value) => String(value ?? "").trim())
+    .filter(Boolean)
+    .join(", ");
+}
 
 export function ProductNearbyBranches({
   branches,
