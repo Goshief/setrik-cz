@@ -350,7 +350,7 @@ async function fetchAllVisibleOffers(signal: AbortSignal): Promise<OfferRow[]> {
     if (error) throw error;
 
     const chunk = (data ?? []).map((row) => {
-      const record = row as Record<string, unknown>;
+      const record = row as unknown as Record<string, unknown>;
       return {
         ...record,
         id: normalizeDatabaseOfferId(record.id),
