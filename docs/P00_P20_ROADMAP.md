@@ -13,7 +13,7 @@ Tento dokument je zdroj pravdy pro pořadí práce. Bod je **DONE** pouze tehdy,
 | P02 | Navigace a veřejná taxonomie | stabilních 16 hlavních kategorií; podkategorie; viditelné Kategorie/Akce/Obchody/Poloha/Košík; žádné raw kategorie jako veřejný kontrakt | slug/mapping, navigační kontrakt, deep-linky, mobilní/desktop smoke | DONE |
 | P03 | Řetězce a pobočkové stránky | stránka každého řetězce a pobočky; nabídky, adresa, vzdálenost, oblast a preference uživatele | retailer/branch routing, prázdný stav, RLS/API, produkční deep-link smoke | DONE |
 | P04 | Chytrý košík a globální optimizer | varianty 1/2/3 obchody; maximalizace pokrytí; minimum ceny; vzdálenost a počet zastávek; transparentní důvod volby | přesná/comparable shoda, subset optimizer, nedostupná položka, radius, stabilní deterministický výsledek, E2E plán | DONE |
-| P05 | Alternativy a produktové párování | přesná shoda oddělená od substituce; povolit/zakázat jinou značku a balení; žádné falešné ekvivalence | collision fixtures, exact/comparable/substitute režimy, manuální override audit | IN PROGRESS |
+| P05 | Alternativy a produktové párování | přesná shoda oddělená od substituce; povolit/zakázat jinou značku a balení; žádné falešné ekvivalence | collision fixtures, exact/comparable/substitute režimy, manuální override audit | DONE |
 | P06 | Chytrý produkt | kanonický detail produktu napříč obchody; běžná/akční/loyalty/jednotková cena; okolní pobočky a alternativy | product identity, cenová parita karty/detailu, SEO/deep-link, empty/error stavy | PARTIAL |
 | P07 | Historie ceny a Kup/Počkej | archiv pozorování; minimum/medián/typická akce; vysvětlitelné Kup/Počkej/Do zásoby bez vymyšlených tvrzení | snapshot idempotence, historické agregace, minimum dat, confidence a fallback | PARTIAL |
 | P08 | Letáky a provenance | seznam dokumentů, retailer, platnost, oblast a zdroj; veřejně jen právně dovolený obsah; nabídka má auditovatelný původ | duplicita PDF/hash, platnost, source URL, oprávnění k publikaci, route smoke | PARTIAL |
@@ -72,3 +72,13 @@ Výjimka je povolena pouze pro bezpečnostní incident nebo produkční regresi;
 - produkční stránka `/plan-nakupu` má trvalý kontrakt pro porovnání podle počtu obchodů i při prázdném anonymním košíku;
 - CI používá concurrency gate, takže starší workflow už nemůže přepsat novější produkční deploy;
 - CI #87: lint, celá testovací sada, typecheck, Next build, Cloudflare build, deploy a produkční P00–P04 smoke = SUCCESS.
+
+
+## Evidence dokončení P05
+
+- každá produktová položka má vlastní režim `exact / comparable / substitute` a samostatné bezpečné volby jiné značky a balení;
+- výchozí stav nikdy nepovolí jinou značku ani jiné balení a neplatné localStorage hodnoty se normalizují do bezpečného režimu;
+- pravidlo se ukládá lokálně, synchronizuje do `user_shopping_list` pod vlastnickým RLS a optimizer ho používá přímo pro danou položku;
+- každá skutečná změna pravidla vytváří triggerem auditní záznam; přihlášený uživatel může číst jen vlastní audit a anonymní role nemá přístup;
+- rollbacknutý DB smoke ověřil právě jeden auditní záznam bez zanechání testovacích dat;
+- CI #98: lint, 588 testů, typecheck, Next build, Cloudflare build, deploy a produkční P00–P05 smoke = SUCCESS.
