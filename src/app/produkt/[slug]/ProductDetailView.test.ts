@@ -5,6 +5,22 @@ import type { OfferDetailContextCard } from "@/lib/offerDetailContext";
 import type { OfferDetailViewModel } from "@/lib/offerDetailViewModel";
 import { ProductDetailView } from "./ProductDetailView";
 
+const collectingInsight = {
+  recommendation: "collecting",
+  label: "Historie se teprve sbírá",
+  explanation: "Pro doporučení potřebujeme více dat.",
+  confidence: "none",
+  currentPrice: 39.9,
+  minimumPrice: null,
+  medianPrice: null,
+  maximumPrice: null,
+  snapshotCount: 1,
+  observationDays: 1,
+  historySpanDays: 0,
+  stockUpEligible: false,
+  stockUpNote: "Do zásoby nenavrhujeme bez doložené trvanlivosti produktu.",
+} as const;
+
 const vm = {
   identity: {
     name: "Máslo",
@@ -46,6 +62,7 @@ describe("ProductDetailView", () => {
         offers: [card("1", "Albert", 39.9), card("2", "Lidl", 44.9)],
         alternatives: [],
         branches: [],
+        priceInsight: collectingInsight,
         concreteOfferPath: "/nabidky/maslo-albert-1",
       }),
     );
@@ -58,6 +75,9 @@ describe("ProductDetailView", () => {
     expect(html).toContain("/nabidky/maslo-2");
     expect(html).toContain("Bezpečné alternativy");
     expect(html).toContain("Nastavte přesnou polohu");
+    expect(html).toContain("Historie ceny");
+    expect(html).toContain("Historie se teprve sbírá");
+    expect(html).toContain("Do zásoby nenavrhujeme");
   });
 
   it("má pravdivý prázdný stav", () => {
@@ -67,6 +87,7 @@ describe("ProductDetailView", () => {
         offers: [],
         alternatives: [],
         branches: [],
+        priceInsight: collectingInsight,
         concreteOfferPath: "/nabidky/maslo-albert-1",
       }),
     );

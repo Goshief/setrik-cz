@@ -1,26 +1,19 @@
-import { buildOfferPriceSourceOfTruth } from "@/domain/offers/priceSourceOfTruth";
 import type { OfferRow } from "@/lib/offerDisplay";
-import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 type HistoryEntityType = "product_family_key" | "comparable_group_key" | "raw";
 
-type OfferHistoryRow = Pick<
-  OfferRow,
-  | "id"
-  | "store_id"
-  | "product_family_key"
-  | "comparable_group_key"
-  | "price_total"
-  | "price_standard"
-  | "price_after_sale"
-  | "price_with_loyalty_card"
-  | "has_loyalty_card_price"
-  | "promo_type"
-> & {
+type OfferHistoryRow = {
+  offers_raw_id: string | number;
   import_id?: string | number | null;
+  store_id?: string | number | null;
+  product_family_key?: string | null;
+  comparable_group_key?: string | null;
+  price_total: unknown;
   created_at?: string | null;
   currency?: string | null;
 };
+
 
 export type PriceHistorySnapshot = {
   offersRawId: string;
@@ -65,9 +58,8 @@ type OfferHistoryEntity = {
 };
 
 function parseTrackedPrice(row: OfferHistoryRow): number | null {
-  const truth = buildOfferPriceSourceOfTruth(row as OfferRow);
-  const resolved = truth.currentPrice ?? truth.effectivePrice ?? 0;
-  return Number.isFinite(resolved) && resolved > 0 ? resolved : null;
+  const value = Number(row.price_total);
+  return Number.isFinite(value) && value > 0 ? value : null;
 }
 
 export function getOfferHistoryEntity(offer: Pick<OfferRow, "id" | "store_id" | "product_family_key" | "comparable_group_key">): OfferHistoryEntity {
@@ -231,7 +223,7 @@ function snapshotFromRow(row: OfferHistoryRow, entity: OfferHistoryEntity): Pric
   const trackedPrice = parseTrackedPrice(row);
   if (trackedPrice == null) return null;
   return {
-    offersRawId: String(row.id),
+    offersRawId: String(row.offers_raw_id),
     importId:
       row.import_id == null || String(row.import_id).trim() === ""
         ? null
@@ -261,36 +253,52 @@ async function fetchRowsByEntityType(
   entityKeys: string[],
 ): Promise<OfferHistoryRow[]> {
   if (entityKeys.length === 0) return [];
-  const supabase = getSupabaseAdmin();
+  const supabase = await createServerSupabaseClient();
+  const select =
+    "offers_raw_id, import_id, store_id, product_family_key, comparable_group_key, price_total, currency, created_at";
 
   if (entityType === "raw") {
+    const ids = entityKeys
+      .map((item) => Number(item))
+      .filter((item) => Number.isSafeInteger(item) && item > 0);
+    if (ids.length === 0) return [];
     const { data, error } = await supabase
-      .from("offers_raw")
-      .select(
-        "id, import_id, store_id, product_family_key, comparable_group_key, price_total, price_standard, price_after_sale, price_with_loyalty_card, has_loyalty_card_price, promo_type, currency, created_at",
-      )
-      .in(
-        "id",
-        entityKeys.map((item) => Number(item)).filter((item) => Number.isFinite(item)),
-      );
+      .from("offer_price_snapshots")
+      .select(select)
+      .in("offers_raw_id", ids)
+      .order("created_at", { ascending: true });
     if (error) throw error;
     return (data ?? []) as OfferHistoryRow[];
   }
 
   const query = supabase
-    .from("offers_raw")
-    .select(
-      "id, import_id, store_id, product_family_key, comparable_group_key, price_total, price_standard, price_after_sale, price_with_loyalty_card, has_loyalty_card_price, promo_type, currency, created_at",
-    )
-    .eq("store_id", storeId ?? "");
-
+    .from("offer_price_snapshots")
+    .select(select)
+    .eq("store_id", storeId ?? "")
+    .order("created_at", { ascending: true });
   const { data, error } =
     entityType === "product_family_key"
       ? await query.in("product_family_key", entityKeys)
       : await query.in("comparable_group_key", entityKeys);
-
   if (error) throw error;
   return (data ?? []) as OfferHistoryRow[];
+}
+
+export function mergePriceHistorySnapshots(
+  views: Iterable<OfferPriceHistoryView>,
+): PriceHistorySnapshot[] {
+  const unique = new Map<string, PriceHistorySnapshot>();
+  for (const view of views) {
+    for (const snapshot of view.snapshots) {
+      const key = [
+        snapshot.offersRawId,
+        snapshot.capturedAt ?? "",
+        snapshot.trackedPrice.toFixed(4),
+      ].join("::");
+      unique.set(key, snapshot);
+    }
+  }
+  return [...unique.values()].sort(sortSnapshotsAscending);
 }
 
 export async function fetchOfferPriceHistoryBatch(
@@ -325,20 +333,20 @@ export async function fetchOfferPriceHistoryBatch(
       const entity =
         entityType === "product_family_key"
           ? getOfferHistoryEntity({
-              id: row.id,
+              id: row.offers_raw_id,
               store_id: row.store_id ?? storeIdRaw,
               product_family_key: row.product_family_key ?? null,
               comparable_group_key: null,
             })
           : entityType === "comparable_group_key"
             ? getOfferHistoryEntity({
-                id: row.id,
+                id: row.offers_raw_id,
                 store_id: row.store_id ?? storeIdRaw,
                 product_family_key: null,
                 comparable_group_key: row.comparable_group_key ?? null,
               })
             : getOfferHistoryEntity({
-                id: row.id,
+                id: row.offers_raw_id,
                 store_id: row.store_id ?? storeIdRaw,
                 product_family_key: null,
                 comparable_group_key: null,
@@ -374,52 +382,23 @@ export async function fetchOfferPriceHistoryBatch(
 export async function fetchOfferPriceHistoryAuditByOfferId(
   offerId: string,
 ): Promise<OfferPriceHistoryView | null> {
-  const supabase = getSupabaseAdmin();
   const numericId = Number(offerId);
-  const query =
-    Number.isFinite(numericId) && String(numericId) === offerId
-      ? supabase
-          .from("offers_raw")
-          .select(
-            "id, store_id, product_family_key, comparable_group_key, price_total, price_standard, price_after_sale, price_with_loyalty_card, has_loyalty_card_price, promo_type, import_id, currency, created_at",
-          )
-          .eq("id", numericId)
-          .maybeSingle()
-      : supabase
-          .from("offers_raw")
-          .select(
-            "id, store_id, product_family_key, comparable_group_key, price_total, price_standard, price_after_sale, price_with_loyalty_card, has_loyalty_card_price, promo_type, import_id, currency, created_at",
-          )
-          .eq("id", offerId)
-          .maybeSingle();
-
-  const { data, error } = await query;
+  if (!Number.isSafeInteger(numericId) || numericId <= 0) return null;
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase
+    .from("offers_visible")
+    .select("id, store_id, product_family_key, comparable_group_key")
+    .eq("id", numericId)
+    .maybeSingle();
   if (error) throw error;
   if (!data) return null;
 
   const seedOffer = {
-    id: data.id,
-    import_id: data.import_id,
+    id: String(data.id),
     store_id: data.store_id,
-    extracted_name: null,
-    normalized_name: null,
     product_family_key: data.product_family_key,
     comparable_group_key: data.comparable_group_key,
-    price_total: data.price_total,
-    price_standard: data.price_standard,
-    price_after_sale: data.price_after_sale,
-    price_with_loyalty_card: data.price_with_loyalty_card,
-    has_loyalty_card_price: data.has_loyalty_card_price,
-    promo_type: data.promo_type,
-    brand: null,
-    brand_type: null,
-    category: null,
-    currency: data.currency,
-    unit_price_value: null,
-    unit_price_unit: null,
-    review_status: null,
-    review_reason: null,
-  } satisfies OfferRow;
+  } as OfferRow;
   const batch = await fetchOfferPriceHistoryBatch([seedOffer]);
   return batch.get(String(seedOffer.id)) ?? null;
 }

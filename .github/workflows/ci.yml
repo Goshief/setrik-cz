@@ -251,6 +251,8 @@ jobs:
           require_text /tmp/product-detail-body "Ceny stejného produktu" "Product page lost cross-store prices"
           require_text /tmp/product-detail-body "Nejbližší pobočky s nabídkami" "Product page lost nearby branches"
           require_text /tmp/product-detail-body "Bezpečné alternativy" "Product page lost safe alternatives"
+          require_text /tmp/product-detail-body "Historie ceny" "Product page lost price history"
+          require_text /tmp/product-detail-body "Do zásoby nenavrhujeme" "Product page lost truthful stock-up fallback"
 
           curl --silent --show-error --location https://setrik.cz/akce -o /tmp/akce-body
           if grep -q "Chybí připojení k databázi" /tmp/akce-body; then
@@ -269,6 +271,16 @@ jobs:
           if ! grep -q '"id"' /tmp/supabase-offers; then
             cat /tmp/supabase-offers || true
             fail "Supabase offers_visible REST smoke returned no offer id"
+          fi
+
+          history_code=$(curl --silent --show-error --location \
+            --header "apikey: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY}" \
+            --output /tmp/supabase-price-history \
+            --write-out '%{http_code}' \
+            "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/offer_price_snapshots?select=offers_raw_id,price_total,created_at&limit=1")
+          if [[ "$history_code" != "200" ]] || ! grep -q '"offers_raw_id"' /tmp/supabase-price-history; then
+            cat /tmp/supabase-price-history || true
+            fail "Supabase price history REST smoke failed with HTTP $history_code"
           fi
 
           branches_code=$(curl --silent --show-error --location \
@@ -315,4 +327,4 @@ jobs:
             fail "Product image vino_bile.png returned an empty body"
           fi
 
-          echo "P00-P06 production smoke passed"
+          echo "P00-P07 production smoke passed"

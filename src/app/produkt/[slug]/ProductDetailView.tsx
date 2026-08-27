@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { OfferDetailContextCard } from "@/lib/offerDetailContext";
 import type { OfferDetailViewModel } from "@/lib/offerDetailViewModel";
 import type { StoreBranchRow } from "@/lib/storeBranches";
+import type { OfferPriceInsight } from "@/lib/offerPriceInsight";
 import { ProductNearbyBranches } from "./ProductNearbyBranches";
 import styles from "./page.module.css";
 
@@ -10,6 +11,7 @@ type Props = {
   offers: OfferDetailContextCard[];
   alternatives: OfferDetailContextCard[];
   branches: StoreBranchRow[];
+  priceInsight: OfferPriceInsight;
   concreteOfferPath: string;
 };
 
@@ -30,6 +32,7 @@ export function ProductDetailView({
   offers,
   alternatives,
   branches,
+  priceInsight,
   concreteOfferPath,
 }: Props) {
   const best = offers[0] ?? null;
@@ -99,6 +102,28 @@ export function ProductDetailView({
             Pro tento produkt nyní nemáme žádnou bezpečně porovnatelnou aktivní nabídku.
           </p>
         )}
+      </section>
+
+      <section className={styles.panel} aria-labelledby="price-history-title" data-testid="price-history">
+        <div className={styles.heading}>
+          <div>
+            <h2 id="price-history-title">Historie ceny</h2>
+            <p>Doporučení vychází jen z uložených cenových snapshotů, ne z marketingového odhadu.</p>
+          </div>
+          <strong className={styles.recommendation} data-state={priceInsight.recommendation}>
+            {priceInsight.label}
+          </strong>
+        </div>
+        <p>{priceInsight.explanation}</p>
+        {priceInsight.minimumPrice != null && priceInsight.medianPrice != null ? (
+          <dl className={styles.historyStats}>
+            <div><dt>Historické minimum</dt><dd>{kc(priceInsight.minimumPrice)}</dd></div>
+            <div><dt>Medián denních minim</dt><dd>{kc(priceInsight.medianPrice)}</dd></div>
+            <div><dt>Dny s pozorováním</dt><dd>{priceInsight.observationDays}</dd></div>
+            <div><dt>Rozpětí historie</dt><dd>{priceInsight.historySpanDays} dní</dd></div>
+          </dl>
+        ) : null}
+        <small className={styles.historyNote}>{priceInsight.stockUpNote}</small>
       </section>
 
       <ProductNearbyBranches branches={branches} />

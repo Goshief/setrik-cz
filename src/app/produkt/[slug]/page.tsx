@@ -15,6 +15,11 @@ import {
 } from "@/lib/offerDetailContext";
 import { fetchSameProductOffersForDetail } from "@/lib/fetchSameProductOffersForDetail";
 import { fetchProductAlternatives } from "@/lib/fetchProductAlternatives";
+import {
+  fetchOfferPriceHistoryBatch,
+  mergePriceHistorySnapshots,
+} from "@/lib/offerPriceHistory";
+import { buildOfferPriceInsight } from "@/lib/offerPriceInsight";
 import { loadActiveStoreBranches } from "@/lib/storeDirectory";
 import { todayYmdInPrague } from "@/lib/pragueDate";
 import { ProductDetailView } from "./ProductDetailView";
@@ -72,12 +77,21 @@ async function loadProduct(slug: string) {
         a.storeName.localeCompare(b.storeName, "cs"),
     );
 
+  const historyViews = await fetchOfferPriceHistoryBatch([
+    viewModel.shopping.offer,
+    ...candidates,
+  ]).catch(() => new Map());
+  const priceInsight = buildOfferPriceInsight(
+    mergePriceHistorySnapshots(historyViews.values()),
+    offers[0]?.mainPriceKc ?? null,
+  );
+
   const retailerIds = new Set(offers.map((offer) => offer.storeId));
   const branches = allBranches.filter((branch) =>
     retailerIds.has(String(branch.retailer_id)),
   );
 
-  return { viewModel, offers, alternatives, branches, canonicalSlug };
+  return { viewModel, offers, alternatives, branches, canonicalSlug, priceInsight };
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -101,13 +115,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ProductDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const { viewModel, offers, alternatives, branches } = await loadProduct(slug);
+  const { viewModel, offers, alternatives, branches, priceInsight } = await loadProduct(slug);
   return (
     <ProductDetailView
       viewModel={viewModel}
       offers={offers}
       alternatives={alternatives}
       branches={branches}
+      priceInsight={priceInsight}
       concreteOfferPath={offerDetailPath(buildOfferSlug(viewModel.shopping.offer))}
     />
   );
