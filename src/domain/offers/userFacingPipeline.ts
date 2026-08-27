@@ -33,7 +33,9 @@ export function runUserFacingOfferPipeline(
     todayYmd,
     pipelineMode,
   );
-  const { merged, duplicateDropped } = dedupeOffers(ok);
+  const { merged, duplicateDropped } = dedupeOffers(ok, {
+    includeNearDuplicateHints: false,
+  });
 
   let dataAsOfYmd = todayYmd;
   let maxFrom = "";
