@@ -75,6 +75,61 @@ jobs:
             done
             require_text "$file" "$pattern" "$label"
           }
+          cold_stream_request() {
+            local url="$1"
+            local file="$2"
+            local pattern="$3"
+            local label="$4"
+            local separator="?"
+            local code
+            if [[ "$url" == *"?"* ]]; then separator="&"; fi
+
+            echo "Cold first request: $url"
+            if ! code=$(curl --silent --show-error \
+              --max-time 60 \
+              --header "Cache-Control: no-cache, no-store" \
+              --header "Pragma: no-cache" \
+              --output "$file" \
+              --write-out '%{http_code}' \
+              "${url}${separator}__cold_stream=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"); then
+              head -c 1600 "$file" 2>/dev/null || true
+              fail "$label: response stream did not complete on the first request"
+            fi
+
+            echo "Cold first request HTTP $code"
+            if [[ "$code" != "200" ]]; then
+              head -c 1600 "$file" || true
+              fail "$label: expected HTTP 200 on the first request, got $code"
+            fi
+            require_text "$file" "$pattern" "$label: completed response is missing expected content"
+          }
+
+          # Regression gate for CI #94: these are deliberately the first requests to
+          # the expensive public routes after deploy. No curl --retry, no redirect,
+          # no reload loop: one request must return 200, finish its stream and contain
+          # the expected server-rendered content.
+          cold_stream_request \
+            "https://setrik.cz/akce" \
+            /tmp/cold-akce-body \
+            "Všechny aktivní nabídky" \
+            "Cold /akce regression"
+
+          cold_offer_path=$(grep -Eo 'href="/nabidky/[^"]+"' /tmp/cold-akce-body | head -n 1 | cut -d'"' -f2 || true)
+          if [[ -z "$cold_offer_path" ]]; then
+            fail "Cold /akce regression: completed response contains no concrete /nabidky detail link"
+          fi
+
+          cold_stream_request \
+            "https://setrik.cz/plan-nakupu" \
+            /tmp/cold-plan-body \
+            "Košík podle počtu obchodů" \
+            "Cold /plan-nakupu regression"
+
+          cold_stream_request \
+            "https://setrik.cz${cold_offer_path}" \
+            /tmp/cold-offer-detail-body \
+            'data-testid="offer-detail-page"' \
+            "Cold offer-detail regression"
 
           routes=(
             "https://setrik.cz/"
