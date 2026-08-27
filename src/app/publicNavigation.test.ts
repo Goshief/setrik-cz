@@ -34,7 +34,9 @@ describe("P02 public navigation contract", () => {
 
   it("does not create a dead stores navigation link", () => {
     const storesPage = read("src/app/obchody/page.tsx");
-    expect(storesPage).toContain("loadAkceOffersPage");
+    expect(storesPage).toContain('endpoint.searchParams.set("select", "store_id")');
+    expect(storesPage).toContain('endpoint.searchParams.set("is_active_today", "eq.true")');
+    expect(storesPage).toContain("isInternalTestStoreId(value)");
     expect(storesPage).toContain("/obchody/${encodeURIComponent(store.value)}");
     expect(storesPage).toContain("/akce?store=");
     expect(storesPage).toContain("publikovatelnou aktivní nabídku");
