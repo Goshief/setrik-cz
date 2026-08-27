@@ -15,9 +15,11 @@ describe("P03 retailer and branch routes", () => {
 
   it("loads active branches through the public RLS-backed table", () => {
     const source = read("src/lib/storeDirectory.ts");
-    expect(source).toContain('.from("store_branches")');
-    expect(source).toContain('.eq("is_active", true)');
-    expect(source).toContain('.eq("retailer_id", retailerId)');
+    expect(source).toContain('new URL("/rest/v1/store_branches", supabaseUrl)');
+    expect(source).toContain('endpoint.searchParams.set("is_active", "eq.true")');
+    expect(source).toContain('endpoint.searchParams.set("retailer_id", `eq.${retailerId}`)');
+    expect(source).toContain('cache: "no-store"');
+    expect(source).toContain("signal: controller.signal");
   });
 
   it("exposes retailer and branch pages with distance and empty states", () => {
