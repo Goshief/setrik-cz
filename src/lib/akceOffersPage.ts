@@ -21,7 +21,10 @@ import { enrichOffersWithCardImageUrls } from "@/lib/mapOfferToProductCard";
 import { preferLoyaltyRowWhenFlyerPairExists } from "@/lib/mergeFlyerLoyaltyOffers";
 import { parsePrice } from "@/lib/parsePrice";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  getSupabaseAnonOrPublishableKeyFromEnv,
+  getSupabaseUrlFromEnv,
+} from "@/lib/supabaseEnv";
 
 export const AKCE_PAGE_SIZE = 24;
 const READ_CHUNK_SIZE = 1000;
@@ -336,17 +339,36 @@ export function prepareAkcePublicOffers(
 }
 
 async function fetchAllVisibleOffers(signal: AbortSignal): Promise<OfferRow[]> {
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
-    .from("offers_visible")
-    .select(AKCE_VISIBLE_SELECT)
-    .eq("is_active_today", true)
-    .limit(READ_CHUNK_SIZE)
-    .abortSignal(signal);
-  if (error) throw error;
+  const supabaseUrl = getSupabaseUrlFromEnv();
+  const publishableKey = getSupabaseAnonOrPublishableKeyFromEnv();
+  if (!supabaseUrl || !publishableKey) {
+    throw new Error("Chybí veřejná konfigurace Supabase.");
+  }
 
-  return (data ?? []).map((row) => {
-    const record = row as unknown as Record<string, unknown>;
+  const endpoint = new URL("/rest/v1/offers_visible", supabaseUrl);
+  endpoint.searchParams.set("select", AKCE_VISIBLE_SELECT);
+  endpoint.searchParams.set("is_active_today", "eq.true");
+  endpoint.searchParams.set("limit", String(READ_CHUNK_SIZE));
+
+  const response = await fetch(endpoint, {
+    method: "GET",
+    headers: {
+      accept: "application/json",
+      apikey: publishableKey,
+    },
+    cache: "no-store",
+    signal,
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(
+      `Veřejné nabídky nelze načíst (HTTP ${response.status})${detail ? `: ${detail.slice(0, 240)}` : ""}`,
+    );
+  }
+
+  const data = (await response.json()) as unknown[];
+  return data.map((row) => {
+    const record = row as Record<string, unknown>;
     return {
       ...record,
       id: normalizeDatabaseOfferId(record.id),
