@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sanitizeOfferSearchInput } from "@/lib/offerSearch";
 import { getSupabase } from "@/lib/supabaseClient";
+import { filterPublicOffers } from "@/lib/offerInternalTestFilter";
 import {
   buildSearchSuggestions,
   SEARCH_SUGGESTION_MIN_CHARS,
@@ -30,10 +31,11 @@ export async function GET(request: Request) {
       .limit(SEARCH_SUGGESTION_QUERY_LIMIT);
 
     if (error) throw error;
+    const publicRows = filterPublicOffers(
+      (data ?? []) as unknown as Record<string, unknown>[],
+    );
     return NextResponse.json({
-      suggestions: buildSearchSuggestions(
-        (data ?? []) as unknown as Record<string, unknown>[],
-      ),
+      suggestions: buildSearchSuggestions(publicRows),
     });
   } catch {
     return NextResponse.json({ suggestions: [] }, { status: 503 });
