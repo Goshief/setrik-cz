@@ -24,7 +24,8 @@ import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const AKCE_PAGE_SIZE = 24;
-const READ_CHUNK_SIZE = 500;
+const READ_CHUNK_SIZE = 1000;
+const PUBLIC_READ_TIMEOUT_MS = 15_000;
 
 export const AKCE_SORTS = [
   "recommended",
@@ -319,7 +320,7 @@ export function prepareAkcePublicOffers(
   };
 }
 
-async function fetchAllVisibleOffers(): Promise<OfferRow[]> {
+async function fetchAllVisibleOffers(signal: AbortSignal): Promise<OfferRow[]> {
   const supabase = await createServerSupabaseClient();
   const rows: OfferRow[] = [];
   let offset = 0;
@@ -329,7 +330,8 @@ async function fetchAllVisibleOffers(): Promise<OfferRow[]> {
       .from("offers_visible")
       .select("*")
       .order("id", { ascending: true })
-      .range(offset, offset + READ_CHUNK_SIZE - 1);
+      .range(offset, offset + READ_CHUNK_SIZE - 1)
+      .abortSignal(signal);
     if (error) throw error;
 
     const chunk = (data ?? []).map((row) => {
@@ -351,7 +353,14 @@ export async function loadAkceOffersPage(
   filters: AkceFilters,
   todayYmd = new Date().toISOString().slice(0, 10),
 ): Promise<AkceOffersPageResult> {
-  const raw = await fetchAllVisibleOffers();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), PUBLIC_READ_TIMEOUT_MS);
+  let raw: OfferRow[];
+  try {
+    raw = await fetchAllVisibleOffers(controller.signal);
+  } finally {
+    clearTimeout(timeout);
+  }
   const prepared = prepareAkcePublicOffers(raw, todayYmd);
   const result = filterAndPaginateAkceOffers(
     prepared.offers,

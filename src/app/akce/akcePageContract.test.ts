@@ -10,6 +10,11 @@ describe("/akce page contract", () => {
     const page = source("./page.tsx");
     expect(page).toContain('HomeOfferCarousel } from "@/app/HomeOfferCarousel"');
     expect(page).toContain("loadAkceOffersPage(filters)");
+    const loader = source("../../lib/akceOffersPage.ts");
+    expect(loader).toContain("const READ_CHUNK_SIZE = 1000");
+    expect(loader).toContain("new AbortController()");
+    expect(loader).toContain(".abortSignal(signal)");
+    expect(loader).toContain("clearTimeout(timeout)");
     expect(page).toContain("maxCards={result.pageSize}");
     expect(page).toContain("buildAkceHref(filters, result.page + 1)");
     expect(page).toContain('action="/akce"');
