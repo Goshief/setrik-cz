@@ -13,8 +13,10 @@ describe("/akce page contract", () => {
     const loader = source("../../lib/akceOffersPage.ts");
     expect(loader).toContain("const READ_CHUNK_SIZE = 1000");
     expect(loader).toContain("new AbortController()");
-    expect(loader).toContain(".abortSignal(signal)");
-    expect(loader).toContain(".select(AKCE_VISIBLE_SELECT)");
+    expect(loader).toContain("signal,");
+    expect(loader).toContain('endpoint.searchParams.set("select", AKCE_VISIBLE_SELECT)');
+    expect(loader).toContain('endpoint.searchParams.set("is_active_today", "eq.true")');
+    expect(loader).toContain('cache: "no-store"');
     expect(loader).not.toContain('.select("*")');
     expect(loader).toContain("clearTimeout(timeout)");
     expect(page).toContain("maxCards={result.pageSize}");
