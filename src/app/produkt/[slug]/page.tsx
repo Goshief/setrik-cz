@@ -1,10 +1,104 @@
-import { redirect } from "next/navigation";
+import { cache } from "react";
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { loadOfferDetailById, type OfferDetailLoadResult } from "@/lib/loadOfferDetail";
+import {
+  buildOfferSlug,
+  buildProductSlug,
+  offerDetailPath,
+  parseOfferIdFromSlugParam,
+  productDetailPath,
+} from "@/lib/offerSlug";
+import {
+  buildOfferDetailContext,
+  mapOfferToDetailContextCard,
+} from "@/lib/offerDetailContext";
+import { fetchSameProductOffersForDetail } from "@/lib/fetchSameProductOffersForDetail";
+import { todayYmdInPrague } from "@/lib/pragueDate";
+import { ProductDetailView } from "./ProductDetailView";
 
-type PageProps = {
-  params: Promise<{ slug: string }>;
-};
+type PageProps = { params: Promise<{ slug: string }> };
 
-export default async function ProduktAliasPage({ params }: PageProps) {
+const loadCached = cache((offerId: string, todayYmd: string) =>
+  loadOfferDetailById(offerId, todayYmd),
+);
+
+function reportAndThrow(
+  result: Extract<OfferDetailLoadResult, { kind: "error" }>,
+): never {
+  console.error("[product-detail] load failed", {
+    offerId: result.offerId,
+    code: result.error.code,
+    message: result.error.message,
+  });
+  throw new Error(`PRODUCT_DETAIL_LOAD_FAILED:${result.error.code}`);
+}
+
+async function loadProduct(slug: string) {
+  const offerId = parseOfferIdFromSlugParam(slug);
+  if (!offerId) notFound();
+  const todayYmd = todayYmdInPrague();
+  const result = await loadCached(offerId, todayYmd);
+  if (result.kind === "error") reportAndThrow(result);
+  if (result.kind !== "found") notFound();
+
+  const viewModel = result.viewModel;
+  const canonicalSlug = buildProductSlug(viewModel.shopping.offer);
+  if (slug !== canonicalSlug) redirect(productDetailPath(canonicalSlug));
+
+  const candidates = await fetchSameProductOffersForDetail(
+    viewModel.shopping.offer,
+    todayYmd,
+  );
+  const context = buildOfferDetailContext(
+    viewModel.shopping.offer,
+    candidates,
+    todayYmd,
+  );
+  const current = mapOfferToDetailContextCard(
+    viewModel.shopping.offer,
+    todayYmd,
+  );
+  const offers = [current, ...context.comparableOffers]
+    .filter((item): item is NonNullable<typeof item> => item != null)
+    .sort(
+      (a, b) =>
+        (a.unitPriceKc ?? Number.POSITIVE_INFINITY) -
+          (b.unitPriceKc ?? Number.POSITIVE_INFINITY) ||
+        a.mainPriceKc - b.mainPriceKc ||
+        a.storeName.localeCompare(b.storeName, "cs"),
+    );
+
+  return { viewModel, offers, canonicalSlug };
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  redirect(`/nabidky/${encodeURIComponent(slug)}`);
+  const { viewModel: vm, canonicalSlug } = await loadProduct(slug);
+  const productName = `${vm.identity.name}${vm.identity.packaging ? ` ${vm.identity.packaging}` : ""}`;
+  const canonical = productDetailPath(canonicalSlug);
+  return {
+    title: `${productName} – ceny v obchodech | Šetřík`,
+    description: `Porovnání aktuálních cen produktu ${productName} napříč obchody.`,
+    alternates: { canonical },
+    openGraph: {
+      type: "website",
+      locale: "cs_CZ",
+      url: canonical,
+      title: `${productName} – ceny v obchodech`,
+      description: `Porovnání aktuálních cen produktu ${productName} napříč obchody.`,
+    },
+  };
+}
+
+export default async function ProductDetailPage({ params }: PageProps) {
+  const { slug } = await params;
+  const { viewModel, offers } = await loadProduct(slug);
+  return (
+    <ProductDetailView
+      viewModel={viewModel}
+      offers={offers}
+      concreteOfferPath={offerDetailPath(buildOfferSlug(viewModel.shopping.offer))}
+    />
+  );
 }

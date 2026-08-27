@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { OfferRow } from "@/lib/offerDisplay";
 import {
   buildOfferSlug,
+  buildProductSlug,
   offerDetailPath,
   parseOfferIdFromSlugParam,
+  productDetailPath,
 } from "@/lib/offerSlug";
 
 function offer(overrides: Partial<OfferRow> = {}): OfferRow {
@@ -106,5 +108,15 @@ describe("canonical identity regressions for offers 107 and 307", () => {
     expect(parseOfferIdFromSlugParam(kaufland)).toBe("107");
     expect(parseOfferIdFromSlugParam(albert)).toBe("307");
     expect(parseOfferIdFromSlugParam("banany-1-kg-kaufland-307")).toBe("307");
+  });
+});
+
+
+describe("canonical product slug", () => {
+  it("vynechá obchod a vytvoří samostatnou produktovou URL", () => {
+    const slug = buildProductSlug(offer());
+    expect(slug).toBe("maslo-250-g-330");
+    expect(productDetailPath(slug)).toBe("/produkt/maslo-250-g-330");
+    expect(parseOfferIdFromSlugParam(slug)).toBe("330");
   });
 });

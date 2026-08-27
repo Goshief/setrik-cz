@@ -10,6 +10,7 @@ import type {
   OfferDetailContextCard,
 } from "@/lib/offerDetailContext";
 import type { OfferDetailViewModel } from "@/lib/offerDetailViewModel";
+import { buildProductSlug, productDetailPath } from "@/lib/offerSlug";
 import styles from "./page.module.css";
 
 type Props = {
@@ -105,6 +106,14 @@ export function OfferDetailSections({ viewModel: vm, context }: Props) {
           <p className={styles.panelLead}>
             Aktuální ceny stejného produktu a srovnatelného balení v jednotlivých
             obchodech.
+          </p>
+          <p className={styles.panelLead}>
+            <Link
+              href={productDetailPath(buildProductSlug(vm.shopping.offer))}
+              data-testid="canonical-product-link"
+            >
+              Otevřít samostatné porovnání produktu
+            </Link>
           </p>
           {context.comparableOffers.length > 0 ? (
             <div className={styles.comparisonTable} role="table">

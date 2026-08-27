@@ -35,6 +35,21 @@ export function offerDetailPath(slug: string): string {
 }
 
 /**
+ * Kanonický produktový slug. Koncové ID je pouze stabilní databázová kotva;
+ * obchod z URL záměrně vynecháváme, protože stránka porovnává produkt napříč obchody.
+ */
+export function buildProductSlug(offer: OfferRow): string {
+  const name = displayNameFromOffer(offer);
+  const pack = packBitsForSlug(offer);
+  const base = slugifySegment([name, pack].filter(Boolean).join(" "));
+  return `${base}-${String(offer.id)}`;
+}
+
+export function productDetailPath(slug: string): string {
+  return `/produkt/${encodeURIComponent(slug)}`;
+}
+
+/**
  * `/nabidky/{base}-{id}` — příklad: syr-apetito-45-100g-kaufland-553
  */
 export function buildOfferSlug(offer: OfferRow): string {
