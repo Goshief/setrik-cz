@@ -26,9 +26,9 @@ describe("P02 public navigation contract", () => {
 
   it("keeps the navigation usable on narrow mobile viewports", () => {
     const css = read("src/components/AppNav.module.css");
-    expect(css).toContain("@media (max-width: 520px)");
+    expect(css).toContain("@media (max-width: 700px)");
     expect(css).toContain("overflow-x: auto");
-    expect(css).toContain("flex-basis: 100%");
+    expect(css).toContain("grid-template-columns: 1fr");
     expect(css).toContain("white-space: nowrap");
   });
 
