@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { AdminEditorOfferItem } from "@/lib/loadAdminEditorData";
+import type { AdminEditorOfferItem } from "@/lib/adminEditorData";
 import type { OfferAdminOverrideDetail } from "@/lib/offerAdminOverrideDetail";
 
 type TabId =
