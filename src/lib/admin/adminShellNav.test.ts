@@ -33,6 +33,7 @@ describe("admin shell navigation", () => {
           generatedAt: "2026-08-28T00:00:00.000Z",
           databaseConnected: true,
           storageConnected: true,
+          analyticsConfigured: false,
           kpis: [
             {
               id: "visible-offers",

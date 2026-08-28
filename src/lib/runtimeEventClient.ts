@@ -1,10 +1,8 @@
 "use client";
 
-import {
-  getBrowserNavigator,
-  isBrowser,
-  postAnalyticsJson,
-} from "@/lib/analytics/browserEnv";
+import { isBrowser } from "@/lib/analytics/browserEnv";
+import { trackEvent } from "@/lib/analytics/client";
+import { trackOfferInteraction } from "@/lib/analytics/client";
 
 export type RuntimeEventPayload = {
   offerId: string;
@@ -30,66 +28,44 @@ export type RuntimeEventPayload = {
     | "offer_clicked";
 };
 
-const FLUSH_DELAY_MS = 1200;
-const MAX_BATCH_SIZE = 20;
-const queue: RuntimeEventPayload[] = [];
-let flushTimer: ReturnType<typeof setTimeout> | null = null;
-
-function sendRuntimeEvents(events: RuntimeEventPayload[]): void {
-  if (!isBrowser() || events.length === 0) {
-    return;
-  }
-
-  const body = JSON.stringify(events.length === 1 ? events[0] : events);
-  const shouldPreferFetch = getBrowserNavigator()?.webdriver === true;
-
-  if (!shouldPreferFetch) {
-    postAnalyticsJson("/api/runtime-events", body);
-    return;
-  }
-
-  void fetch("/api/runtime-events", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body,
-    keepalive: true,
-    credentials: "same-origin",
-  });
-}
-
-function flushRuntimeEvents(): void {
-  if (flushTimer) {
-    clearTimeout(flushTimer);
-    flushTimer = null;
-  }
-  const events = queue.splice(0, MAX_BATCH_SIZE);
-  sendRuntimeEvents(events);
-  if (queue.length > 0) {
-    flushTimer = setTimeout(flushRuntimeEvents, FLUSH_DELAY_MS);
-  }
-}
-
+/**
+ * Legacy offer-centric helper. Posts through the centralized tracker only.
+ */
 export function recordRuntimeEvent(payload: RuntimeEventPayload): void {
   try {
-    if (!isBrowser()) {
-      return;
-    }
-
+    if (!isBrowser()) return;
     if (
-      process.env.NODE_ENV === "development" &&
-      payload.eventType === "badge_rendered"
+      payload.eventType === "badge_generated" ||
+      payload.eventType === "badge_rendered" ||
+      payload.eventType === "watchlist_add"
     ) {
       return;
     }
-
-    queue.push(payload);
-    if (queue.length >= MAX_BATCH_SIZE) {
-      flushRuntimeEvents();
+    if (payload.eventType === "add_to_cart") {
+      trackEvent("add_to_list", {
+        offerId: payload.offerId,
+        storeId: payload.storeId ?? null,
+        category: payload.category ?? null,
+        placement: payload.source ?? null,
+      });
       return;
     }
-    flushTimer ??= setTimeout(flushRuntimeEvents, FLUSH_DELAY_MS);
+    if (payload.eventType === "cta_click") {
+      trackEvent("navigation_clicked", {
+        offerId: payload.offerId,
+        placement: payload.source ?? null,
+      });
+      return;
+    }
+    trackOfferInteraction("click", {
+      offerId: payload.offerId,
+      storeId: payload.storeId ?? null,
+      category: payload.category ?? null,
+      placement: payload.source ?? null,
+      sponsored: payload.sponsored === true,
+      position: payload.position ?? null,
+      offerName: payload.name ?? null,
+    });
   } catch {
     /* analytics must never block UI */
   }

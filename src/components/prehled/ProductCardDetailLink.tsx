@@ -6,6 +6,7 @@ import {
   trackOfferCardClick,
   trackSponsoredOfferClick,
 } from "@/lib/analytics/offerClickEvent";
+import { trackEvent } from "@/lib/analytics/client";
 import { isExternalOfferHref, isValidOfferHref } from "@/lib/resolveOfferDetailHref";
 
 type Props = {
@@ -26,6 +27,15 @@ type Props = {
   enableClickTracking: boolean;
 };
 
+function currentSearchQuery(): string | null {
+  try {
+    const q = new URLSearchParams(window.location.search).get("q");
+    return q?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 export function ProductCardDetailLink({
   href,
   className,
@@ -44,10 +54,12 @@ export function ProductCardDetailLink({
   enableClickTracking,
 }: Props) {
   const safeHref = isValidOfferHref(href) ? href.trim() : "/hledani";
+  const external = isExternalOfferHref(safeHref);
 
   const handleClick = () => {
     if (!enableClickTracking) return;
 
+    const searchQuery = currentSearchQuery();
     const base = {
       offerId,
       storeId,
@@ -55,6 +67,8 @@ export function ProductCardDetailLink({
       offerName,
       placement,
       position: null,
+      searchQuery,
+      search_query: searchQuery,
     };
 
     if (isSponsored) {
@@ -67,13 +81,26 @@ export function ProductCardDetailLink({
           ? { campaignId: sponsoredCampaignId.trim() }
           : {}),
       });
-      return;
+    } else {
+      trackOfferCardClick(base);
     }
 
-    trackOfferCardClick(base);
+    if (searchQuery) {
+      trackEvent("search_result_clicked", {
+        offerId,
+        storeId,
+        search_query: searchQuery,
+        placement,
+      });
+    }
+    if (external) {
+      trackEvent("external_link_clicked", {
+        offerId,
+        href: safeHref,
+        placement,
+      });
+    }
   };
-
-  const external = isExternalOfferHref(safeHref);
 
   if (external) {
     return (

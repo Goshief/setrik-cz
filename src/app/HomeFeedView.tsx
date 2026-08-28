@@ -54,6 +54,7 @@ import {
   enabledHomeBlocks,
   parseHomeBlocks,
 } from "@/lib/cmsHomepageBlocks";
+import { SearchPageTracker } from "@/components/analytics/SearchPageTracker";
 
 function nabidkySlovo(n: number): string {
   if (n === 1) return "nabídka";
@@ -203,6 +204,13 @@ export async function HomeFeedView({
 
   return (
     <div className={styles.page}>
+      {hasSearchQuery ? (
+        <SearchPageTracker
+          query={search}
+          resultCount={offers.length}
+          pathname={page === "home" ? "/" : "/hledani"}
+        />
+      ) : null}
       <div className={containerClass}>
         {missingDbConfig ? (
           <p className={styles.dbBanner} role="status">

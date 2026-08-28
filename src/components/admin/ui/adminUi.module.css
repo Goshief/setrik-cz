@@ -152,6 +152,8 @@
   align-items: center;
 }
 
+.rowActions { display: flex; gap: 8px; }
+
 .srOnly {
   position: absolute;
   width: 1px;

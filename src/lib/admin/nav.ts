@@ -22,13 +22,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: "Overview",
     items: [
       { href: "/admin", label: "Dashboard", group: "Overview", status: "live", keywords: ["prehled", "overview"] },
-      {
-        href: "/admin/live",
-        label: "Live",
-        group: "Overview",
-        status: "later_phase",
-        note: "Realtime visitor presence is not collected yet.",
-      },
+      { href: "/admin/live", label: "Live", group: "Overview", status: "live" },
       {
         href: "/admin/alerts",
         label: "Alerts",
@@ -42,11 +36,11 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     id: "analytics",
     label: "Analytics",
     items: [
-      { href: "/admin/analytics/traffic", label: "Traffic", group: "Analytics", status: "later_phase" },
-      { href: "/admin/analytics/events", label: "Events", group: "Analytics", status: "later_phase" },
-      { href: "/admin/analytics/funnels", label: "Funnels", group: "Analytics", status: "later_phase" },
-      { href: "/admin/analytics/journeys", label: "Journeys", group: "Analytics", status: "later_phase" },
-      { href: "/admin/analytics/search", label: "Search", group: "Analytics", status: "later_phase" },
+      { href: "/admin/analytics/traffic", label: "Traffic", group: "Analytics", status: "live" },
+      { href: "/admin/analytics/events", label: "Events", group: "Analytics", status: "live" },
+      { href: "/admin/analytics/funnels", label: "Funnels", group: "Analytics", status: "live" },
+      { href: "/admin/analytics/journeys", label: "Journeys", group: "Analytics", status: "live" },
+      { href: "/admin/analytics/search", label: "Search", group: "Analytics", status: "live" },
       { href: "/admin/analytics/retention", label: "Retention", group: "Analytics", status: "later_phase" },
       { href: "/admin/analytics/cohorts", label: "Cohorts", group: "Analytics", status: "later_phase" },
       { href: "/admin/analytics/reports", label: "Reports", group: "Analytics", status: "later_phase" },

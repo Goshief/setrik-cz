@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { trackEvent } from "@/lib/analytics/client";
 
 export const LOCATION_STORAGE_KEY = "setrik-location-preferences-v1";
 
@@ -47,6 +48,17 @@ export function LocationPreferences() {
   const save = (next: LocationPreferencesValue, message = "Nastavení uloženo.") => {
     setPrefs(writeLocationPreferences(next));
     setStatus(message);
+    try {
+      trackEvent("location_changed", {
+        has_city: Boolean(next.city.trim()),
+        has_postcode: Boolean(next.postcode.trim()),
+        radius_km: next.radiusKm,
+        max_stores: next.maxStores,
+        used_geolocation: next.latitude != null && next.longitude != null,
+      });
+    } catch {
+      /* ignore */
+    }
   };
 
   const locate = () => {

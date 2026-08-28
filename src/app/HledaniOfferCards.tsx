@@ -148,7 +148,7 @@ export function HledaniOfferCards({
               : HLEDANI_RESULTS_CARDS.mainDiffNone;
 
           const cardLi = (
-            <li key={`${String(offer.id)}-${index}`} className={styles.cardItem}>
+            <li key={`${String(offer.id)}-${index}`} className={styles.cardItem} data-offer-id={String(offer.id)} data-store-id={offer.store_id != null ? String(offer.store_id) : undefined} data-placement="hledani_card">
               <div className={styles.cardItemRow}>
                 <label className={styles.cardCheckboxLabel}>
                   <input

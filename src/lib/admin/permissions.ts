@@ -10,6 +10,7 @@
 export const ADMIN_PERMISSIONS = {
   adminFull: "admin.full",
   dashboardRead: "admin.dashboard.read",
+  analyticsRead: "admin.analytics.read",
   dataRead: "admin.data.read",
   contentRead: "admin.content.read",
   contentWrite: "admin.content.write",

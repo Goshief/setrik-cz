@@ -15,6 +15,9 @@ import { offerCardMapKey } from "@/lib/offerId";
 import type { ProductCardData } from "@/components/prehled/types";
 import { AkceSearchCombobox } from "./AkceSearchCombobox";
 import { AkceEmptyState } from "./AkcePageStates";
+import { SearchPageTracker } from "@/components/analytics/SearchPageTracker";
+import { TrackedAkceFiltersForm } from "@/components/analytics/TrackedAkceFiltersForm";
+import { TrackedLink } from "@/components/analytics/TrackedLink";
 import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
@@ -155,10 +158,16 @@ async function AkceCatalog({ searchParams }: PageProps) {
 
   return (
     <>
-      <form
-        key={buildAkceHref(filters, 1)}
+      <SearchPageTracker
+        query={filters.q}
+        resultCount={result.total}
+        storeId={filters.store || null}
+        category={filters.category || null}
+        pathname="/akce"
+      />
+      <TrackedAkceFiltersForm
+        formKey={buildAkceHref(filters, 1)}
         className={styles.filters}
-        method="get"
         action="/akce"
       >
         <div className={styles.searchField}>
@@ -267,9 +276,11 @@ async function AkceCatalog({ searchParams }: PageProps) {
 
         <div className={styles.filterActions}>
           <button type="submit">Použít filtry</button>
-          <Link href="/akce">Vymazat</Link>
+          <TrackedLink href="/akce" eventName="filter_removed" payload={{ scope: "all" }}>
+            Vymazat
+          </TrackedLink>
         </div>
-      </form>
+      </TrackedAkceFiltersForm>
 
       <div className={styles.resultsHeader}>
         <p role="status">
@@ -303,23 +314,37 @@ async function AkceCatalog({ searchParams }: PageProps) {
       {result.totalPages > 1 ? (
         <nav className={styles.pagination} aria-label="Stránkování nabídek">
           {result.page > 1 ? (
-            <Link href={buildAkceHref(filters, result.page - 1)}>Předchozí</Link>
+            <TrackedLink
+              href={buildAkceHref(filters, result.page - 1)}
+              eventName="pagination_clicked"
+              payload={{ page: result.page - 1, direction: "prev" }}
+            >
+              Předchozí
+            </TrackedLink>
           ) : (
             <span aria-disabled="true">Předchozí</span>
           )}
           <div>
             {pageNumbers(result.page, result.totalPages).map((page) => (
-              <Link
+              <TrackedLink
                 href={buildAkceHref(filters, page)}
+                eventName="pagination_clicked"
+                payload={{ page }}
                 aria-current={page === result.page ? "page" : undefined}
                 key={page}
               >
                 {page}
-              </Link>
+              </TrackedLink>
             ))}
           </div>
           {result.page < result.totalPages ? (
-            <Link href={buildAkceHref(filters, result.page + 1)}>Další</Link>
+            <TrackedLink
+              href={buildAkceHref(filters, result.page + 1)}
+              eventName="pagination_clicked"
+              payload={{ page: result.page + 1, direction: "next" }}
+            >
+              Další
+            </TrackedLink>
           ) : (
             <span aria-disabled="true">Další</span>
           )}

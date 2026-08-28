@@ -6,6 +6,7 @@ import { isSupabaseConfigured } from "@/lib/supabaseClient";
 import { AuthProvider } from "@/components/AuthProvider";
 import { ShoppingListProvider } from "@/hooks/useShoppingList";
 import { HideOnAdmin } from "@/components/HideOnAdmin";
+import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
 import { HOME_SEO } from "./homeCopy";
 import { resolveContentEntriesWithStatus } from "@/lib/content";
 import {
@@ -132,18 +133,20 @@ export default async function RootLayout({
       >
         <AuthProvider>
           <ShoppingListProvider>
-            <HideOnAdmin>
-              <AppNav dbConfigured={dbConfigured} navItems={navItems} />
-            </HideOnAdmin>
-            <main className="flex min-h-0 flex-1 flex-col">{children}</main>
-            <HideOnAdmin>
-              <SiteFooter
-                legalLabel={chrome.entries["chrome.footer.legal_label"]?.value}
-                note={chrome.entries["chrome.footer.note"]?.value}
-                legalHref={settings.legalHref}
-                links={footerLinks}
-              />
-            </HideOnAdmin>
+            <AnalyticsProvider>
+              <HideOnAdmin>
+                <AppNav dbConfigured={dbConfigured} navItems={navItems} />
+              </HideOnAdmin>
+              <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+              <HideOnAdmin>
+                <SiteFooter
+                  legalLabel={chrome.entries["chrome.footer.legal_label"]?.value}
+                  note={chrome.entries["chrome.footer.note"]?.value}
+                  legalHref={settings.legalHref}
+                  links={footerLinks}
+                />
+              </HideOnAdmin>
+            </AnalyticsProvider>
           </ShoppingListProvider>
         </AuthProvider>
       </body>

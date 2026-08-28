@@ -38,6 +38,7 @@ export type AdminDashboardMetrics = {
   generatedAt: string;
   databaseConnected: boolean;
   storageConnected: boolean | null;
+  analyticsConfigured: boolean;
   kpis: AdminKpi[];
   latestImports: ImportWithCounts[];
   recentActivity: AdminDashboardActivity[];
@@ -99,6 +100,15 @@ export async function loadAdminDashboardMetrics(): Promise<AdminDashboardMetrics
       storageConnected = false;
       errors.push("úložiště: kontrola selhala");
     }
+    const analyticsProbe = await timedAdminQuery(
+      "dashboard.ping.analytics_events",
+      async () =>
+        await supabase
+          .from("analytics_events")
+          .select("id", { head: true })
+          .limit(1),
+    );
+    const analyticsConfigured = !analyticsProbe.error;
 
     const [
       visible,
@@ -188,6 +198,7 @@ export async function loadAdminDashboardMetrics(): Promise<AdminDashboardMetrics
       generatedAt: new Date().toISOString(),
       databaseConnected,
       storageConnected,
+      analyticsConfigured,
       kpis: countKpis,
       latestImports: latestImports.rows,
       recentActivity,
@@ -199,6 +210,7 @@ export async function loadAdminDashboardMetrics(): Promise<AdminDashboardMetrics
       generatedAt: new Date().toISOString(),
       databaseConnected: false,
       storageConnected: null,
+      analyticsConfigured: false,
       kpis: [],
       latestImports: [],
       recentActivity: [],

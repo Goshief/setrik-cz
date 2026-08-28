@@ -13,6 +13,7 @@
       "/admin/*",
       "/api/admin",
       "/api/admin/*",
+      "/api/runtime-events",
       "/auth/*"
     ]
   },

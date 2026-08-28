@@ -15,6 +15,7 @@ import { todayYmdInPrague } from "@/lib/pragueDate";
 import { OfferDetailHero } from "./OfferDetailHero";
 import { OfferDetailSections } from "./OfferDetailSections";
 import { OfferDetailStructuredData } from "./OfferDetailStructuredData";
+import { OfferViewTracker } from "@/components/analytics/OfferViewTracker";
 import styles from "./page.module.css";
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -79,6 +80,11 @@ export default async function NabidkyDetailPage({ params }: PageProps) {
 
   return (
     <div className={styles.page}>
+      <OfferViewTracker
+        offerId={vm.identity.offerId}
+        storeId={vm.shopping.offer.store_id != null ? String(vm.shopping.offer.store_id) : null}
+        category={vm.shopping.offer.category ?? null}
+      />
       <OfferDetailStructuredData viewModel={vm} />
       <main
         className={styles.detail}

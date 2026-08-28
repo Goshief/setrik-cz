@@ -11,6 +11,7 @@ vi.mock("@/lib/admin/dashboardMetrics", () => ({
     generatedAt: "2026-08-28T00:00:00.000Z",
     databaseConnected: true,
     storageConnected: true,
+    analyticsConfigured: false,
     kpis: [],
     latestImports: [],
     recentActivity: [],

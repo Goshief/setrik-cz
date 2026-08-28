@@ -1,6 +1,11 @@
 # Šetřík Admin implementation roadmap
 
 **Status:** Phase 1 foundation is implemented on `cursor/admin-phase-1-foundation-6321` **after** the verified production baseline. The live `/admin` stall on setrik.cz remains until the baseline (and this shell) are merged and deployed. Do not treat unmerged branches as production.  
+
+**Phase 2 update:** first-party analytics intake and real-data admin readers are
+implemented on `cursor/admin-phase-2-analytics-6321`; see
+`docs/admin-phase-2-analytics.md`. Collection remains **not configured** until
+the additive `sql/041_product_analytics.sql` migration is reviewed and applied.
 **Primary surface:** existing `/admin` in **`Goshief/setrik-cz`**.  
 **Specialized system:** `Goshief/leaflet-review-app` (Letáky Admin) stays a separate ingest/OCR/review/cron app until its auth hole is closed and its write pipeline is proven behind `admin_users`.  
 **Forbidden:** a third admin application; moving the unified admin into leaflet-review-app; copying leaflet’s synthetic `open-admin` actor into setrik-cz; duplicating Supabase; rewriting applied `sql/` files.

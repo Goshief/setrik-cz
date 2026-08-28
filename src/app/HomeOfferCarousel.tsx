@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { OfferCardImageWithFallback } from "@/components/OfferCardImageWithFallback";
 import { OfferShoppingActions } from "@/components/shopping/OfferShoppingActions";
+import { trackOfferInteraction } from "@/lib/analytics/client";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { cardForOfferFromServerMap } from "@/lib/mapOfferToProductCard";
 import type { ProductCardData } from "@/components/prehled/types";
@@ -77,7 +78,7 @@ export function HomeOfferCarousel({ offers, statusDateYmd, productCardsByOfferId
           const badge = savingsPercent != null && savingsPercent > 0 ? `-${savingsPercent} %` : promoLabel;
 
           return (
-            <li key={`${String(offer.id)}-${index}`} className={dashboard.card} data-testid="homepage-offer-card" data-offer-id={String(offer.id)}>
+            <li key={`${String(offer.id)}-${index}`} className={dashboard.card} data-testid="homepage-offer-card" data-offer-id={String(offer.id)} data-store-id={offer.store_id != null ? String(offer.store_id) : undefined} data-category={offer.category ?? undefined} data-placement="homepage_carousel">
               <div className={dashboard.cardImageWrap}>
                 {badge ? <span className={dashboard.cardPromo}>{badge}</span> : null}
                 {showImageDebug && card.imageUrl ? <span className={dashboard.cardImageDebug}>Má obrázek</span> : null}
@@ -104,7 +105,24 @@ export function HomeOfferCarousel({ offers, statusDateYmd, productCardsByOfferId
                   {showLoyaltyPrice ? <p className={dashboard.cardLoyaltyPrice}>Klubová cena {formatKc(loyaltyPrice)}</p> : null}
                 </div>
                 {card.recommendationReason ? <p className={dashboard.cardRecommendation}>{card.recommendationReason}</p> : null}
-                <Link href={href} className={dashboard.cardDetailCta}>Zobrazit akci</Link>
+                <Link
+                  href={href}
+                  className={dashboard.cardDetailCta}
+                  onClick={() => {
+                    try {
+                      trackOfferInteraction("click", {
+                        offerId: String(offer.id),
+                        storeId: offer.store_id != null ? String(offer.store_id) : null,
+                        category: offer.category ?? null,
+                        placement: "homepage_carousel",
+                      });
+                    } catch {
+                      /* ignore */
+                    }
+                  }}
+                >
+                  Zobrazit akci
+                </Link>
               </div>
               <div className={dashboard.cardShoppingAction}>
                 <OfferShoppingActions offer={offer} layout="card" labelAdd="Přidat do košíku" labelInList="V seznamu" />

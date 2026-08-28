@@ -39,7 +39,15 @@ export function AdminDashboardView({ data }: { data: AdminDashboardMetrics }) {
         {ANALYTICS_CARDS.map((label) => (
           <article key={label} className={styles.placeholderCard}>
             <strong>{label}</strong>
-            <p className={styles.hint}>Analytics not configured yet</p>
+            <p className={styles.hint}>
+              {data.analyticsConfigured ? (
+                <Link href="/admin/analytics/traffic">
+                  First-party analytics available
+                </Link>
+              ) : (
+                "Analytics not configured yet"
+              )}
+            </p>
           </article>
         ))}
       </div>

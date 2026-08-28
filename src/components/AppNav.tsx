@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AuthNav } from "@/components/AuthNav";
 import { AdminNavLink } from "@/components/AdminNavLink";
+import { trackEvent } from "@/lib/analytics/client";
 import styles from "./AppNav.module.css";
 
 type Props = {
@@ -58,28 +59,63 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
   return (
     <header className={styles.wrap}>
       <div className={styles.topRow}>
-        <Link href="/" className={styles.brand} aria-label="Šetřík.cz – domů"><span>Šetřík</span><strong>.cz</strong></Link>
+        <Link
+          href="/"
+          className={styles.brand}
+          aria-label="Šetřík.cz – domů"
+          onClick={() => trackEvent("navigation_clicked", { href: "/", placement: "brand" })}
+        >
+          <span>Šetřík</span><strong>.cz</strong>
+        </Link>
         <form className={styles.search} action="/akce" method="get" role="search">
           <label className={styles.searchLabel} htmlFor="global-offer-search">Hledejte produkt, kategorii nebo obchod</label>
           <Icon name="search" />
           <input className={styles.searchInput} id="global-offer-search" name="q" type="search" placeholder="Hledejte produkt, kategorii nebo obchod..." />
         </form>
         <div className={styles.actions} suppressHydrationWarning>
-          <Link href="/muj-nakupni-seznam" className={styles.actionLink}><Icon name="heart" /><span>Oblíbené</span></Link>
+          <Link
+            href="/muj-nakupni-seznam"
+            className={styles.actionLink}
+            onClick={() => trackEvent("navigation_clicked", { href: "/muj-nakupni-seznam", placement: "favorites" })}
+          >
+            <Icon name="heart" /><span>Oblíbené</span>
+          </Link>
           <button type="button" className={styles.actionLink} aria-label="Upozornění"><Icon name="bell" /><span>Upozornění</span><span className={styles.badge}>2</span></button>
           <div className={styles.account}>{dbOk ? <AuthNav /> : <Link href="/prihlaseni" className={styles.actionLink}><Icon name="user" /><span>Můj účet</span></Link>}</div>
-          <Link href="/muj-nakupni-seznam" className={styles.cartSummary}><Icon name="cart" /><span><strong>Můj nákupní seznam</strong><small>Otevřít seznam</small></span></Link>
+          <Link
+            href="/muj-nakupni-seznam"
+            className={styles.cartSummary}
+            onClick={() => trackEvent("navigation_clicked", { href: "/muj-nakupni-seznam", placement: "cart" })}
+          >
+            <Icon name="cart" /><span><strong>Můj nákupní seznam</strong><small>Otevřít seznam</small></span>
+          </Link>
         </div>
       </div>
       <div className={styles.bottomRow}>
         <nav className={styles.nav} aria-label="Hlavní navigace">
           {normalized.map(({ href, label }) => {
             const active = isAppNavItemActive(pathname, href);
-            return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={active ? styles.itemActive : styles.item}>{navIcon(href)}<span>{label}</span></Link>;
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={active ? styles.itemActive : styles.item}
+                onClick={() => trackEvent("navigation_clicked", { href, placement: "main_nav" })}
+              >
+                {navIcon(href)}<span>{label}</span>
+              </Link>
+            );
           })}
           <AdminNavLink className={pathname === "/admin" || pathname.startsWith("/admin/") ? styles.itemActive : styles.item} />
         </nav>
-        <Link href="/poloha" className={isAppNavItemActive(pathname, "/poloha") ? styles.locationActive : styles.location}><Icon name="map" /><span>Nastavit polohu</span><span aria-hidden="true">⌄</span></Link>
+        <Link
+          href="/poloha"
+          className={isAppNavItemActive(pathname, "/poloha") ? styles.locationActive : styles.location}
+          onClick={() => trackEvent("navigation_clicked", { href: "/poloha", placement: "location" })}
+        >
+          <Icon name="map" /><span>Nastavit polohu</span><span aria-hidden="true">⌄</span>
+        </Link>
       </div>
     </header>
   );

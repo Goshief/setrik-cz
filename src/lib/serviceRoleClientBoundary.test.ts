@@ -15,6 +15,11 @@ const FORBIDDEN_CLIENT_IMPORTS = [
   "getSupabaseAdmin",
 ];
 
+const SERVER_ONLY_ADMIN_PREFIXES = [
+  "@/lib/admin/analytics/",
+  "@/lib/analytics/ingest",
+];
+
 function walkSourceFiles(dir: string): string[] {
   const out: string[] = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -43,6 +48,17 @@ describe("service-role client boundary", () => {
       for (const needle of FORBIDDEN_CLIENT_IMPORTS) {
         if (source.includes(needle)) {
           violations.push(`${path.relative(process.cwd(), file)} contains ${needle}`);
+        }
+      }
+      const withoutTypeImports = source.replace(
+        /import\s+type[\s\S]*?from\s+["'][^"']+["'];?/g,
+        "",
+      );
+      for (const prefix of SERVER_ONLY_ADMIN_PREFIXES) {
+        if (withoutTypeImports.includes(prefix)) {
+          violations.push(
+            `${path.relative(process.cwd(), file)} imports server-only ${prefix}`,
+          );
         }
       }
     }

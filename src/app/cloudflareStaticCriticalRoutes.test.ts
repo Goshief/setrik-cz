@@ -22,6 +22,7 @@ describe("Cloudflare critical-route CPU guard", () => {
     expect(wrangler).toContain('"/admin"');
     expect(wrangler).toContain('"/admin/*"');
     expect(wrangler).toContain('"/api/admin/*"');
+    expect(wrangler).toContain('"/api/runtime-events"');
     expect(wrangler).not.toContain('"run_worker_first": false');
     for (const route of ["index", "prihlaseni", "slevy", "poloha", "zrnka", "podminky"]) {
       expect(publisher).toContain(`["${route}.html", "${route}.html"]`);
