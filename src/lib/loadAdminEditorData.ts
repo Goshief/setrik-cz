@@ -141,3 +141,18 @@ export async function loadAdminEditorData() {
 }
 
 export type AdminEditorData = Awaited<ReturnType<typeof loadAdminEditorData>>;
+
+export function emptyAdminEditorData(): AdminEditorData {
+  return {
+    homepageItems: [],
+    realItems: [],
+    debugItems: [],
+    missingImageItems: [],
+    featuredItems: [],
+    hiddenItems: [],
+    homepagePreviewCount: 0,
+    publicHomepageCount: 0,
+    homepageOrderUpdatedAt: null,
+    homepageOrderHasDraft: false,
+  };
+}
