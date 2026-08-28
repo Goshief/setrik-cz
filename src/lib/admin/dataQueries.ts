@@ -1,5 +1,4 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import {
   parseAdminTableState,
@@ -8,6 +7,7 @@ import {
   type AdminTableState,
 } from "@/lib/admin/queryState";
 import { timedAdminQuery } from "@/lib/admin/timedQuery";
+import { sanitizeAuditValue } from "@/lib/admin-audit-logger";
 import type {
   AdminAuditListRow,
   AdminCategoryListRow,
@@ -102,45 +102,34 @@ export async function listAdminProducts(
   state: AdminTableState,
 ): Promise<AdminListResult<AdminProductListRow>> {
   const supabase = getSupabaseAdmin();
-  const { from, to } = tableRange(state);
+  const { from } = tableRange(state);
   const q = sanitizeIlikeQuery(state.q);
-  const sort =
-    state.sort === "title"
-      ? "extracted_name"
-      : state.sort === "brand"
-        ? "brand"
-        : state.sort === "category"
-          ? "category"
-          : "id";
 
-  return timedAdminQuery("admin.list.products.offers_visible", async () => {
-    let query = supabase
-      .from("offers_visible")
-      .select("id, extracted_name, product_family_key, brand, category, store_id", { count: "exact" })
-      .order(sort, { ascending: state.dir === "asc" })
-      .range(from, to);
-
-    if (q) {
-      query = query.or(
-        `extracted_name.ilike.%${q}%,product_family_key.ilike.%${q}%,brand.ilike.%${q}%,category.ilike.%${q}%`,
-      );
-    }
-
-    const { data, error, count } = await query;
+  return timedAdminQuery("admin.list.product_families", async () => {
+    const { data, error } = await supabase.rpc("admin_product_family_counts", {
+      p_search: q || null,
+      p_offset: from,
+      p_limit: state.pageSize,
+      p_sort: state.sort,
+      p_direction: state.dir,
+    });
     if (error) throw new Error(error.message);
+    const sourceRows = (data ?? []) as Record<string, unknown>[];
 
     return {
-      rows: (data ?? []).map((row) => ({
-        id: String(row.id),
-        title: String(row.extracted_name || `Produkt ${row.id}`),
-        familyKey: row.product_family_key == null ? null : String(row.product_family_key),
+      rows: sourceRows.map((row) => ({
+        id: String(row.family_key),
+        title: String(row.title || row.family_key),
+        familyKey: String(row.family_key),
         brand: row.brand == null ? null : String(row.brand),
         category: row.category == null ? null : String(row.category),
-        storeId: row.store_id == null ? null : String(row.store_id),
+        representativeOfferId: String(row.representative_offer_id),
+        offerCount: Number(row.offer_count ?? 0),
+        storeCount: Number(row.store_count ?? 0),
       })),
-      total: count ?? 0,
+      total: Number(sourceRows[0]?.total_count ?? 0),
       state,
-      source: "offers_visible (no dedicated products table)",
+      source: "offers_visible.product_family_key (exact grouped identities)",
       truncated: false,
     };
   });
@@ -199,59 +188,30 @@ export async function listAdminCategories(
 ): Promise<AdminListResult<AdminCategoryListRow>> {
   const supabase = getSupabaseAdmin();
   const q = sanitizeIlikeQuery(state.q);
+  const { from } = tableRange(state);
 
   return timedAdminQuery("admin.list.categories.offers_visible", async () => {
-    const unique = await loadDistinctCategories(supabase, q);
-    const sorted = unique.rows.sort((a, b) => {
-      const dir = state.dir === "asc" ? 1 : -1;
-      if (state.sort === "count") return (a.offerCount - b.offerCount) * dir;
-      return a.category.localeCompare(b.category, "cs") * (state.dir === "desc" ? -1 : 1);
+    const { data, error } = await supabase.rpc("admin_category_counts", {
+      p_search: q || null,
+      p_offset: from,
+      p_limit: state.pageSize,
+      p_sort: state.sort,
+      p_direction: state.dir,
     });
-    const { from, to } = tableRange(state);
-    const page = sorted.slice(from, to + 1);
+    if (error) throw new Error(error.message);
+    const sourceRows = (data ?? []) as Record<string, unknown>[];
     return {
-      rows: page,
-      total: sorted.length,
+      rows: sourceRows.map((row) => ({
+        id: String(row.category),
+        category: String(row.category),
+        offerCount: Number(row.offer_count ?? 0),
+      })),
+      total: Number(sourceRows[0]?.total_count ?? 0),
       state,
-      source: "offers_visible.category (distinct, sampled)",
-      truncated: unique.truncated,
+      source: "offers_visible.category (exact grouped counts)",
+      truncated: false,
     };
   });
-}
-
-const CATEGORY_SAMPLE_LIMIT = 400;
-
-async function loadDistinctCategories(
-  supabase: SupabaseClient,
-  q: string,
-): Promise<{ rows: AdminCategoryListRow[]; truncated: boolean }> {
-  let query = supabase
-    .from("offers_visible")
-    .select("category")
-    .not("category", "is", null)
-    .neq("category", "")
-    .limit(CATEGORY_SAMPLE_LIMIT);
-
-  if (q) query = query.ilike("category", `%${q}%`);
-
-  const { data, error } = await query;
-  if (error) throw new Error(error.message);
-
-  const counts = new Map<string, number>();
-  for (const row of data ?? []) {
-    const category = String(row.category ?? "").trim();
-    if (!category) continue;
-    counts.set(category, (counts.get(category) ?? 0) + 1);
-  }
-
-  return {
-    rows: [...counts.entries()].map(([category, offerCount]) => ({
-      id: category,
-      category,
-      offerCount,
-    })),
-    truncated: (data ?? []).length >= CATEGORY_SAMPLE_LIMIT,
-  };
 }
 
 export async function listAdminUsers(
@@ -326,12 +286,12 @@ export async function listAdminAuditLog(
   });
 }
 
-function normalizeAuditRow(row: Record<string, unknown>) {
+export function normalizeAuditRow(row: Record<string, unknown>) {
   const details =
     row.details && typeof row.details === "object" ? (row.details as Record<string, unknown>) : {};
   const metadata =
     row.metadata && typeof row.metadata === "object" ? (row.metadata as Record<string, unknown>) : {};
-  const merged = { ...metadata, ...details };
+  const merged = sanitizeAuditValue({ ...metadata, ...details }) as Record<string, unknown>;
   return {
     id: String(row.id ?? `${row.correlation_id ?? "audit"}-${row.created_at ?? ""}`),
     actor: String(row.actor_email || row.admin_username || row.actor_id || row.user_id || "unknown"),

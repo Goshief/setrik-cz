@@ -11,10 +11,12 @@ export type AdminOfferListRow = {
 export type AdminProductListRow = {
   id: string;
   title: string;
-  familyKey: string | null;
+  familyKey: string;
   brand: string | null;
   category: string | null;
-  storeId: string | null;
+  representativeOfferId: string;
+  offerCount: number;
+  storeCount: number;
 };
 
 export type AdminStoreListRow = {

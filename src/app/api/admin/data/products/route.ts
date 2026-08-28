@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   assertServerPermission(guard.user, ADMIN_PERMISSIONS.dataRead);
 
   try {
-    const data = await listAdminProducts(parseListRequest(new URL(request.url), "id"));
+    const data = await listAdminProducts(parseListRequest(new URL(request.url), "family"));
     return adminOk(data, { correlationId: guard.correlationId });
   } catch {
     return adminFail("INTERNAL_ERROR", "Produkty se nepodařilo načíst.", {

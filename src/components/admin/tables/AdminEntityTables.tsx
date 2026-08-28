@@ -49,20 +49,22 @@ export function AdminProductsTable() {
   return (
     <AdminRemoteTable<AdminProductListRow>
       endpoint="/api/admin/data/products"
-      defaultSort="id"
+      defaultSort="family"
       searchPlaceholder="Hledat produkt, značku nebo kategorii"
       columns={[
-        { id: "id", header: "Offer ID", sortable: true, render: (row) => row.id },
+        { id: "family", header: "Family key", sortable: true, render: (row) => row.familyKey },
         { id: "title", header: "Název", sortable: true, render: (row) => row.title },
-        { id: "familyKey", header: "Family key", render: (row) => row.familyKey ?? "—" },
         { id: "brand", header: "Značka", sortable: true, render: (row) => row.brand ?? "—" },
         { id: "category", header: "Kategorie", sortable: true, render: (row) => row.category ?? "—" },
-        { id: "store", header: "Obchod", render: (row) => row.storeId ?? "—" },
+        { id: "count", header: "Nabídky", sortable: true, render: (row) => row.offerCount },
+        { id: "stores", header: "Obchody", render: (row) => row.storeCount },
         {
           id: "edit",
           header: "Akce",
           render: (row) => (
-            <Link href={`/admin/content?sekce=nabidky&offerId=${encodeURIComponent(row.id)}`}>Upravit</Link>
+            <Link href={`/admin/content?sekce=nabidky&offerId=${encodeURIComponent(row.representativeOfferId)}`}>
+              Otevřít nabídku
+            </Link>
           ),
         },
       ]}
@@ -110,7 +112,7 @@ export function AdminCategoriesTable() {
       searchPlaceholder="Hledat kategorii"
       columns={[
         { id: "category", header: "Kategorie", sortable: true, render: (row) => row.category },
-        { id: "count", header: "Nabídky ve vzorku", sortable: true, render: (row) => row.offerCount },
+        { id: "count", header: "Nabídky", sortable: true, render: (row) => row.offerCount },
       ]}
     />
   );
