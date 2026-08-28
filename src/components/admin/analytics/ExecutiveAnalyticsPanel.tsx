@@ -14,12 +14,14 @@ type ResponseBody = {
 export function ExecutiveAnalyticsPanel() {
   const searchParams = useSearchParams();
   const query = searchParams.toString();
-  const [data, setData] = useState<AdminAnalyticsOverview | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [result, setResult] = useState<{
+    query: string;
+    data: AdminAnalyticsOverview | null;
+    failed: boolean;
+  }>({ query: "", data: null, failed: false });
 
   useEffect(() => {
     const controller = new AbortController();
-    setFailed(false);
     void fetch(`/api/admin/analytics/overview${query ? `?${query}` : ""}`, {
       credentials: "same-origin",
       cache: "no-store",
@@ -31,20 +33,20 @@ export function ExecutiveAnalyticsPanel() {
       })
       .then((body) => {
         if (!body.ok || !body.data) throw new Error("invalid overview response");
-        setData(body.data);
+        setResult({ query, data: body.data, failed: false });
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
-        setFailed(true);
+        setResult({ query, data: null, failed: true });
       });
     return () => controller.abort();
   }, [query]);
 
-  if (failed) {
+  if (result.query === query && result.failed) {
     return <p className={styles.error} role="alert">Produktové analytics se nepodařilo načíst.</p>;
   }
-  if (!data) {
+  if (result.query !== query || !result.data) {
     return <p className={styles.hint} aria-live="polite">Načítám produktové analytics…</p>;
   }
-  return <AnalyticsOverviewView data={data} />;
+  return <AnalyticsOverviewView data={result.data} />;
 }
