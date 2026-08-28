@@ -3,6 +3,16 @@
 **IMPLEMENTATION STATUS: PASS (local)**
 **PRODUCTION DATA STATUS: NOT CONFIGURED until `sql/041_product_analytics.sql` is reviewed and applied.**
 
+Local verification on commit `14cbc09`:
+
+| Command | Result |
+|---|---|
+| `npm run lint` | PASS — 0 errors, 11 pre-existing warnings |
+| `npm test` | PASS — 120 files, 639 tests |
+| `npm run verify` | PASS — lint, typecheck, tests |
+| `npm run build` | PASS — analytics pages and intake route are dynamic |
+| `npm run cf:build` | PASS — OpenNext Worker and public static assets built |
+
 This phase continues the existing `/admin` in setrik-cz. It does not create a
 third admin app and does not move administration into leaflet-review-app.
 
