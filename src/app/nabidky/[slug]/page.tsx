@@ -19,6 +19,11 @@ import styles from "./page.module.css";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
+// Nabídky se průběžně importují a mění stav. Detail proto nesmí zůstat
+// zafixovaný jako starý 404 nebo stará verze nabídky na CDN/edge cache.
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 const loadCachedOfferDetail = cache((offerId: string, todayYmd: string) =>
   loadOfferDetailById(offerId, todayYmd),
 );
