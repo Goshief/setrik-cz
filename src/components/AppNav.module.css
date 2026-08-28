@@ -57,9 +57,7 @@
   scrollbar-width: none;
 }
 
-.nav::-webkit-scrollbar {
-  display: none;
-}
+.nav::-webkit-scrollbar { display: none; }
 
 .item,
 .itemActive {
@@ -73,15 +71,8 @@
   white-space: nowrap;
 }
 
-.item:hover {
-  color: #166534;
-  background: #f0fdf4;
-}
-
-.itemActive {
-  color: #166534;
-  background: #dcfce7;
-}
+.item:hover { color: #166534; background: #f0fdf4; }
+.itemActive { color: #166534; background: #dcfce7; }
 
 .search {
   flex: 1 1 20rem;
@@ -131,56 +122,59 @@
   min-width: 0;
 }
 
+.notificationButton {
+  position: relative;
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  background: var(--background);
+  color: inherit;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  cursor: pointer;
+}
+
+.notificationButton:hover { background: #f9fafb; }
+.notificationButton:focus-visible { outline: 2px solid #166534; outline-offset: 2px; }
+.notificationIcon { width: 1rem; height: 1rem; flex: 0 0 auto; }
+.notificationPing,
+.notificationDot {
+  position: absolute;
+  top: -0.375rem;
+  right: -0.375rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 999px;
+  background: #ef4444;
+}
+.notificationPing { opacity: 0.75; animation: notificationPing 1.2s cubic-bezier(0, 0, 0.2, 1) infinite; }
+@keyframes notificationPing { 75%, 100% { transform: scale(2); opacity: 0; } }
+
 @media (max-width: 520px) {
-  .topRow {
-    gap: 0.5rem;
-  }
-
-  .brand {
-    font-size: 1rem;
-  }
-
+  .topRow { gap: 0.5rem; }
+  .brand { font-size: 1rem; }
   .location,
-  .locationActive {
-    padding: 0.4rem 0.55rem;
-    font-size: 0.75rem;
-  }
+  .locationActive { padding: 0.4rem 0.55rem; font-size: 0.75rem; }
+  .search { order: 4; flex-basis: 100%; max-width: none; }
+}
 
-  .search {
-    order: 4;
-    flex-basis: 100%;
-    max-width: none;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .notificationPing { animation: none; }
 }
 
 @media (prefers-color-scheme: dark) {
-  .wrap {
-    border-color: #374151;
-  }
-
+  .wrap { border-color: #374151; }
   .brand,
   .location,
-  .locationActive {
-    color: #86efac;
-  }
-
+  .locationActive { color: #86efac; }
   .location,
-  .locationActive {
-    border-color: #166534;
-    background: #052e16;
-  }
-
-  .item {
-    color: #9ca3af;
-  }
-
-  .item:hover {
-    color: #86efac;
-    background: #052e16;
-  }
-
-  .itemActive {
-    color: #86efac;
-    background: #14532d;
-  }
+  .locationActive { border-color: #166534; background: #052e16; }
+  .item { color: #9ca3af; }
+  .item:hover { color: #86efac; background: #052e16; }
+  .itemActive { color: #86efac; background: #14532d; }
+  .notificationButton { border-color: #374151; }
+  .notificationButton:hover { background: #111827; }
 }
