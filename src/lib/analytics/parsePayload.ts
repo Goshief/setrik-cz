@@ -17,6 +17,7 @@ export const MAX_RUNTIME_EVENTS_BODY_BYTES = 64 * 1024;
 export const MAX_RUNTIME_EVENT_BATCH = 25;
 
 export type IncomingAnalyticsEvent = {
+  eventId: string;
   eventName: CanonicalEventName;
   occurredAt: string | null;
   anonymousId: string;
@@ -107,6 +108,14 @@ function fromProductRecord(
   const anonymousId = uuidLike(record.anonymous_id ?? record.anonymousId) ?? uuidLike(fallbacks.anonymousId);
   const sessionId = uuidLike(record.session_id ?? record.sessionId) ?? uuidLike(fallbacks.sessionId);
   if (!anonymousId || !sessionId) return { reject: "missing_ids" };
+  const occurredAt = isoOrNull(record.occurred_at ?? record.occurredAt);
+  const suppliedEventId = uuidLike(record.event_id ?? record.eventId);
+  // Old browser bundles did not send event_id. Their stable transport fields
+  // still provide an idempotency key so a retried request is not double-counted.
+  const eventId =
+    suppliedEventId ??
+    clipId(`legacy_${sessionId}_${occurredAt ?? "server"}_${eventName}`, 240);
+  if (!eventId) return { reject: "missing_event_id" };
 
   // Never copy the entire transport envelope into JSON properties. It contains
   // identifiers, paths, referrers and timestamps that already have bounded,
@@ -138,8 +147,9 @@ function fromProductRecord(
   }
 
   return {
+    eventId,
     eventName,
-    occurredAt: isoOrNull(record.occurred_at ?? record.occurredAt),
+    occurredAt,
     anonymousId,
     sessionId,
     pathname,

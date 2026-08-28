@@ -27,6 +27,7 @@ export type AdminLiveAnalytics = {
   activeWindowSeconds: number;
   pollSeconds: number;
   activeSessions: number;
+  sampledBreakdowns: boolean;
   currentPages: { pathname: string; sessions: number }[];
   recentEvents: LiveEventRow[];
   recentSearches: LiveEventRow[];
@@ -57,6 +58,7 @@ export async function loadLiveAnalytics(now = new Date()): Promise<AdminLiveAnal
     activeWindowSeconds: LIVE_WINDOW_MS / 1000,
     pollSeconds: LIVE_POLL_SECONDS,
     activeSessions: 0,
+    sampledBreakdowns: false,
     currentPages: [],
     recentEvents: [],
     recentSearches: [],
@@ -72,20 +74,28 @@ export async function loadLiveAnalytics(now = new Date()): Promise<AdminLiveAnal
 
   const sinceIso = new Date(now.getTime() - LIVE_WINDOW_MS).toISOString();
   const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
-    .from("analytics_events")
-    .select("id, occurred_at, event_name, pathname, session_id, search_query, offer_id, store_id, category")
-    .gte("occurred_at", sinceIso)
-    .order("occurred_at", { ascending: false })
-    .limit(400);
+  const [eventsResult, activeResult] = await Promise.all([
+    supabase
+      .from("analytics_events")
+      .select("id, occurred_at, event_name, pathname, session_id, search_query, offer_id, store_id, category", { count: "exact" })
+      .gte("occurred_at", sinceIso)
+      .order("occurred_at", { ascending: false })
+      .limit(400),
+    supabase
+      .from("analytics_sessions")
+      .select("session_id", { count: "exact", head: true })
+      .gte("last_activity_at", sinceIso),
+  ]);
+  const { data, error, count } = eventsResult;
 
-  if (error) {
-    if (analyticsRelationMissing(error)) return empty("not_configured", null);
+  if (error || activeResult.error) {
+    if (analyticsRelationMissing(error) || analyticsRelationMissing(activeResult.error)) {
+      return empty("not_configured", null);
+    }
     return empty("error", "Live analytics query failed.");
   }
 
   const rows = (data ?? []).map((row) => mapRow(row));
-  const sessions = new Set(rows.map((row) => row.sessionId));
   const pages = new Map<string, Set<string>>();
   const stores = new Map<string, number>();
   const categories = new Map<string, number>();
@@ -103,7 +113,8 @@ export async function loadLiveAnalytics(now = new Date()): Promise<AdminLiveAnal
     error: null,
     activeWindowSeconds: LIVE_WINDOW_MS / 1000,
     pollSeconds: LIVE_POLL_SECONDS,
-    activeSessions: sessions.size,
+    activeSessions: activeResult.count ?? 0,
+    sampledBreakdowns: (count ?? 0) > rows.length,
     currentPages: [...pages.entries()]
       .map(([pathname, set]) => ({ pathname, sessions: set.size }))
       .sort((a, b) => b.sessions - a.sessions)

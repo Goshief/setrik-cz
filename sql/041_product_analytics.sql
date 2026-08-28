@@ -10,6 +10,7 @@ begin;
 
 create table if not exists public.analytics_events (
   id uuid primary key default gen_random_uuid(),
+  event_id text not null,
   event_name text not null,
   occurred_at timestamptz not null,
   anonymous_id text not null,
@@ -36,6 +37,7 @@ create table if not exists public.analytics_events (
   properties jsonb not null default '{}'::jsonb,
   schema_version integer not null default 1,
   created_at timestamptz not null default now(),
+  constraint analytics_events_event_id_len check (char_length(event_id) <= 240),
   constraint analytics_events_anonymous_id_len check (char_length(anonymous_id) <= 64),
   constraint analytics_events_session_id_len check (char_length(session_id) <= 64),
   constraint analytics_events_name_len check (char_length(event_name) <= 80)
@@ -61,6 +63,16 @@ create table if not exists public.analytics_sessions (
   constraint analytics_sessions_session_id_len check (char_length(session_id) <= 64),
   constraint analytics_sessions_anonymous_id_len check (char_length(anonymous_id) <= 64)
 );
+
+-- Idempotent upgrade path for a database where an earlier draft of this
+-- previously unapplied migration was tested.
+alter table public.analytics_events add column if not exists event_id text;
+update public.analytics_events
+set event_id = 'backfill_' || id::text
+where event_id is null;
+alter table public.analytics_events alter column event_id set not null;
+create unique index if not exists idx_analytics_events_event_id
+  on public.analytics_events (event_id);
 
 comment on table public.analytics_events is
   'First-party product analytics events. No raw IPs, tokens, cookies, or full user-agents. Retention: keep raw events ~90 days; keep aggregates longer. No automatic delete in this phase.';
@@ -270,14 +282,14 @@ as $$
   )
   select
     b.search_query_normalized as query_normalized,
-    count(*) filter (where b.event_name in ('search_performed', 'search_zero_results'))::bigint as search_count,
-    count(distinct b.session_id) filter (where b.event_name in ('search_performed', 'search_zero_results'))::bigint as session_count,
+    count(*) filter (where b.event_name = 'search_performed')::bigint as search_count,
+    count(distinct b.session_id) filter (where b.event_name = 'search_performed')::bigint as session_count,
     count(*) filter (where b.event_name = 'search_zero_results')::bigint as zero_result_count,
     count(*) filter (where b.event_name in ('search_result_clicked', 'offer_clicked'))::bigint as click_count,
     count(*) filter (where b.event_name = 'add_to_list')::bigint as add_to_list_count
   from bounded b
   group by b.search_query_normalized
-  having count(*) filter (where b.event_name in ('search_performed', 'search_zero_results')) > 0
+  having count(*) filter (where b.event_name = 'search_performed') > 0
   order by search_count desc, query_normalized asc
   limit greatest(1, least(coalesce(p_limit, 50), 200));
 $$;
@@ -285,6 +297,50 @@ $$;
 revoke all on function public.analytics_search_query_stats(timestamptz, timestamptz, integer)
   from public, anon, authenticated;
 grant execute on function public.analytics_search_query_stats(timestamptz, timestamptz, integer)
+  to service_role;
+
+-- Exact global search totals. These must not be derived by summing a capped
+-- top-query result set (and distinct sessions must not be summed per query).
+create or replace function public.analytics_search_totals(
+  p_from timestamptz,
+  p_to timestamptz
+)
+returns table(
+  search_count bigint,
+  session_count bigint,
+  zero_result_count bigint,
+  click_count bigint,
+  add_to_list_count bigint
+)
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $$
+  select
+    count(*) filter (
+      where e.event_name = 'search_performed'
+    )::bigint,
+    count(distinct e.session_id) filter (
+      where e.event_name = 'search_performed'
+    )::bigint,
+    count(*) filter (where e.event_name = 'search_zero_results')::bigint,
+    count(*) filter (
+      where e.event_name in ('search_result_clicked', 'offer_clicked')
+        and e.search_query_normalized is not null
+    )::bigint,
+    count(*) filter (
+      where e.event_name = 'add_to_list'
+        and e.search_query_normalized is not null
+    )::bigint
+  from public.analytics_events e
+  where e.occurred_at >= p_from
+    and e.occurred_at < p_to;
+$$;
+
+revoke all on function public.analytics_search_totals(timestamptz, timestamptz)
+  from public, anon, authenticated;
+grant execute on function public.analytics_search_totals(timestamptz, timestamptz)
   to service_role;
 
 -- Exit page: last_pathname on analytics sessions whose last activity falls in the window.

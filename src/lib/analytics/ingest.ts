@@ -56,6 +56,7 @@ export async function persistRuntimeEvents(
   const rows = input.events.map((event) => {
     const occurredAt = resolveOccurredAt(event.occurredAt, serverNow);
     return {
+      event_id: event.eventId,
       event_name: event.eventName,
       occurred_at: occurredAt,
       anonymous_id: event.anonymousId,
@@ -85,16 +86,20 @@ export async function persistRuntimeEvents(
   });
 
   const supabase = getSupabaseAdmin();
-  const insert = await supabase.from("analytics_events").insert(rows);
+  const insert = await supabase
+    .from("analytics_events")
+    .upsert(rows, { onConflict: "event_id", ignoreDuplicates: true })
+    .select("event_id");
   if (insert.error) {
     if (isMissingRelation(insert.error)) {
       return { accepted: 0, configured: false };
     }
     throw new Error("analytics_events_insert_failed");
   }
+  const accepted = insert.data?.length ?? 0;
 
   const first = input.events[0];
-  if (first) {
+  if (first && accepted > 0) {
     const last = input.events[input.events.length - 1]!;
     const lastOccurred = resolveOccurredAt(last.occurredAt, serverNow);
     const startedAt =
@@ -119,7 +124,7 @@ export async function persistRuntimeEvents(
             input.authenticatedUserId ?? existing.data.authenticated_user_id ?? null,
           event_count:
             Math.max(0, Number(existing.data.event_count ?? 0)) +
-            input.events.length,
+            accepted,
         })
         .eq("session_id", first.sessionId);
       if (patch.error && !isMissingRelation(patch.error)) {
@@ -141,7 +146,7 @@ export async function persistRuntimeEvents(
         utm_term: input.session?.utmTerm ?? first.utmTerm,
         utm_content: input.session?.utmContent ?? first.utmContent,
         is_returning: input.session?.isReturning === true,
-        event_count: input.events.length,
+        event_count: accepted,
       });
       if (inserted.error && !isMissingRelation(inserted.error)) {
         console.warn("[analytics] session insert failed");
@@ -149,7 +154,7 @@ export async function persistRuntimeEvents(
     }
   }
 
-  return { accepted: rows.length, configured: true };
+  return { accepted, configured: true };
 }
 
 export function analyticsRelationMissing(error: { message?: string; code?: string } | null | undefined): boolean {

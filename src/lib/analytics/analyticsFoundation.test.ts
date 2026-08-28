@@ -31,6 +31,17 @@ describe("analytics payload contract", () => {
     if (!parsed.ok) return;
     expect(parsed.events[0]?.eventName).toBe("search_performed");
     expect(parsed.events[0]?.searchQueryNormalized).toBe("máslo");
+    expect(parsed.events[0]?.eventId).toMatch(/^legacy_session-123_/);
+  });
+
+  it("preserves a client event id for retry deduplication", () => {
+    const parsed = parseRuntimeEventsPayload(
+      { events: [{ ...event, event_id: "event-retry-123" }] },
+      100,
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.events[0]?.eventId).toBe("event-retry-123");
   });
 
   it("rejects unknown names, oversized payloads, and mixed sessions", () => {

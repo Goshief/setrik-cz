@@ -39,6 +39,7 @@ type SessionState = {
 };
 
 type QueuedEvent = {
+  event_id: string;
   event_name: CanonicalEventName;
   occurred_at: string;
   anonymous_id: string;
@@ -245,6 +246,7 @@ function enqueue(eventName: CanonicalEventName, payload: TrackEventPayload, extr
     200,
   );
   queue.push({
+    event_id: randomId(),
     event_name: eventName,
     occurred_at: new Date().toISOString(),
     anonymous_id: session.anonymousId,
@@ -347,11 +349,10 @@ export function trackOfferInteraction(
         ? "offer_viewed"
         : kind === "search_result_click"
           ? "search_result_clicked"
-          : "offer_clicked";
+          : payload.searchQuery?.trim()
+            ? "search_result_clicked"
+            : "offer_clicked";
   trackEvent(name, { ...payload, offerId });
-  if (kind === "click" && payload.searchQuery?.trim()) {
-    trackEvent("search_result_clicked", { ...payload, offerId });
-  }
 }
 
 export function flushAnalytics(): void {

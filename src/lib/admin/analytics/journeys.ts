@@ -62,16 +62,19 @@ const OUTCOME_EVENTS: Record<Exclude<JourneyFilters["outcome"], "" | undefined>,
 async function matchingSessionIds(
   range: ResolvedAnalyticsRange,
   eventNames: string[],
-): Promise<Set<string> | null> {
-  const { data, error } = await getSupabaseAdmin()
+): Promise<{ ids: Set<string>; truncated: boolean } | null> {
+  const { data, error, count } = await getSupabaseAdmin()
     .from("analytics_events")
-    .select("session_id")
+    .select("session_id", { count: "exact" })
     .in("event_name", eventNames)
     .gte("occurred_at", range.startIso)
     .lt("occurred_at", range.endIso)
     .limit(5000);
   if (error) return null;
-  return new Set((data ?? []).map((row) => String(row.session_id)));
+  return {
+    ids: new Set((data ?? []).map((row) => String(row.session_id))),
+    truncated: (count ?? 0) > (data ?? []).length,
+  };
 }
 
 export async function loadJourneys(
@@ -92,14 +95,20 @@ export async function loadJourneys(
     if (matching == null) {
       return { status: "error", error: "Journey event filter failed.", rows: [], total: 0, page, pageSize };
     }
-    requiredSets.push(matching);
+    if (matching.truncated) {
+      return { status: "error", error: "Journey event filter exceeds the safe query bound; narrow the date range.", rows: [], total: 0, page, pageSize };
+    }
+    requiredSets.push(matching.ids);
   }
   if (filters.outcome) {
     const matching = await matchingSessionIds(range, OUTCOME_EVENTS[filters.outcome]);
     if (matching == null) {
       return { status: "error", error: "Journey outcome filter failed.", rows: [], total: 0, page, pageSize };
     }
-    requiredSets.push(matching);
+    if (matching.truncated) {
+      return { status: "error", error: "Journey outcome filter exceeds the safe query bound; narrow the date range.", rows: [], total: 0, page, pageSize };
+    }
+    requiredSets.push(matching.ids);
   }
   const eligibleIds = requiredSets.length
     ? [...requiredSets[0]!].filter((id) => requiredSets.every((set) => set.has(id)))
@@ -138,29 +147,33 @@ export async function loadJourneys(
   if (ids.length > 0) {
     const eventQuery = supabase
       .from("analytics_events")
-      .select("id, session_id, occurred_at, event_name, pathname, offer_id, search_query, properties")
+      .select("id, session_id, occurred_at, event_name, pathname, offer_id, search_query, properties", { count: "exact" })
       .in("session_id", ids)
       .order("occurred_at", { ascending: true })
       .limit(2000);
     const events = await eventQuery;
-    if (!events.error) {
-      const grouped = new Map<string, JourneyEvent[]>();
-      for (const row of events.data ?? []) {
-        const item: JourneyEvent = {
-          id: String(row.id),
-          occurredAt: String(row.occurred_at),
-          eventName: String(row.event_name),
-          pathname: row.pathname ? String(row.pathname) : null,
-          offerId: row.offer_id ? String(row.offer_id) : null,
-          searchQuery: row.search_query ? String(row.search_query) : null,
-          properties: sanitizeProperties(row.properties ?? {}),
-        };
-        const list = grouped.get(String(row.session_id)) ?? [];
-        list.push(item);
-        grouped.set(String(row.session_id), list);
-      }
-      eventsBySession = grouped;
+    if (events.error) {
+      return { status: "error", error: "Journey timeline query failed.", rows: [], total: 0, page, pageSize };
     }
+    if ((events.count ?? 0) > (events.data ?? []).length) {
+      return { status: "error", error: "Journey timelines exceed the safe query bound; reduce the page size.", rows: [], total: 0, page, pageSize };
+    }
+    const grouped = new Map<string, JourneyEvent[]>();
+    for (const row of events.data ?? []) {
+      const item: JourneyEvent = {
+        id: String(row.id),
+        occurredAt: String(row.occurred_at),
+        eventName: String(row.event_name),
+        pathname: row.pathname ? String(row.pathname) : null,
+        offerId: row.offer_id ? String(row.offer_id) : null,
+        searchQuery: row.search_query ? String(row.search_query) : null,
+        properties: sanitizeProperties(row.properties ?? {}),
+      };
+      const list = grouped.get(String(row.session_id)) ?? [];
+      list.push(item);
+      grouped.set(String(row.session_id), list);
+    }
+    eventsBySession = grouped;
   }
 
   const rows: JourneySession[] = sessions.map((row) => {

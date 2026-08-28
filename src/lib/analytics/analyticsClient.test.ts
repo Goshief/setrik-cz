@@ -41,6 +41,10 @@ describe("browser analytics instrumentation", () => {
       storeId: "store-1",
       searchQuery: "máslo",
     });
+    analytics.trackOfferInteraction("click", {
+      offerId: "offer-2",
+      searchQuery: "máslo",
+    });
     analytics.trackEvent("add_to_list", {
       offerId: "offer-1",
       storeId: "store-1",
@@ -51,6 +55,9 @@ describe("browser analytics instrumentation", () => {
     expect(browser.post).toHaveBeenCalledOnce();
     const payload = JSON.parse(String(browser.post.mock.calls[0]?.[1]));
     const names = payload.events.map((event: { event_name: string }) => event.event_name);
+    expect(payload.events.every((event: { event_id?: string }) => Boolean(event.event_id))).toBe(true);
+    expect(new Set(payload.events.map((event: { event_id: string }) => event.event_id)).size)
+      .toBe(payload.events.length);
     expect(names).toEqual(expect.arrayContaining([
       "session_started",
       "page_view",
@@ -60,6 +67,8 @@ describe("browser analytics instrumentation", () => {
     ]));
     expect(payload.events.find((event: { event_name: string }) => event.event_name === "search_performed"))
       .toMatchObject({ search_query: "máslo", properties: { result_count: 4 } });
+    expect(names.filter((name: string) => name === "search_result_clicked")).toHaveLength(2);
+    expect(names).not.toContain("offer_clicked");
   });
 
   it("isolates transport failures from product behavior", async () => {

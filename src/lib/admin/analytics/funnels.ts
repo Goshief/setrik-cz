@@ -40,6 +40,7 @@ export type AdminFunnelReport = {
     category: FunnelBreakdownRow[];
   };
   exitPages: { pathname: string; sessions: number }[];
+  breakdownsSampled: boolean;
   available: { id: string; name: string; description: string }[];
 };
 
@@ -66,34 +67,38 @@ async function funnelCounts(
     }));
   }
   if (rpc.error && analyticsRelationMissing(rpc.error)) return null;
-  return steps.map((event_name) => ({ event_name, sessions: 0 }));
+  if (rpc.error) throw new Error("analytics_funnel_counts_failed");
+  return [];
 }
 
 async function groupDimension(
   range: ResolvedAnalyticsRange,
   eventName: string,
   column: "pathname" | "device_category" | "utm_source" | "store_id" | "category",
-): Promise<FunnelBreakdownRow[]> {
+): Promise<{ rows: FunnelBreakdownRow[]; sampled: boolean }> {
   const supabase = getSupabaseAdmin();
-  const { data, error } = await supabase
+  const { data, error, count } = await supabase
     .from("analytics_events")
-    .select(`${column}, session_id`)
+    .select(`${column}, session_id`, { count: "exact" })
     .eq("event_name", eventName)
     .gte("occurred_at", range.startIso)
     .lt("occurred_at", range.endIso)
     .limit(5000);
-  if (error || !data) return [];
+  if (error) throw new Error("analytics_funnel_breakdown_failed");
   const map = new Map<string, Set<string>>();
-  for (const row of data) {
+  for (const row of data ?? []) {
     const key = String((row as Record<string, unknown>)[column] ?? "").trim() || "(unknown)";
     const set = map.get(key) ?? new Set<string>();
     set.add(String(row.session_id));
     map.set(key, set);
   }
-  return [...map.entries()]
-    .map(([key, set]) => ({ key, label: key, sessions: set.size }))
-    .sort((a, b) => b.sessions - a.sessions)
-    .slice(0, 8);
+  return {
+    rows: [...map.entries()]
+      .map(([key, set]) => ({ key, label: key, sessions: set.size }))
+      .sort((a, b) => b.sessions - a.sessions)
+      .slice(0, 8),
+    sampled: (count ?? 0) > (data ?? []).length,
+  };
 }
 
 export async function loadFunnelReport(
@@ -118,6 +123,7 @@ export async function loadFunnelReport(
       result: { steps: [], overallConversion: null },
       breakdowns: { page: [], device: [], source: [], store: [], category: [] },
       exitPages: [],
+      breakdownsSampled: false,
       available,
     };
   }
@@ -141,6 +147,7 @@ export async function loadFunnelReport(
         result: { steps: [], overallConversion: null },
         breakdowns: { page: [], device: [], source: [], store: [], category: [] },
         exitPages: [],
+        breakdownsSampled: false,
         available,
       };
     }
@@ -167,8 +174,15 @@ export async function loadFunnelReport(
       name: funnel.name,
       description: funnel.description,
       result,
-      breakdowns: { page, device, source, store, category },
+      breakdowns: {
+        page: page.rows,
+        device: device.rows,
+        source: source.rows,
+        store: store.rows,
+        category: category.rows,
+      },
       exitPages,
+      breakdownsSampled: [page, device, source, store, category].some((item) => item.sampled),
       available,
     };
   } catch {
@@ -181,6 +195,7 @@ export async function loadFunnelReport(
       result: { steps: [], overallConversion: null },
       breakdowns: { page: [], device: [], source: [], store: [], category: [] },
       exitPages: [],
+      breakdownsSampled: false,
       available,
     };
   }

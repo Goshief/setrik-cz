@@ -11,6 +11,7 @@ describe("analytics migration security contract", () => {
   it("is additive, RLS-enabled, and service-role only", () => {
     expect(sql).toContain("create table if not exists public.analytics_events");
     expect(sql).toContain("create table if not exists public.analytics_sessions");
+    expect(sql).toContain("create unique index if not exists idx_analytics_events_event_id");
     expect(sql).toContain("alter table public.analytics_events enable row level security");
     expect(sql).toContain(
       "revoke all on table public.analytics_events from public, anon, authenticated",
@@ -28,6 +29,9 @@ describe("analytics migration security contract", () => {
     );
     expect(sql).toContain(
       "revoke all on function public.analytics_session_counts",
+    );
+    expect(sql).toContain(
+      "revoke all on function public.analytics_search_totals",
     );
     expect(sql).toContain("to service_role;");
   });

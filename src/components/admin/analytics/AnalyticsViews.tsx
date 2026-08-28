@@ -67,6 +67,7 @@ export function LiveAnalyticsView({ data }: { data: AdminLiveAnalytics }) {
       <LiveAutoRefresh seconds={data.pollSeconds} />
       <p className={styles.hint}>
         Posledních {data.activeWindowSeconds / 60} minut. Polling každých {data.pollSeconds} sekund (pozastavený na skryté kartě).
+        {data.sampledBreakdowns ? " Seznamy a top breakdowny jsou vzorek posledních 400 událostí; počet aktivních relací je úplný." : ""}
       </p>
       <div className={styles.metrics}>
         <article className={styles.metric}>
@@ -139,6 +140,9 @@ export function FunnelView({ data, query }: { data: AdminFunnelReport; query: UR
         }
       />
       {data.status === "empty" ? <AnalyticsStatus status="empty" error={null} /> : null}
+      {data.breakdownsSampled ? (
+        <p className={styles.hint}>Breakdowny překročily bezpečný limit 5 000 událostí a jsou zobrazené jako vzorek; hlavní kroky funnelu zůstávají úplné RPC součty.</p>
+      ) : null}
       <Section title={data.name}>
         <p className={styles.hint}>{data.description}</p>
         <div className={styles.metrics}>
@@ -281,6 +285,9 @@ export function SearchAnalyticsView({ data }: { data: AdminSearchIntelligence })
       {data.selected ? (
         <Section title={`Detail: ${data.selected.query}`}>
           <p>CTR {formatMetric(data.selected.ctr, "percent")} · add-to-list {formatMetric(data.selected.addToListRate, "percent")}</p>
+          {data.selected.sampled ? (
+            <p className={styles.hint}>Detail překročil bezpečný limit 1 000 záznamů; breakdowny níže jsou označený vzorek, nikoli úplné součty.</p>
+          ) : null}
           <h3>Distribuce počtu výsledků</h3>
           <SimpleRows rows={data.selected.resultCountDistribution.map((row) => [row.resultCount, row.searches])} />
           <h3>Top offers</h3>
