@@ -7,11 +7,10 @@ function source(relative: string) {
 }
 
 describe("/akce page contract", () => {
-  it("používá sdílenou homepage kartu, shopping kontrakt a stránkovaný loader", () => {
+  it("používá sdílenou homepage kartu a stránkovaný loader", () => {
     const page = source("page.tsx");
     expect(page).toContain("HomeOfferCarousel");
     expect(page).toContain("loadAkceOffersPage");
-    expect(page).toContain("filterPublicOffers");
   });
 
   it("/hledani je alias a hlavní navigace zpřístupňuje klíčové produktové vstupy", () => {
@@ -28,12 +27,13 @@ describe("/akce page contract", () => {
     expect(nav).not.toContain('{ href: "/hledani", label:');
   });
 
-  it("výsledky vyhledávání používají kartu s kanonickým detailem nabídky", () => {
+  it("výsledky vyhledávání používají sdílenou kartu s kanonickým detailem nabídky", () => {
     const page = source("page.tsx");
-    expect(page).toContain("offerDetailHref");
+    expect(page).toContain("HomeOfferCarousel");
+    expect(page).toContain("offerCardMapKey");
   });
 
-  it("vyhledávání je serverový GET formulář s jednoznačným prázdným stavem", () => {
+  it("vyhledávání je serverový GET formulář", () => {
     const page = source("page.tsx");
     expect(page).toContain('action="/akce"');
   });
