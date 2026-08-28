@@ -1,7 +1,10 @@
 # Šetřík Admin — 36-point production completion
 
-Snapshot: 2026-08-28, branch `cursor/admin-phase-2-analytics-6321`, code SHA
-`48ec197`. Status vocabulary is restricted to **PRODUCTION VERIFIED**,
+Snapshot: 2026-08-28, branch `cursor/admin-phase-2-analytics-6321`, release
+candidate `5d3071a34e1b33289532f7206b58ec2c4b10f7ed` (implementation code
+`48ec197`). Exact-candidate
+[CI succeeded](https://github.com/Goshief/setrik-cz/actions/runs/33197419882).
+Status vocabulary is restricted to **PRODUCTION VERIFIED**,
 **CODE VERIFIED ONLY**, **PARTIAL**, and **FAIL**.
 
 Production is **NO-GO**. `main` is still `4811150`; anonymous

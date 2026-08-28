@@ -1,7 +1,8 @@
 # Šetřík Admin — production release record
 
 Date: 2026-08-28
-Release code SHA: `48ec197`
+Release candidate SHA: `5d3071a34e1b33289532f7206b58ec2c4b10f7ed`
+Implementation code SHA: `48ec197`
 PR: [#14](https://github.com/Goshief/setrik-cz/pull/14)
 Decision: **FAIL / NO-GO**
 
@@ -12,8 +13,10 @@ Decision: **FAIL / NO-GO**
 - Latest `main` CI:
   [run 33187058757](https://github.com/Goshief/setrik-cz/actions/runs/33187058757)
   failed.
-- PR #12 and #13 are open with successful checks. PR #14 is open; its check
-  for `48ec197` was still running when this record was written.
+- PR #12 and #13 are open with successful checks. PR #14 is open, mergeable,
+  and clean; CI for exact candidate `5d3071a34e1b33289532f7206b58ec2c4b10f7ed`
+  succeeded in
+  [run 33197419882](https://github.com/Goshief/setrik-cz/actions/runs/33197419882).
 - No merge occurred, no `main` deployment ran, and no Cloudflare deployment ID
   exists for this candidate.
 - The supported release path is merge to `main` followed by the repository CI
@@ -58,6 +61,7 @@ No historical migration was replayed. `imports.id` remains UUID by contract;
 | `npm run verify:classify` | PASS — read-only |
 | `npm run build` | PASS — admin/API routes dynamic |
 | `npm run cf:build` | PASS — OpenNext Worker and static assets built |
+| GitHub CI | PASS — exact candidate `5d3071a34e1b33289532f7206b58ec2c4b10f7ed` |
 | Admin/auth/migration/boundary focus | PASS — 6 files, 12 tests |
 | API authorization contract | PASS — every `/api/admin/**` handler covered |
 | Service-role client boundary | PASS |

@@ -2,6 +2,8 @@
 
 Date: 2026-08-28
 Implementation SHA: `48ec197`
+CI-verified report candidate: `5d3071a34e1b33289532f7206b58ec2c4b10f7ed`
+([successful CI](https://github.com/Goshief/setrik-cz/actions/runs/33197419882))
 Outcome: **PARTIAL / production NO-GO**
 
 This is a factual remediation record, not a later-phase roadmap. Completed
@@ -59,7 +61,8 @@ Phase 1/2 work was preserved.
 
 ## Exact blockers
 
-- **Deployment:** three unmerged PRs; production `main` remains `4811150`.
+- **Deployment:** three unmerged PRs despite green candidate CI; production
+  `main` remains `4811150`.
 - **Database:** Supabase MCP is `needsAuth`; no privileged SQL access.
 - **Privacy:** no approved legal basis/consent decision, DSAR/deletion workflow,
   or automatic raw-event retention operation.
