@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { HOME_LANDING } from "./homeCopy";
-import landing from "./homeLanding.module.css";
+import styles from "./HomeHeroTarget.module.css";
 
 const LEGACY_UNVERIFIED_HERO = "Šetřete až 8 000 Kč měsíčně na vašich nákupech!";
 
@@ -8,7 +8,7 @@ export function HomeHero({
   title,
   subtitle = HOME_LANDING.heroSubtitle,
   cta = HOME_LANDING.heroCta,
-  ctaHref = "/hledani",
+  ctaHref = "/akce",
   highlighted = false,
   sponsored = false,
 }: {
@@ -23,42 +23,38 @@ export function HomeHero({
 
   return (
     <section
-      className={landing.hero}
+      className={styles.hero}
       aria-labelledby="home-hero-title"
       data-highlighted={highlighted ? "true" : undefined}
       data-sponsored={sponsored ? "true" : undefined}
     >
-      <div className={landing.heroText}>
-        <h1 id="home-hero-title" className={landing.heroTitle}>
-          {safeTitle ?? (
-            <>
-              <span>Naplánujte nákup </span>
-              <span className={landing.heroTitleAccent}>podle aktuálních nabídek</span>
-              <span> a svého okolí.</span>
-            </>
-          )}
+      <div className={styles.text}>
+        <span className={styles.eyebrow}>Aktuální letákové nabídky</span>
+        <h1 id="home-hero-title" className={styles.title}>
+          {safeTitle ?? "Nejlepší letákové nabídky na jednom místě"}
         </h1>
-        <p className={landing.heroSubtitle}>{subtitle}</p>
-        {sponsored ? (
-          <p className={landing.heroLegal}>Sponzorovaný obsah</p>
-        ) : null}
-        <Link className={landing.heroCta} href={ctaHref || "/hledani"}>
-          {cta}
-        </Link>
-        <p className={landing.heroLegal}>
-          Zobrazené ceny a rozdíly vycházejí z dostupných dat; konkrétní nabídka se může lišit podle prodejny a času.
+        <p className={styles.subtitle}>
+          {subtitle || "Sledujeme aktuální nabídky obchodů, abyste rychle našli výhodnější nákup ve svém okolí."}
         </p>
+        <div className={styles.actions}>
+          <Link className={styles.primary} href={ctaHref || "/akce"}>
+            {cta || "Prohlédnout všechny akce"} →
+          </Link>
+          <Link className={styles.secondary} href="/akce?sort=discount">
+            Největší slevy dnes
+          </Link>
+        </div>
+        <div className={styles.stats} aria-label="Přehled služby">
+          <span className={styles.stat}><strong>Aktuální</strong> nabídky</span>
+          <span className={styles.stat}><strong>Desítky</strong> obchodů</span>
+          <span className={styles.stat}><strong>Denně</strong> aktualizováno</span>
+        </div>
+        {sponsored ? <p className={styles.legal}>Sponzorovaný obsah</p> : null}
       </div>
-      <div className={landing.heroVisual} aria-hidden="true">
-        <div className={landing.heroBag}>
-          <div className={landing.heroBagTop} />
-          <div className={landing.heroBagBody}>
-            <span className={landing.heroFood} title="mléko">🥛</span>
-            <span className={landing.heroFood} title="pečivo">🥖</span>
-            <span className={landing.heroFood} title="banány">🍌</span>
-            <span className={landing.heroFood} title="sýr">🧀</span>
-            <span className={landing.heroFood} title="zelenina">🥬</span>
-          </div>
+      <div className={styles.visual} aria-hidden="true">
+        <div className={styles.ticketStack}>
+          <div className={styles.ticket} />
+          <span className={styles.productEmoji}>🥐</span>
         </div>
       </div>
     </section>
