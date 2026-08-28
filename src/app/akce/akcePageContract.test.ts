@@ -29,8 +29,8 @@ describe("/akce page contract", () => {
     const nav = source("../../components/AppNav.tsx");
     expect(alias).toContain("buildAkceAliasTarget");
     expect(alias).toContain("redirect(");
-    expect(nav).toContain('{ href: "/", label: "Domů" }');
-    expect(nav).toContain('{ href: "/akce", label: "Akce" }');
+    expect(nav).toContain('{ href: "/akce", label: "Akce dnes" }');
+    expect(nav).toContain('{ href: "/obchody", label: "Obchody" }');
     expect(nav).toContain('{ href: "/slevy", label: "Kategorie" }');
     expect(nav).toContain('href="/poloha"');
     expect(nav).toContain("Nastavit polohu");
@@ -52,9 +52,7 @@ describe("/akce page contract", () => {
     const page = source("./page.tsx");
     const combobox = source("./AkceSearchCombobox.tsx");
     const states = source("./AkcePageStates.tsx");
-    expect(page).toContain(
-      "key={buildAkceHref(filters, 1)}",
-    );
+    expect(page).toContain("key={buildAkceHref(filters, 1)}");
     expect(page).toContain('method="get"');
     expect(page).toContain('action="/akce"');
     expect(page).toContain("<AkceSearchCombobox");
