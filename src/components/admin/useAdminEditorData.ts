@@ -14,15 +14,13 @@ export function useAdminEditorData(enabled: boolean): {
   error: string | null;
 } {
   const [data, setData] = useState<AdminEditorData>(emptyAdminEditorData);
-  const [status, setStatus] = useState<Status>("idle");
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || ready || error) return;
 
     const controller = new AbortController();
-    setStatus("loading");
-    setError(null);
 
     void fetch("/api/admin/editor-data", {
       method: "GET",
@@ -41,20 +39,33 @@ export function useAdminEditorData(enabled: boolean): {
         if (!body || !Array.isArray(body.realItems)) {
           throw new Error("Katalog nabídek má neočekávaný tvar.");
         }
-        if (!controller.signal.aborted) {
-          setData(body);
-          setStatus("ready");
-        }
+        return body;
+      })
+      .then((body) => {
+        if (controller.signal.aborted) return;
+        setData(body);
+        setError(null);
+        setReady(true);
       })
       .catch((caught: unknown) => {
         if (controller.signal.aborted) return;
         setData(emptyAdminEditorData());
-        setStatus("error");
+        setReady(false);
         setError(caught instanceof Error ? caught.message : "Katalog nabídek se nepodařilo načíst.");
       });
 
     return () => controller.abort();
-  }, [enabled]);
+  }, [enabled, ready, error]);
+
+  const status: Status = !enabled
+    ? ready
+      ? "ready"
+      : "idle"
+    : error
+      ? "error"
+      : ready
+        ? "ready"
+        : "loading";
 
   return { data, status, error };
 }
