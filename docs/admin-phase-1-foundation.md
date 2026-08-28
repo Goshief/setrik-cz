@@ -1,6 +1,18 @@
 # Admin Phase 1 — professional foundation
 
-**FOUNDATION STATUS: PASS** (local verification recorded below; production deploy is not part of this change set.)
+**FOUNDATION STATUS: PASS**
+
+Local verification on `cursor/admin-phase-1-foundation-6321` (after lint-effect fixes):
+
+| Command | Result |
+|---|---|
+| `npm run lint` | 0 errors, 11 pre-existing warnings |
+| `npm test` | 117 files, 629 tests passed |
+| `npm run verify` | lint + typecheck + tests OK |
+| `npm run build` | Next.js compile OK; `/admin` and new `/admin/*` routes are dynamic (`ƒ`); `/prihlaseni` static (`○`) |
+| `npm run cf:build` | OpenNext worker written; public static assets published |
+
+Production deploy is **not** part of this change set. Live `https://setrik.cz/admin` still follows unmerged `main` until Cloudflare deploy.
 
 **Branch:** `cursor/admin-phase-1-foundation-6321`  
 **Primary surface:** existing `/admin` in `Goshief/setrik-cz`. No third admin app. leaflet-review-app was not merged.
@@ -128,6 +140,8 @@ Added/updated:
 - Service-role boundary includes new server loaders
 - Guest path coverage for new `/admin/data/*` routes
 - Existing `adminApiAuthorizationContract` covers every new route
+
+Recorded locally: **117** test files, **629** tests. Pre-existing lint warnings only.
 
 ---
 

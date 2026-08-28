@@ -32,15 +32,22 @@ export function AdminTable<T extends { id: string }>({
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column.id} scope="col">
+              <th
+                key={column.id}
+                scope="col"
+                aria-sort={
+                  column.sortable && sort === column.id
+                    ? dir === "asc"
+                      ? "ascending"
+                      : "descending"
+                    : "none"
+                }
+              >
                 {column.sortable && onSort ? (
                   <button
                     type="button"
                     className={styles.sortBtn}
                     onClick={() => onSort(column.id)}
-                    aria-sort={
-                      sort === column.id ? (dir === "asc" ? "ascending" : "descending") : "none"
-                    }
                   >
                     {column.header}
                     {sort === column.id ? (dir === "asc" ? " ↑" : " ↓") : ""}

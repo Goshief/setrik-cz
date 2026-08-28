@@ -254,7 +254,9 @@ async function loadDistinctCategories(
   };
 }
 
-export async function listAdminUsers(state: AdminTableState) {
+export async function listAdminUsers(
+  state: AdminTableState,
+): Promise<AdminListResult<AdminUserListRow>> {
   const supabase = getSupabaseAdmin();
   const { from, to } = tableRange(state);
   const q = sanitizeIlikeQuery(state.q);
@@ -282,7 +284,9 @@ export async function listAdminUsers(state: AdminTableState) {
   });
 }
 
-export async function listAdminAuditLog(state: AdminTableState) {
+export async function listAdminAuditLog(
+  state: AdminTableState,
+): Promise<AdminListResult<AdminAuditListRow>> {
   const supabase = getSupabaseAdmin();
   const { from, to } = tableRange(state);
 

@@ -43,17 +43,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem("setrik-admin-nav-groups");
-      if (raw) setOpenGroups(JSON.parse(raw) as Record<string, boolean>);
-      const collapsedRaw = window.localStorage.getItem("setrik-admin-nav-collapsed");
-      if (collapsedRaw === "1") setCollapsed(true);
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
-  useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -77,15 +66,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, []);
 
   const toggleGroup = useCallback((id: string) => {
-    setOpenGroups((current) => {
-      const next = { ...current, [id]: !(current[id] ?? true) };
-      try {
-        window.localStorage.setItem("setrik-admin-nav-groups", JSON.stringify(next));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
+    setOpenGroups((current) => ({ ...current, [id]: !(current[id] ?? true) }));
   }, []);
 
   const item = findAdminNavItem(pathname, search);
@@ -108,17 +89,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
           mobileOpen={mobileOpen}
           openGroups={openGroups}
           onToggleGroup={toggleGroup}
-          onCollapse={() => {
-            setCollapsed((value) => {
-              const next = !value;
-              try {
-                window.localStorage.setItem("setrik-admin-nav-collapsed", next ? "1" : "0");
-              } catch {
-                /* ignore */
-              }
-              return next;
-            });
-          }}
+          onCollapse={() => setCollapsed((value) => !value)}
+          onNavigate={() => setMobileOpen(false)}
         />
         <div className={styles.main}>
           <header className={styles.topbar}>
@@ -174,6 +146,7 @@ export function AdminSidebar({
   openGroups,
   onToggleGroup,
   onCollapse,
+  onNavigate,
 }: {
   pathname: string;
   search: string;
@@ -182,10 +155,11 @@ export function AdminSidebar({
   openGroups: Record<string, boolean>;
   onToggleGroup: (id: string) => void;
   onCollapse: () => void;
+  onNavigate: () => void;
 }) {
   return (
     <aside className={mobileOpen ? `${styles.sidebar} ${styles.sidebarOpen}` : styles.sidebar}>
-      <Link href="/admin" className={styles.brand}>
+      <Link href="/admin" className={styles.brand} onClick={onNavigate}>
         <span className={styles.brandMark}>Š</span>
         {collapsed ? null : (
           <span className={styles.brandMeta}>
@@ -204,6 +178,7 @@ export function AdminSidebar({
             collapsed={collapsed}
             open={openGroups[group.id] ?? true}
             onToggle={() => onToggleGroup(group.id)}
+            onNavigate={onNavigate}
           />
         ))}
       </nav>
@@ -221,6 +196,7 @@ function NavGroup({
   collapsed,
   open,
   onToggle,
+  onNavigate,
 }: {
   group: AdminNavGroup;
   pathname: string;
@@ -228,6 +204,7 @@ function NavGroup({
   collapsed: boolean;
   open: boolean;
   onToggle: () => void;
+  onNavigate: () => void;
 }) {
   return (
     <div>
@@ -247,6 +224,7 @@ function NavGroup({
                 href={item.href}
                 className={active ? `${styles.navLink} ${styles.navActive}` : styles.navLink}
                 title={item.label}
+                onClick={onNavigate}
               >
                 <span>{collapsed ? item.label.slice(0, 1) : item.label}</span>
                 {collapsed ? null : (
@@ -270,7 +248,8 @@ function AdminCommandPalette({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<AdminCommandHit[]>([]);
   const [selected, setSelected] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [fetchedQuery, setFetchedQuery] = useState<string | null>(null);
+  const loading = fetchedQuery !== query;
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -278,7 +257,6 @@ function AdminCommandPalette({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
     const timer = window.setTimeout(() => {
       void fetch(`/api/admin/command-search?q=${encodeURIComponent(query)}`, {
         credentials: "same-origin",
@@ -292,12 +270,13 @@ function AdminCommandPalette({ onClose }: { onClose: () => void }) {
           return (body.data as { hits?: AdminCommandHit[] }).hits ?? [];
         })
         .then((next) => {
+          if (controller.signal.aborted) return;
           setHits(next);
           setSelected(0);
-          setLoading(false);
+          setFetchedQuery(query);
         })
         .catch(() => {
-          if (!controller.signal.aborted) setLoading(false);
+          if (!controller.signal.aborted) setFetchedQuery(query);
         });
     }, 160);
     return () => {

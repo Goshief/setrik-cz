@@ -44,9 +44,11 @@ export function AdminRemoteTable<T extends { id: string }>({
   const [total, setTotal] = useState<number | null>(null);
   const [source, setSource] = useState("");
   const [truncated, setTruncated] = useState(false);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
   const [draftQuery, setDraftQuery] = useState(state.q);
+  const requestKey = searchParams.toString();
+  const [resolvedKey, setResolvedKey] = useState<string | null>(null);
+  const status = resolvedKey !== requestKey ? "loading" : error ? "error" : "ready";
 
   const replaceState = useCallback(
     (patch: Partial<AdminTableState>) => {
@@ -58,14 +60,10 @@ export function AdminRemoteTable<T extends { id: string }>({
   );
 
   useEffect(() => {
-    setDraftQuery(state.q);
-  }, [state.q]);
-
-  useEffect(() => {
     const controller = new AbortController();
-    setStatus("loading");
     const url = new URL(endpoint, "http://local.invalid");
     searchParams.forEach((value, key) => url.searchParams.set(key, value));
+    const key = searchParams.toString();
     void fetch(`${endpoint}?${url.searchParams.toString()}`, {
       credentials: "same-origin",
       cache: "no-store",
@@ -85,12 +83,12 @@ export function AdminRemoteTable<T extends { id: string }>({
         setSource(data.source);
         setTruncated(Boolean(data.truncated));
         setError(null);
-        setStatus("ready");
+        setResolvedKey(key);
       })
       .catch((caught: unknown) => {
         if (controller.signal.aborted) return;
-        setStatus("error");
         setError(caught instanceof Error ? caught.message : "Data se nepodařilo načíst.");
+        setResolvedKey(key);
       });
     return () => controller.abort();
   }, [endpoint, searchParams]);
