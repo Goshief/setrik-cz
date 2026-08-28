@@ -13,7 +13,7 @@ type ResponseBody = {
 
 export function ExecutiveAnalyticsPanel() {
   const searchParams = useSearchParams();
-  const query = searchParams.toString();
+  const query = searchParams?.toString() ?? "";
   const [result, setResult] = useState<{
     query: string;
     data: AdminAnalyticsOverview | null;
