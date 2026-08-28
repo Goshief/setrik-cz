@@ -202,18 +202,8 @@ export function LocationPreferences() {
         </p>
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(300px, 0.8fr) minmax(420px, 1.6fr)",
-          border: "1px solid #dfe5df",
-          borderRadius: 18,
-          overflow: "hidden",
-          background: "#fff",
-          minHeight: 560,
-        }}
-      >
-        <div style={{ padding: 20, borderRight: "1px solid #e5e7eb" }}>
+      <div className="location-map-shell">
+        <div className="location-map-controls">
           <button
             type="button"
             onClick={locate}
@@ -326,7 +316,26 @@ export function LocationPreferences() {
 
       <p style={{ minHeight: 24, marginTop: 10, color: "#166534" }} aria-live="polite">{status}</p>
 
-      <style>{`@media (max-width: 860px) { [data-testid="location-map"] { min-height: 380px !important; } }`}</style>
+      <style>{`
+        .location-map-shell {
+          display: grid;
+          grid-template-columns: minmax(300px, .8fr) minmax(420px, 1.6fr);
+          border: 1px solid #dfe5df;
+          border-radius: 18px;
+          overflow: hidden;
+          background: #fff;
+          min-height: 560px;
+        }
+        .location-map-controls {
+          padding: 20px;
+          border-right: 1px solid #e5e7eb;
+        }
+        @media (max-width: 860px) {
+          .location-map-shell { grid-template-columns: 1fr; }
+          .location-map-controls { border-right: 0; border-bottom: 1px solid #e5e7eb; }
+          [data-testid="location-map"] { min-height: 380px !important; }
+        }
+      `}</style>
     </section>
   );
 }
