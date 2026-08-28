@@ -1,0 +1,123 @@
+.hero {
+  position: relative;
+  overflow: hidden;
+  margin: 22px 0 26px;
+  min-height: 360px;
+  padding: clamp(28px, 4vw, 48px);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 80% 20%, rgba(255,255,255,.16), transparent 20rem),
+    linear-gradient(135deg, #1645d8 0%, #253ee1 52%, #7130d4 100%);
+  color: white;
+  box-shadow: 0 18px 42px rgba(32, 61, 157, .22);
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(220px, .75fr);
+  align-items: center;
+  gap: 30px;
+}
+
+.text { max-width: 620px; }
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  color: #dfe7ff;
+  font-size: .8rem;
+  font-weight: 850;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.title {
+  margin: 0;
+  max-width: 720px;
+  font-size: clamp(2.1rem, 4.8vw, 4.35rem);
+  line-height: 1.02;
+  letter-spacing: -.055em;
+  font-weight: 900;
+}
+.subtitle {
+  margin: 20px 0 26px;
+  max-width: 560px;
+  color: #e5ebff;
+  font-size: clamp(.98rem, 1.35vw, 1.2rem);
+  line-height: 1.55;
+  font-weight: 560;
+}
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.primary,
+.secondary {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  border-radius: 9px;
+  font-size: .88rem;
+  font-weight: 850;
+  text-decoration: none;
+}
+.primary { background: #fff; color: #1745d5; }
+.secondary { border: 1px solid rgba(255,255,255,.55); color: #fff; background: rgba(255,255,255,.08); }
+.stats {
+  margin-top: 28px;
+  display: flex;
+  gap: 32px;
+  color: #e7ecff;
+  font-size: .82rem;
+  font-weight: 700;
+}
+.stat strong { display: block; margin-bottom: 3px; color: #fff; font-size: 1.1rem; }
+.visual {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+}
+.ticketStack {
+  position: relative;
+  width: min(100%, 330px);
+  aspect-ratio: 1 / 1;
+}
+.ticket {
+  position: absolute;
+  inset: 14% 6%;
+  border-radius: 24px;
+  background: linear-gradient(145deg, rgba(255,255,255,.98), rgba(239,244,255,.92));
+  box-shadow: 0 22px 48px rgba(7, 17, 76, .28);
+  transform: rotate(-6deg);
+}
+.ticket::before {
+  content: "-40 %";
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: #ef1010;
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+.ticket::after {
+  content: "8,90 Kč";
+  position: absolute;
+  left: 24px;
+  bottom: 28px;
+  color: #ef1010;
+  font-size: clamp(1.6rem, 3vw, 2.5rem);
+  font-weight: 900;
+}
+.productEmoji {
+  position: absolute;
+  z-index: 2;
+  inset: 30% 20% auto auto;
+  font-size: clamp(5rem, 10vw, 8rem);
+  filter: drop-shadow(0 12px 16px rgba(15,23,42,.18));
+}
+.legal { margin: 16px 0 0; color: #cbd6ff; font-size: .72rem; line-height: 1.45; }
+
+@media (max-width: 760px) {
+  .hero { grid-template-columns: 1fr; min-height: 0; padding: 28px 22px; }
+  .visual { display: none; }
+  .stats { gap: 18px; flex-wrap: wrap; }
+}
