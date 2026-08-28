@@ -108,31 +108,31 @@ Leaflet **runtime** ingest treats `imports.id` as UUID string (`leaflet-review/p
 
 ### 2.1 setrik-cz public pages (`src/app/`)
 
-Shared chrome: root `layout.tsx` (`AppNav`, `SiteFooter`, `AuthProvider`, shopping-list provider, CMS-driven nav). Redirects in `next.config.ts`: `/moznosti-reseni` → `/plan-nakupu`, `/nakupni-seznam` and `/nabidkova-karta` → `/mapa`.
+Shared chrome: root `layout.tsx` (`AppNav`, `SiteFooter`, `AuthProvider`, shopping-list provider, CMS-driven nav). `next.config.ts` permanent redirects: `/moznosti-reseni` → `/plan-nakupu`, `/nakupni-seznam` and `/nabidkova-karta` → `/mapa`. Page-level aliases then send `/mapa` (and the leftover `/nabidkova-karta` page) to `/muj-nakupni-seznam`. No App Router route groups.
 
 | Route | File | Notes |
 |---|---|---|
 | `/` | `page.tsx` | Home feed. `dynamic = "force-static"` for Cloudflare Static Assets. |
-| `/akce` | `akce/page.tsx` | All active offers. Cold-stream smoke in CI. |
+| `/akce` | `akce/page.tsx` | Canonical public offers listing (search, filters, carousel). Cold-stream smoke in CI. |
+| `/hledani` | `hledani/page.tsx` | **Alias** → `/akce` via `buildAkceAliasTarget` (query preserved). |
+| `/prehled` | `prehled/page.tsx` | Redirect → `/hledani`. |
 | `/slevy` | `slevy/page.tsx` | Public taxonomy hub. |
 | `/slevy/[category]` | `slevy/[category]/page.tsx` | Category + subcategory. |
-| `/hledani` | `hledani/page.tsx` | Search. |
-| `/prehled` | `prehled/page.tsx` | Offer overview / cards. |
 | `/obchody` | `obchody/page.tsx` | Retailer directory. |
 | `/obchody/[retailer]` | `obchody/[retailer]/page.tsx` | Retailer page. |
 | `/obchody/[retailer]/[branch]` | `obchody/[retailer]/[branch]/page.tsx` | Branch deep-link. |
 | `/poloha` | `poloha/page.tsx` | Location / radius / store-limit. Prerendered static asset. |
 | `/plan-nakupu` | `plan-nakupu/page.tsx` | Basket optimizer (P04). |
 | `/muj-nakupni-seznam` | `muj-nakupni-seznam/page.tsx` | Account/local shopping list (P05). |
-| `/mapa` | `mapa/page.tsx` | Map / list surface. |
+| `/mapa` | `mapa/page.tsx` | Permanent redirect → `/muj-nakupni-seznam`. |
 | `/nabidky/[slug]` | `nabidky/[slug]/page.tsx` | Offer detail. |
-| `/nabidka/[id]` | `nabidka/[id]/page.tsx` | Alternate offer-id route. |
+| `/nabidka/[id]` | `nabidka/[id]/page.tsx` | Legacy redirect → `/nabidky/[slug]`. |
 | `/produkt/[slug]` | `produkt/[slug]/page.tsx` | Canonical product (P06). |
 | `/zrnka` | `zrnka/page.tsx` | Beans / gamification. Prerendered static asset. |
 | `/prihlaseni` | `prihlaseni/page.tsx` | Login / signup. `force-static`. Own `layout.tsx`. |
 | `/podminky` | `podminky/page.tsx` | Terms. Prerendered static asset. |
-| `/nabidkova-karta` | `nabidkova-karta/page.tsx` | Legacy; config redirect to `/mapa`. |
-| `/moznosti-reseni` | `moznosti-reseni/page.tsx` | Legacy; config redirect to `/plan-nakupu`. |
+| `/nabidkova-karta` | `nabidkova-karta/page.tsx` | Config redirect to `/mapa`, then shopping list. |
+| `/moznosti-reseni` | `moznosti-reseni/page.tsx` | Config redirect to `/plan-nakupu`. |
 | `/sitemap.xml` | `sitemap.ts` | Sitemap. |
 | `/robots.txt` | `robots.ts` | Disallows `/admin/` and `/api/` when indexable. |
 
@@ -162,7 +162,7 @@ All except `/admin/login` call `requireAdminPage`. Admin shell is **not** a sepa
 | `/admin/nahled` | CMS concept preview (noindex). |
 | `/admin/check` | Session/admin identity smoke (`data-testid` OK). |
 
-`AdminCmsPanel` tabs (query aliases): `prehled`, `homepage`, `nabidky`, `obsah`, `menu`, `media`, `seo`, `ciselniky`, `nastaveni`, `historie`.
+`AdminCmsPanel` tabs (query aliases): `prehled`, `homepage`, `nabidky`, `obsah`, `menu`, `media`, `seo`, `ciselniky`, `nastaveni`, `historie`. `AdminEditorialConsole` exists under `src/components/admin/` but is **not mounted** on any page (tests only).
 
 ### 2.3 setrik-cz API / auth route handlers
 
@@ -170,6 +170,7 @@ All except `/admin/login` call `requireAdminPage`. Admin shell is **not** a sepa
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
+| GET | `/ping` | none | App identity JSON; no DB. (`src/app/ping/route.ts`, not under `/api`.) |
 | GET | `/api` | none | JSON endpoint index (incomplete vs actual admin surface). |
 | GET | `/api/health` | none | Liveness; also published as a **static** Cloudflare asset that does **not** check Supabase. |
 | GET | `/api/health/readiness` | none | Worker readiness: queries `offers_visible`. |
@@ -248,7 +249,7 @@ GET /api/cron/fetch-billa-leaflet        29 7 * * *
 GET /api/cron/send-leaflet-notifications 45 7 * * *
 ```
 
-`/api/cron/fetch-albert-leaflet` exists in source but is **not** listed in `vercel.json` crons.
+`/api/cron/fetch-albert-leaflet` exists in source but is **not** listed in `vercel.json` crons. Leaflet `test:auth-route-coverage` expects every API in `lib/auth/access-matrix.ts`; **~48 routes are unlisted** (crons, leaflet-ai, leaflet-review, leaflet-monitor). That test fails on current leaflet `main` even before open-admin is considered.
 
 ---
 
@@ -283,9 +284,9 @@ GET /api/cron/send-leaflet-notifications 45 7 * * *
 | Review / commit | `app/api/leaflet-review`, `commit`, `leaflet-ai/approve` | Writes `offers_raw` / quarantine |
 | Monitor | `lib/leaflet-monitor/**`, `app/api/cron/fetch-*-leaflet` | Scheduled retailer leaflet fetch |
 | Setrik read | `lib/setrik/public-offers.ts` | Reads `offers_raw` for admin dashboard |
-| Storage | bucket `leaflet-pdfs` (private, in leaflet SQL) | PDF originals |
+| Storage | bucket `leaflet-pdfs` / `leaflet-intake` (private) | PDF originals; shared `product-types` for images |
 
-Leaflet does **not** own offer editorial (hide/feature/CMS). That lives in setrik-cz `/admin`.
+Leaflet does **not** own offer editorial (hide/feature/CMS). That lives in setrik-cz `/admin`. `import_batches` / `offers_staging` exist only in the unused greenfield SQL file; runtime TypeScript never writes them. Primary commit uses transactional `pg` (`SUPABASE_DB_URL` / `DATABASE_URL`) in `lib/db/pg.ts`. One Server Action remains: `app/login/actions.ts` `logoutAction`. Session refresh is `proxy.ts`, not `middleware.ts`.
 
 ---
 
@@ -309,7 +310,7 @@ There is **no** `src/lib/database.types.ts` generated dump in this repository.
 | `offers_visible` | **No DDL** (column note only) | Primary public + health + admin reads |
 | `offers_raw` | Altered across many files; table create not in `001` | Import, admin queues, fallback feed, snapshots trigger |
 | `offers_quarantine` | `001`, `002` | Import + `/admin/quarantine` |
-| `imports` | `001` (bigint — **mismatches live UUID**) | Import header; last-import; leaflet |
+| `imports` | `001` (bigint — **mismatches live UUID**) | Dual runtime shapes: legacy `source`/`meta` vs live `source_type`/`source_url`/`note` (`importOffers.ts`, `importHistory.ts`) |
 | `offers_duplicate_report` | view `009` | Admin duplicate report |
 | `offers_duplicate_between_imports` | view `010` | Admin cross-import report |
 
@@ -550,7 +551,7 @@ Leaflet does **not** write `product_editorial_overrides`, CMS `content_entries`,
 ### 8.2 Shared reads
 
 - Public home reads `offers_visible` (definition not in git). If that view selects from `offers_raw` with date/QA filters, leaflet commits become public without a setrik.cz deploy.
-- Leaflet `GET /api/setrik/offers` reads `offers_raw` for its dashboard (service role).
+- Leaflet `GET /api/setrik/offers` and `app/page.tsx` read **`offers_raw` directly** (not `offers_visible`). `HOMEPAGE_DB_READS_ENABLED` must be `"true"` or those reads return empty (circuit breaker in `lib/setrik/public-offers.ts`).
 - CI on setrik-cz smokes `offers_visible` and `store_branches` with the **anon/publishable** key.
 
 ### 8.3 ID / column contract (hard)
@@ -558,6 +559,7 @@ Leaflet does **not** write `product_editorial_overrides`, CMS `content_entries`,
 - `imports.id` UUID; leaflet runtime inserts `source_type`, `source_url`, `note`, `import_batch_key`, `import_contract_version`.
 - `offers_raw.id` bigint identity in production (app + setrik `offerId.ts`). Leaflet **migration file** uses UUID — runtime insert paths must keep using the live table, not that migration.
 - `sql/001` bigint `imports` is stale relative to both apps’ runtime.
+- Leaflet `/api/batches/item` POST inserts `id: randomUUID()` into `offers_raw` — **incompatible with bigint PK**. Prefer `/api/commit` (omits `id`, uses identity).
 
 ### 8.4 Auth and cookies
 
@@ -585,7 +587,7 @@ Roadmap **P19** (admin/data cockpit) is **PARTIAL**: import, QA, matching, image
 | User / `admin_users` management UI | no | leftover login | Audited first-class |
 | Cloudflare-safe `/admin` | **no** (SSR full catalog) | N/A (Vercel) | No catalog SSR; worker-first `/admin` |
 | Admin chrome without public nav | no | own shell | Admin shell |
-| Server Actions | none | possible leftovers | Prefer existing Route Handlers |
+| Server Actions | none | `logoutAction` only | Prefer existing Route Handlers |
 | `offers_visible` DDL in git | missing | missing | Introspect; do not invent |
 | Rebuildable schema | missing | dangerous UUID migration | Incremental `sql/041+` only |
 | `/api/runtime-events` | client only | Vercel analytics | Add route or remove client |
@@ -625,6 +627,8 @@ Roadmap **P19** (admin/data cockpit) is **PARTIAL**: import, QA, matching, image
 | R24 | Cookie SSO across hosts | medium | Unified admin on a new origin needs explicit auth design. |
 | R25 | Service role in client bundle | **critical if introduced** | Current setrik-cz does not. Keep `supabaseAdmin.ts` server-only. |
 | R26 | Leaflet test routes delete `offers_raw` / `imports` | high if reachable in prod | `/api/leaflet-monitor/test-*` cleanup helpers. Open-admin makes this worse. |
+| R27 | Leaflet `/api/batches/item` POST uses UUID `offers_raw.id` | high | Incompatible with production bigint identity. `/api/commit` omits `id`. |
+| R28 | Leaflet public homepage reads `offers_raw`, not `offers_visible` | medium | Bypasses the public view contract; gated by `HOMEPAGE_DB_READS_ENABLED`. |
 
 ---
 
