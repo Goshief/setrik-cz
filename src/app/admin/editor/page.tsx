@@ -32,5 +32,5 @@ export default async function AdminEditorialPage({ searchParams }: PageProps) {
   const offerId = firstParam(params.offerId).trim();
   const next = new URLSearchParams({ sekce: "nabidky" });
   if (offerId) next.set("offerId", offerId);
-  redirect(`/admin?${next.toString()}`);
+  redirect(`/admin/content?${next.toString()}`);
 }

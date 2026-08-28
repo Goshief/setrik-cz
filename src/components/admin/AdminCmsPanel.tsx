@@ -17,6 +17,7 @@ import {
   CMS_HOMEPAGE_OFFER_ORDER_KEY,
   CMS_HOMEPAGE_OFFER_ORDER_LIMIT,
 } from "@/lib/cmsHomepageOfferOrder";
+import { adminErrorMessage } from "@/lib/admin/apiError";
 
 type TabId =
   | "dashboard"
@@ -36,6 +37,7 @@ type Props = {
   contentUnavailable?: boolean;
   contentLoadError?: string | null;
   dashboard: AdminCmsDashboard;
+  embedded?: boolean;
 };
 
 const TABS: { id: TabId; label: string; short: string; query: string }[] = [
@@ -102,12 +104,12 @@ function formatDate(value: string | null) {
 async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });
   const body = (await response.json().catch(() => null)) as
-    | (T & { error?: string; fieldErrors?: Record<string, string> })
+    | (T & { error?: unknown; fieldErrors?: Record<string, string> })
     | null;
   if (!response.ok) {
     const detail = body?.fieldErrors
       ? Object.values(body.fieldErrors).join(" ")
-      : body?.error;
+      : adminErrorMessage(body, "");
     throw new Error(detail || "Operace se nezdařila.");
   }
   return body as T;
@@ -465,6 +467,7 @@ export function AdminCmsPanel({
   contentUnavailable = false,
   contentLoadError = null,
   dashboard,
+  embedded = false,
 }: Props) {
   const searchParams = useSearchParams();
   const initialTab =
@@ -506,13 +509,14 @@ export function AdminCmsPanel({
   const loadBlocked = contentUnavailable || dashboard.contentUnavailable;
 
   return (
-    <div className={styles.shell}>
-      <aside className={styles.sidebar}>
+    <div className={embedded ? `${styles.shell} ${styles.embedded}` : styles.shell}>
+      <aside className={embedded ? styles.embeddedNav : styles.sidebar}>
         <div className={styles.brand}><span>Š</span><div><strong>Šetřík</strong><small>Administrace</small></div></div>
         <nav aria-label="Sekce administrace">{TABS.map((item) => <button key={item.id} className={tab === item.id ? styles.navActive : styles.navItem} onClick={() => openTab(item.id)}><span>{item.short}</span><small>{item.label}</small></button>)}</nav>
         <div className={styles.account}><small>Přihlášena</small><strong>{adminEmail}</strong><Link href="/">Zobrazit web</Link></div>
       </aside>
       <main className={styles.main}>
+        {embedded ? null : (
         <header className={styles.topbar}>
           <div><p>Správa webu</p><h1>{TABS.find((item) => item.id === tab)?.label}</h1></div>
           <div className={styles.actions}>
@@ -528,6 +532,7 @@ export function AdminCmsPanel({
             </span>
           </div>
         </header>
+        )}
 
         {loadBlocked ? (
           <section className={styles.alert}>

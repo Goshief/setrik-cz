@@ -9,7 +9,8 @@ describe("admin guest redirect", () => {
   it("identifies admin HTML routes and not admin APIs", () => {
     expect(isAdminPagePath("/admin")).toBe(true);
     expect(isAdminPagePath("/admin/login")).toBe(true);
-    expect(isAdminPagePath("/admin/editor")).toBe(true);
+    expect(isAdminPagePath("/admin/data/offers")).toBe(true);
+    expect(isAdminPagePath("/admin/content")).toBe(true);
     expect(isAdminPagePath("/api/admin/check")).toBe(false);
     expect(isAdminPagePath("/prihlaseni")).toBe(false);
   });

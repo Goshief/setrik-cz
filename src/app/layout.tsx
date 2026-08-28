@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
 import { AuthProvider } from "@/components/AuthProvider";
 import { ShoppingListProvider } from "@/hooks/useShoppingList";
+import { HideOnAdmin } from "@/components/HideOnAdmin";
 import { HOME_SEO } from "./homeCopy";
 import { resolveContentEntriesWithStatus } from "@/lib/content";
 import {
@@ -131,14 +132,18 @@ export default async function RootLayout({
       >
         <AuthProvider>
           <ShoppingListProvider>
-            <AppNav dbConfigured={dbConfigured} navItems={navItems} />
+            <HideOnAdmin>
+              <AppNav dbConfigured={dbConfigured} navItems={navItems} />
+            </HideOnAdmin>
             <main className="flex min-h-0 flex-1 flex-col">{children}</main>
-            <SiteFooter
-              legalLabel={chrome.entries["chrome.footer.legal_label"]?.value}
-              note={chrome.entries["chrome.footer.note"]?.value}
-              legalHref={settings.legalHref}
-              links={footerLinks}
-            />
+            <HideOnAdmin>
+              <SiteFooter
+                legalLabel={chrome.entries["chrome.footer.legal_label"]?.value}
+                note={chrome.entries["chrome.footer.note"]?.value}
+                legalHref={settings.legalHref}
+                links={footerLinks}
+              />
+            </HideOnAdmin>
           </ShoppingListProvider>
         </AuthProvider>
       </body>

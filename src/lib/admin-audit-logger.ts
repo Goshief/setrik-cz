@@ -1,18 +1,15 @@
 /**
  * Admin Audit Logger Service
- * BOD 26 — Runtime compliance tracking
- * 
- * Všechny admin JSON requesty musí být auditovány:
- * - user_id + email
- * - endpoint + method
- * - http_status
- * - source_ip + user_agent
- * - correlation_id (pro request tracing)
- * - latency (ms)
- * - error messages (bezpečně sanitizované)
+ *
+ * Access logging (existing) plus mutation records with actor / action /
+ * entity / before / after stored in `details` so production inserts keep
+ * working without a schema rewrite.
+ *
+ * Never persist secrets, tokens, or passwords.
  */
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 export interface AdminAuditEntry {
   endpoint: string;
@@ -28,49 +25,94 @@ export interface AdminAuditEntry {
   details?: Record<string, unknown>;
 }
 
+export interface AdminMutationAuditEntry {
+  actorId?: string | null;
+  actorEmail?: string | null;
+  action: string;
+  entityType: string;
+  entityId: string;
+  before?: unknown;
+  after?: unknown;
+  metadata?: Record<string, unknown>;
+  endpoint?: string;
+  method?: string;
+  correlationId?: string;
+}
+
 let auditLogger: typeof _logAdminAccess | null = null;
 let auditTableUnavailable = false;
 let auditTableWarningPrinted = false;
 
-/**
- * Internal logging — safe for server-side only
- */
+const SECRET_KEY = /password|secret|token|authorization|cookie|apikey|api_key|service_role|private_key/i;
+
+export function sanitizeAuditValue(value: unknown, depth = 0): unknown {
+  if (depth > 4) return "[truncated]";
+  if (value == null) return value;
+  if (typeof value === "string") {
+    return value.length > 2000 ? `${value.slice(0, 2000)}…` : value;
+  }
+  if (typeof value === "number" || typeof value === "boolean") return value;
+  if (Array.isArray(value)) return value.slice(0, 40).map((item) => sanitizeAuditValue(item, depth + 1));
+  if (typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+      out[key] = SECRET_KEY.test(key) ? "[REDACTED]" : sanitizeAuditValue(nested, depth + 1);
+    }
+    return out;
+  }
+  return String(value);
+}
+
+async function auditClient() {
+  try {
+    return getSupabaseAdmin();
+  } catch {
+    /* cookie fallback for environments without a constructed service-role client */
+  }
+  try {
+    return await createServerSupabaseClient();
+  } catch {
+    return null;
+  }
+}
+
+function markUnavailable(message: string) {
+  const missingTable =
+    message.includes("Could not find the table 'public.admin_audit_log'") ||
+    message.includes("relation \"admin_audit_log\" does not exist");
+  if (!missingTable) return false;
+  auditTableUnavailable = true;
+  if (!auditTableWarningPrinted) {
+    auditTableWarningPrinted = true;
+    console.warn(
+      "[AdminAudit] admin_audit_log table not available; audit logging disabled until table exists.",
+    );
+  }
+  return true;
+}
+
 async function _logAdminAccess(entry: AdminAuditEntry) {
   try {
     if (auditTableUnavailable) return;
-    const supabase = await createServerSupabaseClient();
-
-    const { error } = await supabase
-      .from("admin_audit_log")
-      .insert({
-        user_id: entry.user_id,
-        admin_username: entry.admin_username,
-        endpoint: entry.endpoint,
-        method: entry.method,
-        http_status: entry.status,
-        source_ip: entry.source_ip,
-        user_agent: entry.user_agent,
-        correlation_id: entry.correlation_id,
-        response_ms: entry.response_ms,
-        error_message: entry.error_message,
-        details: entry.details,
-      });
+    const supabase = await auditClient();
+    if (!supabase) return;
+    const { error } = await supabase.from("admin_audit_log").insert({
+      user_id: entry.user_id,
+      admin_username: entry.admin_username,
+      endpoint: entry.endpoint,
+      method: entry.method,
+      http_status: entry.status,
+      source_ip: entry.source_ip,
+      user_agent: entry.user_agent,
+      correlation_id: entry.correlation_id,
+      response_ms: entry.response_ms,
+      error_message: entry.error_message,
+      details: entry.details ? sanitizeAuditValue(entry.details) : entry.details,
+    });
 
     if (error) {
       const message = String(error.message ?? "");
-      const missingTable =
-        message.includes("Could not find the table 'public.admin_audit_log'") ||
-        message.includes("relation \"admin_audit_log\" does not exist");
-      if (missingTable) {
-        auditTableUnavailable = true;
-        if (!auditTableWarningPrinted) {
-          auditTableWarningPrinted = true;
-          console.warn(
-            "[AdminAudit] admin_audit_log table not available; audit logging disabled until table exists.",
-          );
-        }
-        return;
-      }
+      if (markUnavailable(message)) return;
       console.error("[AdminAudit] Failed to log access:", error.message);
     }
   } catch (e) {
@@ -78,9 +120,39 @@ async function _logAdminAccess(entry: AdminAuditEntry) {
   }
 }
 
-/**
- * Public API — safe wrapper
- */
+async function _logAdminMutation(entry: AdminMutationAuditEntry) {
+  try {
+    if (auditTableUnavailable) return;
+    const supabase = await auditClient();
+    if (!supabase) return;
+    const details = sanitizeAuditValue({
+      kind: "mutation",
+      action: entry.action,
+      entityType: entry.entityType,
+      entityId: entry.entityId,
+      before: entry.before ?? null,
+      after: entry.after ?? null,
+      metadata: entry.metadata ?? {},
+    });
+    const { error } = await supabase.from("admin_audit_log").insert({
+      user_id: entry.actorId ?? undefined,
+      admin_username: entry.actorEmail ?? undefined,
+      endpoint: entry.endpoint ?? `mutation:${entry.entityType}`,
+      method: entry.method ?? "POST",
+      http_status: 200,
+      correlation_id: entry.correlationId ?? `mutation-${Date.now()}`,
+      details,
+    });
+    if (error) {
+      const message = String(error.message ?? "");
+      if (markUnavailable(message)) return;
+      console.error("[AdminAudit] Failed to log mutation:", error.message);
+    }
+  } catch (e) {
+    console.error("[AdminAudit] Mutation logger crashed:", e);
+  }
+}
+
 export const AdminAuditLog = {
   async logAccess(entry: AdminAuditEntry) {
     if (!auditLogger) {
@@ -88,18 +160,15 @@ export const AdminAuditLog = {
     }
     return auditLogger(entry);
   },
+  async logMutation(entry: AdminMutationAuditEntry) {
+    return _logAdminMutation(entry);
+  },
 };
 
-/**
- * Generate unique correlation ID per request
- */
 export function generateCorrelationId(): string {
   return `admin-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 }
 
-/**
- * Extract safe metadata from NextRequest
- */
 export function extractRequestMetadata(request: Request) {
   return {
     source_ip: request.headers.get("x-forwarded-for") || "unknown",
@@ -107,18 +176,14 @@ export function extractRequestMetadata(request: Request) {
   };
 }
 
-/**
- * Sanitize error messages — NO internal data leak
- */
 export function sanitizeErrorMessage(error: unknown): string {
   if (!error) return "Unknown error";
-  
+
   if (typeof error === "string") {
-    return error.substring(0, 200); // cap at 200 chars
+    return error.substring(0, 200);
   }
 
   if (error && typeof error === "object" && "message" in error) {
-    // Remove sensitive patterns
     let msg = String((error as { message?: unknown }).message ?? "");
     msg = msg.replace(/password/gi, "[REDACTED]");
     msg = msg.replace(/secret/gi, "[REDACTED]");

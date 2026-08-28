@@ -8,6 +8,9 @@ const FORBIDDEN_CLIENT_IMPORTS = [
   "@/lib/supabaseAdmin",
   "@/lib/loadAdminEditorData",
   "@/lib/admin-guard",
+  "@/lib/admin/dashboardMetrics",
+  "@/lib/admin/dataQueries",
+  "@/lib/admin/commandSearch",
   "SUPABASE_SERVICE_ROLE_KEY",
   "getSupabaseAdmin",
 ];

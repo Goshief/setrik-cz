@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { redirect } from "next/navigation";
+import { adminFail } from "@/lib/admin/apiResponse";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   getSupabaseAdmin,
@@ -509,18 +510,7 @@ export async function requireAdminApi(
 
   try {
     if (request && !hasSupabaseBrowserSessionCookie(request)) {
-      const response = NextResponse.json(
-        { error: "Unauthorized", correlationId },
-        {
-          status: 401,
-          headers: {
-            "Cache-Control": "private, no-store, no-cache, must-revalidate",
-            Pragma: "no-cache",
-            Expires: "0",
-            "X-Correlation-Id": correlationId,
-          },
-        },
-      );
+      const response = adminFail("UNAUTHORIZED", "Unauthorized", { status: 401, correlationId });
       AdminAuditLog.logAccess({
         endpoint,
         method,
@@ -538,21 +528,10 @@ export async function requireAdminApi(
     if (resolved.kind === "deny") {
       if (!resolved.user) {
         const status = resolved.reason === "unknown" ? 503 : 401;
-        const response = NextResponse.json(
-          {
-            error: status === 503 ? "Service error" : "Unauthorized",
-            correlationId,
-          },
-          {
-            status,
-            headers: {
-              "Cache-Control": "private, no-store, no-cache, must-revalidate",
-              Pragma: "no-cache",
-              Expires: "0",
-              "X-Correlation-Id": correlationId,
-            },
-          },
-        );
+        const response =
+          status === 503
+            ? adminFail("SERVICE_UNAVAILABLE", "Service error", { status: 503, correlationId })
+            : adminFail("UNAUTHORIZED", "Unauthorized", { status: 401, correlationId });
 
         AdminAuditLog.logAccess({
           endpoint,
@@ -575,22 +554,10 @@ export async function requireAdminApi(
         resolved.reason === "invalid_service_role_jwt" ||
         resolved.reason === "unknown"
       ) {
-        const response = NextResponse.json(
-          {
-            error: "Admin verification unavailable",
-            correlationId,
-            reason: resolved.reason,
-          },
-          {
-            status: 503,
-            headers: {
-              "Cache-Control": "private, no-store, no-cache, must-revalidate",
-              Pragma: "no-cache",
-              Expires: "0",
-              "X-Correlation-Id": correlationId,
-            },
-          },
-        );
+        const response = adminFail("SERVICE_UNAVAILABLE", "Admin verification unavailable", {
+          status: 503,
+          correlationId,
+        });
 
         AdminAuditLog.logAccess({
           endpoint,
@@ -609,21 +576,7 @@ export async function requireAdminApi(
       }
 
       // row_not_found → authenticated non-admin
-      const response = NextResponse.json(
-        {
-          error: "Forbidden",
-          correlationId,
-        },
-        {
-          status: 403,
-          headers: {
-            "Cache-Control": "private, no-store, no-cache, must-revalidate",
-            Pragma: "no-cache",
-            Expires: "0",
-            "X-Correlation-Id": correlationId,
-          },
-        },
-      );
+      const response = adminFail("FORBIDDEN", "Forbidden", { status: 403, correlationId });
 
       AdminAuditLog.logAccess({
         endpoint,
@@ -664,21 +617,10 @@ export async function requireAdminApi(
   } catch (e) {
     console.error("[requireAdminApi] guard crashed:", e);
 
-    const response = NextResponse.json(
-      {
-        error: "Service error",
-        correlationId,
-      },
-      {
-        status: 503,
-        headers: {
-          "Cache-Control": "private, no-store, no-cache, must-revalidate",
-          Pragma: "no-cache",
-          Expires: "0",
-          "X-Correlation-Id": correlationId,
-        },
-      },
-    );
+    const response = adminFail("SERVICE_UNAVAILABLE", "Service error", {
+      status: 503,
+      correlationId,
+    });
 
     AdminAuditLog.logAccess({
       endpoint,

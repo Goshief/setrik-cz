@@ -5,6 +5,7 @@ import {
   emptyAdminEditorData,
   type AdminEditorData,
 } from "@/lib/adminEditorData";
+import { adminErrorMessage } from "@/lib/admin/apiError";
 
 type Status = "idle" | "loading" | "ready" | "error";
 
@@ -31,10 +32,10 @@ export function useAdminEditorData(enabled: boolean): {
     })
       .then(async (response) => {
         const body = (await response.json().catch(() => null)) as
-          | (AdminEditorData & { error?: string })
+          | (AdminEditorData & { error?: unknown })
           | null;
         if (!response.ok) {
-          throw new Error(body?.error || "Katalog nabídek se nepodařilo načíst.");
+          throw new Error(adminErrorMessage(body, "Katalog nabídek se nepodařilo načíst."));
         }
         if (!body || !Array.isArray(body.realItems)) {
           throw new Error("Katalog nabídek má neočekávaný tvar.");
