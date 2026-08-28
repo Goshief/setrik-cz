@@ -38,7 +38,11 @@ export function AdminDashboardView({ data }: { data: AdminDashboardMetrics }) {
           {" · "}<Link href="/admin/analytics/journeys">Journeys</Link>
           {" · "}<Link href="/admin/analytics/search">Search</Link>
         </p>
-        <ExecutiveAnalyticsPanel />
+        {data.analyticsConfigured ? (
+          <ExecutiveAnalyticsPanel />
+        ) : (
+          <p className={styles.hint}>Analytics not configured yet</p>
+        )}
       </section>
 
       <section className={styles.card} style={{ marginTop: 16, padding: 18 }}>
