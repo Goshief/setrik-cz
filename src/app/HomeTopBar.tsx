@@ -2,52 +2,32 @@
 
 import Link from "next/link";
 import { useShoppingList } from "@/hooks/useShoppingList";
-import { HOME_LANDING } from "./homeCopy";
-import landing from "./homeLanding.module.css";
+import dashboard from "./referenceDashboard.module.css";
 import styles from "./page.module.css";
 
 type Props = {
   variant?: "default" | "landing";
-  /** Zaokrouhlený součet orientačních rozdílů z aktuálního feedu (server). */
   todaySavingsKc?: number;
-  /** Zobrazit částku v červené liště (landing). */
   showSavings?: boolean;
 };
 
-/**
- * Horní lišta: výchozí = Esterka + Nabídková karta; landing = lokalita + dnešní úspora v datech.
- */
-export function HomeTopBar({
-  variant = "default",
-  todaySavingsKc = 0,
-  showSavings = false,
-}: Props) {
+const POPULAR = ["mléko", "máslo", "vejce", "mouka", "banány", "jogurt", "rajčata", "káva"];
+
+export function HomeTopBar({ variant = "default" }: Props) {
   const { count } = useShoppingList();
 
   if (variant === "landing") {
-    const amount =
-      showSavings && todaySavingsKc > 0 ? Math.round(todaySavingsKc) : null;
     return (
-      <div className={landing.redBar}>
-        <div className={landing.redBarLeft}>
-          <span aria-hidden="true">📍</span>
-          <span>{HOME_LANDING.locationLabel}</span>
-          <span className={landing.redBarChevron} aria-hidden="true">
-            ▾
-          </span>
-        </div>
-        <div className={landing.redBarRight}>
-          <span className={landing.redBarMuted}>
-            {HOME_LANDING.savingsKpiLabel}
-          </span>
-          <span aria-hidden="true">🪙</span>
-          <span className={landing.redBarAmount}>
-            {amount != null ? `${amount} Kč` : "—"}
-          </span>
-          <span className={landing.redBarChevron} aria-hidden="true">
-            ▾
-          </span>
-        </div>
+      <div className={dashboard.popularStrip} aria-label="Aktuálně populární hledání">
+        <span className={dashboard.popularLabel}>Aktuálně populární</span>
+        {POPULAR.map((query) => (
+          <Link key={query} href={`/akce?q=${encodeURIComponent(query)}`} className={dashboard.popularChip}>
+            {query}
+          </Link>
+        ))}
+        <Link href="/akce" className={dashboard.popularChip}>
+          Zobrazit více →
+        </Link>
       </div>
     );
   }
@@ -58,10 +38,10 @@ export function HomeTopBar({
         📍 Praha · 5 km
       </span>
       <Link href="#home-esterka-preview" className={styles.topBarLink}>
-        🤖 Esterka
+        Esterka
       </Link>
       <Link href="/muj-nakupni-seznam" className={styles.topBarLink}>
-        🧾 Nabídková karta
+        Nákupní seznam
         {count > 0 ? (
           <span className={styles.topBarBadge} aria-label={`${count} položek`}>
             ({count})
