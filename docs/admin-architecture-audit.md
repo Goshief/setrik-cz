@@ -709,6 +709,17 @@ npm run build
 
 Leaflet-review-app `npm run verify` is a separate gate and was not used as a substitute for setrik-cz CI.
 
+### Results on this branch (`c0724e5` + this document)
+
+| Command | Exit | Notes |
+|---|---|---|
+| `npm install` | 0 | Lockfile already satisfied (747 packages). npm audit reported 8 existing advisories (2 low, 5 high, 1 critical); not investigated or fixed in this audit. |
+| `npm run lint` | 0 | **0 errors**, 11 **pre-existing** warnings (hooks exhaustive-deps and unused vars in shopping/homepage/image files). None in `docs/admin-architecture-audit.md`. |
+| `npm run verify` | 1 | **Pre-existing missing script.** This `package.json` has `verify:classify`, not `verify`. |
+| `npm run build` | 1 | **Pre-existing** TypeScript error on `main`, not introduced by this document: `src/app/HomeOfferCarousel.test.ts(6,15): error TS2305: Module '"@/lib/homepageOffersFeed"' has no exported member 'HomeFeedOffer'`. Webpack compile succeeded; `tsc` during Next build failed. Next also warns that the `middleware` file convention is deprecated in favor of `proxy`. |
+
+No failures were introduced by adding this markdown file.
+
 ## Appendix B — Files that define the live admin boundary (setrik-cz)
 
 - `src/lib/admin-guard.ts`
