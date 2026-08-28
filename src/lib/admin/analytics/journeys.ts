@@ -2,7 +2,7 @@ import "server-only";
 
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { analyticsRelationMissing } from "@/lib/analytics/ingest";
-import { conversionFlagsFromEventNames, sessionDurationMs, sortJourneyEvents } from "@/lib/analytics/calculations";
+import { clampAnalyticsPagination, conversionFlagsFromEventNames, sessionDurationMs, sortJourneyEvents } from "@/lib/analytics/calculations";
 import { sanitizeProperties } from "@/lib/analytics/sanitize";
 import type { ResolvedAnalyticsRange } from "@/lib/analytics/dateRange";
 import { probeAnalyticsTables, type AnalyticsDataStatus } from "@/lib/admin/analytics/shared";
@@ -51,18 +51,63 @@ export type JourneyExplorerResult = {
   pageSize: number;
 };
 
+const OUTCOME_EVENTS: Record<Exclude<JourneyFilters["outcome"], "" | undefined>, string[]> = {
+  searched: ["search_performed", "search_zero_results"],
+  offerClicked: ["offer_clicked", "search_result_clicked"],
+  addedToList: ["add_to_list", "shopping_list_created"],
+  planCreated: ["shopping_plan_created"],
+  registered: ["registration_completed"],
+};
+
+async function matchingSessionIds(
+  range: ResolvedAnalyticsRange,
+  eventNames: string[],
+): Promise<Set<string> | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from("analytics_events")
+    .select("session_id")
+    .in("event_name", eventNames)
+    .gte("occurred_at", range.startIso)
+    .lt("occurred_at", range.endIso)
+    .limit(5000);
+  if (error) return null;
+  return new Set((data ?? []).map((row) => String(row.session_id)));
+}
+
 export async function loadJourneys(
   range: ResolvedAnalyticsRange,
   filters: JourneyFilters,
 ): Promise<JourneyExplorerResult> {
-  const page = Math.max(1, filters.page);
-  const pageSize = Math.min(25, Math.max(1, filters.pageSize));
+  const pagination = clampAnalyticsPagination(filters.page, filters.pageSize, 25);
+  const { page, pageSize } = pagination;
   const probe = await probeAnalyticsTables();
   if (!probe.configured) {
     return { status: "not_configured", error: null, rows: [], total: 0, page, pageSize };
   }
 
   const supabase = getSupabaseAdmin();
+  const requiredSets: Set<string>[] = [];
+  if (filters.eventName) {
+    const matching = await matchingSessionIds(range, [filters.eventName]);
+    if (matching == null) {
+      return { status: "error", error: "Journey event filter failed.", rows: [], total: 0, page, pageSize };
+    }
+    requiredSets.push(matching);
+  }
+  if (filters.outcome) {
+    const matching = await matchingSessionIds(range, OUTCOME_EVENTS[filters.outcome]);
+    if (matching == null) {
+      return { status: "error", error: "Journey outcome filter failed.", rows: [], total: 0, page, pageSize };
+    }
+    requiredSets.push(matching);
+  }
+  const eligibleIds = requiredSets.length
+    ? [...requiredSets[0]!].filter((id) => requiredSets.every((set) => set.has(id)))
+    : null;
+  if (eligibleIds?.length === 0) {
+    return { status: "empty", error: null, rows: [], total: 0, page, pageSize };
+  }
+
   let sessionQuery = supabase
     .from("analytics_sessions")
     .select(
@@ -76,8 +121,9 @@ export async function loadJourneys(
   if (filters.sessionId) sessionQuery = sessionQuery.eq("session_id", filters.sessionId);
   if (filters.authState === "authenticated") sessionQuery = sessionQuery.not("authenticated_user_id", "is", null);
   if (filters.authState === "anonymous") sessionQuery = sessionQuery.is("authenticated_user_id", null);
+  if (eligibleIds) sessionQuery = sessionQuery.in("session_id", eligibleIds);
 
-  const from = (page - 1) * pageSize;
+  const { from } = pagination;
   const { data, error, count } = await sessionQuery.range(from, from + pageSize - 1);
   if (error) {
     if (analyticsRelationMissing(error)) {
@@ -90,13 +136,12 @@ export async function loadJourneys(
   const ids = sessions.map((row) => String(row.session_id));
   let eventsBySession = new Map<string, JourneyEvent[]>();
   if (ids.length > 0) {
-    let eventQuery = supabase
+    const eventQuery = supabase
       .from("analytics_events")
       .select("id, session_id, occurred_at, event_name, pathname, offer_id, search_query, properties")
       .in("session_id", ids)
       .order("occurred_at", { ascending: true })
       .limit(2000);
-    if (filters.eventName) eventQuery = eventQuery.eq("event_name", filters.eventName);
     const events = await eventQuery;
     if (!events.error) {
       const grouped = new Map<string, JourneyEvent[]>();
@@ -136,9 +181,6 @@ export async function loadJourneys(
       flags,
       events,
     };
-  }).filter((row) => {
-    if (!filters.outcome) return true;
-    return row.flags[filters.outcome] === true;
   });
 
   return {

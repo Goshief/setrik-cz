@@ -11,4 +11,18 @@ describe("admin page SSR contract", () => {
     expect(source).not.toContain("listContentRegistryEntries");
     expect(source).not.toContain("Suspense");
   });
+
+  it("keeps executive analytics progressive instead of adding analytics queries to SSR", () => {
+    const view = readFileSync(
+      join(process.cwd(), "src/components/admin/AdminDashboardView.tsx"),
+      "utf8",
+    );
+    const panel = readFileSync(
+      join(process.cwd(), "src/components/admin/analytics/ExecutiveAnalyticsPanel.tsx"),
+      "utf8",
+    );
+    expect(view).toContain("ExecutiveAnalyticsPanel");
+    expect(panel).toContain("/api/admin/analytics/overview");
+    expect(source).not.toContain("loadAnalyticsOverview");
+  });
 });

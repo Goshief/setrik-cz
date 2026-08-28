@@ -21,6 +21,7 @@ export type SearchQueryRow = {
 export type SearchQueryDetail = SearchQueryRow & {
   topOffers: { offerId: string; clicks: number }[];
   topStores: { storeId: string; clicks: number }[];
+  resultCountDistribution: { resultCount: number; searches: number }[];
 };
 
 export type AdminSearchIntelligence = {
@@ -120,27 +121,49 @@ export async function loadSearchIntelligence(
   const selectedNorm = selectedQuery?.trim().toLocaleLowerCase("cs-CZ") ?? "";
   const selectedRow = selectedNorm ? current.find((row) => row.query === selectedNorm) ?? null : null;
   let selected: SearchQueryDetail | null = selectedRow
-    ? { ...selectedRow, topOffers: [], topStores: [] }
+    ? { ...selectedRow, topOffers: [], topStores: [], resultCountDistribution: [] }
     : null;
   if (selected) {
-    const { data } = await supabase
-      .from("analytics_events")
-      .select("offer_id, store_id, event_name")
-      .eq("search_query_normalized", selected.query)
-      .in("event_name", ["offer_clicked", "search_result_clicked"])
-      .gte("occurred_at", range.startIso)
-      .lt("occurred_at", range.endIso)
-      .limit(1000);
+    const [attributedEvents, searchesForQuery] = await Promise.all([
+      supabase
+        .from("analytics_events")
+        .select("offer_id, store_id, event_name")
+        .eq("search_query_normalized", selected.query)
+        .in("event_name", ["offer_clicked", "search_result_clicked"])
+        .gte("occurred_at", range.startIso)
+        .lt("occurred_at", range.endIso)
+        .limit(1000),
+      supabase
+        .from("analytics_events")
+        .select("properties")
+        .eq("search_query_normalized", selected.query)
+        .eq("event_name", "search_performed")
+        .gte("occurred_at", range.startIso)
+        .lt("occurred_at", range.endIso)
+        .limit(1000),
+    ]);
     const offers = new Map<string, number>();
     const stores = new Map<string, number>();
-    for (const row of data ?? []) {
+    for (const row of attributedEvents.data ?? []) {
       if (row.offer_id) offers.set(String(row.offer_id), (offers.get(String(row.offer_id)) ?? 0) + 1);
       if (row.store_id) stores.set(String(row.store_id), (stores.get(String(row.store_id)) ?? 0) + 1);
+    }
+    const resultCounts = new Map<number, number>();
+    for (const row of searchesForQuery.data ?? []) {
+      const properties = row.properties;
+      if (!properties || typeof properties !== "object" || Array.isArray(properties)) continue;
+      const raw = (properties as Record<string, unknown>).result_count;
+      if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0) continue;
+      const count = Math.floor(raw);
+      resultCounts.set(count, (resultCounts.get(count) ?? 0) + 1);
     }
     selected = {
       ...selected,
       topOffers: [...offers.entries()].map(([offerId, clicks]) => ({ offerId, clicks })).sort((a, b) => b.clicks - a.clicks).slice(0, 8),
       topStores: [...stores.entries()].map(([storeId, clicks]) => ({ storeId, clicks })).sort((a, b) => b.clicks - a.clicks).slice(0, 8),
+      resultCountDistribution: [...resultCounts.entries()]
+        .map(([resultCount, searches]) => ({ resultCount, searches }))
+        .sort((a, b) => a.resultCount - b.resultCount),
     };
   }
 

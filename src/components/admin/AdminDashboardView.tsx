@@ -1,15 +1,8 @@
 import Link from "next/link";
 import type { AdminDashboardMetrics } from "@/lib/admin/dashboardMetrics";
 import { AdminEmptyState } from "@/components/admin/ui/AdminFeedback";
+import { ExecutiveAnalyticsPanel } from "@/components/admin/analytics/ExecutiveAnalyticsPanel";
 import styles from "./ui/adminUi.module.css";
-
-const ANALYTICS_CARDS = [
-  "Traffic",
-  "Users online",
-  "Conversion",
-  "SEO metrics",
-  "Marketing metrics",
-];
 
 export function AdminDashboardView({ data }: { data: AdminDashboardMetrics }) {
   return (
@@ -35,22 +28,18 @@ export function AdminDashboardView({ data }: { data: AdminDashboardMetrics }) {
         </section>
       ) : null}
 
-      <div className={styles.metrics} style={{ marginTop: 16 }}>
-        {ANALYTICS_CARDS.map((label) => (
-          <article key={label} className={styles.placeholderCard}>
-            <strong>{label}</strong>
-            <p className={styles.hint}>
-              {data.analyticsConfigured ? (
-                <Link href="/admin/analytics/traffic">
-                  First-party analytics available
-                </Link>
-              ) : (
-                "Analytics not configured yet"
-              )}
-            </p>
-          </article>
-        ))}
-      </div>
+      <section className={styles.card} style={{ marginTop: 16, padding: 18 }}>
+        <h2 style={{ marginTop: 0 }}>Product analytics</h2>
+        <p className={styles.hint}>
+          Načítá se progresivně po provozních metrikách. Srovnání používá stejně dlouhé předchozí období.
+          {" "}<Link href="/admin/live">Live</Link>
+          {" · "}<Link href="/admin/analytics/events">Události</Link>
+          {" · "}<Link href="/admin/analytics/funnels">Funnely</Link>
+          {" · "}<Link href="/admin/analytics/journeys">Journeys</Link>
+          {" · "}<Link href="/admin/analytics/search">Search</Link>
+        </p>
+        <ExecutiveAnalyticsPanel />
+      </section>
 
       <section className={styles.card} style={{ marginTop: 16, padding: 18 }}>
         <h2 style={{ marginTop: 0 }}>Latest imports</h2>

@@ -86,4 +86,45 @@ describe("POST /api/runtime-events", () => {
     expect(invalid.status).toBe(400);
     expect(persistRuntimeEvents).not.toHaveBeenCalled();
   });
+
+  it("rejects oversized payloads before persistence", async () => {
+    const { POST } = await import("./route");
+    const response = await POST(
+      new Request("https://setrik.cz/api/runtime-events", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "content-length": String(65 * 1024),
+        },
+        body: JSON.stringify(validBody),
+      }),
+    );
+    expect(response.status).toBe(413);
+    expect(persistRuntimeEvents).not.toHaveBeenCalled();
+  });
+
+  it("sanitizes sensitive fields before persistence", async () => {
+    const { POST } = await import("./route");
+    const response = await POST(
+      new Request("https://setrik.cz/api/runtime-events", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          events: [{
+            ...validBody.events[0],
+            event_name: "search_performed",
+            search_query: "a@b.cz +420 777 111 222",
+            properties: { result_count: 2, access_token: "secret", nested: { password: "secret" } },
+          }],
+        }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    const input = persistRuntimeEvents.mock.calls[0]?.[0];
+    expect(input.events[0]).toMatchObject({
+      searchQuery: "[email] [phone]",
+      properties: { result_count: 2, nested: {} },
+    });
+    expect(JSON.stringify(input)).not.toContain("secret");
+  });
 });

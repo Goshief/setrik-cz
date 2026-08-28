@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { computeFunnel, percentChange, rate } from "./calculations";
+import {
+  clampAnalyticsPagination,
+  computeFunnel,
+  percentChange,
+  rate,
+  sessionDurationMs,
+  sortJourneyEvents,
+} from "./calculations";
 import { resolveAnalyticsRange } from "./dateRange";
+import { safeCsvCell } from "./csv";
 import {
   MAX_RUNTIME_EVENTS_BODY_BYTES,
   parseRuntimeEventsPayload,
@@ -68,6 +76,12 @@ describe("analytics payload contract", () => {
     expect(key).not.toContain("192.0.2.1");
     expect(key).not.toContain("anonymous-123");
   });
+
+  it("neutralizes spreadsheet formulas in CSV exports", () => {
+    expect(safeCsvCell("=HYPERLINK(\"https://evil\")")).toBe(
+      "\"'=HYPERLINK(\"\"https://evil\"\")\"",
+    );
+  });
 });
 
 describe("analytics calculations", () => {
@@ -91,5 +105,39 @@ describe("analytics calculations", () => {
     ]);
     expect(funnel.overallConversion).toBe(0.2);
     expect(funnel.steps[1]?.conversionFromPrevious).toBe(0.5);
+    expect(funnel.steps[1]).toMatchObject({ entered: 5, continued: 2, exited: 3, dropRate: 0.6 });
+  });
+
+  it("orders journey events, calculates duration, and clamps server pagination", () => {
+    const ordered = sortJourneyEvents([
+      { occurredAt: "2026-08-28T10:00:02Z", eventName: "offer_clicked" },
+      { occurredAt: "2026-08-28T10:00:01Z", eventName: "page_view" },
+    ]);
+    expect(ordered.map((item) => item.eventName)).toEqual(["page_view", "offer_clicked"]);
+    expect(sessionDurationMs("2026-08-28T10:00:00Z", "2026-08-28T10:02:30Z")).toBe(150_000);
+    expect(clampAnalyticsPagination(-2, 500, 50)).toEqual({
+      page: 1,
+      pageSize: 50,
+      from: 0,
+      to: 49,
+    });
+  });
+});
+
+describe("production analytics data contract", () => {
+  it("does not define a production mock-data fallback", async () => {
+    const source = await import("node:fs/promises");
+    const files = [
+      "src/lib/admin/analytics/overview.ts",
+      "src/lib/admin/analytics/live.ts",
+      "src/lib/admin/analytics/eventsExplorer.ts",
+      "src/lib/admin/analytics/funnels.ts",
+      "src/lib/admin/analytics/journeys.ts",
+      "src/lib/admin/analytics/searchIntelligence.ts",
+    ];
+    for (const file of files) {
+      const text = await source.readFile(file, "utf8");
+      expect(text).not.toMatch(/mockData|demoData|fixtureData/);
+    }
   });
 });

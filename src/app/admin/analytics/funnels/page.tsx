@@ -28,5 +28,10 @@ export default async function FunnelsPage({
     medium: first("medium") ?? "",
     visitorType: (first("visitor") as "new" | "returning" | "") ?? "",
   });
-  return <FunnelView data={data} />;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(raw)) {
+    const selected = Array.isArray(value) ? value[0] : value;
+    if (selected) query.set(key, selected);
+  }
+  return <FunnelView data={data} query={query} />;
 }

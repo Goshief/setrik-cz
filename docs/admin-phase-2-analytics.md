@@ -3,7 +3,8 @@
 **IMPLEMENTATION STATUS: PASS (local)**
 **PRODUCTION DATA STATUS: NOT CONFIGURED until `sql/041_product_analytics.sql` is reviewed and applied.**
 
-Local verification on commit `14cbc09`:
+Verification commands are rerun for every Phase 2 change; the final PR report
+records the exact current results.
 
 | Command | Result |
 |---|---|
@@ -25,12 +26,20 @@ third admin app and does not move administration into leaflet-review-app.
   impressions/views/clicks, shopping-list lifecycle, shopping plans,
   registration/login, navigation, location changes, pagination, and safe
   client error sightings
-- `/admin/live`
+- Executive product metrics on `/admin`, loaded progressively after operational
+  metrics, with date range and previous-period comparisons
+- `/admin/live` with visible 15-second polling
 - `/admin/analytics/traffic`
-- `/admin/analytics/events` with filters, pagination, and capped CSV export
-- `/admin/analytics/funnels`
-- `/admin/analytics/journeys`
-- `/admin/analytics/search`
+- `/admin/analytics/events` with date/event/path/session/auth/store/category/
+  offer/query filters, server pagination, event detail, and safe capped CSV
+- `/admin/analytics/funnels` with predefined ordered funnels, store/device/
+  source/medium/new-returning segmentation, entered/continued/exited/rates,
+  exit pages, and page/device/source/store/category breakdowns
+- `/admin/analytics/journeys` with session/date/auth/event/outcome filters,
+  ordered timelines, duration, landing/last page, source, and conversion flags
+- `/admin/analytics/search` with top/trending/no-result/high/low CTR queries,
+  query CTR/add-to-list rates, result-count distribution, and deterministically
+  attributed top offers/stores
 - Retention, Cohorts, and Reports remain explicit later-phase placeholders
 
 All admin loaders are server-only. Every `/api/admin/analytics/**` endpoint
@@ -48,8 +57,10 @@ sources on the Phase 1 dashboard.
 
 ## Event contract
 
-The canonical taxonomy is in `src/lib/analytics/taxonomy.ts`. Legacy names are
-accepted only through an allowlisted mapping and stored under canonical names.
+The human-readable taxonomy is `docs/analytics-event-taxonomy.md`; the
+executable canonical allowlist is `src/lib/analytics/taxonomy.ts`. Legacy names
+are accepted only through an allowlisted mapping and stored under canonical
+names.
 
 The intake endpoint:
 
@@ -109,9 +120,3 @@ Until step 2, the application degrades safely: intake reports
   relevant search context; no probabilistic attribution is invented.
 - Authenticated browser E2E requires real admin credentials and was not run in
   this environment.
-
-## Next recommended phase
-
-Complete rollout/privacy review and production validation first. Then add a
-retention job and distributed intake rate limiting. Retention/cohorts/reports
-should only be implemented after enough real event history exists.

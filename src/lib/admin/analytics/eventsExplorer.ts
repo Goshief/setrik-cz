@@ -3,6 +3,8 @@ import "server-only";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { analyticsRelationMissing } from "@/lib/analytics/ingest";
 import { sanitizeProperties } from "@/lib/analytics/sanitize";
+import { clampAnalyticsPagination } from "@/lib/analytics/calculations";
+import { safeCsvCell } from "@/lib/analytics/csv";
 import type { ResolvedAnalyticsRange } from "@/lib/analytics/dateRange";
 import { EVENT_EXPORT_MAX_ROWS, probeAnalyticsTables, type AnalyticsDataStatus } from "@/lib/admin/analytics/shared";
 import { sanitizeIlikeQuery } from "@/lib/admin/queryState";
@@ -70,8 +72,8 @@ export async function loadEventExplorer(
   filters: EventExplorerFilters,
 ): Promise<EventExplorerResult> {
   const probe = await probeAnalyticsTables();
-  const page = Math.max(1, filters.page);
-  const pageSize = Math.min(50, Math.max(1, filters.pageSize));
+  const pagination = clampAnalyticsPagination(filters.page, filters.pageSize, 50);
+  const { page, pageSize } = pagination;
   if (!probe.configured) {
     return { status: "not_configured", error: null, rows: [], total: 0, page, pageSize };
   }
@@ -80,8 +82,7 @@ export async function loadEventExplorer(
   }
 
   const supabase = getSupabaseAdmin();
-  const from = (page - 1) * pageSize;
-  const to = from + pageSize - 1;
+  const { from, to } = pagination;
   let query = supabase
     .from("analytics_events")
     .select(
@@ -193,8 +194,7 @@ export async function exportEventExplorerCsv(
   for (const row of data ?? []) {
     const values = header.map((key) => {
       const value = (row as Record<string, unknown>)[key];
-      const text = value == null ? "" : String(value);
-      return `"${text.replaceAll('"', '""')}"`;
+      return safeCsvCell(value);
     });
     lines.push(values.join(","));
   }

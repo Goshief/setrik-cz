@@ -69,6 +69,19 @@ export function rate(numerator: number, denominator: number): number | null {
   return numerator / denominator;
 }
 
+export function clampAnalyticsPagination(
+  page: number,
+  pageSize: number,
+  maxPageSize: number,
+): { page: number; pageSize: number; from: number; to: number } {
+  const safePage = Number.isFinite(page) ? Math.max(1, Math.floor(page)) : 1;
+  const safeSize = Number.isFinite(pageSize)
+    ? Math.min(maxPageSize, Math.max(1, Math.floor(pageSize)))
+    : Math.min(25, maxPageSize);
+  const from = (safePage - 1) * safeSize;
+  return { page: safePage, pageSize: safeSize, from, to: from + safeSize - 1 };
+}
+
 export function pagesPerSession(pageViews: number, sessions: number): number | null {
   return rate(pageViews, sessions);
 }
