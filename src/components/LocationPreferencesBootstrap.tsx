@@ -25,7 +25,7 @@ export function LocationPreferencesBootstrap() {
     const query = (current.label || [current.city, current.postcode].filter(Boolean).join(" ")).trim();
 
     if ((current.latitude != null && current.longitude != null) || query.length < 2) {
-      setReady(true);
+      queueMicrotask(() => setReady(true));
       return;
     }
 
