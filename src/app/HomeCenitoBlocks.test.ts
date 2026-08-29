@@ -18,7 +18,7 @@ vi.mock("next/link", () => ({
 }));
 
 describe("HomeCenitoBlocks empty states", () => {
-  it("zobrazí doporučené produkty jako bezpečný navigační fallback bez falešné ceny", () => {
+  it("načítá doporučené produkty ze Supabase místo hardcoded produktového fallbacku", () => {
     const html = renderToStaticMarkup(
       createElement(HomeRecommendedProductsBlock, {
         offers: [],
@@ -27,16 +27,16 @@ describe("HomeCenitoBlocks empty states", () => {
     );
 
     expect(html).toContain("Doporučené produkty");
-    expect(html).toContain('data-home-recommended-state="fallback"');
-    expect(html).toContain('href="/hledani?q=');
-    expect(html).toContain("Máslo");
-    expect(html).toContain("Sýr");
-    expect(html).toContain("product-types/butter.png");
+    expect(html).toContain("Výběr aktuálních produktů přímo z databáze nabídek.");
+    expect(html).toContain('data-home-recommended-state="loading-supabase"');
+    expect(html).toContain("Načítám aktuální produkty ze Supabase");
+    expect(html).not.toContain("Máslo");
+    expect(html).not.toContain("Sýr");
+    expect(html).not.toContain("product-types/butter.png");
     expect(html).not.toContain('href="/nabidky/');
-    expect(html).not.toMatch(/\d+[,.]\d*\s*Kč/);
   });
 
-  it("zobrazí v Akčních letácích odkazy na prodejny, když živé nabídky nejsou dostupné", () => {
+  it("zobrazí prodejny v Akčních letácích, když není dostupný feed nabídek", () => {
     const html = renderToStaticMarkup(
       createElement(HomeLeafletsBlock, { offers: [] }),
     );
