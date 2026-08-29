@@ -85,18 +85,28 @@ async function fetchSupabaseProducts(signal: AbortSignal, maxCards: number): Pro
     limit: String(Math.max(48, maxCards * 8)),
   });
 
-  const response = await fetch(`${url.replace(/\/+$/, "")}/rest/v1/offers_raw?${params.toString()}`, {
-    signal,
-    cache: "no-store",
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      Accept: "application/json",
-    },
-  });
+  const timeoutController = new AbortController();
+  const timeout = window.setTimeout(() => timeoutController.abort(), 8_000);
+  const forwardAbort = () => timeoutController.abort();
+  signal.addEventListener("abort", forwardAbort, { once: true });
 
-  if (!response.ok) return [];
-  return uniqueProducts(normalizeRows(await response.json()), maxCards);
+  try {
+    const response = await fetch(`${url.replace(/\/+$/, "")}/rest/v1/offers_raw?${params.toString()}`, {
+      signal: timeoutController.signal,
+      cache: "no-store",
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        Accept: "application/json",
+      },
+    });
+
+    if (!response.ok) return [];
+    return uniqueProducts(normalizeRows(await response.json()), maxCards);
+  } finally {
+    window.clearTimeout(timeout);
+    signal.removeEventListener("abort", forwardAbort);
+  }
 }
 
 function productName(offer: OfferRow): string {
