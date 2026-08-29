@@ -37,7 +37,6 @@ import {
   HomeLeafletsBlock,
   HomeRecommendedProductsBlock,
 } from "./HomeCenitoBlocks";
-import { HOME_FALLBACK_PRODUCTS } from "./homeFallbackProducts";
 import type { FeedSortMode } from "@/lib/feedSort";
 import type { HledaniCardFilter, HledaniTimingFilter } from "@/lib/hledaniUrl";
 import { buildHledaniHref } from "@/lib/hledaniUrl";
@@ -181,7 +180,7 @@ export async function HomeFeedView({
             {!errorMessage && (
               <p className={styles.resultCount} role="status" data-home-feed-state={isLandingHome && offers.length === 0 ? "fallback" : "live"}>
                 {isLandingHome && offers.length === 0 ? (
-                  <>Doporučený výběr: <strong>{HOME_FALLBACK_PRODUCTS.length}</strong> produktů · otevřete produkt a zobrazte dostupné nabídky.</>
+                  <>Načítáme aktuální produkty přímo z databáze nabídek.</>
                 ) : (
                   <>V tomto výběru: <strong>{offers.length}</strong>{" "}{nabidkySlovo(offers.length)}{offers.length >= 200 ? " (limit dotazu 200)" : ""}</>
                 )}
