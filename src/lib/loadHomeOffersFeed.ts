@@ -96,7 +96,62 @@ export function withTimeout<T>(
   });
 }
 
-const DISPLAY_LIMIT = 200;
+const HOME_DISPLAY_LIMIT = 40;
+const HOME_QUERY_LIMIT = 40;
+const OFFER_LOAD_TIMEOUT_MS = 15_000;
+const OFFER_LOAD_ATTEMPTS = 2;
+const OFFER_RETRY_DELAY_MS = 250;
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function mustFailClosed(search: string, page: "home" | "hledani"): boolean {
+  return page === "home" && search.trim() === "";
+}
+
+async function loadOffersWithRetry(
+  search: string,
+  sqlSort: ReturnType<typeof mapFeedSortToHomeOffersSort>,
+  rowLimit: number,
+  rejectEmptyDefaultFeed: boolean,
+): Promise<UserFeedBundle> {
+  let lastError: unknown = new Error("offers load failed");
+
+  for (let attempt = 1; attempt <= OFFER_LOAD_ATTEMPTS; attempt += 1) {
+    try {
+      const bundle = await withTimeout(
+        (signal) =>
+          fetchOffersForUserFeedWithAbortSignal(
+            signal,
+            search,
+            "",
+            "",
+            sqlSort,
+            "",
+            rowLimit,
+          ),
+        OFFER_LOAD_TIMEOUT_MS,
+        "offers",
+      );
+      if (rejectEmptyDefaultFeed && bundle.offers.length === 0) {
+        throw new Error("homepage_default_feed_returned_zero_offers");
+      }
+      return bundle;
+    } catch (error) {
+      lastError = error;
+      logHomeLoadError(error);
+      if (attempt < OFFER_LOAD_ATTEMPTS) {
+        console.warn(
+          `[HomeFeed] retrying offers load (${attempt + 1}/${OFFER_LOAD_ATTEMPTS})`,
+        );
+        await wait(OFFER_RETRY_DELAY_MS);
+      }
+    }
+  }
+
+  throw lastError;
+}
 
 /** Implementace bez request-scoped memoizace, exportovaná pro testy timeoutu. */
 export async function loadHomeOffersFeedUncached(
@@ -114,49 +169,38 @@ export async function loadHomeOffersFeedUncached(
   }
 
   const missingDbConfig = !isSupabaseConfigured();
+  const failClosed = mustFailClosed(search, page);
 
   const sqlSort = mapFeedSortToHomeOffersSort(feedSort);
-  const rowLimit = rowLimitForFeedSort(feedSort);
+  const rowLimit = page === "home"
+    ? HOME_QUERY_LIMIT
+    : rowLimitForFeedSort(feedSort);
 
   try {
     if (missingDbConfig) {
-      /* nabídky zůstanou [] */
+      throw new Error("homepage_database_not_configured");
     } else {
-      const offersResult = await withTimeout(
-          (signal) =>
-            fetchOffersForUserFeedWithAbortSignal(
-              signal,
-              search,
-              "",
-              "",
-              sqlSort,
-              "",
-              rowLimit,
-            ),
-          30_000,
-          "offers",
-        )
-        .then((bundle) => ({ ok: true as const, bundle }))
-        .catch((reason) => ({ ok: false as const, reason }));
-
-      if (offersResult.ok) {
-        offers = sortOffersForFeedMode(offersResult.bundle.offers, feedSort);
-        if (page === "home") {
-          offers = prioritizeHomepageOffers(offers);
-        }
-        if (feedSort === "savings_desc") {
-          offers = offers.slice(0, DISPLAY_LIMIT);
-        }
-        feedMetrics = offersResult.bundle.metrics;
-      } else {
-        logHomeLoadError(offersResult.reason);
-        if (process.env.NODE_ENV === "development") {
-          errorDetail = serializeUnknownError(offersResult.reason);
-        }
+      const bundle = await loadOffersWithRetry(
+        search,
+        sqlSort,
+        rowLimit,
+        failClosed,
+      );
+      offers = sortOffersForFeedMode(bundle.offers, feedSort);
+      if (page === "home") {
+        offers = prioritizeHomepageOffers(offers).slice(0, HOME_DISPLAY_LIMIT);
+      } else if (feedSort === "savings_desc") {
+        offers = offers.slice(0, 200);
       }
+      feedMetrics = bundle.metrics;
     }
   } catch (error) {
-    logHomeLoadError(error);
+    if (failClosed) {
+      throw new Error(
+        `homepage_default_feed_unavailable: ${serializeUnknownError(error)}`,
+        { cause: error },
+      );
+    }
     errorMessage = "Nepodařilo se načíst nabídky. Zkuste to prosím znovu.";
     if (process.env.NODE_ENV === "development") {
       errorDetail = serializeUnknownError(error);
