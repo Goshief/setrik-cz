@@ -7,7 +7,7 @@ export type BranchLocation = Coordinates & {
 };
 
 export type LocationFilterPreferences = Coordinates & {
-  radiusKm: 1 | 3 | 5 | 10 | 20;
+  radiusKm: number;
   maxStores: 1 | 2 | 3;
 };
 

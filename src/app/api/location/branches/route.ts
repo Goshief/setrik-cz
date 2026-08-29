@@ -28,7 +28,7 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const latitude = Number(params.get("lat"));
   const longitude = Number(params.get("lon"));
-  const radiusKm = Math.min(20, Math.max(1, Number(params.get("radius")) || 5));
+  const radiusKm = Math.min(50, Math.max(0.1, Number(params.get("radius")) || 5));
 
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
     return NextResponse.json({ error: "invalid_coordinates", branches: [] }, { status: 400 });
@@ -49,7 +49,7 @@ export async function GET(request: Request) {
   rest.searchParams.append("latitude", `lte.${latitude + latDelta}`);
   rest.searchParams.set("longitude", `gte.${longitude - lonDelta}`);
   rest.searchParams.append("longitude", `lte.${longitude + lonDelta}`);
-  rest.searchParams.set("limit", "250");
+  rest.searchParams.set("limit", "500");
 
   const response = await fetch(rest, {
     headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
@@ -65,7 +65,7 @@ export async function GET(request: Request) {
     .map((row) => ({ ...row, distanceKm: distanceKm(latitude, longitude, Number(row.latitude), Number(row.longitude)) }))
     .filter((row) => row.distanceKm <= radiusKm)
     .sort((a, b) => a.distanceKm - b.distanceKm)
-    .slice(0, 100);
+    .slice(0, 250);
 
   return NextResponse.json({ branches }, { headers: { "Cache-Control": "private, max-age=60" } });
 }

@@ -17,7 +17,7 @@ export type BranchFilterPreferences = {
   postcode: string;
   latitude: number | null;
   longitude: number | null;
-  radiusKm: 1 | 3 | 5 | 10 | 20;
+  radiusKm: number;
 };
 
 export type StoreBranchSelection = {

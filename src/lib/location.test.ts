@@ -20,6 +20,15 @@ describe("location filtering", () => {
     expect(result[0].distanceKm).toBeLessThan(3);
   });
 
+  it("supports a continuous 100 m radius", () => {
+    const branches = [
+      { id: "near", retailerId: "a", latitude: 49.2779, longitude: 16.9989, active: true },
+      { id: "far", retailerId: "b", latitude: 49.2795, longitude: 16.9989, active: true },
+    ];
+    const result = branchesWithinRadius(branches, { ...vyskov, radiusKm: 0.1 });
+    expect(result.map(branch => branch.id)).toEqual(["near"]);
+  });
+
   it("limits results to the requested number of distinct retailers", () => {
     const branches = [
       { id: "a1", retailerId: "a", latitude: 49.278, longitude: 16.9989 },
