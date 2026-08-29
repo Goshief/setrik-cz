@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bgGreen" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0fdf4"/><stop offset="1" stop-color="#dcfce7"/></linearGradient>
+    <linearGradient id="bgWarm" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffaf0"/><stop offset="1" stop-color="#ffedd5"/></linearGradient>
+    <linearGradient id="bgBlue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0f9ff"/><stop offset="1" stop-color="#dbeafe"/></linearGradient>
+    <linearGradient id="bgRose" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1f2"/><stop offset="1" stop-color="#ffe4e6"/></linearGradient>
+    <linearGradient id="bgLav" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#faf5ff"/><stop offset="1" stop-color="#ede9fe"/></linearGradient>
+  </defs>
+
+  <symbol id="produce" viewBox="0 0 120 88">
+    <rect width="120" height="88" rx="16" fill="url(#bgGreen)"/>
+    <ellipse cx="60" cy="76" rx="43" ry="5" fill="#14532d" opacity=".08"/>
+    <circle cx="43" cy="49" r="20" fill="#22c55e"/><circle cx="35" cy="42" r="11" fill="#16a34a"/><circle cx="51" cy="38" r="12" fill="#4ade80"/>
+    <circle cx="70" cy="57" r="15" fill="#ef4444"/><path d="M70 41c1-7 7-9 11-9-2 5-5 8-11 10Z" fill="#15803d"/>
+    <path d="M84 64c9-18 17-25 23-25-2 18-7 29-18 34Z" fill="#f59e0b"/><path d="M91 55c5 1 8 3 11 6" stroke="#fde68a" stroke-width="2"/>
+  </symbol>
+
+  <symbol id="bakery" viewBox="0 0 120 88">
+    <rect width="120" height="88" rx="16" fill="url(#bgWarm)"/>
+    <ellipse cx="60" cy="74" rx="42" ry="5" fill="#78350f" opacity=".08"/>
+    <path d="M19 61c8-25 26-37 42-24 9 7 8 25-5 32-16 8-31 1-37-8Z" fill="#f59e0b"/>
+    <path d="M28 52c11-1 20 4 28 12M34 42c9 4 15 10 20 18" stroke="#fef3c7" stroke-width="3" stroke-linecap="round"/>
+    <path d="M69 34c21-12 39 3 36 18-3 14-23 20-37 11-9-6-8-22 1-29Z" fill="#d97706"/>
+    <path d="M76 36c1 10 7 18 17 25M88 34c-1 9 3 17 10 23" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="dairy" viewBox="0 0 120 88">
+    <rect width="120" height="88" rx="16" fill="url(#bgBlue)"/>
+    <rect x="24" y="26" width="27" height="44" rx="7" fill="#fff" stroke="#bfdbfe"/><path d="M28 26h19l-4-10H32Z" fill="#93c5fd"/>
+    <path d="M62 60 80 28l27 32Z" fill="#facc15"/><circle cx="82" cy="47" r="3" fill="#d97706"/><circle cx="92" cy="54" r="4" fill="#d97706"/>
+    <ellipse cx="64" cy="67" rx="16" ry="7" fill="#fff" stroke="#cbd5e1"/><ellipse cx="64" cy="65" rx="11" ry="4" fill="#f8fafc"/>
+  </symbol>
+
+  <symbol id="meat" viewBox="0 0 120 88">
+    <rect width="120" height="88" rx="16" fill="url(#bgRose)"/>
+    <path d="M18 54c7-24 27-34 42-21 13 12 4 35-18 39-14 2-28-6-24-18Z" fill="#dc2626"/><path d="M29 47c9-8 20-9 29-5" stroke="#fecaca" stroke-width="4" stroke-linecap="round"/>
+    <path d="M70 50c11-20 25-24 39-16-4 24-18 38-39 35Z" fill="#fb7185"/><path d="M75 54c10-5 19-10 27-16" stroke="#fff1f2" stroke-width="3"/>
+    <circle cx="88" cy="45" r="2" fill="#f8fafc"/>
+  </symbol>
+
+  <symbol id="deli" viewBox="0 0 120 88">
+    <rect width="120" height="88" rx="16" fill="url(#bgRose)"/>
+    <ellipse cx="46" cy="53" rx="25" ry="17" fill="#f87171" transform="rotate(-16 46 53)"/><ellipse cx="46" cy="53" rx="17" ry="10" fill="#fecaca" transform="rotate(-16 46 53)"/>
+    <path d="M65 31c19 2 36 15 38 32-18 8-38 3-48-13Z" fill="#b91c1c"/><circle cx="75" cy="43" r="2" fill="#fef2f2"/><circle cx="86" cy="49" r="2" fill="#fef2f2"/><circle cx="91" cy="59" r="2" fill="#fef2f2"/>
+  </symbol>
+
+  <symbol id="pantry" viewBox="0 0 120 88">
+    <rect width="120" height="88" rx="16" fill="url(#bgWarm)"/>
+    <rect x="18" y="31" width="26" height="39" rx="5" fill="#fff" stroke="#e2e8f0"/><path d="M22 38h18M22 61h18" stroke="#f59e0b" stroke-width="4"/>
+    <rect x="51" y="22" width="22" height="49" rx="4" fill="#fef3c7" stroke="#f59e0b"/><path d="M57 28v37M63 28v37M69 28v37" stroke="#d97706" stroke-width="2"/>
+    <ellipse cx="93" cy="30" rx="14" ry="5" fill="#94a3b8"/><rect x="79" y="30" width="28" height="34" fill="#cbd5e1"/><ellipse cx="93" cy="64" rx="14" ry="5" fill="#94a3b8"/><path d="M84 44h18" stroke="#64748b" stroke-width="3"/>
+  </symbol>
+
+  <symbol id="drinks" viewBox="0 0 120 88">
+    <rect width="120" height="88" rx="16" fill="url(#bgBlue)"/>
+    <path d="M20 26h23l-3 45H23Z" fill="#fb923c"/><rect x="20" y="21" width="23" height="7" rx="3" fill="#fff" stroke="#fed7aa"/><path d="M57 18h18l3 9v43H54V27Z" fill="#38bdf8"/><rect x="60" y="14" width="12" height="7" rx="2" fill="#0284c7"/>
+    <rect x="86" y="31" width="20" height="40" rx="4" fill="#7c3aed"/><path d="M88 43h16" stroke="#ddd6fe" stroke-width="4"/>
+  </symbol>
+
+  <symbol id="frozen" viewBox="0 0 120 88">
+    <rect width="120" height="88" rx="16" fill="url(#bgBlue)"/>
+    <path d="M18 37h42v35H18Z" fill="#0ea5e9"/><path d="M24 43h30v22H24Z" fill="#e0f2fe"/><circle cx="34" cy="54" r="6" fill="#22c55e"/><circle cx="47" cy="57" r="5" fill="#f97316"/>
+    <path d="M86 20v48M69 29l34 30M69 59l34-30M75 44h23" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="ready" viewBox="0 0 120 88">
+    <rect width="120" height="88" rx="16" fill="url(#bgWarm)"/>
+    <ellipse cx="60" cy="59" rx="43" ry="18" fill="#fff" stroke="#cbd5e1"/><ellipse cx="60" cy="55" rx="31" ry="12" fill="#f59e0b"/>
+    <path d="M39 53c9-9 14 7 24-1s14 8 22-2" stroke="#fde68a" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="72" cy="49" r="4" fill="#ef4444"/><path d="M74 47c3-6 7-8 11-7" stroke="#16a34a" stroke-width="3"/>
+  </symbol>
+
+  <symbol id="household" viewBox="0 0 120 88">
+    <rect width="120" height="88" rx="16" fill="url(#bgBlue)"/>
+    <path d="M25 32h23v39H21l4-39Z" fill="#22c55e"/><path d="M32 22h16v13H30Z" fill="#16a34a"/><path d="M44 18h18v6H47" stroke="#166534" stroke-width="4" fill="none"/>
+    <rect x="60" y="43" width="35" height="22" rx="5" fill="#facc15"/><path d="M64 47h27M64 53h27M64 59h27" stroke="#fde047" stroke-width="3"/>
+    <rect x="88" y="23" width="12" height="43" rx="4" fill="#fff" stroke="#cbd5e1"/>
+  </symbol>
+
+  <symbol id="cosmetics" viewBox="0 0 120 88">
+    <rect width="120" height="88" rx="16" fill="url(#bgLav)"/>
+    <rect x="18" y="35" width="25" height="36" rx="7" fill="#fff" stroke="#ddd6fe"/><path d="M22 34h17l-3-10H25Z" fill="#c4b5fd"/>
+    <rect x="52" y="25" width="22" height="47" rx="9" fill="#f9a8d4"/><rect x="57" y="18" width="12" height="11" rx="3" fill="#db2777"/>
+    <circle cx="94" cy="52" r="17" fill="#fff" stroke="#c4b5fd"/><circle cx="94" cy="52" r="10" fill="#f5d0fe"/>
+  </symbol>
+
+  <symbol id="baby" viewBox="0 0 120 88">
+    <rect width="120" height="88" rx="16" fill="url(#bgBlue)"/>
+    <path d="M23 33h25v38H20l3-38Z" fill="#fff" stroke="#bae6fd"/><path d="M28 22h15l4 12H24Z" fill="#7dd3fc"/><rect x="29" y="16" width="13" height="8" rx="3" fill="#38bdf8"/>
+    <circle cx="72" cy="54" r="15" fill="#facc15"/><circle cx="67" cy="51" r="2" fill="#713f12"/><circle cx="77" cy="51" r="2" fill="#713f12"/><path d="M68 59c3 3 6 3 9 0" stroke="#713f12" stroke-width="2" fill="none"/>
+    <path d="M91 36c13 0 18 8 16 18-2 11-13 16-22 11-8-4-10-15-4-22 3-4 6-7 10-7Z" fill="#fda4af"/>
+  </symbol>
+
+  <symbol id="pets" viewBox="0 0 120 88">
+    <rect width="120" height="88" rx="16" fill="url(#bgWarm)"/>
+    <path d="M23 52c0-14 9-24 21-24s21 10 21 24v18H23Z" fill="#d97706"/><path d="M25 34 17 18l21 9M63 34l8-16-21 9" fill="#b45309"/>
+    <circle cx="37" cy="48" r="3" fill="#111827"/><circle cx="52" cy="48" r="3" fill="#111827"/><path d="M41 56h8c-2 5-6 6-8 0Z" fill="#111827"/>
+    <ellipse cx="88" cy="62" rx="23" ry="10" fill="#94a3b8"/><path d="M68 56h40l-4 12H72Z" fill="#cbd5e1"/><circle cx="81" cy="58" r="3" fill="#92400e"/><circle cx="90" cy="60" r="3" fill="#92400e"/><circle cx="99" cy="57" r="3" fill="#92400e"/>
+  </symbol>
+</svg>
