@@ -68,9 +68,6 @@ export function LocationPicker({ onClose, modal = false }: Props) {
   useEffect(() => {
     const trimmed = query.trim();
     if (trimmed.length < 2 || trimmed === draft.label) {
-      setSuggestions([]);
-      setSuggestState("idle");
-      setSuggestError("");
       return;
     }
 
@@ -112,8 +109,6 @@ export function LocationPicker({ onClose, modal = false }: Props) {
 
   useEffect(() => {
     if (draft.latitude == null || draft.longitude == null) {
-      setStores([]);
-      setStoreState("idle");
       return;
     }
     const controller = new AbortController();
@@ -281,6 +276,12 @@ export function LocationPicker({ onClose, modal = false }: Props) {
               onChange={(event) => {
                 setQuery(event.target.value);
                 if (event.target.value !== draft.label) {
+                  setSuggestions([]);
+                  setSuggestState("idle");
+                  setSuggestError("");
+                  setStores([]);
+                  setStoreState("idle");
+                  setSelectedStoreId(null);
                   setDraft((current) => ({
                     ...current,
                     latitude: null,

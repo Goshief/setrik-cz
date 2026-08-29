@@ -154,13 +154,7 @@ export function PlanNakupuClient({ offers }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [
-    location?.city,
-    location?.postcode,
-    location?.latitude,
-    location?.longitude,
-    location?.radiusKm,
-  ]);
+  }, [location]);
 
   const activeBranchFilter =
     branchFilter?.key === currentLocationKey ? branchFilter : null;
