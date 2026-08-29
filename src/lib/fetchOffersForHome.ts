@@ -1,6 +1,6 @@
 import type { OfferRow } from "@/lib/offerDisplay";
 import { supabaseUrlHostSafe } from "@/lib/homeFeedDiagnostics";
-import { fetchAllOffersForHome } from "@/lib/fetchOffersVisible";
+import { fetchOffersForHome } from "@/lib/fetchOffersVisible";
 import { isOfferRowActiveForFeed } from "@/lib/offerActiveEligibility";
 
 const HOME_DEFAULT_LIMIT = 100;
@@ -27,13 +27,13 @@ export async function fetchOffersForHomeRaw(
       supabaseUrlHost: supabaseUrlHostSafe(),
       limit: safeLimit,
     });
-    const rows = await fetchAllOffersForHome(
+    const rows = await fetchOffersForHome(
       undefined,
       undefined,
       undefined,
       "date_desc",
       "",
-      { activeOnly: true, enforcePublicImages: false },
+      safeLimit,
     );
     const normalized = normalizeHomeRows(rows).slice(0, safeLimit);
     console.info("[fetchOffersForHome] complete", {
