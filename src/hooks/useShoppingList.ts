@@ -41,6 +41,7 @@ import { resolveOfferPrice } from "@/domain/offers/priceModel";
 import { buildOfferSlug, offerDetailPath } from "@/lib/offerSlug";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 import { ShoppingSyncNotice } from "@/components/ShoppingSyncNotice";
+import { trackEvent } from "@/lib/analytics/client";
 
 type ShoppingSyncOperation =
   | "auth_user"
@@ -497,6 +498,12 @@ function useShoppingListState() {
       const listKey = makeListKey(partial);
       if (!listKey) return;
       const entry: ShoppingListEntry = { ...partial, listKey, quantity: 1 };
+      const wasEmpty = entriesRef.current.length === 0;
+      const alreadyPresent = entriesRef.current.some(
+        (item) =>
+          item.listKey === listKey || shoppingEntriesHaveSameIdentity(item, entry),
+      );
+      if (alreadyPresent) return;
 
       setEntries((prev) => {
         if (
@@ -551,10 +558,22 @@ function useShoppingListState() {
         }
         return next;
       });
+      try {
+        trackEvent("add_to_list", {
+          offerId: "offerId" in partial ? (partial.offerId ?? null) : null,
+          storeId: "storeId" in partial ? (partial.storeId ?? null) : null,
+          category: partial.category ?? null,
+          listKey,
+        });
+        if (wasEmpty) {
+          trackEvent("shopping_list_created", { item_count: 1 });
+        }
+      } catch {
+        /* tracking must not affect the list */
+      }
     },
     [enqueueShoppingSync, userId],
   );
-
   const syncQuantity = useCallback(
     (listKey: string, previousQuantity: number, nextQuantity: number) => {
       const configured = isSupabaseConfigured();
@@ -686,6 +705,8 @@ function useShoppingListState() {
 
   const removeEntry = useCallback(
     (listKey: string) => {
+      const removedEntry = entriesRef.current.find((x) => x.listKey === listKey) ?? null;
+      const remaining = entriesRef.current.length - (removedEntry ? 1 : 0);
       setEntries((prev) => {
         const removedIndex = prev.findIndex((x) => x.listKey === listKey);
         const removedEntry = removedIndex >= 0 ? prev[removedIndex] : null;
@@ -737,10 +758,22 @@ function useShoppingListState() {
         }
         return next;
       });
+      if (removedEntry) {
+        try {
+          trackEvent("remove_from_list", {
+            offerId: "offerId" in removedEntry ? removedEntry.offerId ?? null : null,
+            listKey,
+          });
+          if (remaining <= 0) {
+            trackEvent("shopping_list_cleared", { reason: "last_item_removed" });
+          }
+        } catch {
+          /* tracking must not affect the list */
+        }
+      }
     },
     [enqueueShoppingSync, userId],
   );
-
   const addProductFromOffer = useCallback(
     (offer: OfferRow) => {
       const name = displayNameFromOffer(offer);

@@ -1,20 +1,12 @@
-export const EVENT_NAMES = [
-  "homepage_view",
-  "search_submit",
-  "offer_card_click",
-  "add_to_list",
-  "favorite_offer",
-  "favorite_store",
-  "grain_earned",
-  "sponsored_offer_view",
-  "sponsored_offer_click",
-  "seasonal_hub_click",
-  "partner_cta_click",
-  "cta_click",
-  "category_page_view",
-  "store_page_view",
-  "premium_cta_click",
-] as const;
+import {
+  CANONICAL_EVENT_NAMES,
+  LEGACY_EVENT_NAMES,
+  isCanonicalEventName,
+  isLegacyEventName,
+  toCanonicalEventName,
+} from "@/lib/analytics/taxonomy";
+
+export const EVENT_NAMES = [...CANONICAL_EVENT_NAMES, ...LEGACY_EVENT_NAMES] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];
 
@@ -142,35 +134,21 @@ export type StorePageViewEventPayload = {
   storeName: string;
 };
 
-const EVENT_NAME_SET = new Set<string>(EVENT_NAMES);
-
 export function isEventName(value: unknown): value is EventName {
-  return typeof value === "string" && EVENT_NAME_SET.has(value);
+  return isCanonicalEventName(value) || isLegacyEventName(value);
 }
 
 /**
- * Maps legacy / raw analytics names to the canonical business catalog.
- * Returns null when the event cannot be normalized (unknown legacy).
+ * Maps legacy / raw analytics names to the stored canonical name.
+ * Returns null when the event cannot be normalized.
  */
 export function normalizeEventName(
   rawName: string,
   payload?: Record<string, unknown>,
 ): EventName | null {
   const trimmed = rawName.trim();
-  if (isEventName(trimmed)) {
-    return trimmed;
-  }
-  if (trimmed === "add_to_cart") {
-    return "add_to_list";
-  }
-  if (trimmed === "offer_clicked") {
-    return "offer_card_click";
-  }
   if (trimmed === "cta_click" && payload?.ctaType === "partner") {
-    return "partner_cta_click";
+    return "navigation_clicked";
   }
-  if (trimmed === "generic_cta_click") {
-    return "cta_click";
-  }
-  return null;
+  return toCanonicalEventName(trimmed);
 }

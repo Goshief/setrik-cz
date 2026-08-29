@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { FeedSortMode } from "@/lib/feedSort";
 import { buildHledaniHref } from "@/lib/hledaniUrl";
 import type { HledaniCardFilter, HledaniTimingFilter } from "@/lib/hledaniUrl";
+import { trackEvent } from "@/lib/analytics/client";
 import { HLEDANI_FILTER_CHIPS } from "./homeCopy";
 import styles from "./hledaniPage.module.css";
 
@@ -67,6 +68,19 @@ export function HledaniFilterChips({
           key={chip.id}
           href={chipHref(chip)}
           className={`${styles.chip} ${chipActive(chip) ? styles.chipActive : ""}`}
+          onClick={() => {
+            try {
+              if ("sort" in chip && chip.sort) {
+                trackEvent("sort_changed", { sort: chip.sort, chip: chip.id });
+              } else if (chipActive(chip)) {
+                trackEvent("filter_removed", { chip: chip.id });
+              } else {
+                trackEvent("filter_applied", { chip: chip.id });
+              }
+            } catch {
+              /* ignore */
+            }
+          }}
         >
           {chip.label}
         </Link>

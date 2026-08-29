@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { trackEvent } from "@/lib/analytics/client";
 import styles from "./page.module.css";
 
 type Props = { supabaseConfigured: boolean };
@@ -128,12 +129,22 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
         }
         await signInThroughServer(normalizedEmail, password);
       }
+      try {
+        trackEvent("login_completed", { method: "password" });
+      } catch {
+        /* ignore */
+      }
       router.push(nextPath);
       router.refresh();
     } catch (err) {
       if (isFetchNetworkError(err)) {
         try {
           await signInThroughServer(email.trim(), password);
+          try {
+            trackEvent("login_completed", { method: "password" });
+          } catch {
+            /* ignore */
+          }
           router.push(nextPath);
           router.refresh();
           return;
@@ -154,6 +165,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
     setMessage(null);
     setPending(true);
     try {
+      trackEvent("registration_started", { method: "password" });
       const supabase = createBrowserSupabaseClient();
       const { error } = await supabase.auth.signUp({
         email: email.trim(),
@@ -165,6 +177,11 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
       if (error) {
         setMessage(error.message);
         return;
+      }
+      try {
+        trackEvent("registration_completed", { method: "password" });
+      } catch {
+        /* ignore */
       }
       setMessage(
         "Účet vytvořen. Pokud máš zapnuté potvrzení e-mailem, zkontroluj schránku.",

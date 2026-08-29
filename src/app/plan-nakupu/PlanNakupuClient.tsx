@@ -21,6 +21,7 @@ import {
   type StoreBranchSelection,
 } from "@/lib/storeBranches";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { trackEvent } from "@/lib/analytics/client";
 import styles from "./plan-nakupu.module.css";
 
 type Props = { offers: OfferRow[] };
@@ -178,6 +179,31 @@ export function PlanNakupuClient({ offers }: Props) {
   const recommendedStoreLimit = plan.storeLimitVariants.find(
     (variant) => variant.maxStores === plan.recommendedStoreLimit,
   );
+
+  useEffect(() => {
+    if (entries.length === 0 || plan.variants.length === 0) return;
+    try {
+      const signature = `${entries.map((item) => item.listKey).join(",")}|${plan.recommendedVariantId}|${location?.maxStores ?? ""}`;
+      const createdKey = "setrik_plan_created";
+      const sigKey = "setrik_plan_sig";
+      const payload = {
+        item_count: entries.length,
+        variant_count: plan.variants.length,
+        recommended_variant: plan.recommendedVariantId ?? null,
+      };
+      if (sessionStorage.getItem(createdKey) !== "1") {
+        sessionStorage.setItem(createdKey, "1");
+        sessionStorage.setItem(sigKey, signature);
+        trackEvent("shopping_plan_created", payload);
+        return;
+      }
+      if (sessionStorage.getItem(sigKey) === signature) return;
+      sessionStorage.setItem(sigKey, signature);
+      trackEvent("shopping_plan_updated", payload);
+    } catch {
+      /* ignore */
+    }
+  }, [entries, plan.variants.length, plan.recommendedVariantId, location?.maxStores]);
 
   const selectStoreLimit = (maxStores: 1 | 2 | 3) => {
     const current = location ?? readLocationPreferences();

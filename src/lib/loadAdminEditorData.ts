@@ -1,3 +1,4 @@
+import "server-only";
 import { fetchAllOffersForHome } from "@/lib/fetchOffersVisible";
 import { applyOfferEditorial } from "@/lib/offerEditorial";
 import { applyOfferAdminOverrides } from "@/lib/offerAdminOverrides";
@@ -14,23 +15,10 @@ import {
   CMS_HOMEPAGE_OFFER_ORDER_LIMIT,
   parseHomepageOfferOrder,
 } from "@/lib/cmsHomepageOfferOrder";
+import type { AdminEditorOfferItem } from "@/lib/adminEditorData";
 
-export type AdminEditorOfferItem = {
-  offerId: string;
-  entityKey: string | null;
-  title: string;
-  store: string;
-  price: number | null;
-  imageUrl: string | null;
-  badge: string;
-  source: string;
-  visible: boolean;
-  featured: boolean;
-  hasCardPrice: boolean;
-  category: string | null;
-  subcategory: string | null;
-  isTestData: boolean;
-};
+export type { AdminEditorData, AdminEditorOfferItem } from "@/lib/adminEditorData";
+export { emptyAdminEditorData } from "@/lib/adminEditorData";
 
 function mapModel(
   model: OfferPresentationModel,
@@ -139,5 +127,3 @@ export async function loadAdminEditorData() {
     homepageOrderHasDraft: homepageOrderEntry.hasDraft,
   };
 }
-
-export type AdminEditorData = Awaited<ReturnType<typeof loadAdminEditorData>>;

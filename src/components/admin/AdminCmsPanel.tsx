@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ResolvedContentEntry, ContentAuditEntry } from "@/lib/content";
-import type { AdminEditorData, AdminEditorOfferItem } from "@/lib/loadAdminEditorData";
+import type { AdminEditorOfferItem } from "@/lib/adminEditorData";
 import type { AdminCmsDashboard } from "@/lib/loadAdminCmsDashboard";
 import { AdminProductEditor } from "@/components/admin/AdminProductEditor";
+import { useAdminEditorData } from "@/components/admin/useAdminEditorData";
 import { AdminImagesClient } from "@/components/admin/AdminImagesClient";
 import { AdminCmsNavEditor } from "@/components/admin/AdminCmsNavEditor";
 import { AdminCmsHomeBlocksEditor } from "@/components/admin/AdminCmsHomeBlocksEditor";
@@ -16,6 +17,7 @@ import {
   CMS_HOMEPAGE_OFFER_ORDER_KEY,
   CMS_HOMEPAGE_OFFER_ORDER_LIMIT,
 } from "@/lib/cmsHomepageOfferOrder";
+import { adminErrorMessage } from "@/lib/admin/apiError";
 
 type TabId =
   | "dashboard"
@@ -34,8 +36,8 @@ type Props = {
   initialContentEntries: ResolvedContentEntry[];
   contentUnavailable?: boolean;
   contentLoadError?: string | null;
-  editorData: AdminEditorData;
   dashboard: AdminCmsDashboard;
+  embedded?: boolean;
 };
 
 const TABS: { id: TabId; label: string; short: string; query: string }[] = [
@@ -102,12 +104,12 @@ function formatDate(value: string | null) {
 async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: "no-store", ...init });
   const body = (await response.json().catch(() => null)) as
-    | (T & { error?: string; fieldErrors?: Record<string, string> })
+    | (T & { error?: unknown; fieldErrors?: Record<string, string> })
     | null;
   if (!response.ok) {
     const detail = body?.fieldErrors
       ? Object.values(body.fieldErrors).join(" ")
-      : body?.error;
+      : adminErrorMessage(body, "");
     throw new Error(detail || "Operace se nezdařila.");
   }
   return body as T;
@@ -464,8 +466,8 @@ export function AdminCmsPanel({
   initialContentEntries,
   contentUnavailable = false,
   contentLoadError = null,
-  editorData,
   dashboard,
+  embedded = false,
 }: Props) {
   const searchParams = useSearchParams();
   const initialTab =
@@ -473,6 +475,10 @@ export function AdminCmsPanel({
     tabFromQuery(searchParams.get("section")) ??
     "dashboard";
   const [tab, setTab] = useState<TabId>(initialTab);
+  const needsEditorCatalog =
+    tab === "homepage" || tab === "offers" || tab === "taxonomy";
+  const editorState = useAdminEditorData(needsEditorCatalog);
+  const editorData = editorState.data;
 
   useEffect(() => {
     const fromQuery =
@@ -503,13 +509,14 @@ export function AdminCmsPanel({
   const loadBlocked = contentUnavailable || dashboard.contentUnavailable;
 
   return (
-    <div className={styles.shell}>
-      <aside className={styles.sidebar}>
+    <div className={embedded ? `${styles.shell} ${styles.embedded}` : styles.shell}>
+      <aside className={embedded ? styles.embeddedNav : styles.sidebar}>
         <div className={styles.brand}><span>Š</span><div><strong>Šetřík</strong><small>Administrace</small></div></div>
         <nav aria-label="Sekce administrace">{TABS.map((item) => <button key={item.id} className={tab === item.id ? styles.navActive : styles.navItem} onClick={() => openTab(item.id)}><span>{item.short}</span><small>{item.label}</small></button>)}</nav>
         <div className={styles.account}><small>Přihlášena</small><strong>{adminEmail}</strong><Link href="/">Zobrazit web</Link></div>
       </aside>
       <main className={styles.main}>
+        {embedded ? null : (
         <header className={styles.topbar}>
           <div><p>Správa webu</p><h1>{TABS.find((item) => item.id === tab)?.label}</h1></div>
           <div className={styles.actions}>
@@ -525,6 +532,7 @@ export function AdminCmsPanel({
             </span>
           </div>
         </header>
+        )}
 
         {loadBlocked ? (
           <section className={styles.alert}>
@@ -546,12 +554,18 @@ export function AdminCmsPanel({
         {tab === "homepage" ? (
           <div className={styles.stack}>
             <AdminCmsHomeBlocksEditor entries={initialContentEntries} />
+            {editorState.status === "loading" || editorState.status === "idle" ? (
+              <section className={styles.workspace} role="status">Načítám katalog nabídek…</section>
+            ) : editorState.status === "error" ? (
+              <section className={styles.alert}><strong>Katalog nabídek se nepodařilo načíst</strong><p>{editorState.error}</p></section>
+            ) : (
             <HomepageOrderBuilder
               initialItems={editorData.homepageItems}
               catalog={editorData.realItems}
               initialUpdatedAt={editorData.homepageOrderUpdatedAt}
               initialHasDraft={editorData.homepageOrderHasDraft}
             />
+            )}
             <ContentWorkspace
               entries={initialContentEntries}
               filter={(entry) => entry.contentKey.startsWith("home.") && entry.contentKey !== "home.blocks" && entry.contentKey !== CMS_HOMEPAGE_OFFER_ORDER_KEY}
@@ -560,7 +574,7 @@ export function AdminCmsPanel({
             />
           </div>
         ) : null}
-        {tab === "offers" ? <div className={styles.stack}><div className={styles.blocked}><strong>Rozsah podporované správy</strong><p>Úpravy, koncepty, publikace, skrytí a přiřazení obrázků existujících nabídek jdou přes override vrstvu do stejného datového kontraktu jako veřejný web. Vytvoření nové zdrojové nabídky, duplikace, archivace a slučování duplicit nemají bezpečné CMS API a zůstávají BLOKOVANÉ.</p></div><AdminProductEditor selectedOffer={null} {...editorData} cmsMode /></div> : null}
+        {tab === "offers" ? <div className={styles.stack}><div className={styles.blocked}><strong>Rozsah podporované správy</strong><p>Úpravy, koncepty, publikace, skrytí a přiřazení obrázků existujících nabídek jdou přes override vrstvu do stejného datového kontraktu jako veřejný web. Vytvoření nové zdrojové nabídky, duplikace, archivace a slučování duplicit nemají bezpečné CMS API a zůstávají BLOKOVANÉ.</p></div>{editorState.status === "loading" || editorState.status === "idle" ? <section className={styles.workspace} role="status">Načítám katalog nabídek…</section> : editorState.status === "error" ? <section className={styles.alert}><strong>Katalog nabídek se nepodařilo načíst</strong><p>{editorState.error}</p></section> : <AdminProductEditor selectedOffer={null} {...editorData} cmsMode />}</div> : null}
         {tab === "content" ? <ContentWorkspace entries={initialContentEntries} filter={contentFilter} title="Stránky a textový obsah" description="Uložte koncept, zkontrolujte změnu a teprve potom ji publikujte." /> : null}
         {tab === "navigation" ? (
           <div className={styles.stack}>
@@ -579,7 +593,7 @@ export function AdminCmsPanel({
         ) : null}
         {tab === "media" ? <MediaWorkspace /> : null}
         {tab === "seo" ? <div className={styles.stack}><ContentWorkspace entries={initialContentEntries} filter={(entry) => entry.contentKey.includes(".meta.") || Boolean(entry.seoTitle || entry.seoDescription)} title="SEO" description="Metadata veřejných stránek včetně náhledu výsledku vyhledávání." /><div className={styles.blocked}><strong>Rozšířené SEO je BLOKOVANÉ</strong><p>SEO title, description, klíčová slova a náhled jsou funkční. Canonical, index/noindex, Open Graph obrázek, změny slugů a automatická kontrola odkazů jsou součástí Promptu 5.</p></div></div> : null}
-        {tab === "taxonomy" ? <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Kategorie, značky a obchody</h2><p>Aktuální hodnoty odvozené z publikovaných nabídek.</p></div></div><div className={styles.twoColumns}><div><h3>Kategorie</h3><div className={styles.chips}>{categories.map((item) => <span key={item}>{item}</span>)}</div></div><div><h3>Obchody</h3><div className={styles.chips}>{stores.map((item) => <span key={item}>{item}</span>)}</div></div></div><div className={styles.blocked}><strong>Úpravy číselníků jsou blokované</strong><p>Projekt nemá ověřené samostatné CMS schéma pro taxonomy, bezpečné slučování ani pořadí. Data zde proto pouze čteme a nic nepředstíráme (Prompt 6).</p></div></section> : null}
+        {tab === "taxonomy" ? <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Kategorie, značky a obchody</h2><p>Aktuální hodnoty odvozené z publikovaných nabídek.</p></div></div>{editorState.status === "loading" || editorState.status === "idle" ? <p role="status">Načítám katalog nabídek…</p> : editorState.status === "error" ? <p>{editorState.error}</p> : <div className={styles.twoColumns}><div><h3>Kategorie</h3><div className={styles.chips}>{categories.map((item) => <span key={item}>{item}</span>)}</div></div><div><h3>Obchody</h3><div className={styles.chips}>{stores.map((item) => <span key={item}>{item}</span>)}</div></div></div>}<div className={styles.blocked}><strong>Úpravy číselníků jsou blokované</strong><p>Projekt nemá ověřené samostatné CMS schéma pro taxonomy, bezpečné slučování ani pořadí. Data zde proto pouze čteme a nic nepředstíráme (Prompt 6).</p></div></section> : null}
         {tab === "settings" ? <AdminCmsSettingsEditor entries={initialContentEntries} /> : null}
         {tab === "history" ? <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Historie změn</h2><p>Kdo, co a kdy změnil. Vrácení obsahu je dostupné přímo v editoru dané položky.</p></div></div><div className={styles.historyList}>{dashboard.recentChanges.map((item) => <article key={item.id}><strong>{readableKey(item.label)}</strong><span>{item.actor ?? "Systém"} · {formatDate(item.occurredAt)}</span><p>{item.action}</p></article>)}</div></section> : null}
       </main>

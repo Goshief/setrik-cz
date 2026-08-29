@@ -18,8 +18,12 @@ describe("Cloudflare critical-route CPU guard", () => {
     const assetHeaders = read("public/_headers");
 
     expect(packageJson.scripts["cf:build"]).toContain("publish-cloudflare-static-routes.mjs");
-    expect(wrangler).toContain('"run_worker_first": false');
     expect(wrangler).toContain('"html_handling": "auto-trailing-slash"');
+    expect(wrangler).toContain('"/admin"');
+    expect(wrangler).toContain('"/admin/*"');
+    expect(wrangler).toContain('"/api/admin/*"');
+    expect(wrangler).toContain('"/api/runtime-events"');
+    expect(wrangler).not.toContain('"run_worker_first": false');
     for (const route of ["index", "prihlaseni", "slevy", "poloha", "zrnka", "podminky"]) {
       expect(publisher).toContain(`["${route}.html", "${route}.html"]`);
     }

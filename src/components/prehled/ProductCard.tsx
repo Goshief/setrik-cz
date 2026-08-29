@@ -72,7 +72,11 @@ export function ProductCard({
           : "Platnost není uvedena";
 
   return (
-    <article className={`${styles.card} ${styles[`tone_${statusTone}`]}`}>
+    <article
+      className={`${styles.card} ${styles[`tone_${statusTone}`]}`}
+      data-offer-id={String(id)}
+      data-placement="product_card"
+    >
       <div className={styles.imageWrap}>
         <OfferCardImageWithFallback
           primary={imageUrl}
