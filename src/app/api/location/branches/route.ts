@@ -35,7 +35,12 @@ export async function GET(request: Request) {
   }
 
   const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
-  const supabaseKey = (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "").trim();
+  const supabaseKey = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+    ""
+  ).trim();
   if (!supabaseUrl || !supabaseKey) {
     return NextResponse.json({ error: "supabase_not_configured", branches: [] }, { status: 503 });
   }
@@ -49,23 +54,30 @@ export async function GET(request: Request) {
   rest.searchParams.append("latitude", `lte.${latitude + latDelta}`);
   rest.searchParams.set("longitude", `gte.${longitude - lonDelta}`);
   rest.searchParams.append("longitude", `lte.${longitude + lonDelta}`);
-  rest.searchParams.set("limit", "500");
+  rest.searchParams.set("limit", "5000");
 
-  const response = await fetch(rest, {
-    headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    return NextResponse.json({ error: "branches_backend_failed", branches: [] }, { status: 502 });
+  try {
+    const response = await fetch(rest, {
+      headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) {
+      return NextResponse.json(
+        { error: "branches_backend_failed", upstreamStatus: response.status, branches: [] },
+        { status: 502 },
+      );
+    }
+
+    const rows = (await response.json()) as StoreBranch[];
+    const branches = rows
+      .filter((row) => Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)))
+      .map((row) => ({ ...row, distanceKm: distanceKm(latitude, longitude, Number(row.latitude), Number(row.longitude)) }))
+      .filter((row) => row.distanceKm <= radiusKm)
+      .sort((a, b) => a.distanceKm - b.distanceKm);
+
+    return NextResponse.json({ branches }, { headers: { "Cache-Control": "private, max-age=60" } });
+  } catch {
+    return NextResponse.json({ error: "branches_backend_timeout", branches: [] }, { status: 504 });
   }
-
-  const rows = (await response.json()) as StoreBranch[];
-  const branches = rows
-    .filter((row) => Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)))
-    .map((row) => ({ ...row, distanceKm: distanceKm(latitude, longitude, Number(row.latitude), Number(row.longitude)) }))
-    .filter((row) => row.distanceKm <= radiusKm)
-    .sort((a, b) => a.distanceKm - b.distanceKm)
-    .slice(0, 250);
-
-  return NextResponse.json({ branches }, { headers: { "Cache-Control": "private, max-age=60" } });
 }
