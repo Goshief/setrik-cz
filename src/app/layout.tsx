@@ -20,6 +20,7 @@ import {
   parseSiteSettings,
 } from "@/lib/cmsSiteSettings";
 import { siteOrigin } from "@/lib/siteUrl";
+import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
 const geistSans = Geist({

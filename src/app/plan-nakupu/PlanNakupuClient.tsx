@@ -20,7 +20,6 @@ import {
   type StoreBranchRow,
   type StoreBranchSelection,
 } from "@/lib/storeBranches";
-import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import styles from "./plan-nakupu.module.css";
 
 type Props = { offers: OfferRow[] };
@@ -98,23 +97,38 @@ export function PlanNakupuClient({ offers }: Props) {
 
   useEffect(() => {
     if (!location || !hasConfiguredLocation(location)) return;
+    if (location.latitude == null || location.longitude == null) {
+      setBranchFilter({
+        key: locationKey(location),
+        status: "error",
+        mode: "unset",
+        allowedStoreIds: undefined,
+        branchCount: 0,
+        storeDistancesKm: undefined,
+      });
+      return;
+    }
     let cancelled = false;
     const requestedKey = locationKey(location);
 
     void (async () => {
       try {
-        const supabase = createBrowserSupabaseClient();
-        const { data, error } = await supabase
-          .from("store_branches")
-          .select(
-            "id,retailer_id,branch_name,address_line,city,postal_code,latitude,longitude,is_active",
-          )
-          .eq("is_active", true);
-        if (error) throw error;
+        const params = new URLSearchParams({
+          lat: String(location.latitude),
+          lng: String(location.longitude),
+          radiusKm: String(location.radiusKm),
+        });
+        const response = await fetch(`/api/location/nearby-stores?${params}`, {
+          headers: { Accept: "application/json" },
+        });
+        if (!response.ok) throw new Error("STORE_BRANCHES_LOAD_FAILED");
+        const { stores = [] } = (await response.json()) as {
+          stores?: StoreBranchRow[];
+        };
         if (cancelled) return;
 
         const selection = selectStoreBranchesForPreferences(
-          (data ?? []) as StoreBranchRow[],
+          stores,
           location,
         );
         setBranchFilter({
