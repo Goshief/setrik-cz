@@ -76,6 +76,12 @@ function clampRadius(value: unknown): number {
   return Math.min(50, Math.max(0.1, Math.round(parsed * 10) / 10));
 }
 
+function parseCoordinate(value: unknown): number | null {
+  if (value == null || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 function normalizePreferences(value: Partial<LocationPreferencesValue>): LocationPreferencesValue {
   const city = typeof value.city === "string" ? value.city : "";
   const postcode = typeof value.postcode === "string" ? value.postcode : "";
@@ -90,8 +96,8 @@ function normalizePreferences(value: Partial<LocationPreferencesValue>): Locatio
     postcode,
     radiusKm: clampRadius(value.radiusKm),
     maxStores: value.maxStores === 1 || value.maxStores === 3 ? value.maxStores : 2,
-    latitude: Number.isFinite(Number(value.latitude)) ? Number(value.latitude) : null,
-    longitude: Number.isFinite(Number(value.longitude)) ? Number(value.longitude) : null,
+    latitude: parseCoordinate(value.latitude),
+    longitude: parseCoordinate(value.longitude),
   };
 }
 
@@ -165,10 +171,11 @@ function mapZoom(radiusKm: number) {
 }
 
 export function LocationPreferences() {
-  const [savedPrefs, setSavedPrefs] = useState<LocationPreferencesValue>(readLocationPreferences);
-  const [draft, setDraft] = useState<LocationPreferencesValue>(readLocationPreferences);
+  const initial = readLocationPreferences();
+  const [savedPrefs, setSavedPrefs] = useState<LocationPreferencesValue>(initial);
+  const [draft, setDraft] = useState<LocationPreferencesValue>(initial);
   const [status, setStatus] = useState("");
-  const [query, setQuery] = useState(() => readLocationPreferences().label);
+  const [query, setQuery] = useState(initial.label);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [suggestLoading, setSuggestLoading] = useState(false);
   const [suggestError, setSuggestError] = useState("");
@@ -197,7 +204,7 @@ export function LocationPreferences() {
       setSuggestError("");
       try {
         const response = await fetch(`/api/location/suggest?q=${encodeURIComponent(text)}`, { signal: controller.signal });
-        const payload = (await response.json()) as { items?: Suggestion[]; error?: string };
+        const payload = (await response.json()) as { items?: Suggestion[] };
         if (!response.ok) {
           setSuggestions([]);
           setSuggestError(response.status === 503 ? "Vyhledávání Mapy.com není v produkci nakonfigurované." : "Místo se nepodařilo vyhledat.");
