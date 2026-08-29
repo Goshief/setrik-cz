@@ -29,7 +29,8 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).toContain("Doporučené produkty");
     expect(html).toContain("Výběr aktuálních produktů přímo z databáze nabídek.");
     expect(html).toContain('data-home-recommended-state="loading-supabase"');
-    expect(html).toContain("Načítám aktuální produkty ze Supabase");
+    expect(html).toContain("Načítám aktuální produkty z databáze nabídek");
+    expect(html).not.toContain("Doporučený výběr:");
     expect(html).not.toContain("Máslo");
     expect(html).not.toContain("Sýr");
     expect(html).not.toContain("product-types/butter.png");
