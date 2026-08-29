@@ -58,13 +58,14 @@
   }
 }
 
-/* Location picker — layout follows the approved reference: left controls, large map, footer. */
+/* Location picker — compact controls, dominant map surface. */
 .locationPickerShell {
   width: 100% !important;
 }
 
 .locationPickerCard {
   position: relative !important;
+  width: 100% !important;
   overflow: hidden !important;
   border: 1px solid #d9dce1 !important;
   border-radius: 18px !important;
@@ -77,9 +78,9 @@
   z-index: 900 !important;
   top: 0 !important;
   left: 0 !important;
-  width: 390px !important;
-  height: 142px !important;
-  padding: 28px 28px 18px !important;
+  width: 340px !important;
+  height: 136px !important;
+  padding: 24px 24px 16px !important;
   border-right: 1px solid #e5e7eb !important;
   border-bottom: 0 !important;
   background: #fff !important;
@@ -96,34 +97,36 @@
   letter-spacing: -0.02em !important;
 }
 
-.locationPickerHeader h1::after {
-  content: "";
-}
-
 .locationPickerHeader > p:last-child {
-  max-width: 320px !important;
+  max-width: 292px !important;
   color: #64748b !important;
-  font-size: 14px !important;
-  line-height: 1.45 !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
 }
 
 .locationPickerGrid {
   display: grid !important;
-  grid-template-columns: 390px minmax(0, 1fr) !important;
-  min-height: 700px !important;
+  grid-template-columns: 340px minmax(720px, 1fr) !important;
+  min-height: 780px !important;
 }
 
 .locationPickerPanel {
   min-width: 0 !important;
-  padding: 158px 28px 24px !important;
+  padding: 150px 24px 22px !important;
   border-right: 1px solid #e5e7eb !important;
   background: #fff !important;
 }
 
 .locationPickerMap {
   position: relative !important;
-  min-height: 700px !important;
+  min-width: 720px !important;
+  min-height: 780px !important;
   background: #dbe2e8 !important;
+}
+
+.locationPickerMap .leaflet-container {
+  width: 100% !important;
+  height: 100% !important;
 }
 
 .locationPickerFooter {
@@ -155,7 +158,21 @@
 }
 
 .branchList {
-  max-height: 250px !important;
+  max-height: 300px !important;
+}
+
+@media (max-width: 1100px) {
+  .locationPickerGrid {
+    grid-template-columns: 320px minmax(0, 1fr) !important;
+  }
+
+  .locationPickerHeader {
+    width: 320px !important;
+  }
+
+  .locationPickerMap {
+    min-width: 0 !important;
+  }
 }
 
 @media (max-width: 900px) {
@@ -179,7 +196,8 @@
   }
 
   .locationPickerMap {
-    min-height: 430px !important;
+    min-width: 0 !important;
+    min-height: 520px !important;
   }
 
   .locationPickerFooter {
