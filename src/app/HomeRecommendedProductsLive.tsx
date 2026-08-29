@@ -156,7 +156,7 @@ export function HomeRecommendedProductsLive({
 
   if (offers.length === 0) {
     const text = loading
-      ? "Načítám produkty z databáze…"
+      ? "Načítám aktuální produkty z databáze nabídek…"
       : failed
         ? "Databáze produktů je teď dočasně nedostupná."
         : "Momentálně nejsou dostupné produkty.";
