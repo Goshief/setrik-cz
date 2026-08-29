@@ -37,6 +37,7 @@ import {
   HomeLeafletsBlock,
   HomeRecommendedProductsBlock,
 } from "./HomeCenitoBlocks";
+import { HOME_FALLBACK_PRODUCTS } from "./homeFallbackProducts";
 import type { FeedSortMode } from "@/lib/feedSort";
 import type { HledaniCardFilter, HledaniTimingFilter } from "@/lib/hledaniUrl";
 import { buildHledaniHref } from "@/lib/hledaniUrl";
@@ -177,13 +178,22 @@ export async function HomeFeedView({
               <p className={styles.resultsLead}>{hasSearchQuery ? HLEDANI_RESULTS_CARDS.sectionLead : isLandingHome && showFeedSection ? feedLead : HOME_SEARCH_RESULTS.lead}</p>
             </section>
 
-            {!errorMessage && <p className={styles.resultCount} role="status">V tomto výběru: <strong>{offers.length}</strong>{" "}{nabidkySlovo(offers.length)}{offers.length >= 200 ? " (limit dotazu 200)" : ""}{process.env.NODE_ENV === "development" && feedMetrics ? <>{" "}· pipeline: vstup {feedMetrics.inputCount}, po filtru {feedMetrics.outputCount}, expirováno {feedMetrics.blockedByReason.expired}, duplicity −{feedMetrics.duplicateDropped}, režim <code>{feedMetrics.pipelineMode}</code></> : null}</p>}
+            {!errorMessage && (
+              <p className={styles.resultCount} role="status" data-home-feed-state={isLandingHome && offers.length === 0 ? "fallback" : "live"}>
+                {isLandingHome && offers.length === 0 ? (
+                  <>Doporučený výběr: <strong>{HOME_FALLBACK_PRODUCTS.length}</strong> produktů · otevřete produkt a zobrazte dostupné nabídky.</>
+                ) : (
+                  <>V tomto výběru: <strong>{offers.length}</strong>{" "}{nabidkySlovo(offers.length)}{offers.length >= 200 ? " (limit dotazu 200)" : ""}</>
+                )}
+                {process.env.NODE_ENV === "development" && feedMetrics ? <>{" "}· pipeline: vstup {feedMetrics.inputCount}, po filtru {feedMetrics.outputCount}, expirováno {feedMetrics.blockedByReason.expired}, duplicity −{feedMetrics.duplicateDropped}, režim <code>{feedMetrics.pipelineMode}</code></> : null}
+              </p>
+            )}
 
             {isLandingHome ? <HomeOfferCarousel offers={offers} statusDateYmd={statusDate} productCardsByOfferId={productCardsByOfferId} showImageDebug={process.env.NODE_ENV === "development"} /> : hledaniFullChrome ? <><HledaniResultsDeck offers={offers} statusDateYmd={statusDate} cardFilter={cardFilter} timingFilter={timingFilter} detailBaseHref={hledaniBaseHref} productCardsByOfferId={productCardsByOfferId} /><HledaniPremiumUpsell /></> : <HledaniOfferCards offers={offers} statusDateYmd={statusDate} detailBaseHref={hledaniBaseHref} />}
             {page === "hledani" && detailOffer ? <HledaniDetailDrawer offer={detailOffer} statusDateYmd={statusDate} closeHref={hledaniBaseHref} productCard={detailProductCard} /> : null}
             {isLandingHome ? <p className={landing.feedAdFormatsNote}>{HOME_LANDING.feedAdFormatsNote}</p> : null}
             {errorMessage && <div className={styles.error}><p>{errorMessage}</p>{errorDetail ? <pre className={styles.errorDetail}>{errorDetail}</pre> : null}</div>}
-            {!errorMessage && offers.length === 0 && <div className={styles.empty}>{missingDbConfig ? "Bez databáze feed nenabereme — zkontrolujte připojení." : search.trim() ? "Pro tohle hledání nemáme v datech žádnou nabídku — zkuste jiný dotaz nebo počkejte na další letáky." : "Zadejte výraz výše — uvidíte orientační porovnání, kde dává smysl nabídku řešit a kde ne."}</div>}
+            {!errorMessage && offers.length === 0 && !isLandingHome && <div className={styles.empty}>{missingDbConfig ? "Bez databáze feed nenabereme — zkontrolujte připojení." : search.trim() ? "Pro tohle hledání nemáme v datech žádnou nabídku — zkuste jiný dotaz nebo počkejte na další letáky." : "Zadejte výraz výše — uvidíte orientační porovnání, kde dává smysl nabídku řešit a kde ne."}</div>}
             {isLandingHome ? <HomePremiumFeedCta /> : null}
             {isLandingHome ? <HomeTrustStrip /> : null}
           </div>
