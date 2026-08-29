@@ -26,6 +26,7 @@ describe("homepage composition contract", () => {
     const orderedMarkers = [
       "<HomeEsterkaPremiumStrip",
       "<HomeCartStrip",
+      "<HomeRecommendedProductsBlock",
       'aria-labelledby="home-results-heading"',
       "className={styles.resultCount}",
       "<HomeOfferCarousel",
@@ -33,6 +34,7 @@ describe("homepage composition contract", () => {
       "<HomeTrustStrip",
       "<HomeShoppingListPanel",
       "<HomeHowItWorks",
+      "<HomeLeafletsBlock",
       "<footer",
     ];
 
@@ -44,9 +46,6 @@ describe("homepage composition contract", () => {
       );
       previous = index;
     }
-
-    expect(render).not.toContain("<HomeRecommendedProductsBlock");
-    expect(render).not.toContain("<HomeLeafletsBlock");
   });
 
   it("places the unchanged image category rail immediately after the cart CTA", () => {
@@ -78,7 +77,11 @@ describe("homepage composition contract", () => {
       "<HomeCartStrip offerSavingsById={offerSavingsById} />",
     );
     expect(home).toContain("<strong>{offers.length}</strong>");
+    expect(home).toContain(
+      "<HomeRecommendedProductsBlock offers={offers}",
+    );
     expect(home).toContain("<HomeOfferCarousel offers={offers}");
     expect(home).toContain("<HomeShoppingListPanel offers={offers} />");
+    expect(home).toContain("<HomeLeafletsBlock offers={offers} />");
   });
 });
