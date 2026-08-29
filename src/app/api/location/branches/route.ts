@@ -10,7 +10,33 @@ type StoreBranch = {
   latitude: number;
   longitude: number;
   is_active: boolean;
+  distanceKm?: number;
 };
+
+type MapyEntity = {
+  name?: string;
+  label?: string;
+  location?: string;
+  zip?: string;
+  position?: { lat?: number; lon?: number };
+  regionalStructure?: Array<{ name?: string; type?: string }>;
+};
+
+type RetailerDefinition = {
+  id: string;
+  query: string;
+  aliases: string[];
+};
+
+const RETAILERS: RetailerDefinition[] = [
+  { id: "lidl", query: "Lidl", aliases: ["lidl"] },
+  { id: "kaufland", query: "Kaufland", aliases: ["kaufland"] },
+  { id: "albert", query: "Albert", aliases: ["albert"] },
+  { id: "tesco", query: "Tesco", aliases: ["tesco"] },
+  { id: "penny", query: "PENNY", aliases: ["penny", "penny market"] },
+  { id: "billa", query: "BILLA", aliases: ["billa"] },
+  { id: "globus", query: "Globus", aliases: ["globus"] },
+];
 
 function toRad(value: number) {
   return (value * Math.PI) / 180;
@@ -24,6 +50,142 @@ function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number) {
   return earthKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+function normalize(value: string | null | undefined) {
+  return (value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("cs-CZ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function matchesRetailer(entity: MapyEntity, retailer: RetailerDefinition) {
+  const haystack = normalize(`${entity.name ?? ""} ${entity.label ?? ""}`);
+  return retailer.aliases.some((alias) => haystack.includes(alias));
+}
+
+function bbox(latitude: number, longitude: number, radiusKm: number) {
+  const latDelta = radiusKm / 111.32;
+  const lonDelta = radiusKm / Math.max(20, 111.32 * Math.cos(toRad(latitude)));
+  return {
+    minLat: latitude - latDelta,
+    maxLat: latitude + latDelta,
+    minLon: longitude - lonDelta,
+    maxLon: longitude + lonDelta,
+  };
+}
+
+function addDistance(branch: StoreBranch, latitude: number, longitude: number) {
+  return {
+    ...branch,
+    distanceKm: distanceKm(latitude, longitude, Number(branch.latitude), Number(branch.longitude)),
+  };
+}
+
+function branchKey(branch: StoreBranch) {
+  return `${branch.retailer_id}:${Number(branch.latitude).toFixed(4)}:${Number(branch.longitude).toFixed(4)}`;
+}
+
+function dedupeBranches(branches: StoreBranch[]) {
+  const byKey = new Map<string, StoreBranch>();
+  for (const branch of branches) {
+    const key = branchKey(branch);
+    const existing = byKey.get(key);
+    // Keep persisted Supabase rows when the same physical branch also came from Mapy.
+    if (!existing || String(existing.id).startsWith("mapy:")) byKey.set(key, branch);
+  }
+  return [...byKey.values()];
+}
+
+async function loadSupabaseBranches(latitude: number, longitude: number, radiusKm: number): Promise<StoreBranch[]> {
+  const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
+  const supabaseKey = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+    ""
+  ).trim();
+  if (!supabaseUrl || !supabaseKey) return [];
+
+  const area = bbox(latitude, longitude, radiusKm);
+  const rest = new URL(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/store_branches`);
+  rest.searchParams.set("select", "id,retailer_id,branch_name,address_line,city,postal_code,latitude,longitude,is_active");
+  rest.searchParams.set("is_active", "eq.true");
+  rest.searchParams.set("latitude", `gte.${area.minLat}`);
+  rest.searchParams.append("latitude", `lte.${area.maxLat}`);
+  rest.searchParams.set("longitude", `gte.${area.minLon}`);
+  rest.searchParams.append("longitude", `lte.${area.maxLon}`);
+  rest.searchParams.set("limit", "5000");
+
+  try {
+    const response = await fetch(rest, {
+      headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!response.ok) return [];
+    return (await response.json()) as StoreBranch[];
+  } catch {
+    return [];
+  }
+}
+
+async function loadMapyRetailer(
+  retailer: RetailerDefinition,
+  latitude: number,
+  longitude: number,
+  radiusKm: number,
+  apiKey: string,
+): Promise<StoreBranch[]> {
+  const area = bbox(latitude, longitude, radiusKm);
+  const url = new URL("https://api.mapy.com/v1/geocode");
+  url.searchParams.set("query", retailer.query);
+  url.searchParams.set("lang", "cs");
+  url.searchParams.set("type", "poi");
+  url.searchParams.set("limit", "100");
+  url.searchParams.set("locality", `${area.minLon},${area.minLat},${area.maxLon},${area.maxLat}`);
+  url.searchParams.set("apikey", apiKey);
+
+  try {
+    const response = await fetch(url, {
+      cache: "no-store",
+      headers: { Referer: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://setrik.cz").replace(/\/$/, "/") },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return [];
+
+    const payload = (await response.json()) as { items?: MapyEntity[] };
+    return (payload.items ?? []).flatMap((entity) => {
+      const lat = Number(entity.position?.lat);
+      const lon = Number(entity.position?.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || !matchesRetailer(entity, retailer)) return [];
+      if (distanceKm(latitude, longitude, lat, lon) > radiusKm) return [];
+
+      const city = entity.regionalStructure?.find((entry) => entry.type === "regional.municipality")?.name ?? entity.location ?? null;
+      return [{
+        id: `mapy:${retailer.id}:${lat.toFixed(6)}:${lon.toFixed(6)}`,
+        retailer_id: retailer.id,
+        branch_name: entity.name?.trim() || retailer.query,
+        address_line: entity.label?.trim() || null,
+        city,
+        postal_code: entity.zip?.trim() || null,
+        latitude: lat,
+        longitude: lon,
+        is_active: true,
+      } satisfies StoreBranch];
+    });
+  } catch {
+    return [];
+  }
+}
+
+async function loadMapyBranches(latitude: number, longitude: number, radiusKm: number): Promise<StoreBranch[]> {
+  const apiKey = (process.env.MAPY_API_KEY ?? "").trim();
+  if (!apiKey) return [];
+  const results = await Promise.all(RETAILERS.map((retailer) => loadMapyRetailer(retailer, latitude, longitude, radiusKm, apiKey)));
+  return results.flat();
+}
+
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const latitude = Number(params.get("lat"));
@@ -34,50 +196,25 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "invalid_coordinates", branches: [] }, { status: 400 });
   }
 
-  const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
-  const supabaseKey = (
-    process.env.SUPABASE_SERVICE_ROLE_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
-    ""
-  ).trim();
-  if (!supabaseUrl || !supabaseKey) {
-    return NextResponse.json({ error: "supabase_not_configured", branches: [] }, { status: 503 });
+  // The map must remain usable during Supabase incidents. Query the persisted
+  // branch catalogue and the current Mapy POI catalogue in parallel, then merge.
+  const [persisted, currentPoi] = await Promise.all([
+    loadSupabaseBranches(latitude, longitude, radiusKm),
+    loadMapyBranches(latitude, longitude, radiusKm),
+  ]);
+
+  const branches = dedupeBranches([...persisted, ...currentPoi])
+    .filter((row) => Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)))
+    .map((row) => addDistance(row, latitude, longitude))
+    .filter((row) => (row.distanceKm ?? Number.POSITIVE_INFINITY) <= radiusKm)
+    .sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0));
+
+  if (!branches.length && !process.env.MAPY_API_KEY) {
+    return NextResponse.json({ error: "branches_sources_unavailable", branches: [] }, { status: 503 });
   }
 
-  const latDelta = radiusKm / 111.32;
-  const lonDelta = radiusKm / Math.max(20, 111.32 * Math.cos(toRad(latitude)));
-  const rest = new URL(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/store_branches`);
-  rest.searchParams.set("select", "id,retailer_id,branch_name,address_line,city,postal_code,latitude,longitude,is_active");
-  rest.searchParams.set("is_active", "eq.true");
-  rest.searchParams.set("latitude", `gte.${latitude - latDelta}`);
-  rest.searchParams.append("latitude", `lte.${latitude + latDelta}`);
-  rest.searchParams.set("longitude", `gte.${longitude - lonDelta}`);
-  rest.searchParams.append("longitude", `lte.${longitude + lonDelta}`);
-  rest.searchParams.set("limit", "5000");
-
-  try {
-    const response = await fetch(rest, {
-      headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
-      cache: "no-store",
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!response.ok) {
-      return NextResponse.json(
-        { error: "branches_backend_failed", upstreamStatus: response.status, branches: [] },
-        { status: 502 },
-      );
-    }
-
-    const rows = (await response.json()) as StoreBranch[];
-    const branches = rows
-      .filter((row) => Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)))
-      .map((row) => ({ ...row, distanceKm: distanceKm(latitude, longitude, Number(row.latitude), Number(row.longitude)) }))
-      .filter((row) => row.distanceKm <= radiusKm)
-      .sort((a, b) => a.distanceKm - b.distanceKm);
-
-    return NextResponse.json({ branches }, { headers: { "Cache-Control": "private, max-age=60" } });
-  } catch {
-    return NextResponse.json({ error: "branches_backend_timeout", branches: [] }, { status: 504 });
-  }
+  return NextResponse.json(
+    { branches, sources: { supabase: persisted.length, mapy: currentPoi.length } },
+    { headers: { "Cache-Control": "private, max-age=60" } },
+  );
 }
