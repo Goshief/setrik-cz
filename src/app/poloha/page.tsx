@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LocationPreferences } from "@/components/LocationPreferences";
+import { LocationPreferencesBootstrap } from "@/components/LocationPreferencesBootstrap";
 
 export const metadata: Metadata = {
   title: "Nastavit polohu | Šetřík",
@@ -35,7 +35,7 @@ export default function PolohaPage() {
       >
         ×
       </Link>
-      <LocationPreferences />
+      <LocationPreferencesBootstrap />
     </main>
   );
 }
