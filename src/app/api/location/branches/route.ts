@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
 
-export const runtime = "edge";
-
 type StoreBranch = {
   id: string | number;
   retailer_id: string;
