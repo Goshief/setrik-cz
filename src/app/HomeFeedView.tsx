@@ -32,11 +32,6 @@ import { HomeOfferCarousel } from "./HomeOfferCarousel";
 import { HomePremiumFeedCta } from "./HomePremiumFeedCta";
 import { HomeTrustStrip } from "./HomeTrustStrip";
 import { HomeShoppingListPanel } from "./HomeShoppingListPanel";
-import {
-  HomeCategoriesBlock,
-  HomeLeafletsBlock,
-  HomeRecommendedProductsBlock,
-} from "./HomeCenitoBlocks";
 import type { FeedSortMode } from "@/lib/feedSort";
 import type { HledaniCardFilter, HledaniTimingFilter } from "@/lib/hledaniUrl";
 import { buildHledaniHref } from "@/lib/hledaniUrl";
@@ -169,8 +164,6 @@ export async function HomeFeedView({
         <div className={isLandingHome ? landing.homeContentGrid : undefined}>
           <div className={isLandingHome ? landing.homeContentMain : undefined}>
             {isLandingHome ? <HomeCartStrip offerSavingsById={offerSavingsById} /> : null}
-            {isLandingHome ? <HomeCategoriesBlock /> : null}
-            {isLandingHome ? <HomeRecommendedProductsBlock offers={offers} productCardsByOfferId={productCardsByOfferId} /> : null}
 
             <section className={styles.resultsBlock} aria-labelledby="home-results-heading">
               <h2 id="home-results-heading" className={styles.resultsHeading}>{hasSearchQuery ? HLEDANI_RESULTS_CARDS.sectionHeading : isLandingHome && showFeedSection ? feedTitle : HOME_SEARCH_RESULTS.heading}</h2>
@@ -193,7 +186,6 @@ export async function HomeFeedView({
         {!isLandingHome ? <HomeEsterkaPreview /> : null}
         {!errorMessage && !isLandingHome ? <HomeNabidkovaKartaPreview offers={offers} /> : null}
         <HomeHowItWorks />
-        {isLandingHome ? <HomeLeafletsBlock offers={offers} /> : null}
 
         <footer className={styles.siteFooter}>
           <LegalNotice className={styles.homeFooterDisclaimer} />
