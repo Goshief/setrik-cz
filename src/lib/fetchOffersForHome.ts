@@ -1,6 +1,6 @@
 import type { OfferRow } from "@/lib/offerDisplay";
 import { supabaseUrlHostSafe } from "@/lib/homeFeedDiagnostics";
-import { fetchOffersForHome } from "@/lib/fetchOffersVisible";
+import { fetchOffersForHome as fetchOffersVisibleForHome } from "@/lib/fetchOffersVisible";
 import { isOfferRowActiveForFeed } from "@/lib/offerActiveEligibility";
 
 const HOME_DEFAULT_LIMIT = 100;
@@ -27,7 +27,7 @@ export async function fetchOffersForHomeRaw(
       supabaseUrlHost: supabaseUrlHostSafe(),
       limit: safeLimit,
     });
-    const rows = await fetchOffersForHome(
+    const rows = await fetchOffersVisibleForHome(
       undefined,
       undefined,
       undefined,
