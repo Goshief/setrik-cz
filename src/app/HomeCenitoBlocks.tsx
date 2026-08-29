@@ -38,6 +38,13 @@ const approvedCategoryImages: Record<string, string> = {
   pets: "/category-images/pets.svg",
 };
 
+const fallbackLeafletStores = [
+  ["Lidl", "lidl"],
+  ["Kaufland", "kaufland"],
+  ["Billa", "billa"],
+  ["Albert", "albert"],
+] as const;
+
 function storeName(offer: OfferRow): string {
   return String(
     (offer as unknown as Record<string, unknown>).store_name ??
@@ -95,15 +102,15 @@ export function HomeLeafletsBlock({ offers }: { offers: OfferRow[] }) {
         <Link href="/akce" className={styles.moreLink}>Všechny akce</Link>
       </div>
       <div className={styles.leafletGrid} data-home-leaflets-state={showFallback ? "fallback" : "live"}>
-        {showFallback ? HOME_FALLBACK_PRODUCTS.map((product) => (
-          <Link key={`leaflet-fallback-${product.query}`} href={fallbackSearchHref(product)} className={styles.leafletCard}>
+        {showFallback ? fallbackLeafletStores.map(([name, slug]) => (
+          <Link key={`leaflet-store-${slug}`} href={`/obchody/${slug}`} className={styles.leafletCard}>
             <div className={styles.leafletVisual}>
-              <img src={product.image} alt={product.name} className={styles.leafletImage} loading="lazy" />
+              <span className={styles.leafletFallback}>{name}</span>
             </div>
             <div className={styles.leafletBody}>
-              <strong>{product.name}</strong>
-              <span>{product.category}</span>
-              <b>Najít aktuální nabídky</b>
+              <strong>{name}</strong>
+              <span>Akční nabídky obchodu</span>
+              <b>Zobrazit akce</b>
             </div>
           </Link>
         )) : leafletOffers.map((offer, index) => {
