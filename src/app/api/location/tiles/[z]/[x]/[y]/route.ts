@@ -1,5 +1,3 @@
-export const runtime = "edge";
-
 function parseTile(value: string | undefined): number | null {
   if (!value || !/^\d+$/.test(value)) return null;
   const parsed = Number(value);
