@@ -46,7 +46,13 @@ describe("location preferences", () => {
   });
 
   it("persists the canonical site-wide value under the existing key", () => {
-    const storage = { setItem: vi.fn() };
+    let persisted: string | null = null;
+    const storage = {
+      getItem: vi.fn(() => persisted),
+      setItem: vi.fn((_key: string, value: string) => {
+        persisted = value;
+      }),
+    };
     const saved = writeLocationPreferencesToStorage(
       storage,
       normalizeLocationPreferences({
@@ -62,5 +68,6 @@ describe("location preferences", () => {
       LOCATION_STORAGE_KEY,
       JSON.stringify(saved),
     );
+    expect(readLocationPreferencesFromStorage(storage)).toEqual(saved);
   });
 });
