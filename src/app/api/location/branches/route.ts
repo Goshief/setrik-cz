@@ -28,6 +28,13 @@ type RetailerDefinition = {
   aliases: string[];
 };
 
+type BoundingBox = {
+  minLat: number;
+  maxLat: number;
+  minLon: number;
+  maxLon: number;
+};
+
 const RETAILERS: RetailerDefinition[] = [
   { id: "lidl", query: "Lidl", aliases: ["lidl"] },
   { id: "kaufland", query: "Kaufland", aliases: ["kaufland"] },
@@ -37,6 +44,9 @@ const RETAILERS: RetailerDefinition[] = [
   { id: "billa", query: "BILLA", aliases: ["billa"] },
   { id: "globus", query: "Globus", aliases: ["globus"] },
 ];
+
+const MAPY_PAGE_LIMIT = 15;
+const MAPY_MAX_SPLIT_DEPTH = 4;
 
 function toRad(value: number) {
   return (value * Math.PI) / 180;
@@ -64,7 +74,7 @@ function matchesRetailer(entity: MapyEntity, retailer: RetailerDefinition) {
   return retailer.aliases.some((alias) => haystack.includes(alias));
 }
 
-function bbox(latitude: number, longitude: number, radiusKm: number) {
+function bbox(latitude: number, longitude: number, radiusKm: number): BoundingBox {
   const latDelta = radiusKm / 111.32;
   const lonDelta = radiusKm / Math.max(20, 111.32 * Math.cos(toRad(latitude)));
   return {
@@ -73,6 +83,17 @@ function bbox(latitude: number, longitude: number, radiusKm: number) {
     minLon: longitude - lonDelta,
     maxLon: longitude + lonDelta,
   };
+}
+
+function splitBoundingBox(area: BoundingBox): BoundingBox[] {
+  const midLat = (area.minLat + area.maxLat) / 2;
+  const midLon = (area.minLon + area.maxLon) / 2;
+  return [
+    { minLat: area.minLat, maxLat: midLat, minLon: area.minLon, maxLon: midLon },
+    { minLat: area.minLat, maxLat: midLat, minLon: midLon, maxLon: area.maxLon },
+    { minLat: midLat, maxLat: area.maxLat, minLon: area.minLon, maxLon: midLon },
+    { minLat: midLat, maxLat: area.maxLat, minLon: midLon, maxLon: area.maxLon },
+  ];
 }
 
 function addDistance(branch: StoreBranch, latitude: number, longitude: number) {
@@ -91,7 +112,6 @@ function dedupeBranches(branches: StoreBranch[]) {
   for (const branch of branches) {
     const key = branchKey(branch);
     const existing = byKey.get(key);
-    // Keep persisted Supabase rows when the same physical branch also came from Mapy.
     if (!existing || String(existing.id).startsWith("mapy:")) byKey.set(key, branch);
   }
   return [...byKey.values()];
@@ -130,19 +150,36 @@ async function loadSupabaseBranches(latitude: number, longitude: number, radiusK
   }
 }
 
-async function loadMapyRetailer(
+function mapMapyEntity(entity: MapyEntity, retailer: RetailerDefinition): StoreBranch | null {
+  const lat = Number(entity.position?.lat);
+  const lon = Number(entity.position?.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !matchesRetailer(entity, retailer)) return null;
+
+  const city = entity.regionalStructure?.find((entry) => entry.type === "regional.municipality")?.name ?? entity.location ?? null;
+  return {
+    id: `mapy:${retailer.id}:${lat.toFixed(6)}:${lon.toFixed(6)}`,
+    retailer_id: retailer.id,
+    branch_name: entity.name?.trim() || retailer.query,
+    address_line: entity.label?.trim() || null,
+    city,
+    postal_code: entity.zip?.trim() || null,
+    latitude: lat,
+    longitude: lon,
+    is_active: true,
+  };
+}
+
+async function queryMapyArea(
   retailer: RetailerDefinition,
-  latitude: number,
-  longitude: number,
-  radiusKm: number,
+  area: BoundingBox,
   apiKey: string,
+  depth = 0,
 ): Promise<StoreBranch[]> {
-  const area = bbox(latitude, longitude, radiusKm);
   const url = new URL("https://api.mapy.com/v1/geocode");
   url.searchParams.set("query", retailer.query);
   url.searchParams.set("lang", "cs");
   url.searchParams.set("type", "poi");
-  url.searchParams.set("limit", "100");
+  url.searchParams.set("limit", String(MAPY_PAGE_LIMIT));
   url.searchParams.set("locality", `${area.minLon},${area.minLat},${area.maxLon},${area.maxLat}`);
   url.searchParams.set("apikey", apiKey);
 
@@ -155,35 +192,44 @@ async function loadMapyRetailer(
     if (!response.ok) return [];
 
     const payload = (await response.json()) as { items?: MapyEntity[] };
-    return (payload.items ?? []).flatMap((entity) => {
-      const lat = Number(entity.position?.lat);
-      const lon = Number(entity.position?.lon);
-      if (!Number.isFinite(lat) || !Number.isFinite(lon) || !matchesRetailer(entity, retailer)) return [];
-      if (distanceKm(latitude, longitude, lat, lon) > radiusKm) return [];
+    const items = payload.items ?? [];
 
-      const city = entity.regionalStructure?.find((entry) => entry.type === "regional.municipality")?.name ?? entity.location ?? null;
-      return [{
-        id: `mapy:${retailer.id}:${lat.toFixed(6)}:${lon.toFixed(6)}`,
-        retailer_id: retailer.id,
-        branch_name: entity.name?.trim() || retailer.query,
-        address_line: entity.label?.trim() || null,
-        city,
-        postal_code: entity.zip?.trim() || null,
-        latitude: lat,
-        longitude: lon,
-        is_active: true,
-      } satisfies StoreBranch];
+    // Geocoding has a finite page size and no pagination cursor. If a cell is
+    // saturated, recursively subdivide it so dense areas (especially Prague)
+    // still return every matching branch instead of only the first page.
+    if (items.length >= MAPY_PAGE_LIMIT && depth < MAPY_MAX_SPLIT_DEPTH) {
+      const children = await Promise.all(
+        splitBoundingBox(area).map((child) => queryMapyArea(retailer, child, apiKey, depth + 1)),
+      );
+      return dedupeBranches(children.flat());
+    }
+
+    return items.flatMap((entity) => {
+      const branch = mapMapyEntity(entity, retailer);
+      return branch ? [branch] : [];
     });
   } catch {
     return [];
   }
 }
 
+async function loadMapyRetailer(
+  retailer: RetailerDefinition,
+  latitude: number,
+  longitude: number,
+  radiusKm: number,
+  apiKey: string,
+): Promise<StoreBranch[]> {
+  return queryMapyArea(retailer, bbox(latitude, longitude, radiusKm), apiKey);
+}
+
 async function loadMapyBranches(latitude: number, longitude: number, radiusKm: number): Promise<StoreBranch[]> {
   const apiKey = (process.env.MAPY_API_KEY ?? "").trim();
   if (!apiKey) return [];
-  const results = await Promise.all(RETAILERS.map((retailer) => loadMapyRetailer(retailer, latitude, longitude, radiusKm, apiKey)));
-  return results.flat();
+  const results = await Promise.all(
+    RETAILERS.map((retailer) => loadMapyRetailer(retailer, latitude, longitude, radiusKm, apiKey)),
+  );
+  return dedupeBranches(results.flat());
 }
 
 export async function GET(request: Request) {
@@ -196,8 +242,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "invalid_coordinates", branches: [] }, { status: 400 });
   }
 
-  // The map must remain usable during Supabase incidents. Query the persisted
-  // branch catalogue and the current Mapy POI catalogue in parallel, then merge.
   const [persisted, currentPoi] = await Promise.all([
     loadSupabaseBranches(latitude, longitude, radiusKm),
     loadMapyBranches(latitude, longitude, radiusKm),
