@@ -32,7 +32,8 @@ describe("/akce page contract", () => {
     expect(nav).toContain('{ href: "/", label: "Domů" }');
     expect(nav).toContain('{ href: "/akce", label: "Akce" }');
     expect(nav).toContain('{ href: "/slevy", label: "Kategorie" }');
-    expect(nav).toContain('href="/poloha"');
+    expect(nav).toContain('aria-haspopup="dialog"');
+    expect(nav).toContain("<LocationPicker modal");
     expect(nav).toContain("Nastavit polohu");
     expect(nav).toContain("styles.brand");
     expect(nav).not.toContain('{ href: "/hledani", label:');
