@@ -6,19 +6,19 @@ import type { ProductCardData } from "@/components/prehled/types";
 import styles from "./HomeCenitoBlocks.module.css";
 
 const categories = [
-  ["Ovoce a zelenina", "🥬", "ovoce zelenina"],
-  ["Pekárna a cukrárna", "🥐", "pečivo"],
-  ["Mléčné a chlazené", "🥛", "mléko"],
-  ["Maso a ryby", "🥩", "maso"],
-  ["Uzeniny a lahůdky", "🥓", "uzeniny"],
-  ["Trvanlivé potraviny", "🍝", "těstoviny"],
-  ["Nápoje", "🥤", "nápoje"],
-  ["Mražené potraviny", "🧊", "mražené"],
-  ["Hotová jídla", "🍲", "hotová jídla"],
-  ["Drogerie", "🧴", "drogerie"],
-  ["Kosmetika", "🧼", "kosmetika"],
-  ["Dítě", "🍼", "dětské"],
-  ["Zvířata", "🐾", "zvířata"],
+  ["Ovoce a zelenina", "produce", "ovoce zelenina"],
+  ["Pekárna a cukrárna", "bakery", "pečivo"],
+  ["Mléčné a chlazené", "dairy", "mléko"],
+  ["Maso a ryby", "meat", "maso"],
+  ["Uzeniny a lahůdky", "deli", "uzeniny"],
+  ["Trvanlivé potraviny", "pantry", "těstoviny"],
+  ["Nápoje", "drinks", "nápoje"],
+  ["Mražené potraviny", "frozen", "mražené"],
+  ["Hotová jídla", "ready", "hotová jídla"],
+  ["Drogerie", "household", "drogerie"],
+  ["Kosmetika", "cosmetics", "kosmetika"],
+  ["Dítě", "baby", "dětské"],
+  ["Zvířata", "pets", "zvířata"],
 ] as const;
 
 function storeName(offer: OfferRow): string {
@@ -29,20 +29,29 @@ function storeName(offer: OfferRow): string {
   );
 }
 
-export function HomeCategoriesBlock() {
+export function HomeCategoriesBlock({ embedded = false }: { embedded?: boolean }) {
+  // Kategorie mají na homepage jediné místo: přímo pod nákupním košíkem.
+  // Starší samostatné volání v HomeFeedView necháváme dočasně bez výstupu,
+  // aby se rail nevykreslil dvakrát.
+  if (!embedded) return null;
+
   return (
-    <section className={styles.section} aria-labelledby="home-categories-heading">
+    <section className={`${styles.section} ${styles.categoryEmbedded}`} aria-labelledby="home-categories-heading">
       <div className={styles.sectionHeader}>
         <div>
           <h2 id="home-categories-heading" className={styles.heading}>Procházejte kategorie</h2>
-          <p className={styles.lead}>Rychlý vstup do nejčastěji hledaných částí nákupu.</p>
+          <p className={styles.lead}>Vyberte si část nákupu a rovnou zobrazte odpovídající nabídky.</p>
         </div>
       </div>
       <div className={styles.categoryRail}>
-        {categories.map(([label, icon, query]) => (
+        {categories.map(([label, thumb, query]) => (
           <Link key={label} href={`/hledani?q=${encodeURIComponent(query)}`} className={styles.categoryCard}>
-            <span className={styles.categoryIcon} aria-hidden="true">{icon}</span>
-            <span>{label}</span>
+            <span className={styles.categoryVisual} aria-hidden="true">
+              <svg className={styles.categoryThumb} viewBox="0 0 120 88" focusable="false">
+                <use href={`/category-thumbnails.svg#${thumb}`} />
+              </svg>
+            </span>
+            <span className={styles.categoryLabel}>{label}</span>
           </Link>
         ))}
       </div>
