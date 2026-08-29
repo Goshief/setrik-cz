@@ -101,13 +101,18 @@ const HOME_QUERY_LIMIT = 40;
 const OFFER_LOAD_TIMEOUT_MS = 15_000;
 const OFFER_LOAD_ATTEMPTS = 2;
 const OFFER_RETRY_DELAY_MS = 250;
+const ALLOW_EMPTY_STATIC_BUILD_ENV = "HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD";
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function mustFailClosed(search: string, page: "home" | "hledani"): boolean {
-  return page === "home" && search.trim() === "";
+  return (
+    page === "home" &&
+    search.trim() === "" &&
+    process.env[ALLOW_EMPTY_STATIC_BUILD_ENV] !== "1"
+  );
 }
 
 async function loadOffersWithRetry(
@@ -193,6 +198,16 @@ export async function loadHomeOffersFeedUncached(
         offers = offers.slice(0, 200);
       }
       feedMetrics = bundle.metrics;
+      if (
+        page === "home" &&
+        search.trim() === "" &&
+        offers.length === 0 &&
+        process.env[ALLOW_EMPTY_STATIC_BUILD_ENV] === "1"
+      ) {
+        console.warn(
+          `[HomeFeed] empty default feed accepted only because ${ALLOW_EMPTY_STATIC_BUILD_ENV}=1; this artifact must not be deployed`,
+        );
+      }
     }
   } catch (error) {
     if (failClosed) {

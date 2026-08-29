@@ -22,6 +22,9 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: a3ade7c4621e226f23fe0d3dae611ef6
       NEXT_PUBLIC_SUPABASE_URL: https://qeemacnpokbklmmyidet.supabase.co
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: sb_publishable_d392UrVAYOMnDM62ZAU9jw_APyU3OJj
+      # PR/manual verification artifacts are never deployed. Main push builds
+      # retain the loader's default fail-closed policy and block a zero-offer deploy.
+      HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '0' || '1' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

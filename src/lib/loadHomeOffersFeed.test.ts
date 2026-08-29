@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   loadHomeOffersFeed,
   loadHomeOffersFeedUncached,
@@ -8,6 +8,8 @@ import {
 const { fetchOffersForUserFeedWithAbortSignal } = vi.hoisted(() => ({
   fetchOffersForUserFeedWithAbortSignal: vi.fn(),
 }));
+const originalAllowEmptyStaticBuild =
+  process.env.HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD;
 
 vi.mock("@/lib/fetchOffersUserFeed", () => ({
   fetchOffersForUserFeedWithAbortSignal,
@@ -51,6 +53,17 @@ function bundle(count: number) {
 describe("loadHomeOffersFeed", () => {
   beforeEach(() => {
     fetchOffersForUserFeedWithAbortSignal.mockReset();
+    delete process.env.HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD;
+  });
+
+  afterEach(() => {
+    if (originalAllowEmptyStaticBuild === undefined) {
+      delete process.env.HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD;
+    } else {
+      process.env.HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD =
+        originalAllowEmptyStaticBuild;
+    }
+    vi.useRealTimers();
   });
 
   it("returns no offers for an empty search-page query", async () => {
@@ -119,7 +132,16 @@ describe("loadHomeOffersFeed", () => {
     await rejection;
 
     expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(2);
-    vi.useRealTimers();
+  });
+
+  it("allows an empty feed only for an explicitly non-deploying static verification build", async () => {
+    process.env.HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD = "1";
+    fetchOffersForUserFeedWithAbortSignal.mockResolvedValue(bundle(0));
+
+    const result = await loadHomeOffersFeedUncached("", "date_desc", "home");
+
+    expect(result.offers).toEqual([]);
+    expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(1);
   });
 
   it("reports a query backend failure as an error, not a valid zero-result catalog", async () => {
@@ -141,7 +163,6 @@ describe("loadHomeOffersFeed", () => {
       "Nepodařilo se načíst nabídky. Zkuste to prosím znovu.",
     );
     expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(2);
-    vi.useRealTimers();
   });
 
   it("aborts a timed-out request and ignores its late completion", async () => {
@@ -170,6 +191,5 @@ describe("loadHomeOffersFeed", () => {
     // Pozdní 200 nesmí zvrátit timeout ani vyvolat další log úspěchu.
     resolveOperation?.("late success");
     await Promise.resolve();
-    vi.useRealTimers();
   });
 });
