@@ -8,6 +8,9 @@ import {
 type Result = { data: Record<string, unknown>[]; error: null };
 
 class FakeQuery {
+  private limitValue: number | null = null;
+  private activeOnly = false;
+
   constructor(
     private readonly result: Result,
     private readonly calls: string[],
@@ -18,16 +21,34 @@ class FakeQuery {
     this.calls.push(`order:${value}:${options.ascending}`);
     return this;
   }
-  limit(value: number) { this.calls.push(`limit:${value}`); return this; }
+  limit(value: number) {
+    this.calls.push(`limit:${value}`);
+    this.limitValue = value;
+    return this;
+  }
   or(value: string) { this.calls.push(`or:${value}`); return this; }
   ilike(column: string, value: string) {
     this.calls.push(`ilike:${column}:${value}`);
     return this;
   }
-  eq() { return this; }
+  eq(column: string, value: unknown) {
+    this.calls.push(`eq:${column}:${String(value)}`);
+    if (column === "is_active_today" && value === true) {
+      this.activeOnly = true;
+    }
+    return this;
+  }
   is() { return this; }
   then(resolve: (value: Result) => unknown, reject: (reason: unknown) => unknown) {
-    return Promise.resolve(this.result).then(resolve, reject);
+    const filtered = this.activeOnly
+      ? this.result.data.filter((row) => row.is_active_today === true)
+      : this.result.data;
+    const data =
+      this.limitValue == null ? filtered : filtered.slice(0, this.limitValue);
+    return Promise.resolve({ data, error: null } satisfies Result).then(
+      resolve,
+      reject,
+    );
   }
 }
 
@@ -92,5 +113,33 @@ describe("fetchOffersForHome search query", () => {
     await expect(
       fetchOffersForHome("neexistuje", "", "", "date_desc", "", 200, client),
     ).resolves.toEqual([]);
+  });
+  it("filters active offers before applying the row limit", async () => {
+    const calls: string[] = [];
+    const futureRows = Array.from({ length: 100 }, (_, index) => ({
+      ...dbRow(String(index + 1)),
+      is_active_today: false,
+    }));
+    const activeRows = [
+      { ...dbRow("1001"), is_active_today: true },
+      { ...dbRow("1002"), is_active_today: true },
+    ];
+    const client = fakeClient([...futureRows, ...activeRows], [], calls);
+
+    const rows = await fetchOffersForHome(
+      "",
+      "",
+      "",
+      "date_desc",
+      "",
+      2,
+      client,
+      undefined,
+      true,
+    );
+
+    expect(calls).toContain("eq:is_active_today:true");
+    expect(calls).toContain("limit:2");
+    expect(rows.map((row) => row.id)).toEqual(["1001", "1002"]);
   });
 });

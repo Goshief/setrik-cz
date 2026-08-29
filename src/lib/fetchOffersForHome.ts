@@ -33,7 +33,11 @@ export async function fetchOffersForHomeRaw(
       undefined,
       "date_desc",
       "",
-      { activeOnly: true, enforcePublicImages: false },
+      {
+        activeOnly: true,
+        enforcePublicImages: false,
+        rowLimit: safeLimit,
+      },
     );
     const normalized = normalizeHomeRows(rows).slice(0, safeLimit);
     console.info("[fetchOffersForHome] complete", {

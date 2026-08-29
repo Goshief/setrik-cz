@@ -138,6 +138,7 @@ function buildOffersQuery(
   rowLimit: number = 200,
   supabase: SupabaseClient = getSupabase(),
   signal?: AbortSignal,
+  activeOnly = false,
 ) {
   let query = supabase.from("offers_visible").select(selectList);
   if (signal) {
@@ -175,6 +176,10 @@ function buildOffersQuery(
     query = query.eq("brand_type", brandType);
   }
 
+  if (activeOnly) {
+    query = query.eq("is_active_today", true);
+  }
+
   return query;
 }
 
@@ -187,6 +192,7 @@ async function fetchOffersRawFallback(
   rowLimit: number = 200,
   supabase: SupabaseClient = getSupabase(),
   signal?: AbortSignal,
+  activeOnly = false,
 ): Promise<OfferRow[] | null> {
   // Fallback pro případy, kdy view offers_visible vrací 0 (např. starší/přísnější definice view).
   let query = supabase.from("offers_raw").select("*");
@@ -212,6 +218,7 @@ async function fetchOffersRawFallback(
   if (brandType === "private_label" || brandType === "manufacturer") {
     query = query.eq("brand_type", brandType);
   }
+  if (activeOnly) query = query.eq("is_active_today", true);
 
   console.info("[setrik-products] query start source=offers_raw_fallback");
   const { data, error } = await query;
@@ -292,6 +299,7 @@ export async function fetchOffersForHome(
   rowLimit: number = 200,
   supabase: SupabaseClient = getSupabase(),
   signal?: AbortSignal,
+  activeOnly = false,
 ): Promise<OfferRow[]> {
   const orderChains = orderChainsForSort(sort);
   const hasSearch = Boolean(sanitizeOfferSearchInput(search ?? ""));
@@ -316,6 +324,7 @@ export async function fetchOffersForHome(
         rowLimit,
         supabase,
         signal,
+        activeOnly,
       );
       if (signal?.aborted) {
         throw new DOMException("offers query aborted", "AbortError");
@@ -338,6 +347,7 @@ export async function fetchOffersForHome(
             rowLimit,
             supabase,
             signal,
+            activeOnly,
           );
           if (fallback && fallback.length > 0) {
             return fallback;
@@ -381,6 +391,7 @@ export async function fetchOffersForHome(
           rowLimit,
           supabase,
           signal,
+          activeOnly,
         );
         if (signal?.aborted) {
           throw new DOMException("offers query aborted", "AbortError");
@@ -477,6 +488,21 @@ export async function fetchAllOffersForHome(
   brandType: HomeBrandTypeFilter = "",
   _options: Record<string, unknown> = {},
 ): Promise<OfferRow[]> {
-  void _options;
-  return fetchOffersForHome(search, storeId, category, sort, brandType, 5000);
+  const requestedLimit = Number(_options.rowLimit);
+  const rowLimit = Number.isFinite(requestedLimit)
+    ? Math.min(Math.max(1, Math.trunc(requestedLimit)), 5000)
+    : 5000;
+  const activeOnly = _options.activeOnly === true;
+
+  return fetchOffersForHome(
+    search,
+    storeId,
+    category,
+    sort,
+    brandType,
+    rowLimit,
+    getSupabase(),
+    undefined,
+    activeOnly,
+  );
 }
