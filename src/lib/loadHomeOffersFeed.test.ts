@@ -8,8 +8,6 @@ import {
 const { fetchOffersForUserFeedWithAbortSignal } = vi.hoisted(() => ({
   fetchOffersForUserFeedWithAbortSignal: vi.fn(),
 }));
-const originalAllowEmptyStaticBuild =
-  process.env.HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD;
 
 vi.mock("@/lib/fetchOffersUserFeed", () => ({
   fetchOffersForUserFeedWithAbortSignal,
@@ -53,16 +51,9 @@ function bundle(count: number) {
 describe("loadHomeOffersFeed", () => {
   beforeEach(() => {
     fetchOffersForUserFeedWithAbortSignal.mockReset();
-    delete process.env.HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD;
   });
 
   afterEach(() => {
-    if (originalAllowEmptyStaticBuild === undefined) {
-      delete process.env.HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD;
-    } else {
-      process.env.HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD =
-        originalAllowEmptyStaticBuild;
-    }
     vi.useRealTimers();
   });
 
@@ -120,28 +111,29 @@ describe("loadHomeOffersFeed", () => {
     );
   });
 
-  it("retries and fails closed instead of publishing an empty default homepage", async () => {
-    vi.useFakeTimers();
-    fetchOffersForUserFeedWithAbortSignal.mockResolvedValue(bundle(0));
-
-    const result = loadHomeOffersFeedUncached("", "date_desc", "home");
-    const rejection = expect(result).rejects.toThrow(
-      "homepage_default_feed_returned_zero_offers",
-    );
-    await vi.runAllTimersAsync();
-    await rejection;
-
-    expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(2);
-  });
-
-  it("allows an empty feed only for an explicitly non-deploying static verification build", async () => {
-    process.env.HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD = "1";
+  it("keeps the homepage renderable when the default feed is empty", async () => {
     fetchOffersForUserFeedWithAbortSignal.mockResolvedValue(bundle(0));
 
     const result = await loadHomeOffersFeedUncached("", "date_desc", "home");
 
     expect(result.offers).toEqual([]);
+    expect(result.errorMessage).toBe("");
     expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps homepage fallback blocks available during a backend outage", async () => {
+    vi.useFakeTimers();
+    fetchOffersForUserFeedWithAbortSignal.mockRejectedValue(
+      new Error("backend unavailable"),
+    );
+
+    const resultPromise = loadHomeOffersFeedUncached("", "date_desc", "home");
+    await vi.runAllTimersAsync();
+    const result = await resultPromise;
+
+    expect(result.offers).toEqual([]);
+    expect(result.errorMessage).toBe("");
+    expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(2);
   });
 
   it("reports a query backend failure as an error, not a valid zero-result catalog", async () => {
@@ -188,7 +180,6 @@ describe("loadHomeOffersFeed", () => {
     await rejection;
     expect(signal?.aborted).toBe(true);
 
-    // Pozdní 200 nesmí zvrátit timeout ani vyvolat další log úspěchu.
     resolveOperation?.("late success");
     await Promise.resolve();
   });
