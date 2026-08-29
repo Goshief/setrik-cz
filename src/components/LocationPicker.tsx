@@ -49,7 +49,12 @@ export function LocationPicker({ onClose, modal = false }: Props) {
   const [suggestError, setSuggestError] = useState("");
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const [stores, setStores] = useState<NearbyStore[]>([]);
-  const [storeState, setStoreState] = useState<LoadState>("idle");
+  const [storeState, setStoreState] = useState<LoadState>(() => {
+    const saved = readLocationPreferences();
+    return saved.latitude != null && saved.longitude != null
+      ? "loading"
+      : "idle";
+  });
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -112,7 +117,6 @@ export function LocationPicker({ onClose, modal = false }: Props) {
       return;
     }
     const controller = new AbortController();
-    setStoreState("loading");
     const params = new URLSearchParams({
       lat: String(draft.latitude),
       lng: String(draft.longitude),
@@ -146,6 +150,7 @@ export function LocationPicker({ onClose, modal = false }: Props) {
   }, [draft.latitude, draft.longitude, draft.radiusKm]);
 
   const selectSuggestion = (suggestion: MapySuggestion) => {
+    setStoreState("loading");
     setDraft((current) => ({
       ...current,
       latitude: suggestion.latitude,
@@ -170,6 +175,7 @@ export function LocationPicker({ onClose, modal = false }: Props) {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         const label = "Aktuální poloha zařízení";
+        setStoreState("loading");
         setDraft((current) => ({
           ...current,
           latitude: coords.latitude,
@@ -360,12 +366,15 @@ export function LocationPicker({ onClose, modal = false }: Props) {
               max="50"
               step="0.1"
               value={draft.radiusKm}
-              onChange={(event) =>
+              onChange={(event) => {
+                if (draft.latitude != null && draft.longitude != null) {
+                  setStoreState("loading");
+                }
                 setDraft((current) => ({
                   ...current,
                   radiusKm: Number(event.target.value),
-                }))
-              }
+                }));
+              }}
             />
             <div className={styles.rangeLabels} aria-hidden="true">
               <span>0,1 km</span>
