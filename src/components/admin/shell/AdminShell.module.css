@@ -1,0 +1,348 @@
+.shell {
+  --admin-ink: #12241c;
+  --admin-muted: #66736c;
+  --admin-line: #d7e1db;
+  --admin-green: #176b45;
+  --admin-bg: #f3f6f4;
+  --admin-sidebar: #10261d;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  background: var(--admin-bg);
+  color: var(--admin-ink);
+}
+
+.shellCollapsed {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 12px 18px;
+  background: var(--admin-sidebar);
+  color: #e7f2ec;
+  overflow: hidden;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.brandMark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: #f3b33d;
+  color: #173026;
+  font-weight: 900;
+}
+
+.brand text,
+.brand span:last-child,
+.brandMeta {
+  display: grid;
+}
+
+.brand strong { font-size: 1.02rem; }
+.brand small,
+.muted { color: #9fb7ab; }
+
+.navScroll {
+  flex: 1;
+  overflow: auto;
+  display: grid;
+  gap: 6px;
+  padding-right: 4px;
+}
+
+.groupBtn,
+.navLink,
+.iconBtn,
+.searchBtn,
+.menuBtn {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.groupBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  color: #9fb7ab;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.groupBtn:focus-visible,
+.navLink:focus-visible,
+.iconBtn:focus-visible,
+.searchBtn:focus-visible,
+.menuBtn:focus-visible,
+.commandItem:focus-visible {
+  outline: 2px solid #f3b33d;
+  outline-offset: 2px;
+}
+
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: #d5e6dd;
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+
+.navLink:hover { background: #1b3b2e; }
+.navActive {
+  background: #fff;
+  color: #153429;
+}
+
+.statusDot {
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7d9b8e;
+}
+.statusLive { background: #3dcc86; }
+.statusExisting { background: #f3b33d; }
+
+.collapseBtn {
+  border: 1px solid #315044;
+  border-radius: 8px;
+  padding: 8px;
+  color: #cfe9dc;
+}
+
+.main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px 12px;
+  background: rgb(243 246 244 / 92%);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--admin-line);
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  color: var(--admin-muted);
+}
+
+.crumbs a { color: inherit; }
+.crumbs li:not(:last-child)::after {
+  content: "/";
+  margin-left: 6px;
+  color: #9aa8a1;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.titleRow h1 {
+  margin: 0;
+  font-size: 1.45rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.searchBtn,
+.iconBtn {
+  border: 1px solid var(--admin-line);
+  border-radius: 9px;
+  padding: 8px 12px;
+  background: #fff;
+  color: var(--admin-ink);
+}
+
+.menuBtn {
+  display: none;
+  margin-bottom: 8px;
+}
+
+.searchBtn kbd {
+  margin-left: 8px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #eef3f0;
+  font-size: 0.72rem;
+}
+
+.content {
+  padding: 18px 24px 48px;
+}
+
+.overlay {
+  display: none;
+}
+
+.commandRoot,
+.toastRoot,
+.dialogRoot {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+}
+
+.commandRoot,
+.dialogRoot {
+  display: grid;
+  place-items: start center;
+  padding: 12vh 16px 16px;
+  background: rgb(12 28 21 / 42%);
+}
+
+.commandPanel,
+.dialogPanel {
+  width: min(640px, 100%);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgb(16 38 29 / 28%);
+  overflow: hidden;
+}
+
+.commandPanel input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--admin-line);
+  padding: 16px 18px;
+  font: inherit;
+  font-size: 1.02rem;
+}
+
+.commandList {
+  max-height: 360px;
+  overflow: auto;
+  padding: 8px;
+}
+
+.commandItem {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.commandItem[aria-selected="true"],
+.commandItem:hover { background: #eef7f2; }
+
+.commandItem small { color: var(--admin-muted); }
+.commandEmpty { padding: 24px; color: var(--admin-muted); text-align: center; }
+
+.toastRoot {
+  inset: auto 16px 16px auto;
+  display: grid;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  min-width: 240px;
+  border-radius: 10px;
+  padding: 11px 14px;
+  background: #12241c;
+  color: #fff;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 18%);
+}
+
+.toastError { background: #8f2d2d; }
+
+.dialogPanel { padding: 20px; }
+.dialogPanel h2 { margin: 0 0 8px; }
+.dialogPanel p { margin: 0 0 18px; color: var(--admin-muted); }
+.dialogActions { display: flex; justify-content: flex-end; gap: 8px; }
+
+@media (max-width: 960px) {
+  .shell,
+  .shellCollapsed {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    position: fixed;
+    z-index: 40;
+    width: min(320px, 88vw);
+    transform: translateX(-110%);
+    transition: transform 0.18s ease;
+  }
+  .sidebarOpen { transform: translateX(0); }
+  .overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    border: 0;
+    background: rgb(12 28 21 / 40%);
+  }
+  .content,
+  .topbar { padding-left: 16px; padding-right: 16px; }
+  .menuBtn {
+    display: inline-flex;
+    border: 1px solid var(--admin-line);
+    border-radius: 9px;
+    padding: 8px 12px;
+    background: #fff;
+    color: var(--admin-ink);
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

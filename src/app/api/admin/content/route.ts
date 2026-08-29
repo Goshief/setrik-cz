@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin-guard";
+import { AdminAuditLog } from "@/lib/admin-audit-logger";
 import {
   ContentConflictError,
   ContentValidationError,
@@ -121,6 +122,15 @@ export async function POST(request: Request) {
         expectedUpdatedAt: body.expectedUpdatedAt,
       });
       revalidateEditorialPaths();
+      void AdminAuditLog.logMutation({
+        actorId: guard.user.id,
+        actorEmail: guard.user.email,
+        action: body.action,
+        entityType: "content_entry",
+        entityId: body.contentKey,
+        endpoint: "/api/admin/content",
+        correlationId: guard.correlationId,
+      });
       return NextResponse.json({ ok: true, updatedAt: result.updatedAt });
     }
 
@@ -133,6 +143,15 @@ export async function POST(request: Request) {
         expectedUpdatedAt: body.expectedUpdatedAt,
       });
       revalidateEditorialPaths();
+      void AdminAuditLog.logMutation({
+        actorId: guard.user.id,
+        actorEmail: guard.user.email,
+        action: "rollback",
+        entityType: "content_entry",
+        entityId: body.contentKey,
+        endpoint: "/api/admin/content",
+        correlationId: guard.correlationId,
+      });
       return NextResponse.json({
         ok: true,
         restoredValue: result.restoredValue,
@@ -151,6 +170,15 @@ export async function POST(request: Request) {
     if (body.action !== "draft") {
       revalidateEditorialPaths();
     }
+    void AdminAuditLog.logMutation({
+      actorId: guard.user.id,
+      actorEmail: guard.user.email,
+      action: body.action,
+      entityType: "content_entry",
+      entityId: body.contentKey,
+      endpoint: "/api/admin/content",
+      correlationId: guard.correlationId,
+    });
     return NextResponse.json({ ok: true, updatedAt: result.updatedAt });
   } catch (error) {
     return errorResponse(error);

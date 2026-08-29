@@ -116,6 +116,34 @@
 .blocked { margin-top: 22px; padding: 15px; border: 1px solid #e5c78c; border-radius: 10px; background: #fff8e7; }
 .blocked p { margin: 5px 0 0; }
 
+.embedded {
+  grid-template-columns: 1fr;
+  min-height: unset;
+  background: transparent;
+}
+.embeddedNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 0 16px;
+  background: transparent;
+  color: inherit;
+}
+.embeddedNav .brand,
+.embeddedNav .account { display: none; }
+.embeddedNav nav { display: flex; flex-wrap: wrap; gap: 6px; overflow: auto; }
+.embeddedNav .navItem,
+.embeddedNav .navActive {
+  border: 1px solid #dfe7e2;
+  background: #fff;
+  color: #17251f;
+}
+.embeddedNav .navActive {
+  background: #112d22;
+  color: #fff;
+  border-color: #112d22;
+}
+
 @media (max-width: 1100px) {
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
