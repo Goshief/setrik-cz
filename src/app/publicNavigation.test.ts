@@ -18,7 +18,8 @@ describe("P02 public navigation contract", () => {
     const nav = read("src/components/AppNav.tsx");
     expect(nav).toContain('{ href: "/slevy", label: "Kategorie" }');
     expect(nav).toContain('{ href: "/obchody", label: "Obchody" }');
-    expect(nav).toContain('href="/poloha"');
+    expect(nav).toContain('aria-haspopup="dialog"');
+    expect(nav).toContain("<LocationPicker modal");
     expect(nav).toContain('href: "/muj-nakupni-seznam"');
     expect(nav).toContain('action="/akce"');
     expect(nav).toContain('name="q"');

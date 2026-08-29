@@ -52,7 +52,8 @@ describe("Plán nákupu routes", () => {
 
   it("načte aktivní pobočky a předá radius jako allowedStoreIds", () => {
     const client = source("./plan-nakupu/PlanNakupuClient.tsx");
-    expect(client).toContain('.from("store_branches")');
+    expect(client).toContain("/api/location/nearby-stores");
+    expect(client).not.toContain('.from("store_branches")');
     expect(client).toContain("selectStoreBranchesForPreferences");
     expect(client).toContain("allowedStoreIds:");
     expect(client).toContain("activeBranchFilter.allowedStoreIds");

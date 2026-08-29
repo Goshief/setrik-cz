@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { branchesWithinRadius, distanceKm, nearestRetailersWithinPreferences } from "./location";
+import {
+  boundingBoxForRadius,
+  branchesWithinRadius,
+  distanceKm,
+  nearestRetailersWithinPreferences,
+} from "./location";
 
 const vyskov = { latitude: 49.2775, longitude: 16.9989 };
 
@@ -30,5 +35,30 @@ describe("location filtering", () => {
     const result = nearestRetailersWithinPreferences(branches, { ...vyskov, radiusKm: 5, maxStores: 2 });
     expect(new Set(result.map(branch => branch.retailerId))).toEqual(new Set(["a", "b"]));
     expect(result.map(branch => branch.id)).toEqual(["a1", "a2", "b1"]);
+  });
+
+  it("creates a bounded query box that contains the radius edges", () => {
+    const box = boundingBoxForRadius(vyskov, 50);
+    expect(box.minLatitude).toBeLessThan(vyskov.latitude);
+    expect(box.maxLatitude).toBeGreaterThan(vyskov.latitude);
+    expect(box.minLongitude).toBeLessThan(vyskov.longitude);
+    expect(box.maxLongitude).toBeGreaterThan(vyskov.longitude);
+    expect(
+      distanceKm(vyskov, {
+        latitude: box.maxLatitude,
+        longitude: vyskov.longitude,
+      }),
+    ).toBeCloseTo(50, 0);
+  });
+
+  it("supports a 100 metre radius", () => {
+    const result = branchesWithinRadius(
+      [
+        { id: 1, retailerId: "a", latitude: 49.2779, longitude: 16.9989 },
+        { id: 2, retailerId: "b", latitude: 49.279, longitude: 16.9989 },
+      ],
+      { ...vyskov, radiusKm: 0.1 },
+    );
+    expect(result.map((branch) => branch.id)).toEqual([1]);
   });
 });

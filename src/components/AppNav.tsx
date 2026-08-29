@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { AuthNav } from "@/components/AuthNav";
 import { AdminNavLink } from "@/components/AdminNavLink";
+import { LocationPicker } from "@/components/LocationPicker";
 import styles from "./AppNav.module.css";
 
 type Props = {
@@ -32,6 +34,7 @@ export function isAppNavItemActive(pathname: string, href: string): boolean {
 
 export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
   const pathname = usePathname();
+  const [locationOpen, setLocationOpen] = useState(false);
   const dbOk = dbConfigured === true;
   const existingHrefs = new Set(navItems.map((item) => item.href));
   const visibleItems = [
@@ -45,13 +48,15 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
         <Link href="/" className={styles.brand} aria-label="Šetřík – domů">
           Šetřík
         </Link>
-        <Link
-          href="/poloha"
-          className={isAppNavItemActive(pathname, "/poloha") ? styles.locationActive : styles.location}
-          aria-current={isAppNavItemActive(pathname, "/poloha") ? "page" : undefined}
+        <button
+          type="button"
+          className={styles.location}
+          onClick={() => setLocationOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={locationOpen}
         >
           <span aria-hidden="true">📍</span> Nastavit polohu
-        </Link>
+        </button>
         <form className={styles.search} action="/akce" method="get" role="search">
           <label className={styles.searchLabel} htmlFor="global-offer-search">
             Hledat produkt, značku nebo obchod
@@ -94,6 +99,9 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
           }
         />
       </nav>
+      {locationOpen ? (
+        <LocationPicker modal onClose={() => setLocationOpen(false)} />
+      ) : null}
     </header>
   );
 }
