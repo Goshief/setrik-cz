@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { OfferRow } from "@/lib/offers";
+import type { OfferRow } from "@/lib/offerDisplay";
 import { buildOfferSlug } from "@/lib/offerSlug";
 import { offerCardMapKey } from "@/lib/offerId";
 import type { ProductCardData } from "@/components/prehled/types";
