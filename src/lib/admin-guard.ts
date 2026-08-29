@@ -6,6 +6,7 @@ import {
   InvalidSupabaseServiceRoleKeyError,
 } from "@/lib/supabaseAdmin";
 import { getServerUserSafe, shouldTreatAsGuest } from "@/lib/supabase/authServer";
+import { hasSupabaseBrowserSessionCookie } from "@/lib/supabase/sessionCookie";
 import {
   getSupabaseServiceRoleKeyFromEnv,
   getSupabaseUrlFromEnv,
@@ -17,6 +18,8 @@ import {
   extractRequestMetadata,
   sanitizeErrorMessage,
 } from "@/lib/admin-audit-logger";
+
+export { hasSupabaseBrowserSessionCookie };
 
 type GuardOk = {
   ok: true;
@@ -40,15 +43,6 @@ function shouldBypassAdminInLocalDev() {
 
 function runtimeLabel(): string {
   return process.env.NEXT_RUNTIME === "edge" ? "edge" : "nodejs";
-}
-
-/**
- * Supabase SSR session cookie (včetně chunků). Bez čtení hodnot — jen přítomnost.
- * Slouží k fail-closed 401 před voláním createServerSupabaseClient u API route.
- */
-export function hasSupabaseBrowserSessionCookie(request: Request): boolean {
-  const raw = request.headers.get("cookie") ?? "";
-  return /\bsb-[^=\s;]+-auth-token(?:\.[0-9]+)?=/i.test(raw);
 }
 
 function supabaseUrlHostSafe(): string {
