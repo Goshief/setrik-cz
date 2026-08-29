@@ -117,12 +117,12 @@ describe("fetchOffersForHome search query", () => {
   it("filters active offers before applying the row limit", async () => {
     const calls: string[] = [];
     const futureRows = Array.from({ length: 100 }, (_, index) => ({
-      ...dbRow(`future-${index}`),
+      ...dbRow(String(index + 1)),
       is_active_today: false,
     }));
     const activeRows = [
-      { ...dbRow("active-1"), is_active_today: true },
-      { ...dbRow("active-2"), is_active_today: true },
+      { ...dbRow("1001"), is_active_today: true },
+      { ...dbRow("1002"), is_active_today: true },
     ];
     const client = fakeClient([...futureRows, ...activeRows], [], calls);
 
@@ -140,6 +140,6 @@ describe("fetchOffersForHome search query", () => {
 
     expect(calls).toContain("eq:is_active_today:true");
     expect(calls).toContain("limit:2");
-    expect(rows.map((row) => row.id)).toEqual(["active-1", "active-2"]);
+    expect(rows.map((row) => row.id)).toEqual(["1001", "1002"]);
   });
 });
