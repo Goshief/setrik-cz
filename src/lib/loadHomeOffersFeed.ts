@@ -101,31 +101,21 @@ const HOME_QUERY_LIMIT = 40;
 const OFFER_LOAD_TIMEOUT_MS = 15_000;
 const OFFER_LOAD_ATTEMPTS = 2;
 const OFFER_RETRY_DELAY_MS = 250;
-const ALLOW_EMPTY_STATIC_BUILD_ENV = "HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD";
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function mustFailClosed(search: string, page: "home" | "hledani"): boolean {
-  return (
-    page === "home" &&
-    search.trim() === "" &&
-    process.env[ALLOW_EMPTY_STATIC_BUILD_ENV] !== "1"
-  );
 }
 
 async function loadOffersWithRetry(
   search: string,
   sqlSort: ReturnType<typeof mapFeedSortToHomeOffersSort>,
   rowLimit: number,
-  rejectEmptyDefaultFeed: boolean,
 ): Promise<UserFeedBundle> {
   let lastError: unknown = new Error("offers load failed");
 
   for (let attempt = 1; attempt <= OFFER_LOAD_ATTEMPTS; attempt += 1) {
     try {
-      const bundle = await withTimeout(
+      return await withTimeout(
         (signal) =>
           fetchOffersForUserFeedWithAbortSignal(
             signal,
@@ -139,10 +129,6 @@ async function loadOffersWithRetry(
         OFFER_LOAD_TIMEOUT_MS,
         "offers",
       );
-      if (rejectEmptyDefaultFeed && bundle.offers.length === 0) {
-        throw new Error("homepage_default_feed_returned_zero_offers");
-      }
-      return bundle;
     } catch (error) {
       lastError = error;
       logHomeLoadError(error);
@@ -174,8 +160,6 @@ export async function loadHomeOffersFeedUncached(
   }
 
   const missingDbConfig = !isSupabaseConfigured();
-  const failClosed = mustFailClosed(search, page);
-
   const sqlSort = mapFeedSortToHomeOffersSort(feedSort);
   const rowLimit = page === "home"
     ? HOME_QUERY_LIMIT
@@ -184,39 +168,29 @@ export async function loadHomeOffersFeedUncached(
   try {
     if (missingDbConfig) {
       throw new Error("homepage_database_not_configured");
-    } else {
-      const bundle = await loadOffersWithRetry(
-        search,
-        sqlSort,
-        rowLimit,
-        failClosed,
+    }
+
+    const bundle = await loadOffersWithRetry(search, sqlSort, rowLimit);
+    offers = sortOffersForFeedMode(bundle.offers, feedSort);
+    if (page === "home") {
+      offers = prioritizeHomepageOffers(offers).slice(0, HOME_DISPLAY_LIMIT);
+    } else if (feedSort === "savings_desc") {
+      offers = offers.slice(0, 200);
+    }
+    feedMetrics = bundle.metrics;
+
+    if (page === "home" && search.trim() === "" && offers.length === 0) {
+      console.warn(
+        "[HomeFeed] default homepage feed is empty; rendering homepage fallback product/category blocks",
       );
-      offers = sortOffersForFeedMode(bundle.offers, feedSort);
-      if (page === "home") {
-        offers = prioritizeHomepageOffers(offers).slice(0, HOME_DISPLAY_LIMIT);
-      } else if (feedSort === "savings_desc") {
-        offers = offers.slice(0, 200);
-      }
-      feedMetrics = bundle.metrics;
-      if (
-        page === "home" &&
-        search.trim() === "" &&
-        offers.length === 0 &&
-        process.env[ALLOW_EMPTY_STATIC_BUILD_ENV] === "1"
-      ) {
-        console.warn(
-          `[HomeFeed] empty default feed accepted only because ${ALLOW_EMPTY_STATIC_BUILD_ENV}=1; this artifact must not be deployed`,
-        );
-      }
     }
   } catch (error) {
-    if (failClosed) {
-      throw new Error(
-        `homepage_default_feed_unavailable: ${serializeUnknownError(error)}`,
-        { cause: error },
-      );
+    logHomeLoadError(error);
+    // Homepage má vlastní produktové/kategoriální fallbacky. Výpadek feedu proto
+    // nesmí shodit celou homepage ani skrýt tyto bloky.
+    if (!(page === "home" && search.trim() === "")) {
+      errorMessage = "Nepodařilo se načíst nabídky. Zkuste to prosím znovu.";
     }
-    errorMessage = "Nepodařilo se načíst nabídky. Zkuste to prosím znovu.";
     if (process.env.NODE_ENV === "development") {
       errorDetail = serializeUnknownError(error);
     }
