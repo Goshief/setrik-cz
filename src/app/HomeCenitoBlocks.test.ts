@@ -36,7 +36,7 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).not.toMatch(/\d+[,.]\d*\s*Kč/);
   });
 
-  it("zobrazí produktový fallback také v Akčních letácích bez falešného obchodu a ceny", () => {
+  it("zobrazí v Akčních letácích odkazy na prodejny, když živé nabídky nejsou dostupné", () => {
     const html = renderToStaticMarkup(
       createElement(HomeLeafletsBlock, { offers: [] }),
     );
@@ -44,9 +44,11 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).toContain("Akční letáky");
     expect(html).toContain('data-home-leaflets-state="fallback"');
     expect(html).toContain('href="/akce"');
-    expect(html).toContain('href="/hledani?q=');
-    expect(html).toContain("Najít aktuální nabídky");
-    expect(html).not.toMatch(/href="\/obchody\/(?:lidl|kaufland|billa|albert)"/);
+    expect(html).toContain('href="/obchody/lidl"');
+    expect(html).toContain('href="/obchody/kaufland"');
+    expect(html).toContain('href="/obchody/billa"');
+    expect(html).toContain('href="/obchody/albert"');
+    expect(html).toContain("Zobrazit akce");
     expect(html).not.toContain('href="/nabidky/');
     expect(html).not.toMatch(/\d+[,.]\d*\s*Kč/);
   });
