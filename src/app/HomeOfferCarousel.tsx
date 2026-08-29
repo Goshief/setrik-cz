@@ -10,7 +10,7 @@ import { resolveOfferPrice } from "@/domain/offers/priceModel";
 import { parsePrice } from "@/lib/parsePrice";
 import { formatOfferPackaging } from "@/lib/offerPackaging";
 import { comparableUnitPriceForPrice } from "@/lib/comparableUnitPrice";
-import { HOME_FALLBACK_PRODUCTS, fallbackSearchHref } from "./homeFallbackProducts";
+import { HomeRecommendedProductsLive } from "./HomeRecommendedProductsLive";
 import landing from "./homeLanding.module.css";
 
 type Props = {
@@ -96,38 +96,12 @@ export function HomeOfferCarousel({
   const slice = offers.slice(0, Math.max(0, maxCards));
 
   if (slice.length === 0) {
-    const fallbackProducts = HOME_FALLBACK_PRODUCTS.slice(0, Math.max(0, maxCards));
     return (
-      <div className={landing.carouselWrap} data-home-offers-state="fallback">
-        <ul className={landing.carousel} aria-label={ariaLabel}>
-          {fallbackProducts.map((product) => (
-            <li
-              key={`home-offer-fallback-${product.query}`}
-              className={`${landing.card} ${landing.fallbackCard}`}
-              data-testid="homepage-fallback-product-card"
-            >
-              <div className={landing.cardImageWrap}>
-                <img
-                  src={product.image}
-                  alt={product.name}
-                  className={landing.cardImage}
-                  loading="lazy"
-                />
-              </div>
-              <div className={landing.cardBody}>
-                <p className={landing.cardStore}>{product.category}</p>
-                <h3 className={landing.cardTitle}>{product.name}</h3>
-                <p className={landing.cardRecommendation}>
-                  Vyberte produkt a zobrazte právě dostupné letákové nabídky.
-                </p>
-                <Link href={fallbackSearchHref(product)} className={landing.cardDetailCta}>
-                  Najít nabídky
-                </Link>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <HomeRecommendedProductsLive
+        initialOffers={[]}
+        layout="carousel"
+        maxCards={Math.max(1, maxCards)}
+      />
     );
   }
 
