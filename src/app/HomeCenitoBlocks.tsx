@@ -21,25 +21,6 @@ const categories = [
   ["Zvířata", "pets", "zvířata"],
 ] as const;
 
-const productImageBase =
-  "https://qeemacnpokbklmmyidet.supabase.co/storage/v1/object/public/product-types";
-
-const fallbackRecommendedProducts = [
-  ["Ovoce a zelenina", "banan.png", "ovoce zelenina"],
-  ["Čerstvá zelenina", "rajce.png", "zelenina"],
-  ["Sladkosti", "cokolada.png", "čokoláda"],
-  ["Káva a čaj", "kava.png", "káva"],
-  ["Uzeniny", "salam.png", "uzeniny"],
-  ["Šunky", "sunka.png", "šunka"],
-] as const;
-
-const fallbackLeaflets = [
-  ["Lidl", "lidl"],
-  ["Kaufland", "kaufland"],
-  ["Billa", "billa"],
-  ["Albert", "albert"],
-] as const;
-
 function storeName(offer: OfferRow): string {
   return String(
     (offer as unknown as Record<string, unknown>).store_name ??
@@ -50,9 +31,6 @@ function storeName(offer: OfferRow): string {
 }
 
 export function HomeCategoriesBlock({ embedded = false }: { embedded?: boolean }) {
-  // Kategorie mají na homepage jediné místo: přímo pod nákupním košíkem.
-  // Starší samostatné volání v HomeFeedView necháváme dočasně bez výstupu,
-  // aby se rail nevykreslil dvakrát.
   if (!embedded) return null;
 
   return (
@@ -91,38 +69,26 @@ export function HomeLeafletsBlock({ offers }: { offers: OfferRow[] }) {
         <Link href="/akce" className={styles.moreLink}>Všechny akce</Link>
       </div>
       <div className={styles.leafletGrid}>
-        {leafletOffers.length > 0
-          ? leafletOffers.map((offer, index) => {
-              const record = offer as unknown as Record<string, unknown>;
-              const image = typeof record.image_url === "string" ? record.image_url : typeof record.image === "string" ? record.image : "";
-              const name = String(record.product_name ?? record.name ?? record.extracted_name ?? "Akční nabídka");
-              const rawPrice = record.price ?? record.price_total ?? record.price_after_sale;
-              const price = rawPrice == null ? "" : `${String(rawPrice).replace(".", ",")} Kč`;
-              const href = `/nabidky/${buildOfferSlug(offer)}`;
-              return (
-                <Link key={`${offerCardMapKey(offer)}-${index}`} href={href} className={styles.leafletCard}>
-                  <div className={styles.leafletVisual}>
-                    {image ? <img src={image} alt="" className={styles.leafletImage} loading="lazy" /> : <span className={styles.leafletFallback}>AKCE</span>}
-                  </div>
-                  <div className={styles.leafletBody}>
-                    <strong>{storeName(offer)}</strong>
-                    <span>{name}</span>
-                    {price ? <b>{price}</b> : null}
-                  </div>
-                </Link>
-              );
-            })
-          : fallbackLeaflets.map(([store, slug]) => (
-              <Link key={slug} href={`/obchody/${slug}`} className={styles.leafletCard}>
-                <div className={styles.leafletVisual}>
-                  <span className={styles.leafletFallback}>{store}</span>
-                </div>
-                <div className={styles.leafletBody}>
-                  <strong>{store}</strong>
-                  <span>Prohlédnout aktuální nabídky obchodu</span>
-                </div>
-              </Link>
-            ))}
+        {leafletOffers.map((offer, index) => {
+          const record = offer as unknown as Record<string, unknown>;
+          const image = typeof record.image_url === "string" ? record.image_url : typeof record.image === "string" ? record.image : "";
+          const name = String(record.product_name ?? record.name ?? record.extracted_name ?? "Akční nabídka");
+          const rawPrice = record.price ?? record.price_total ?? record.price_after_sale;
+          const price = rawPrice == null ? "" : `${String(rawPrice).replace(".", ",")} Kč`;
+          const href = `/nabidky/${buildOfferSlug(offer)}`;
+          return (
+            <Link key={`${offerCardMapKey(offer)}-${index}`} href={href} className={styles.leafletCard}>
+              <div className={styles.leafletVisual}>
+                {image ? <img src={image} alt="" className={styles.leafletImage} loading="lazy" /> : <span className={styles.leafletFallback}>AKCE</span>}
+              </div>
+              <div className={styles.leafletBody}>
+                <strong>{storeName(offer)}</strong>
+                <span>{name}</span>
+                {price ? <b>{price}</b> : null}
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </section>
   );
@@ -145,43 +111,24 @@ export function HomeRecommendedProductsBlock({
         </div>
       </div>
       <div className={styles.productGrid}>
-        {recommended.length > 0
-          ? recommended.map((offer, index) => {
-              const record = offer as unknown as Record<string, unknown>;
-              const card = productCardsByOfferId[offerCardMapKey(offer)];
-              const image = typeof record.image_url === "string" ? record.image_url : typeof record.image === "string" ? record.image : "";
-              const name = String(record.product_name ?? record.name ?? record.extracted_name ?? card?.title ?? "Produkt");
-              const rawPrice = record.price ?? record.price_total ?? record.price_after_sale;
-              const price = rawPrice == null ? "" : `${String(rawPrice).replace(".", ",")} Kč`;
-              return (
-                <Link key={`${offerCardMapKey(offer)}-recommended-${index}`} href={`/nabidky/${buildOfferSlug(offer)}`} className={styles.productCard}>
-                  <div className={styles.productVisual}>
-                    {image ? <img src={image} alt="" className={styles.productImage} loading="lazy" /> : <span className={styles.productFallback}>%</span>}
-                  </div>
-                  <strong>{name}</strong>
-                  <span>{storeName(offer)}</span>
-                  {price ? <b>{price}</b> : null}
-                </Link>
-              );
-            })
-          : fallbackRecommendedProducts.map(([name, image, query]) => (
-              <Link
-                key={name}
-                href={`/hledani?q=${encodeURIComponent(query)}`}
-                className={styles.productCard}
-              >
-                <div className={styles.productVisual}>
-                  <img
-                    src={`${productImageBase}/${image}`}
-                    alt=""
-                    className={styles.productImage}
-                    loading="lazy"
-                  />
-                </div>
-                <strong>{name}</strong>
-                <span>Procházet aktuální nabídky</span>
-              </Link>
-            ))}
+        {recommended.map((offer, index) => {
+          const record = offer as unknown as Record<string, unknown>;
+          const card = productCardsByOfferId[offerCardMapKey(offer)];
+          const image = typeof record.image_url === "string" ? record.image_url : typeof record.image === "string" ? record.image : "";
+          const name = String(record.product_name ?? record.name ?? record.extracted_name ?? card?.title ?? "Produkt");
+          const rawPrice = record.price ?? record.price_total ?? record.price_after_sale;
+          const price = rawPrice == null ? "" : `${String(rawPrice).replace(".", ",")} Kč`;
+          return (
+            <Link key={`${offerCardMapKey(offer)}-recommended-${index}`} href={`/nabidky/${buildOfferSlug(offer)}`} className={styles.productCard}>
+              <div className={styles.productVisual}>
+                {image ? <img src={image} alt="" className={styles.productImage} loading="lazy" /> : <span className={styles.productFallback}>%</span>}
+              </div>
+              <strong>{name}</strong>
+              <span>{storeName(offer)}</span>
+              {price ? <b>{price}</b> : null}
+            </Link>
+          );
+        })}
       </div>
     </section>
   );
