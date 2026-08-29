@@ -28,6 +28,7 @@ const approvedCategoryImages: Record<string, string> = {
   meat: "/category-images/meat-fish.webp",
   deli: "/category-images/deli.webp",
   pantry: "/category-images/pantry.webp",
+  household: "/category-images/household.svg",
 };
 
 function storeName(offer: OfferRow): string {
