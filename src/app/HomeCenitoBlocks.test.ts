@@ -17,8 +17,8 @@ vi.mock("next/link", () => ({
   }) => createElement("a", { href, ...props }, children),
 }));
 
-describe("HomeCenitoBlocks fallbacks", () => {
-  it("vykreslí šest doporučených kategorií i bez databázových nabídek", () => {
+describe("HomeCenitoBlocks empty states", () => {
+  it("nevyrábí falešné doporučené produkty bez databázových nabídek", () => {
     const html = renderToStaticMarkup(
       createElement(HomeRecommendedProductsBlock, {
         offers: [],
@@ -27,20 +27,18 @@ describe("HomeCenitoBlocks fallbacks", () => {
     );
 
     expect(html).toContain("Doporučené produkty");
-    expect(html.match(/href="\/hledani\?q=/g)).toHaveLength(6);
-    expect(html.match(/product-types\//g)).toHaveLength(6);
+    expect(html).not.toContain('href="/hledani?q=');
+    expect(html).not.toContain("product-types/");
     expect(html).not.toContain('href="/nabidky/');
   });
 
-  it("vykreslí čtyři odkazy na obchody v letácích i při výpadku feedu", () => {
+  it("nevyrábí falešné letáky bez databázových nabídek", () => {
     const html = renderToStaticMarkup(
       createElement(HomeLeafletsBlock, { offers: [] }),
     );
 
     expect(html).toContain("Akční letáky");
-    expect(
-      html.match(/href="\/obchody\/(?:lidl|kaufland|billa|albert)"/g),
-    ).toHaveLength(4);
+    expect(html).not.toMatch(/href="\/obchody\/(?:lidl|kaufland|billa|albert)"/);
     expect(html).toContain('href="/akce"');
     expect(html).not.toContain('href="/nabidky/');
   });
