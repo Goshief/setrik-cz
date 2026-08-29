@@ -57,3 +57,137 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Location picker — layout follows the approved reference: left controls, large map, footer. */
+.locationPickerShell {
+  width: 100% !important;
+}
+
+.locationPickerCard {
+  position: relative !important;
+  overflow: hidden !important;
+  border: 1px solid #d9dce1 !important;
+  border-radius: 18px !important;
+  background: #fff !important;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.14) !important;
+}
+
+.locationPickerHeader {
+  position: absolute !important;
+  z-index: 900 !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 390px !important;
+  height: 142px !important;
+  padding: 28px 28px 18px !important;
+  border-right: 1px solid #e5e7eb !important;
+  border-bottom: 0 !important;
+  background: #fff !important;
+}
+
+.locationPickerHeader > p:first-child {
+  display: none !important;
+}
+
+.locationPickerHeader h1 {
+  margin: 0 0 8px !important;
+  font-size: 30px !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.locationPickerHeader h1::after {
+  content: "";
+}
+
+.locationPickerHeader > p:last-child {
+  max-width: 320px !important;
+  color: #64748b !important;
+  font-size: 14px !important;
+  line-height: 1.45 !important;
+}
+
+.locationPickerGrid {
+  display: grid !important;
+  grid-template-columns: 390px minmax(0, 1fr) !important;
+  min-height: 700px !important;
+}
+
+.locationPickerPanel {
+  min-width: 0 !important;
+  padding: 158px 28px 24px !important;
+  border-right: 1px solid #e5e7eb !important;
+  background: #fff !important;
+}
+
+.locationPickerMap {
+  position: relative !important;
+  min-height: 700px !important;
+  background: #dbe2e8 !important;
+}
+
+.locationPickerFooter {
+  min-height: 78px !important;
+  padding: 14px 26px !important;
+  border-top: 1px solid #e5e7eb !important;
+  background: #fff !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 18px !important;
+}
+
+.locationPickerFooter > div:first-child {
+  max-width: 70% !important;
+}
+
+.locationPickerFooter button {
+  min-width: 165px !important;
+  border-radius: 7px !important;
+}
+
+.locationSearch input {
+  border-radius: 6px !important;
+}
+
+.locationSuggestionList {
+  border-radius: 8px !important;
+}
+
+.branchList {
+  max-height: 250px !important;
+}
+
+@media (max-width: 900px) {
+  .locationPickerHeader {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid #e5e7eb !important;
+  }
+
+  .locationPickerGrid {
+    grid-template-columns: 1fr !important;
+    min-height: 0 !important;
+  }
+
+  .locationPickerPanel {
+    padding: 24px !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid #e5e7eb !important;
+  }
+
+  .locationPickerMap {
+    min-height: 430px !important;
+  }
+
+  .locationPickerFooter {
+    align-items: stretch !important;
+    flex-direction: column !important;
+  }
+
+  .locationPickerFooter > div:first-child {
+    max-width: none !important;
+  }
+}
