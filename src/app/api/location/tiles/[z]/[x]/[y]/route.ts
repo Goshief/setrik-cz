@@ -4,8 +4,14 @@ function parseTile(value: string | undefined): number | null {
   return Number.isSafeInteger(parsed) ? parsed : null;
 }
 
+function siteReferer(request: Request): string {
+  const incoming = request.headers.get("referer");
+  if (incoming) return incoming;
+  return `${new URL(request.url).origin}/`;
+}
+
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ z: string; x: string; y: string }> },
 ) {
   const { z, x, y } = await context.params;
@@ -21,7 +27,10 @@ export async function GET(
 
   const url = new URL(`https://api.mapy.com/v1/maptiles/basic/256/${zoom}/${tileX}/${tileY}`);
   url.searchParams.set("apikey", apiKey);
-  const upstream = await fetch(url, { cf: { cacheTtl: 86400, cacheEverything: true } } as RequestInit);
+  const upstream = await fetch(url, {
+    headers: { Referer: siteReferer(request) },
+    cf: { cacheTtl: 86400, cacheEverything: true },
+  } as RequestInit);
   if (!upstream.ok) return new Response("Tile unavailable", { status: upstream.status });
 
   return new Response(upstream.body, {

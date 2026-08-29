@@ -13,6 +13,12 @@ function mapyApiKey(): string {
   return (process.env.MAPY_API_KEY ?? "").trim();
 }
 
+function siteReferer(request: Request): string {
+  const incoming = request.headers.get("referer");
+  if (incoming) return incoming;
+  return `${new URL(request.url).origin}/`;
+}
+
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams.get("q")?.trim() ?? "";
   if (query.length < 2) return NextResponse.json({ items: [] });
@@ -30,7 +36,10 @@ export async function GET(request: Request) {
   url.searchParams.set("locality", "cz");
   url.searchParams.set("apikey", apiKey);
 
-  const response = await fetch(url, { cache: "no-store" });
+  const response = await fetch(url, {
+    cache: "no-store",
+    headers: { Referer: siteReferer(request) },
+  });
   if (!response.ok) {
     return NextResponse.json({ error: "mapy_api_failed", items: [] }, { status: 502 });
   }
