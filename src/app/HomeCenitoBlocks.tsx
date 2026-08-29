@@ -3,6 +3,7 @@ import type { OfferRow } from "@/lib/offerDisplay";
 import { buildOfferSlug } from "@/lib/offerSlug";
 import { offerCardMapKey } from "@/lib/offerId";
 import type { ProductCardData } from "@/components/prehled/types";
+import { HOME_FALLBACK_PRODUCTS, fallbackSearchHref } from "./homeFallbackProducts";
 import styles from "./HomeCenitoBlocks.module.css";
 
 const categories = [
@@ -82,6 +83,8 @@ export function HomeCategoriesBlock({ embedded = false }: { embedded?: boolean }
 
 export function HomeLeafletsBlock({ offers }: { offers: OfferRow[] }) {
   const leafletOffers = offers.slice(0, 8);
+  const showFallback = leafletOffers.length === 0;
+
   return (
     <section className={styles.section} aria-labelledby="home-leaflets-heading">
       <div className={styles.sectionHeader}>
@@ -91,8 +94,19 @@ export function HomeLeafletsBlock({ offers }: { offers: OfferRow[] }) {
         </div>
         <Link href="/akce" className={styles.moreLink}>Všechny akce</Link>
       </div>
-      <div className={styles.leafletGrid}>
-        {leafletOffers.map((offer, index) => {
+      <div className={styles.leafletGrid} data-home-leaflets-state={showFallback ? "fallback" : "live"}>
+        {showFallback ? HOME_FALLBACK_PRODUCTS.map((product) => (
+          <Link key={`leaflet-fallback-${product.query}`} href={fallbackSearchHref(product)} className={styles.leafletCard}>
+            <div className={styles.leafletVisual}>
+              <img src={product.image} alt={product.name} className={styles.leafletImage} loading="lazy" />
+            </div>
+            <div className={styles.leafletBody}>
+              <strong>{product.name}</strong>
+              <span>{product.category}</span>
+              <b>Najít aktuální nabídky</b>
+            </div>
+          </Link>
+        )) : leafletOffers.map((offer, index) => {
           const record = offer as unknown as Record<string, unknown>;
           const image = typeof record.image_url === "string" ? record.image_url : typeof record.image === "string" ? record.image : "";
           const name = String(record.product_name ?? record.name ?? record.extracted_name ?? "Akční nabídka");
@@ -125,6 +139,8 @@ export function HomeRecommendedProductsBlock({
   productCardsByOfferId: Record<string, ProductCardData>;
 }) {
   const recommended = offers.slice(0, 6);
+  const showFallback = recommended.length === 0;
+
   return (
     <section className={styles.section} aria-labelledby="home-recommended-heading">
       <div className={styles.sectionHeader}>
@@ -133,8 +149,17 @@ export function HomeRecommendedProductsBlock({
           <p className={styles.lead}>Výběr nabídek, které stojí za rychlou kontrolu.</p>
         </div>
       </div>
-      <div className={styles.productGrid}>
-        {recommended.map((offer, index) => {
+      <div className={styles.productGrid} data-home-recommended-state={showFallback ? "fallback" : "live"}>
+        {showFallback ? HOME_FALLBACK_PRODUCTS.map((product) => (
+          <Link key={`recommended-fallback-${product.query}`} href={fallbackSearchHref(product)} className={styles.productCard}>
+            <div className={styles.productVisual}>
+              <img src={product.image} alt={product.name} className={styles.productImage} loading="lazy" />
+            </div>
+            <strong>{product.name}</strong>
+            <span>{product.category}</span>
+            <b>Procházet aktuální nabídky</b>
+          </Link>
+        )) : recommended.map((offer, index) => {
           const record = offer as unknown as Record<string, unknown>;
           const card = productCardsByOfferId[offerCardMapKey(offer)];
           const image = typeof record.image_url === "string" ? record.image_url : typeof record.image === "string" ? record.image : "";
