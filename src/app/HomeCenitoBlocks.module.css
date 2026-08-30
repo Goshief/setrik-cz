@@ -112,9 +112,14 @@
 }
 
 .leafletGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
   gap: 12px;
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 2px 1px 9px;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-inline: contain;
 }
 
 .leafletCard,
@@ -128,8 +133,14 @@
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
+.leafletCard {
+  flex: 0 0 170px;
+  min-width: 170px;
+  scroll-snap-align: start;
+}
+
 .leafletVisual {
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 3 / 4;
   background: linear-gradient(135deg, #f8fafc, #eef2f7);
   display: grid;
   place-items: center;
@@ -143,17 +154,30 @@
   object-fit: contain;
 }
 
+.leafletImage {
+  background: #fff;
+}
+
 .leafletFallback {
   font-weight: 900;
-  letter-spacing: 0.12em;
-  font-size: 1.2rem;
+  letter-spacing: 0.08em;
+  font-size: 1.1rem;
 }
 
 .leafletBody {
   display: grid;
   gap: 4px;
   padding: 10px 12px 12px;
-  font-size: 0.86rem;
+  font-size: 0.82rem;
+}
+
+.leafletBody strong {
+  font-size: 0.9rem;
+}
+
+.leafletBody b {
+  font-size: 0.78rem;
+  line-height: 1.25;
 }
 
 .leafletBody span,
@@ -189,10 +213,6 @@
 }
 
 @media (max-width: 1100px) {
-  .leafletGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .productGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -208,7 +228,8 @@
     padding-top: 0.8rem;
   }
 
-  .categoryRail {
+  .categoryRail,
+  .leafletGrid {
     gap: 8px;
   }
 
@@ -218,7 +239,11 @@
     min-height: 134px;
   }
 
-  .leafletGrid,
+  .leafletCard {
+    flex-basis: 150px;
+    min-width: 150px;
+  }
+
   .productGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
