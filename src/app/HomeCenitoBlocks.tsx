@@ -1,9 +1,11 @@
 import Link from "next/link";
 import type { OfferRow } from "@/lib/offerDisplay";
-import { buildOfferSlug } from "@/lib/offerSlug";
-import { offerCardMapKey } from "@/lib/offerId";
 import type { ProductCardData } from "@/components/prehled/types";
 import { HomeRecommendedProductsLive } from "./HomeRecommendedProductsLive";
+import {
+  fetchHomeLeafletPreviews,
+  type HomeLeafletPreview,
+} from "@/lib/homeLeaflets";
 import styles from "./HomeCenitoBlocks.module.css";
 
 const categories = [
@@ -45,12 +47,58 @@ const fallbackLeafletStores = [
   ["Albert", "albert"],
 ] as const;
 
-function storeName(offer: OfferRow): string {
-  return String(
-    (offer as unknown as Record<string, unknown>).store_name ??
-      (offer as unknown as Record<string, unknown>).store ??
-      offer.store_id ??
-      "Akční nabídka",
+function formatLeafletDate(value: string | null): string {
+  if (!value) return "";
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return value;
+  return `${Number(match[3])}. ${Number(match[2])}. ${match[1]}`;
+}
+
+function leafletValidity(preview: HomeLeafletPreview): string {
+  if (preview.validFrom && preview.validTo) {
+    return `${formatLeafletDate(preview.validFrom)} – ${formatLeafletDate(preview.validTo)}`;
+  }
+  if (preview.validFrom) return `Od ${formatLeafletDate(preview.validFrom)}`;
+  if (preview.validTo) return `Do ${formatLeafletDate(preview.validTo)}`;
+  return "Aktuální leták";
+}
+
+function LeafletPreviewCard({ preview }: { preview: HomeLeafletPreview }) {
+  const content = (
+    <>
+      <div className={styles.leafletVisual}>
+        <img
+          src={preview.coverUrl}
+          alt={`Náhled letáku ${preview.storeName}`}
+          className={styles.leafletImage}
+          loading="lazy"
+        />
+      </div>
+      <div className={styles.leafletBody}>
+        <strong>{preview.storeName}</strong>
+        <span>{preview.title}</span>
+        <b>{leafletValidity(preview)}</b>
+      </div>
+    </>
+  );
+
+  if (preview.href.startsWith("/")) {
+    return (
+      <Link href={preview.href} className={styles.leafletCard}>
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <a
+      href={preview.href}
+      className={styles.leafletCard}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {content}
+    </a>
   );
 }
 
@@ -88,9 +136,10 @@ export function HomeCategoriesBlock({ embedded = false }: { embedded?: boolean }
   );
 }
 
-export function HomeLeafletsBlock({ offers }: { offers: OfferRow[] }) {
-  const leafletOffers = offers.slice(0, 8);
-  const showFallback = leafletOffers.length === 0;
+export async function HomeLeafletsBlock({ offers }: { offers: OfferRow[] }) {
+  void offers;
+  const leafletPreviews = await fetchHomeLeafletPreviews();
+  const showFallback = leafletPreviews.length === 0;
 
   return (
     <section className={styles.section} aria-labelledby="home-leaflets-heading">
@@ -113,26 +162,9 @@ export function HomeLeafletsBlock({ offers }: { offers: OfferRow[] }) {
               <b>Zobrazit akce</b>
             </div>
           </Link>
-        )) : leafletOffers.map((offer, index) => {
-          const record = offer as unknown as Record<string, unknown>;
-          const image = typeof record.image_url === "string" ? record.image_url : typeof record.image === "string" ? record.image : "";
-          const name = String(record.product_name ?? record.name ?? record.extracted_name ?? "Akční nabídka");
-          const rawPrice = record.price ?? record.price_total ?? record.price_after_sale;
-          const price = rawPrice == null ? "" : `${String(rawPrice).replace(".", ",")} Kč`;
-          const href = `/nabidky/${buildOfferSlug(offer)}`;
-          return (
-            <Link key={`${offerCardMapKey(offer)}-${index}`} href={href} className={styles.leafletCard}>
-              <div className={styles.leafletVisual}>
-                {image ? <img src={image} alt="" className={styles.leafletImage} loading="lazy" /> : <span className={styles.leafletFallback}>AKCE</span>}
-              </div>
-              <div className={styles.leafletBody}>
-                <strong>{storeName(offer)}</strong>
-                <span>{name}</span>
-                {price ? <b>{price}</b> : null}
-              </div>
-            </Link>
-          );
-        })}
+        )) : leafletPreviews.map((preview) => (
+          <LeafletPreviewCard key={`leaflet-${preview.id}`} preview={preview} />
+        ))}
       </div>
     </section>
   );

@@ -17,6 +17,10 @@ vi.mock("next/link", () => ({
   }) => createElement("a", { href, ...props }, children),
 }));
 
+vi.mock("@/lib/homeLeaflets", () => ({
+  fetchHomeLeafletPreviews: vi.fn(async () => []),
+}));
+
 describe("HomeCenitoBlocks empty states", () => {
   it("při výpadku backendu nevytváří klientské dotazy a ukáže stabilní stav", () => {
     const html = renderToStaticMarkup(
@@ -37,10 +41,9 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).not.toContain('href="/nabidky/');
   });
 
-  it("zobrazí prodejny v Akčních letácích, když není dostupný feed nabídek", () => {
-    const html = renderToStaticMarkup(
-      createElement(HomeLeafletsBlock, { offers: [] }),
-    );
+  it("zobrazí prodejny v Akčních letácích, když není dostupný feed nabídek", async () => {
+    const leafletBlock = await HomeLeafletsBlock({ offers: [] });
+    const html = renderToStaticMarkup(leafletBlock);
 
     expect(html).toContain("Akční letáky");
     expect(html).toContain('data-home-leaflets-state="fallback"');
