@@ -1,7 +1,5 @@
 import Link from "next/link";
 import type { OfferRow } from "@/lib/offerDisplay";
-import { buildOfferSlug } from "@/lib/offerSlug";
-import { offerCardMapKey } from "@/lib/offerId";
 import type { ProductCardData } from "@/components/prehled/types";
 import { HomeRecommendedProductsLive } from "./HomeRecommendedProductsLive";
 import {
@@ -48,15 +46,6 @@ const fallbackLeafletStores = [
   ["Billa", "billa"],
   ["Albert", "albert"],
 ] as const;
-
-function storeName(offer: OfferRow): string {
-  return String(
-    (offer as unknown as Record<string, unknown>).store_name ??
-      (offer as unknown as Record<string, unknown>).store ??
-      offer.store_id ??
-      "Akční nabídka",
-  );
-}
 
 function formatLeafletDate(value: string | null): string {
   if (!value) return "";
