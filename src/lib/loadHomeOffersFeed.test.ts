@@ -133,7 +133,7 @@ describe("loadHomeOffersFeed", () => {
 
     expect(result.offers).toEqual([]);
     expect(result.errorMessage).toBe("");
-    expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(2);
+    expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(1);
   });
 
   it("reports a query backend failure as an error, not a valid zero-result catalog", async () => {
@@ -154,7 +154,7 @@ describe("loadHomeOffersFeed", () => {
     expect(result.errorMessage).toBe(
       "Nepodařilo se načíst nabídky. Zkuste to prosím znovu.",
     );
-    expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(2);
+    expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(1);
   });
 
   it("aborts a timed-out request and ignores its late completion", async () => {

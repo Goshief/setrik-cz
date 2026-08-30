@@ -98,8 +98,9 @@ export function withTimeout<T>(
 
 const HOME_DISPLAY_LIMIT = 40;
 const HOME_QUERY_LIMIT = 40;
-const OFFER_LOAD_TIMEOUT_MS = 15_000;
-const OFFER_LOAD_ATTEMPTS = 2;
+const OFFER_LOAD_TIMEOUT_MS = 8_000;
+// Do not amplify a database outage: one bounded attempt per server render.
+const OFFER_LOAD_ATTEMPTS = 1;
 const OFFER_RETRY_DELAY_MS = 250;
 
 function wait(ms: number): Promise<void> {
