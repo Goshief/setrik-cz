@@ -18,7 +18,7 @@ vi.mock("next/link", () => ({
 }));
 
 describe("HomeCenitoBlocks empty states", () => {
-  it("načítá doporučené produkty ze Supabase místo hardcoded produktového fallbacku", () => {
+  it("při výpadku backendu nevytváří klientské dotazy a ukáže stabilní stav", () => {
     const html = renderToStaticMarkup(
       createElement(HomeRecommendedProductsBlock, {
         offers: [],
@@ -28,8 +28,8 @@ describe("HomeCenitoBlocks empty states", () => {
 
     expect(html).toContain("Doporučené produkty");
     expect(html).toContain("Výběr aktuálních produktů přímo z databáze nabídek.");
-    expect(html).toContain('data-home-recommended-state="loading-supabase"');
-    expect(html).toContain("Načítám aktuální produkty z databáze nabídek…");
+    expect(html).toContain('data-home-recommended-state="backend-unavailable"');
+    expect(html).toContain("Aktuální produkty jsou dočasně nedostupné.");
     expect(html).not.toContain("Doporučený výběr:");
     expect(html).not.toContain("Máslo");
     expect(html).not.toContain("Sýr");
