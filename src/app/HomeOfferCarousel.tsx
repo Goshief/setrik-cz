@@ -23,6 +23,8 @@ type Props = {
   ariaLabel?: string;
   /** Interní kontrola důvěryhodných obrázků; produkční volající ji nezapíná. */
   showImageDebug?: boolean;
+  /** True when the offers database could not be queried. Empty success is false. */
+  unavailable?: boolean;
 };
 
 const MAX_CARDS = 18;
@@ -92,6 +94,7 @@ export function HomeOfferCarousel({
   maxCards = MAX_CARDS,
   ariaLabel = "Výběr nabídek",
   showImageDebug = false,
+  unavailable = false,
 }: Props) {
   const slice = offers.slice(0, Math.max(0, maxCards));
 
@@ -101,6 +104,7 @@ export function HomeOfferCarousel({
         initialOffers={[]}
         layout="carousel"
         maxCards={Math.max(1, maxCards)}
+        unavailable={unavailable}
       />
     );
   }

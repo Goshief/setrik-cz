@@ -114,7 +114,7 @@ export async function HomeFeedView({
   const footerNote = noteBlock?.text ?? homeContent?.["home.landing.footer_note"]?.value ?? HOME_LANDING.footerLeafletDisclaimer;
   const showHero = homeBundle?.unavailable ? true : heroBlock == null ? true : heroBlock.enabled;
   const showFeedSection = homeBundle?.unavailable ? true : feedBlock == null ? true : feedBlock.enabled;
-  const { offers: loadedOffers, feedMetrics, errorMessage, errorDetail } = await loadHomeOffersFeed(search, feedSort, page);
+  const { offers: loadedOffers, feedMetrics, errorMessage, errorDetail, unavailable: feedUnavailable } = await loadHomeOffersFeed(search, feedSort, page);
   const offers = loadedOffers;
   const missingDbConfig = !isSupabaseConfigured();
   const statusDate = new Date().toISOString().slice(0, 10);
@@ -170,7 +170,7 @@ export async function HomeFeedView({
           <div className={isLandingHome ? landing.homeContentMain : undefined}>
             {isLandingHome ? <HomeCartStrip offerSavingsById={offerSavingsById} /> : null}
             {isLandingHome ? <HomeCategoriesBlock /> : null}
-            {isLandingHome ? <HomeRecommendedProductsBlock offers={offers} productCardsByOfferId={productCardsByOfferId} /> : null}
+            {isLandingHome ? <HomeRecommendedProductsBlock offers={offers} productCardsByOfferId={productCardsByOfferId} unavailable={feedUnavailable} /> : null}
 
             <section className={styles.resultsBlock} aria-labelledby="home-results-heading">
               <h2 id="home-results-heading" className={styles.resultsHeading}>{hasSearchQuery ? HLEDANI_RESULTS_CARDS.sectionHeading : isLandingHome && showFeedSection ? feedTitle : HOME_SEARCH_RESULTS.heading}</h2>
@@ -178,9 +178,25 @@ export async function HomeFeedView({
             </section>
 
             {!errorMessage && (
-              <p className={styles.resultCount} role="status" data-home-feed-state={isLandingHome && offers.length === 0 ? "fallback" : "live"}>
+              <p
+                className={styles.resultCount}
+                role="status"
+                data-home-feed-state={
+                  offers.length > 0
+                    ? "live"
+                    : feedUnavailable
+                      ? "unavailable"
+                      : isLandingHome
+                        ? "empty"
+                        : "live"
+                }
+              >
                 {isLandingHome && offers.length === 0 ? (
-                  <>Načítáme aktuální produkty přímo z databáze nabídek.</>
+                  feedUnavailable ? (
+                    <>Aktuální produkty jsou dočasně nedostupné.</>
+                  ) : (
+                    <>V databázi teď nejsou žádné aktuální letákové nabídky.</>
+                  )
                 ) : (
                   <>V tomto výběru: <strong>{offers.length}</strong>{" "}{nabidkySlovo(offers.length)}{offers.length >= 200 ? " (limit dotazu 200)" : ""}</>
                 )}
@@ -188,7 +204,7 @@ export async function HomeFeedView({
               </p>
             )}
 
-            {isLandingHome ? <HomeOfferCarousel offers={offers} statusDateYmd={statusDate} productCardsByOfferId={productCardsByOfferId} showImageDebug={process.env.NODE_ENV === "development"} /> : hledaniFullChrome ? <><HledaniResultsDeck offers={offers} statusDateYmd={statusDate} cardFilter={cardFilter} timingFilter={timingFilter} detailBaseHref={hledaniBaseHref} productCardsByOfferId={productCardsByOfferId} /><HledaniPremiumUpsell /></> : <HledaniOfferCards offers={offers} statusDateYmd={statusDate} detailBaseHref={hledaniBaseHref} />}
+            {isLandingHome ? <HomeOfferCarousel offers={offers} statusDateYmd={statusDate} productCardsByOfferId={productCardsByOfferId} showImageDebug={process.env.NODE_ENV === "development"} unavailable={feedUnavailable} /> : hledaniFullChrome ? <><HledaniResultsDeck offers={offers} statusDateYmd={statusDate} cardFilter={cardFilter} timingFilter={timingFilter} detailBaseHref={hledaniBaseHref} productCardsByOfferId={productCardsByOfferId} /><HledaniPremiumUpsell /></> : <HledaniOfferCards offers={offers} statusDateYmd={statusDate} detailBaseHref={hledaniBaseHref} />}
             {page === "hledani" && detailOffer ? <HledaniDetailDrawer offer={detailOffer} statusDateYmd={statusDate} closeHref={hledaniBaseHref} productCard={detailProductCard} /> : null}
             {isLandingHome ? <p className={landing.feedAdFormatsNote}>{HOME_LANDING.feedAdFormatsNote}</p> : null}
             {errorMessage && <div className={styles.error}><p>{errorMessage}</p>{errorDetail ? <pre className={styles.errorDetail}>{errorDetail}</pre> : null}</div>}

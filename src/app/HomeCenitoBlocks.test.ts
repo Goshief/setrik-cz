@@ -23,6 +23,7 @@ describe("HomeCenitoBlocks empty states", () => {
       createElement(HomeRecommendedProductsBlock, {
         offers: [],
         productCardsByOfferId: {},
+        unavailable: true,
       }),
     );
 
@@ -35,6 +36,58 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).not.toContain("Sýr");
     expect(html).not.toContain("product-types/butter.png");
     expect(html).not.toContain('href="/nabidky/');
+  });
+
+  it("odliší prázdný výsledek databáze od výpadku backendu", () => {
+    const html = renderToStaticMarkup(
+      createElement(HomeRecommendedProductsBlock, {
+        offers: [],
+        productCardsByOfferId: {},
+        unavailable: false,
+      }),
+    );
+
+    expect(html).toContain('data-home-recommended-state="empty"');
+    expect(html).toContain("V databázi teď nejsou žádné aktuální letákové nabídky.");
+    expect(html).not.toContain("Aktuální produkty jsou dočasně nedostupné.");
+    expect(html).not.toContain('href="/nabidky/');
+  });
+
+  it("vykreslí aktuální produkty z databáze nabídek", () => {
+    const html = renderToStaticMarkup(
+      createElement(HomeRecommendedProductsBlock, {
+        offers: [
+          {
+            id: "42",
+            store_id: "lidl",
+            extracted_name: "Máslo 250 g",
+            normalized_name: "maslo 250 g",
+            product_name: "Máslo 250 g",
+            store_name: "Lidl",
+            price_after_sale: 39.9,
+            price_total: 49.9,
+            brand: null,
+            category: "Mléčné",
+            unit_price_value: 159.6,
+            unit_price_unit: "CZK/kg",
+            review_status: "published",
+            review_reason: null,
+            approved_image_key: "butter.png",
+          },
+        ],
+        productCardsByOfferId: {},
+        unavailable: false,
+      }),
+    );
+
+    expect(html).toContain("Doporučené produkty");
+    expect(html).toContain('data-home-recommended-state="server-products"');
+    expect(html).toContain("Máslo 250 g");
+    expect(html).toContain("Lidl");
+    expect(html).toContain("39,9 Kč");
+    expect(html).toContain('href="/nabidky/');
+    expect(html).not.toContain("Aktuální produkty jsou dočasně nedostupné.");
+    expect(html).not.toContain("V databázi teď nejsou žádné aktuální letákové nabídky.");
   });
 
   it("zobrazí prodejny v Akčních letácích, když není dostupný feed nabídek", () => {
