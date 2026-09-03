@@ -23,6 +23,10 @@ describe("Cloudflare critical-route CPU guard", () => {
     for (const route of ["index", "prihlaseni", "slevy", "poloha", "zrnka", "podminky"]) {
       expect(publisher).toContain(`["${route}.html", "${route}.html"]`);
     }
+    expect(publisher).not.toContain("home/offers");
+    expect(read("src/app/api/home/offers/route.ts")).toContain(
+      'export const dynamic = "force-dynamic"',
+    );
     expect(publisher).toContain('"api", "health"');
     expect(publisher).toContain('supabase: "not_checked"');
     expect(assetHeaders).toContain("X-Content-Type-Options: nosniff");

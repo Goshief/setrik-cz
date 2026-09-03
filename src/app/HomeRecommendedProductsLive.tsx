@@ -16,6 +16,7 @@ type Props = {
   maxCards?: number;
   /** True when the offers database could not be queried. Empty success is false. */
   unavailable?: boolean;
+  loading?: boolean;
 };
 
 function storeName(offer: OfferRow): string {
@@ -71,6 +72,7 @@ export function HomeRecommendedProductsLive({
   layout = "grid",
   maxCards = layout === "carousel" ? 12 : 6,
   unavailable = false,
+  loading = false,
 }: Props) {
   const offers = useMemo(
     () => uniqueProducts(initialOffers, maxCards),
@@ -78,10 +80,12 @@ export function HomeRecommendedProductsLive({
   );
 
   if (offers.length === 0) {
-    const state = unavailable ? "backend-unavailable" : "empty";
-    const text = unavailable
-      ? "Aktuální produkty jsou dočasně nedostupné."
-      : "V databázi teď nejsou žádné aktuální letákové nabídky.";
+    const state = loading ? "loading" : unavailable ? "backend-unavailable" : "empty";
+    const text = loading
+      ? "Načítáme nabídky…"
+      : unavailable
+        ? "Aktuální produkty jsou dočasně nedostupné."
+        : "V databázi teď nejsou žádné aktuální letákové nabídky.";
 
     if (layout === "carousel") {
       return (

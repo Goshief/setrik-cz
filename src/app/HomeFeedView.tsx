@@ -28,15 +28,11 @@ import { HomeHowItWorks } from "./HomeHowItWorks";
 import { HomeHero } from "./HomeHero";
 import { HomeEsterkaPremiumStrip } from "./HomeEsterkaPremiumStrip";
 import { HomeCartStrip } from "./HomeCartStrip";
-import { HomeOfferCarousel } from "./HomeOfferCarousel";
+import { HomeLandingOffers } from "./HomeLandingOffers";
 import { HomePremiumFeedCta } from "./HomePremiumFeedCta";
 import { HomeTrustStrip } from "./HomeTrustStrip";
 import { HomeShoppingListPanel } from "./HomeShoppingListPanel";
-import {
-  HomeCategoriesBlock,
-  HomeLeafletsBlock,
-  HomeRecommendedProductsBlock,
-} from "./HomeCenitoBlocks";
+import { HomeCategoriesBlock, HomeLeafletsBlock } from "./HomeCenitoBlocks";
 import type { FeedSortMode } from "@/lib/feedSort";
 import type { HledaniCardFilter, HledaniTimingFilter } from "@/lib/hledaniUrl";
 import { buildHledaniHref } from "@/lib/hledaniUrl";
@@ -170,43 +166,32 @@ export async function HomeFeedView({
           <div className={isLandingHome ? landing.homeContentMain : undefined}>
             {isLandingHome ? <HomeCartStrip offerSavingsById={offerSavingsById} /> : null}
             {isLandingHome ? <HomeCategoriesBlock /> : null}
-            {isLandingHome ? <HomeRecommendedProductsBlock offers={offers} productCardsByOfferId={productCardsByOfferId} unavailable={feedUnavailable} /> : null}
-
-            <section className={styles.resultsBlock} aria-labelledby="home-results-heading">
-              <h2 id="home-results-heading" className={styles.resultsHeading}>{hasSearchQuery ? HLEDANI_RESULTS_CARDS.sectionHeading : isLandingHome && showFeedSection ? feedTitle : HOME_SEARCH_RESULTS.heading}</h2>
-              <p className={styles.resultsLead}>{hasSearchQuery ? HLEDANI_RESULTS_CARDS.sectionLead : isLandingHome && showFeedSection ? feedLead : HOME_SEARCH_RESULTS.lead}</p>
-            </section>
-
-            {!errorMessage && (
-              <p
-                className={styles.resultCount}
-                role="status"
-                data-home-feed-state={
-                  offers.length > 0
-                    ? "live"
-                    : feedUnavailable
-                      ? "unavailable"
-                      : isLandingHome
-                        ? "empty"
-                        : "live"
-                }
-              >
-                {isLandingHome && offers.length === 0 ? (
-                  feedUnavailable ? (
-                    <>Aktuální produkty jsou dočasně nedostupné.</>
-                  ) : (
-                    <>V databázi teď nejsou žádné aktuální letákové nabídky.</>
-                  )
-                ) : (
-                  <>V tomto výběru: <strong>{offers.length}</strong>{" "}{nabidkySlovo(offers.length)}{offers.length >= 200 ? " (limit dotazu 200)" : ""}</>
+            {isLandingHome ? (
+              <HomeLandingOffers
+                initialOffers={offers}
+                initialUnavailable={feedUnavailable}
+                initialProductCardsByOfferId={productCardsByOfferId}
+                initialStatusDateYmd={statusDate}
+                feedTitle={showFeedSection ? feedTitle : HOME_SEARCH_RESULTS.heading}
+                feedLead={showFeedSection ? feedLead : HOME_SEARCH_RESULTS.lead}
+                showImageDebug={process.env.NODE_ENV === "development"}
+              />
+            ) : (
+              <>
+                <section className={styles.resultsBlock} aria-labelledby="home-results-heading">
+                  <h2 id="home-results-heading" className={styles.resultsHeading}>{hasSearchQuery ? HLEDANI_RESULTS_CARDS.sectionHeading : HOME_SEARCH_RESULTS.heading}</h2>
+                  <p className={styles.resultsLead}>{hasSearchQuery ? HLEDANI_RESULTS_CARDS.sectionLead : HOME_SEARCH_RESULTS.lead}</p>
+                </section>
+                {!errorMessage && (
+                  <p className={styles.resultCount} role="status" data-home-feed-state="live">
+                    <>V tomto výběru: <strong>{offers.length}</strong>{" "}{nabidkySlovo(offers.length)}{offers.length >= 200 ? " (limit dotazu 200)" : ""}</>
+                    {process.env.NODE_ENV === "development" && feedMetrics ? <>{" "}· pipeline: vstup {feedMetrics.inputCount}, po filtru {feedMetrics.outputCount}, expirováno {feedMetrics.blockedByReason.expired}, duplicity −{feedMetrics.duplicateDropped}, režim <code>{feedMetrics.pipelineMode}</code></> : null}
+                  </p>
                 )}
-                {process.env.NODE_ENV === "development" && feedMetrics ? <>{" "}· pipeline: vstup {feedMetrics.inputCount}, po filtru {feedMetrics.outputCount}, expirováno {feedMetrics.blockedByReason.expired}, duplicity −{feedMetrics.duplicateDropped}, režim <code>{feedMetrics.pipelineMode}</code></> : null}
-              </p>
+                {hledaniFullChrome ? <><HledaniResultsDeck offers={offers} statusDateYmd={statusDate} cardFilter={cardFilter} timingFilter={timingFilter} detailBaseHref={hledaniBaseHref} productCardsByOfferId={productCardsByOfferId} /><HledaniPremiumUpsell /></> : <HledaniOfferCards offers={offers} statusDateYmd={statusDate} detailBaseHref={hledaniBaseHref} />}
+              </>
             )}
-
-            {isLandingHome ? <HomeOfferCarousel offers={offers} statusDateYmd={statusDate} productCardsByOfferId={productCardsByOfferId} showImageDebug={process.env.NODE_ENV === "development"} unavailable={feedUnavailable} /> : hledaniFullChrome ? <><HledaniResultsDeck offers={offers} statusDateYmd={statusDate} cardFilter={cardFilter} timingFilter={timingFilter} detailBaseHref={hledaniBaseHref} productCardsByOfferId={productCardsByOfferId} /><HledaniPremiumUpsell /></> : <HledaniOfferCards offers={offers} statusDateYmd={statusDate} detailBaseHref={hledaniBaseHref} />}
             {page === "hledani" && detailOffer ? <HledaniDetailDrawer offer={detailOffer} statusDateYmd={statusDate} closeHref={hledaniBaseHref} productCard={detailProductCard} /> : null}
-            {isLandingHome ? <p className={landing.feedAdFormatsNote}>{HOME_LANDING.feedAdFormatsNote}</p> : null}
             {errorMessage && <div className={styles.error}><p>{errorMessage}</p>{errorDetail ? <pre className={styles.errorDetail}>{errorDetail}</pre> : null}</div>}
             {!errorMessage && offers.length === 0 && !isLandingHome && <div className={styles.empty}>{missingDbConfig ? "Bez databáze feed nenabereme — zkontrolujte připojení." : search.trim() ? "Pro tohle hledání nemáme v datech žádnou nabídku — zkuste jiný dotaz nebo počkejte na další letáky." : "Zadejte výraz výše — uvidíte orientační porovnání, kde dává smysl nabídku řešit a kde ne."}</div>}
             {isLandingHome ? <HomePremiumFeedCta /> : null}

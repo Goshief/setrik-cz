@@ -38,6 +38,22 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).not.toContain('href="/nabidky/');
   });
 
+  it("během načítání z API neukáže falešný výpadek backendu", () => {
+    const html = renderToStaticMarkup(
+      createElement(HomeRecommendedProductsBlock, {
+        offers: [],
+        productCardsByOfferId: {},
+        unavailable: true,
+        loading: true,
+      }),
+    );
+
+    expect(html).toContain('data-home-recommended-state="loading"');
+    expect(html).toContain("Načítáme nabídky…");
+    expect(html).not.toContain("Aktuální produkty jsou dočasně nedostupné.");
+    expect(html).not.toContain("Načítáme aktuální produkty přímo z databáze nabídek.");
+  });
+
   it("odliší prázdný výsledek databáze od výpadku backendu", () => {
     const html = renderToStaticMarkup(
       createElement(HomeRecommendedProductsBlock, {

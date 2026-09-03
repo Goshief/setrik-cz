@@ -141,10 +141,12 @@ export function HomeLeafletsBlock({ offers }: { offers: OfferRow[] }) {
 export function HomeRecommendedProductsBlock({
   offers,
   unavailable = false,
+  loading = false,
 }: {
   offers: OfferRow[];
   productCardsByOfferId: Record<string, ProductCardData>;
   unavailable?: boolean;
+  loading?: boolean;
 }) {
   return (
     <section className={styles.section} aria-labelledby="home-recommended-heading">
@@ -157,6 +159,7 @@ export function HomeRecommendedProductsBlock({
       <HomeRecommendedProductsLive
         initialOffers={offers.slice(0, 6)}
         unavailable={unavailable}
+        loading={loading}
       />
     </section>
   );

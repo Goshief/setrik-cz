@@ -25,6 +25,7 @@ type Props = {
   showImageDebug?: boolean;
   /** True when the offers database could not be queried. Empty success is false. */
   unavailable?: boolean;
+  loading?: boolean;
 };
 
 const MAX_CARDS = 18;
@@ -95,6 +96,7 @@ export function HomeOfferCarousel({
   ariaLabel = "Výběr nabídek",
   showImageDebug = false,
   unavailable = false,
+  loading = false,
 }: Props) {
   const slice = offers.slice(0, Math.max(0, maxCards));
 
@@ -105,6 +107,7 @@ export function HomeOfferCarousel({
         layout="carousel"
         maxCards={Math.max(1, maxCards)}
         unavailable={unavailable}
+        loading={loading}
       />
     );
   }

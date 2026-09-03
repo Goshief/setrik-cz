@@ -1,0 +1,75 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const loadHomeOffersFeed = vi.fn();
+
+vi.mock("@/lib/loadHomeOffersFeed", () => ({
+  loadHomeOffersFeed: (...args: unknown[]) => loadHomeOffersFeed(...args),
+}));
+
+vi.mock("@/lib/mapOfferToProductCard", () => ({
+  mapOfferRowToProductCard: (offer: { id: string }, index: number) => ({
+    id: offer.id,
+    name: `Karta ${index}`,
+    store: "Lidl",
+    currentPrice: 10,
+  }),
+}));
+
+describe("GET /api/home/offers", () => {
+  beforeEach(() => {
+    loadHomeOffersFeed.mockReset();
+  });
+
+  it("returns the bounded homepage feed for a client refresh", async () => {
+    loadHomeOffersFeed.mockResolvedValue({
+      offers: [
+        {
+          id: "42",
+          store_id: "lidl",
+          extracted_name: "Máslo",
+          normalized_name: "maslo",
+          price_total: 39.9,
+          brand: null,
+          category: null,
+          unit_price_value: null,
+          unit_price_unit: null,
+          review_status: "published",
+          review_reason: null,
+        },
+      ],
+      feedMetrics: null,
+      errorMessage: "",
+      errorDetail: "",
+      unavailable: false,
+    });
+
+    const { GET } = await import("./route");
+    const response = await GET();
+    const body = await response.json();
+
+    expect(loadHomeOffersFeed).toHaveBeenCalledWith("", "date_desc", "home");
+    expect(body.unavailable).toBe(false);
+    expect(body.offers).toHaveLength(1);
+    expect(body.offers[0]?.extracted_name).toBe("Máslo");
+    expect(body.productCardsByOfferId["42"]?.name).toBe("Karta 0");
+    expect(response.headers.get("Cache-Control")).toContain("s-maxage=60");
+  });
+
+  it("does not cache an outage as a valid empty catalog", async () => {
+    loadHomeOffersFeed.mockResolvedValue({
+      offers: [],
+      feedMetrics: null,
+      errorMessage: "Nepodařilo se načíst nabídky. Zkuste to prosím znovu.",
+      errorDetail: "",
+      unavailable: true,
+    });
+
+    const { GET } = await import("./route");
+    const response = await GET();
+    const body = await response.json();
+
+    expect(body.unavailable).toBe(true);
+    expect(body.offers).toEqual([]);
+    expect(response.headers.get("Cache-Control")).toContain("s-maxage=10");
+  });
+});
