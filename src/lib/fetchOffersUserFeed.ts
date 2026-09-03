@@ -10,6 +10,9 @@ import type { OfferRow } from "@/lib/offerDisplay";
 import type { UserFacingMetrics } from "@/domain/offers/userFacingPipeline";
 import { preferLoyaltyRowWhenFlyerPairExists } from "@/lib/mergeFlyerLoyaltyOffers";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { applyOfferEditorial, type EditorialRuntimeContext } from "@/lib/offerEditorial";
+import { applyOfferAdminOverrides } from "@/lib/offerAdminOverrides";
+import { applyOfferImageOverrides } from "@/lib/offerImageOverrides";
 
 export function todayUtcYmd(): string {
   return new Date().toISOString().slice(0, 10);
@@ -31,15 +34,10 @@ export type UserFeedBundle = {
   dataAsOfYmd: string;
 };
 
-const PUBLIC_FEED_ROW_LIMIT = 200;
-const ADMIN_FEED_ROW_LIMIT = 500;
-
 /**
- * Emergency DB protection mode.
- *
- * Public requests must perform one bounded offers read only. Expensive
- * editorial/admin/image override fan-out is temporarily skipped while the
- * primary database recovers from resource exhaustion.
+ * Nabídky pro uživatelský feed / tabulku: stejné dotazy jako `fetchOffersForHome`,
+ * po načtení projde centrálním pipeline (platnost, publikace, deduplikace) a
+ * u páru leták + karta ponechá jen řádek s věrnostní cenou (sjednocení s přehledem).
  */
 export async function fetchOffersForUserFeed(
   ...args: FetchArgs
@@ -52,12 +50,13 @@ export async function fetchOffersForUserFeedWithAbortSignal(
   signal: AbortSignal | undefined,
   ...args: FetchArgs
 ): Promise<UserFeedBundle> {
-  return fetchOffersForUserFeedInternal(signal, args);
+  return fetchOffersForUserFeedInternal(signal, args, {});
 }
 
 async function fetchOffersForUserFeedInternal(
   signal: AbortSignal | undefined,
   args: FetchArgs,
+  runtimeContext: EditorialRuntimeContext,
 ): Promise<UserFeedBundle> {
   const [
     search,
@@ -68,31 +67,45 @@ async function fetchOffersForUserFeedInternal(
     rowLimit,
     supabase,
   ] = args;
-
-  const safeRowLimit = Math.min(
-    Math.max(1, rowLimit ?? PUBLIC_FEED_ROW_LIMIT),
-    PUBLIC_FEED_ROW_LIMIT,
-  );
-
   const raw = await fetchOffersForHome(
     search,
     storeId,
     category,
     sort,
     brandType,
-    safeRowLimit,
+    rowLimit,
     supabase,
     signal,
   );
-
   const bundle = runUserFacingOfferPipeline(
     raw,
     todayUtcYmd(),
     getOfferPipelineMode(),
   );
   const deduplicated = preferLoyaltyRowWhenFlyerPairExists(bundle.offers);
-  const offers = deduplicated;
-
+  // Publikační vrstvu aplikujeme až po validaci a deduplikaci. Editovaný název
+  // tak nemůže změnit identitu řádku během pipeline, ale na veřejné kartě se projeví.
+  let offers = deduplicated;
+  try {
+    const editorial = await applyOfferEditorial(deduplicated, runtimeContext);
+    // Historická produktová editorial data mohou sdílet širší entity_key mezi
+    // různými nabídkami. Název proto veřejně mění až jednoznačný offer override;
+    // ostatní produktová pole (ceny, platnost, SEO, pořadí) zůstávají aktivní.
+    const titleSafeEditorial = editorial.map((offer, index) => ({
+      ...offer,
+      extracted_name: deduplicated[index]?.extracted_name ?? offer.extracted_name,
+      editorial_title: deduplicated[index]?.editorial_title ?? null,
+    }));
+    const offerOverridden = await applyOfferAdminOverrides(titleSafeEditorial);
+    const imageOverridden = await applyOfferImageOverrides(offerOverridden);
+    offers = imageOverridden.filter((offer) => offer.editorial_hide_card !== true);
+  } catch (error) {
+    // Veřejný feed nesmí spadnout při dočasné nedostupnosti editační vrstvy.
+    console.warn(
+      "[fetchOffersForUserFeed] publikační vrstva nedostupná, použit zdrojový feed:",
+      error instanceof Error ? error.message : "unknown error",
+    );
+  }
   return {
     offers: enrichOffersWithCardImageUrls(offers),
     metrics: {
@@ -103,7 +116,7 @@ async function fetchOffersForUserFeedInternal(
   };
 }
 
-/** Administrační načtení širší sady, stále omezené během DB incidentu. */
+/** Administrační načtení celé sady nad existujícím cílovým feed pipeline. */
 export async function fetchAllOffersForUserFeed(
   search?: string,
   storeId?: string,
@@ -111,12 +124,12 @@ export async function fetchAllOffersForUserFeed(
   sort?: HomeOffersSort,
   brandType?: HomeBrandTypeFilter,
   _options: Record<string, unknown> = {},
-  _runtimeContext: Record<string, unknown> = {},
+  _runtimeContext: EditorialRuntimeContext = {},
 ): Promise<UserFeedBundle> {
   void _options;
-  void _runtimeContext;
   return fetchOffersForUserFeedInternal(
     undefined,
-    [search, storeId, category, sort, brandType, ADMIN_FEED_ROW_LIMIT],
+    [search, storeId, category, sort, brandType, 5000],
+    _runtimeContext,
   );
 }

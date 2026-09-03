@@ -65,6 +65,7 @@ describe("loadHomeOffersFeed", () => {
       feedMetrics: null,
       errorMessage: "",
       errorDetail: "",
+      unavailable: false,
     });
   });
 
@@ -78,6 +79,7 @@ describe("loadHomeOffersFeed", () => {
     const result = await loadHomeOffersFeedUncached("", "date_desc", "home");
 
     expect(result.offers).toHaveLength(40);
+    expect(result.unavailable).toBe(false);
     expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(1);
     expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledWith(
       expect.any(AbortSignal),
@@ -118,6 +120,7 @@ describe("loadHomeOffersFeed", () => {
 
     expect(result.offers).toEqual([]);
     expect(result.errorMessage).toBe("");
+    expect(result.unavailable).toBe(false);
     expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(1);
   });
 
@@ -133,6 +136,7 @@ describe("loadHomeOffersFeed", () => {
 
     expect(result.offers).toEqual([]);
     expect(result.errorMessage).toBe("");
+    expect(result.unavailable).toBe(true);
     expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(1);
   });
 
@@ -154,6 +158,7 @@ describe("loadHomeOffersFeed", () => {
     expect(result.errorMessage).toBe(
       "Nepodařilo se načíst nabídky. Zkuste to prosím znovu.",
     );
+    expect(result.unavailable).toBe(true);
     expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(1);
   });
 
