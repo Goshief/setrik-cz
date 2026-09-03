@@ -7,7 +7,7 @@ import {
   getSupabaseUrlFromEnv,
 } from "@/lib/supabaseEnv";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Obchody v aktuálních nabídkách | Šetřík",
@@ -25,14 +25,14 @@ async function loadStoreFacets(): Promise<StoreFacet[] | null> {
   const endpoint = new URL("/rest/v1/offers_visible", supabaseUrl);
   endpoint.searchParams.set("select", "store_id");
   endpoint.searchParams.set("is_active_today", "eq.true");
-  endpoint.searchParams.set("limit", "1000");
+  endpoint.searchParams.set("limit", "300");
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12_000);
+  const timeout = setTimeout(() => controller.abort(), 3_000);
   try {
     const response = await fetch(endpoint, {
       headers: { accept: "application/json", apikey: publishableKey },
-      cache: "no-store",
+      next: { revalidate: 3600 },
       signal: controller.signal,
     });
     if (!response.ok) {
