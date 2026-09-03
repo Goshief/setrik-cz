@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OfferRow } from "./offerDisplay";
 import {
+  buildHomeOfferSavingsById,
   nabidkySlovo,
   resolveHomeOffersViewState,
   type HomeOffersApiResponse,
@@ -90,6 +91,35 @@ describe("resolveHomeOffersViewState", () => {
     expect(state.unavailable).toBe(false);
   });
 
+  it("keeps baked products when the live API reports an outage", () => {
+    const baked = [offer("1")];
+    const state = resolveHomeOffersViewState({
+      initialOffers: baked,
+      initialUnavailable: false,
+      initialProductCardsByOfferId: emptyCards,
+      initialStatusDateYmd: "2026-09-01",
+      fetchStatus: "ok",
+      fetched: fetched([], true),
+    });
+    expect(state.phase).toBe("live");
+    expect(state.unavailable).toBe(false);
+    expect(state.offers).toEqual(baked);
+  });
+
+  it("marks a live outage as unavailable only when there is no baked feed", () => {
+    const state = resolveHomeOffersViewState({
+      initialOffers: [],
+      initialUnavailable: true,
+      initialProductCardsByOfferId: emptyCards,
+      initialStatusDateYmd: "2026-09-01",
+      fetchStatus: "ok",
+      fetched: fetched([], true),
+    });
+    expect(state.phase).toBe("unavailable");
+    expect(state.unavailable).toBe(true);
+    expect(state.offers).toEqual([]);
+  });
+
   it("keeps baked products when the live refresh fails", () => {
     const baked = [offer("1")];
     const state = resolveHomeOffersViewState({
@@ -115,6 +145,13 @@ describe("resolveHomeOffersViewState", () => {
     });
     expect(state.phase).toBe("unavailable");
     expect(state.unavailable).toBe(true);
+  });
+});
+
+describe("buildHomeOfferSavingsById", () => {
+  it("maps positive savings from the same offers the live blocks share", () => {
+    expect(buildHomeOfferSavingsById([])).toEqual({});
+    expect(buildHomeOfferSavingsById([offer("1")])).toEqual({});
   });
 });
 

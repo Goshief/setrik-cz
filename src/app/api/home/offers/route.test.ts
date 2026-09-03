@@ -48,6 +48,7 @@ describe("GET /api/home/offers", () => {
     const body = await response.json();
 
     expect(loadHomeOffersFeed).toHaveBeenCalledWith("", "date_desc", "home");
+    expect(response.status).toBe(200);
     expect(body.unavailable).toBe(false);
     expect(body.offers).toHaveLength(1);
     expect(body.offers[0]?.extracted_name).toBe("Máslo");
@@ -70,6 +71,7 @@ describe("GET /api/home/offers", () => {
 
     expect(body.unavailable).toBe(true);
     expect(body.offers).toEqual([]);
+    expect(response.status).toBe(503);
     expect(response.headers.get("Cache-Control")).toContain("s-maxage=10");
   });
 });

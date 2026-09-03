@@ -1,9 +1,5 @@
 import Link from "next/link";
-import {
-  aggregateProductSavingsKc,
-  savingsVersusReferenceKc,
-} from "@/lib/shoppingListOfferBestPrice";
-import { stableOfferIdString } from "@/lib/offerId";
+import { aggregateProductSavingsKc } from "@/lib/shoppingListOfferBestPrice";
 import { loadHomeOffersFeed } from "@/lib/loadHomeOffersFeed";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
 import {
@@ -27,12 +23,16 @@ import { HomeNabidkovaKartaPreview } from "./HomeNabidkovaKartaPreview";
 import { HomeHowItWorks } from "./HomeHowItWorks";
 import { HomeHero } from "./HomeHero";
 import { HomeEsterkaPremiumStrip } from "./HomeEsterkaPremiumStrip";
-import { HomeCartStrip } from "./HomeCartStrip";
-import { HomeLandingOffers } from "./HomeLandingOffers";
+import {
+  HomeCartStripLive,
+  HomeLandingLiveProvider,
+  HomeLandingOffers,
+  HomeLeafletsBlockLive,
+  HomeShoppingListPanelLive,
+} from "./HomeLandingOffers";
 import { HomePremiumFeedCta } from "./HomePremiumFeedCta";
 import { HomeTrustStrip } from "./HomeTrustStrip";
-import { HomeShoppingListPanel } from "./HomeShoppingListPanel";
-import { HomeCategoriesBlock, HomeLeafletsBlock } from "./HomeCenitoBlocks";
+import { HomeCategoriesBlock } from "./HomeCenitoBlocks";
 import type { FeedSortMode } from "@/lib/feedSort";
 import type { HledaniCardFilter, HledaniTimingFilter } from "@/lib/hledaniUrl";
 import { buildHledaniHref } from "@/lib/hledaniUrl";
@@ -133,13 +133,6 @@ export async function HomeFeedView({
   const queryDisplay = hasSearchQuery ? formatQueryForSeoDisplay(search) : "";
   const isLandingHome = page === "home" && !hasSearchQuery;
   const hledaniFullChrome = page === "hledani" && hasSearchQuery;
-  const offerSavingsById: Record<string, number> = {};
-  for (const o of offers) {
-    const id = stableOfferIdString(o.id);
-    if (!id) continue;
-    const s = savingsVersusReferenceKc(o);
-    if (s > 0) offerSavingsById[id] = s;
-  }
   const containerClass = [styles.container, !isLandingHome && offers.length > 0 ? styles.containerStickyCtaPad : "", isLandingHome ? styles.containerLanding : ""].filter(Boolean).join(" ");
 
   return (
@@ -162,22 +155,35 @@ export async function HomeFeedView({
         {!hledaniFullChrome && page !== "hledani" ? <HomeSearchOnly defaultSearch={search} variant={isLandingHome ? "landing" : "default"} /> : null}
         {isLandingHome ? <HomeEsterkaPremiumStrip /> : null}
 
-        <div className={isLandingHome ? landing.homeContentGrid : undefined}>
-          <div className={isLandingHome ? landing.homeContentMain : undefined}>
-            {isLandingHome ? <HomeCartStrip offerSavingsById={offerSavingsById} /> : null}
-            {isLandingHome ? <HomeCategoriesBlock /> : null}
-            {isLandingHome ? (
-              <HomeLandingOffers
-                initialOffers={offers}
-                initialUnavailable={feedUnavailable}
-                initialProductCardsByOfferId={productCardsByOfferId}
-                initialStatusDateYmd={statusDate}
-                feedTitle={showFeedSection ? feedTitle : HOME_SEARCH_RESULTS.heading}
-                feedLead={showFeedSection ? feedLead : HOME_SEARCH_RESULTS.lead}
-                showImageDebug={process.env.NODE_ENV === "development"}
-              />
-            ) : (
-              <>
+        {isLandingHome ? (
+          <HomeLandingLiveProvider
+            initialOffers={offers}
+            initialUnavailable={feedUnavailable}
+            initialProductCardsByOfferId={productCardsByOfferId}
+            initialStatusDateYmd={statusDate}
+          >
+            <div className={landing.homeContentGrid}>
+              <div className={landing.homeContentMain}>
+                <HomeCartStripLive />
+                <HomeCategoriesBlock />
+                <HomeLandingOffers
+                  feedTitle={showFeedSection ? feedTitle : HOME_SEARCH_RESULTS.heading}
+                  feedLead={showFeedSection ? feedLead : HOME_SEARCH_RESULTS.lead}
+                  showImageDebug={process.env.NODE_ENV === "development"}
+                />
+                {errorMessage ? <div className={styles.error}><p>{errorMessage}</p>{errorDetail ? <pre className={styles.errorDetail}>{errorDetail}</pre> : null}</div> : null}
+                <HomePremiumFeedCta />
+                <HomeTrustStrip />
+              </div>
+              <HomeShoppingListPanelLive />
+            </div>
+            <HomeHowItWorks />
+            <HomeLeafletsBlockLive />
+          </HomeLandingLiveProvider>
+        ) : (
+          <>
+            <div>
+              <div>
                 <section className={styles.resultsBlock} aria-labelledby="home-results-heading">
                   <h2 id="home-results-heading" className={styles.resultsHeading}>{hasSearchQuery ? HLEDANI_RESULTS_CARDS.sectionHeading : HOME_SEARCH_RESULTS.heading}</h2>
                   <p className={styles.resultsLead}>{hasSearchQuery ? HLEDANI_RESULTS_CARDS.sectionLead : HOME_SEARCH_RESULTS.lead}</p>
@@ -189,21 +195,16 @@ export async function HomeFeedView({
                   </p>
                 )}
                 {hledaniFullChrome ? <><HledaniResultsDeck offers={offers} statusDateYmd={statusDate} cardFilter={cardFilter} timingFilter={timingFilter} detailBaseHref={hledaniBaseHref} productCardsByOfferId={productCardsByOfferId} /><HledaniPremiumUpsell /></> : <HledaniOfferCards offers={offers} statusDateYmd={statusDate} detailBaseHref={hledaniBaseHref} />}
-              </>
-            )}
-            {page === "hledani" && detailOffer ? <HledaniDetailDrawer offer={detailOffer} statusDateYmd={statusDate} closeHref={hledaniBaseHref} productCard={detailProductCard} /> : null}
-            {errorMessage && <div className={styles.error}><p>{errorMessage}</p>{errorDetail ? <pre className={styles.errorDetail}>{errorDetail}</pre> : null}</div>}
-            {!errorMessage && offers.length === 0 && !isLandingHome && <div className={styles.empty}>{missingDbConfig ? "Bez databáze feed nenabereme — zkontrolujte připojení." : search.trim() ? "Pro tohle hledání nemáme v datech žádnou nabídku — zkuste jiný dotaz nebo počkejte na další letáky." : "Zadejte výraz výše — uvidíte orientační porovnání, kde dává smysl nabídku řešit a kde ne."}</div>}
-            {isLandingHome ? <HomePremiumFeedCta /> : null}
-            {isLandingHome ? <HomeTrustStrip /> : null}
-          </div>
-          {isLandingHome ? <HomeShoppingListPanel offers={offers} /> : null}
-        </div>
-
-        {!isLandingHome ? <HomeEsterkaPreview /> : null}
-        {!errorMessage && !isLandingHome ? <HomeNabidkovaKartaPreview offers={offers} /> : null}
-        <HomeHowItWorks />
-        {isLandingHome ? <HomeLeafletsBlock offers={offers} /> : null}
+                {page === "hledani" && detailOffer ? <HledaniDetailDrawer offer={detailOffer} statusDateYmd={statusDate} closeHref={hledaniBaseHref} productCard={detailProductCard} /> : null}
+                {errorMessage ? <div className={styles.error}><p>{errorMessage}</p>{errorDetail ? <pre className={styles.errorDetail}>{errorDetail}</pre> : null}</div> : null}
+                {!errorMessage && offers.length === 0 ? <div className={styles.empty}>{missingDbConfig ? "Bez databáze feed nenabereme — zkontrolujte připojení." : search.trim() ? "Pro tohle hledání nemáme v datech žádnou nabídku — zkuste jiný dotaz nebo počkejte na další letáky." : "Zadejte výraz výše — uvidíte orientační porovnání, kde dává smysl nabídku řešit a kde ne."}</div> : null}
+              </div>
+            </div>
+            <HomeEsterkaPreview />
+            {!errorMessage ? <HomeNabidkovaKartaPreview offers={offers} /> : null}
+            <HomeHowItWorks />
+          </>
+        )}
 
         <footer className={styles.siteFooter}>
           <LegalNotice className={styles.homeFooterDisclaimer} />

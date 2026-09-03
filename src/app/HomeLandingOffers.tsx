@@ -1,30 +1,48 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import type { ProductCardData } from "@/components/prehled/types";
 import type { OfferRow } from "@/lib/offerDisplay";
 import {
   HOME_OFFERS_API_PATH,
+  buildHomeOfferSavingsById,
   nabidkySlovo,
   resolveHomeOffersViewState,
   type HomeOffersApiResponse,
+  type HomeOffersViewState,
 } from "@/lib/homeOffersLive";
-import { HomeRecommendedProductsBlock } from "./HomeCenitoBlocks";
+import { HomeCartStrip } from "./HomeCartStrip";
+import { HomeLeafletsBlock, HomeRecommendedProductsBlock } from "./HomeCenitoBlocks";
 import { HomeOfferCarousel } from "./HomeOfferCarousel";
+import { HomeShoppingListPanel } from "./HomeShoppingListPanel";
 import { HOME_LANDING } from "./homeCopy";
 import landing from "./homeLanding.module.css";
 import styles from "./page.module.css";
 
 type FetchStatus = "pending" | "ok" | "error";
 
-type Props = {
+type HomeOffersLiveContextValue = {
+  view: HomeOffersViewState;
+  offerSavingsById: Record<string, number>;
+};
+
+const HomeOffersLiveContext = createContext<HomeOffersLiveContextValue | null>(
+  null,
+);
+
+type ProviderProps = {
   initialOffers: OfferRow[];
   initialUnavailable: boolean;
   initialProductCardsByOfferId: Record<string, ProductCardData>;
   initialStatusDateYmd: string;
-  feedTitle: string;
-  feedLead: string;
-  showImageDebug?: boolean;
+  children: ReactNode;
 };
 
 function isHomeOffersApiResponse(value: unknown): value is HomeOffersApiResponse {
@@ -33,15 +51,13 @@ function isHomeOffersApiResponse(value: unknown): value is HomeOffersApiResponse
   return Array.isArray(record.offers) && typeof record.unavailable === "boolean";
 }
 
-export function HomeLandingOffers({
+export function HomeLandingLiveProvider({
   initialOffers,
   initialUnavailable,
   initialProductCardsByOfferId,
   initialStatusDateYmd,
-  feedTitle,
-  feedLead,
-  showImageDebug = false,
-}: Props) {
+  children,
+}: ProviderProps) {
   const [fetchStatus, setFetchStatus] = useState<FetchStatus>("pending");
   const [fetched, setFetched] = useState<HomeOffersApiResponse | null>(null);
 
@@ -55,11 +71,14 @@ export function HomeLandingOffers({
           signal: controller.signal,
           cache: "no-store",
         });
-        if (!response.ok) throw new Error(`home_offers_http_${response.status}`);
-        const payload: unknown = await response.json();
+        const payload: unknown = await response.json().catch(() => null);
         if (cancelled) return;
         if (!isHomeOffersApiResponse(payload)) {
-          throw new Error("home_offers_invalid_payload");
+          throw new Error(
+            response.ok
+              ? "home_offers_invalid_payload"
+              : `home_offers_http_${response.status}`,
+          );
         }
         setFetched({
           offers: payload.offers,
@@ -104,7 +123,38 @@ export function HomeLandingOffers({
       fetched,
     ],
   );
+  const offerSavingsById = useMemo(
+    () => buildHomeOfferSavingsById(view.offers),
+    [view.offers],
+  );
 
+  return (
+    <HomeOffersLiveContext.Provider value={{ view, offerSavingsById }}>
+      {children}
+    </HomeOffersLiveContext.Provider>
+  );
+}
+
+export function useHomeOffersLive(): HomeOffersLiveContextValue {
+  const context = useContext(HomeOffersLiveContext);
+  if (!context) {
+    throw new Error("useHomeOffersLive musí být použit uvnitř HomeLandingLiveProvider");
+  }
+  return context;
+}
+
+type OffersProps = {
+  feedTitle: string;
+  feedLead: string;
+  showImageDebug?: boolean;
+};
+
+export function HomeLandingOffers({
+  feedTitle,
+  feedLead,
+  showImageDebug = false,
+}: OffersProps) {
+  const { view } = useHomeOffersLive();
   const loading = view.phase === "loading";
   const feedState =
     view.phase === "live"
@@ -158,4 +208,19 @@ export function HomeLandingOffers({
       <p className={landing.feedAdFormatsNote}>{HOME_LANDING.feedAdFormatsNote}</p>
     </>
   );
+}
+
+export function HomeCartStripLive() {
+  const { offerSavingsById } = useHomeOffersLive();
+  return <HomeCartStrip offerSavingsById={offerSavingsById} />;
+}
+
+export function HomeShoppingListPanelLive() {
+  const { view } = useHomeOffersLive();
+  return <HomeShoppingListPanel offers={view.offers} />;
+}
+
+export function HomeLeafletsBlockLive() {
+  const { view } = useHomeOffersLive();
+  return <HomeLeafletsBlock offers={view.offers} />;
 }

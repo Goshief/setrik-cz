@@ -42,6 +42,7 @@ export async function GET() {
       : "public, max-age=0, s-maxage=60, stale-while-revalidate=300";
 
   return NextResponse.json(body, {
+    status: body.unavailable ? 503 : 200,
     headers: { "Cache-Control": cacheControl },
   });
 }

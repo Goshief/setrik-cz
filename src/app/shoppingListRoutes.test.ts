@@ -22,8 +22,14 @@ describe("shopping list routes", () => {
     expect(page).toContain('canonical: "/muj-nakupni-seznam"');
   });
 
-  it("homepage fyzicky vykresluje kompaktní panel", () => {
+  it("homepage fyzicky vykresluje kompaktní panel z hydratovaného feedu", () => {
     const homeFeed = source("./HomeFeedView.tsx");
-    expect(homeFeed).toContain("<HomeShoppingListPanel offers={offers} />");
+    expect(homeFeed).toContain("<HomeLandingLiveProvider");
+    expect(homeFeed).toContain("<HomeCartStripLive");
+    expect(homeFeed).toContain("<HomeShoppingListPanelLive");
+    expect(homeFeed).toContain("<HomeLeafletsBlockLive");
+    expect(homeFeed).not.toContain("<HomeShoppingListPanel offers={offers} />");
+    expect(homeFeed).not.toContain("<HomeLeafletsBlock offers={offers} />");
+    expect(homeFeed).not.toContain("<HomeCartStrip offerSavingsById=");
   });
 });

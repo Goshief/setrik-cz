@@ -1,5 +1,7 @@
 import type { ProductCardData } from "@/components/prehled/types";
 import type { OfferRow } from "@/lib/offerDisplay";
+import { stableOfferIdString } from "@/lib/offerId";
+import { savingsVersusReferenceKc } from "@/lib/shoppingListOfferBestPrice";
 
 export const HOME_OFFERS_API_PATH = "/api/home/offers";
 
@@ -22,8 +24,8 @@ export type HomeOffersViewState = {
 
 /**
  * Homepage is prerendered as static HTML. An empty bake must stay in a loading
- * phase until the request-time API answers, so visitors never see a frozen
- * "temporarily unavailable" shell while the offers database is reachable.
+ * phase until the request-time API answers. A live outage must not replace a
+ * baked catalog with the "temporarily unavailable" empty shell.
  */
 export function resolveHomeOffersViewState(input: {
   initialOffers: OfferRow[];
@@ -34,6 +36,9 @@ export function resolveHomeOffersViewState(input: {
   fetched: HomeOffersApiResponse | null;
 }): HomeOffersViewState {
   if (input.fetchStatus === "ok" && input.fetched) {
+    if (input.fetched.unavailable) {
+      return bakedOrUnavailable(input);
+    }
     const offers = input.fetched.offers;
     if (offers.length > 0) {
       return {
@@ -44,33 +49,17 @@ export function resolveHomeOffersViewState(input: {
         unavailable: false,
       };
     }
-    const unavailable = input.fetched.unavailable;
     return {
       offers: [],
       productCardsByOfferId: {},
       statusDateYmd: input.fetched.statusDateYmd,
-      phase: unavailable ? "unavailable" : "empty",
-      unavailable,
+      phase: "empty",
+      unavailable: false,
     };
   }
 
   if (input.fetchStatus === "error") {
-    if (input.initialOffers.length > 0) {
-      return {
-        offers: input.initialOffers,
-        productCardsByOfferId: input.initialProductCardsByOfferId,
-        statusDateYmd: input.initialStatusDateYmd,
-        phase: "live",
-        unavailable: false,
-      };
-    }
-    return {
-      offers: [],
-      productCardsByOfferId: {},
-      statusDateYmd: input.initialStatusDateYmd,
-      phase: "unavailable",
-      unavailable: true,
-    };
+    return bakedOrUnavailable(input);
   }
 
   if (input.initialOffers.length > 0) {
@@ -90,6 +79,42 @@ export function resolveHomeOffersViewState(input: {
     phase: "loading",
     unavailable: false,
   };
+}
+
+function bakedOrUnavailable(input: {
+  initialOffers: OfferRow[];
+  initialProductCardsByOfferId: Record<string, ProductCardData>;
+  initialStatusDateYmd: string;
+}): HomeOffersViewState {
+  if (input.initialOffers.length > 0) {
+    return {
+      offers: input.initialOffers,
+      productCardsByOfferId: input.initialProductCardsByOfferId,
+      statusDateYmd: input.initialStatusDateYmd,
+      phase: "live",
+      unavailable: false,
+    };
+  }
+  return {
+    offers: [],
+    productCardsByOfferId: {},
+    statusDateYmd: input.initialStatusDateYmd,
+    phase: "unavailable",
+    unavailable: true,
+  };
+}
+
+export function buildHomeOfferSavingsById(
+  offers: OfferRow[],
+): Record<string, number> {
+  const offerSavingsById: Record<string, number> = {};
+  for (const offer of offers) {
+    const id = stableOfferIdString(offer.id);
+    if (!id) continue;
+    const savings = savingsVersusReferenceKc(offer);
+    if (savings > 0) offerSavingsById[id] = savings;
+  }
+  return offerSavingsById;
 }
 
 export function nabidkySlovo(n: number): string {
