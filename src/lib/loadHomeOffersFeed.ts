@@ -11,7 +11,6 @@ import {
   rowLimitForFeedSort,
 } from "@/lib/feedSort";
 import { sortOffersForFeedMode } from "@/lib/sortOffersForFeed";
-import { prioritizeHomepageOffers } from "@/lib/prioritizeHomepageOffers";
 
 export type HomeOffersFeedResult = {
   offers: OfferRow[];
@@ -96,53 +95,27 @@ export function withTimeout<T>(
   });
 }
 
-const HOME_DISPLAY_LIMIT = 40;
-const HOME_QUERY_LIMIT = 40;
-const OFFER_LOAD_TIMEOUT_MS = 8_000;
-// Do not amplify a database outage: one bounded attempt per server render.
-const OFFER_LOAD_ATTEMPTS = 1;
-const OFFER_RETRY_DELAY_MS = 250;
+const OFFER_LOAD_TIMEOUT_MS = 3_000;
 
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function loadOffersWithRetry(
+async function loadOffersOnce(
   search: string,
   sqlSort: ReturnType<typeof mapFeedSortToHomeOffersSort>,
   rowLimit: number,
 ): Promise<UserFeedBundle> {
-  let lastError: unknown = new Error("offers load failed");
-
-  for (let attempt = 1; attempt <= OFFER_LOAD_ATTEMPTS; attempt += 1) {
-    try {
-      return await withTimeout(
-        (signal) =>
-          fetchOffersForUserFeedWithAbortSignal(
-            signal,
-            search,
-            "",
-            "",
-            sqlSort,
-            "",
-            rowLimit,
-          ),
-        OFFER_LOAD_TIMEOUT_MS,
-        "offers",
-      );
-    } catch (error) {
-      lastError = error;
-      logHomeLoadError(error);
-      if (attempt < OFFER_LOAD_ATTEMPTS) {
-        console.warn(
-          `[HomeFeed] retrying offers load (${attempt + 1}/${OFFER_LOAD_ATTEMPTS})`,
-        );
-        await wait(OFFER_RETRY_DELAY_MS);
-      }
-    }
-  }
-
-  throw lastError;
+  return withTimeout(
+    (signal) =>
+      fetchOffersForUserFeedWithAbortSignal(
+        signal,
+        search,
+        "",
+        "",
+        sqlSort,
+        "",
+        rowLimit,
+      ),
+    OFFER_LOAD_TIMEOUT_MS,
+    "offers",
+  );
 }
 
 /** Implementace bez request-scoped memoizace, exportovaná pro testy timeoutu. */
@@ -156,42 +129,35 @@ export async function loadHomeOffersFeedUncached(
   let errorMessage = "";
   let errorDetail = "";
 
-  if (page === "hledani" && search.trim() === "") {
+  // Emergency DB circuit breaker: the homepage has static/product fallbacks and
+  // must not keep a resource-exhausted Postgres instance busy. Search remains
+  // available as an explicit user action with a bounded query below.
+  if (page === "home") {
+    return { offers, feedMetrics, errorMessage, errorDetail };
+  }
+
+  if (search.trim() === "") {
     return { offers, feedMetrics, errorMessage, errorDetail };
   }
 
   const missingDbConfig = !isSupabaseConfigured();
   const sqlSort = mapFeedSortToHomeOffersSort(feedSort);
-  const rowLimit = page === "home"
-    ? HOME_QUERY_LIMIT
-    : rowLimitForFeedSort(feedSort);
+  const rowLimit = Math.min(rowLimitForFeedSort(feedSort), 200);
 
   try {
     if (missingDbConfig) {
       throw new Error("homepage_database_not_configured");
     }
 
-    const bundle = await loadOffersWithRetry(search, sqlSort, rowLimit);
+    const bundle = await loadOffersOnce(search, sqlSort, rowLimit);
     offers = sortOffersForFeedMode(bundle.offers, feedSort);
-    if (page === "home") {
-      offers = prioritizeHomepageOffers(offers).slice(0, HOME_DISPLAY_LIMIT);
-    } else if (feedSort === "savings_desc") {
+    if (feedSort === "savings_desc") {
       offers = offers.slice(0, 200);
     }
     feedMetrics = bundle.metrics;
-
-    if (page === "home" && search.trim() === "" && offers.length === 0) {
-      console.warn(
-        "[HomeFeed] default homepage feed is empty; rendering homepage fallback product/category blocks",
-      );
-    }
   } catch (error) {
     logHomeLoadError(error);
-    // Homepage má vlastní produktové/kategoriální fallbacky. Výpadek feedu proto
-    // nesmí shodit celou homepage ani skrýt tyto bloky.
-    if (!(page === "home" && search.trim() === "")) {
-      errorMessage = "Nepodařilo se načíst nabídky. Zkuste to prosím znovu.";
-    }
+    errorMessage = "Nepodařilo se načíst nabídky. Zkuste to prosím znovu.";
     if (process.env.NODE_ENV === "development") {
       errorDetail = serializeUnknownError(error);
     }
