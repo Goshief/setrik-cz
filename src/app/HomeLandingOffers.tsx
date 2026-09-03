@@ -6,7 +6,7 @@ import {
   useEffect,
   useMemo,
   useState,
-  type ReactNode,
+  type PropsWithChildren,
 } from "react";
 import type { ProductCardData } from "@/components/prehled/types";
 import type { OfferRow } from "@/lib/offerDisplay";
@@ -37,13 +37,12 @@ const HomeOffersLiveContext = createContext<HomeOffersLiveContextValue | null>(
   null,
 );
 
-type ProviderProps = {
+type ProviderProps = PropsWithChildren<{
   initialOffers: OfferRow[];
   initialUnavailable: boolean;
   initialProductCardsByOfferId: Record<string, ProductCardData>;
   initialStatusDateYmd: string;
-  children: ReactNode;
-};
+}>;
 
 function isHomeOffersApiResponse(value: unknown): value is HomeOffersApiResponse {
   if (typeof value !== "object" || value == null) return false;
