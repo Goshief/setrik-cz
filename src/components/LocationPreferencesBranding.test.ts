@@ -6,23 +6,30 @@ const root = process.cwd();
 const read = (relativePath: string) => fs.readFileSync(path.join(root, relativePath), "utf8");
 
 describe("location retailer branding contract", () => {
-  it("renders the left retailer list through the legal branding manifest", () => {
+  it("renders list, map pins and legend from one retailer manifest", () => {
     const picker = read("src/components/LocationPreferences.tsx");
 
     expect(picker).toContain('getRetailerBranding(group.retailerId)');
-    expect(picker).toContain('getApprovedLogoPath(group.retailerId)');
-    expect(picker).toContain('branding.fallbackLabel');
-    expect(picker).toContain('branding.label');
-    expect(picker).toContain('logoPath ? <img src={logoPath} alt="" /> : branding.fallbackLabel');
+    expect(picker).toContain('getRetailerBranding(branch.retailer_id)');
+    expect(picker).toContain('Object.values(RETAILER_BRANDING)');
+    expect(picker).toContain('className="retailerBrandBadge');
+    expect(picker).toContain('className="retailerLegendPin"');
+    expect(picker).toContain('setrikBrandMapMarker');
   });
 
-  it("does not hardcode retailer logo assets in the location picker", () => {
+  it("has client-only supermarket and drogerie filters", () => {
     const picker = read("src/components/LocationPreferences.tsx");
-    const retailerIds = ["albert", "billa", "teta", "lidl", "dm", "rossmann", "tesco", "kaufland", "penny", "globus"];
+    expect(picker).toContain('{ id: "all", label: "Všechny" }');
+    expect(picker).toContain('{ id: "supermarket", label: "Supermarkety" }');
+    expect(picker).toContain('{ id: "drogerie", label: "Drogerie" }');
+    expect(picker).toContain('getRetailerBranding(branch.retailer_id).category === retailerFilter');
+  });
 
-    for (const retailerId of retailerIds) {
-      expect(picker).not.toContain(`/store-logos/${retailerId}.`);
-    }
+  it("keeps numeric-only clusters and custom pin labels", () => {
+    const picker = read("src/components/LocationPreferences.tsx");
+    expect(picker).toContain('setrikClusterMapMarker');
+    expect(picker).toContain('>${count}</div>');
+    expect(picker).toContain('>${escapeHtml(branding.label)}</span>');
   });
 
   it("keeps branding client-side with no extra branch API fetch", () => {
