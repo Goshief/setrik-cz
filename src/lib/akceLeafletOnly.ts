@@ -28,7 +28,8 @@ const AKCE_VISIBLE_SELECT = [
   "approved_image_key", "suggested_image_key", "image_key", "candidate_image_key",
   "primary_image_asset_id", "display_image_source_type", "image_admin_approved",
   "image_shadow_disabled", "image_shadow_review_status", "source_type",
-  "review_status", "review_reason",
+  "review_status", "review_reason", "leaflet_id", "leaflet_source_url",
+  "internal_leaflet_key", "leaflet_valid_from", "leaflet_valid_to",
 ].join(",");
 
 export function isLeafletOffer(row: Pick<OfferRow, "source_type">): boolean {
@@ -36,10 +37,8 @@ export function isLeafletOffer(row: Pick<OfferRow, "source_type">): boolean {
 }
 
 export function buildLeafletOffersEndpoint(supabaseUrl: string): URL {
-  const endpoint = new URL("/rest/v1/offers_visible", supabaseUrl);
+  const endpoint = new URL("/rest/v1/leaflet_offers_visible", supabaseUrl);
   endpoint.searchParams.set("select", AKCE_VISIBLE_SELECT);
-  endpoint.searchParams.set("is_active_today", "eq.true");
-  endpoint.searchParams.set("source_type", "eq.leaflet");
   endpoint.searchParams.set("limit", String(READ_CHUNK_SIZE));
   return endpoint;
 }
