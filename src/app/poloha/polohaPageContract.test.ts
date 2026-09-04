@@ -33,4 +33,20 @@ describe("/poloha page contract", () => {
     expect(ci).not.toContain("Kde chcete nakupovat?");
     expect(ci).not.toContain("Jak daleko chcete pro nabídky?");
   });
+
+  it("clusters and groups already loaded branches without extra database requests", () => {
+    const picker = read("src/components/LocationPreferences.tsx");
+
+    expect(picker).toContain("function clusterBranches");
+    expect(picker).toContain('map.on("zoomend", renderMapLayers)');
+    expect(picker).toContain("clusterBranches(branches, map.getZoom()");
+    expect(picker).toContain("retailerGroups.map((group)");
+    expect(picker).toContain("expandedRetailers");
+    expect(picker).toContain("bez dalšího dotazu do databáze");
+
+    const branchFetches = picker.match(/fetch\(`\/api\/location\/branches\?/g) ?? [];
+    expect(branchFetches).toHaveLength(1);
+    expect(picker).not.toContain('map.on("moveend"');
+    expect(picker).not.toContain('map.on("dragend"');
+  });
 });

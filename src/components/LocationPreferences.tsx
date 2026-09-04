@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 export const LOCATION_STORAGE_KEY = "setrik-location-preferences-v1";
 
@@ -38,6 +38,17 @@ type NearbyBranch = {
   distanceKm: number;
 };
 
+type BranchCluster = {
+  latitude: number;
+  longitude: number;
+  branches: NearbyBranch[];
+};
+
+type RetailerBranchGroup = {
+  retailerId: string;
+  branches: NearbyBranch[];
+};
+
 type LeafletMarker = {
   bindPopup(html: string): LeafletMarker;
   on(event: string, handler: () => void): LeafletMarker;
@@ -46,6 +57,9 @@ type LeafletMarker = {
 type LeafletLayerGroup = { clearLayers(): void };
 type LeafletMap = {
   setView(center: [number, number], zoom: number): LeafletMap;
+  getZoom(): number;
+  on(event: string, handler: () => void): LeafletMap;
+  off(event: string, handler: () => void): LeafletMap;
   invalidateSize(): void;
   remove(): void;
 };
@@ -154,6 +168,7 @@ function loadLeaflet(): Promise<LeafletApi> {
 }
 
 function retailerLabel(value: string) {
+  if (value === "dm") return "dm";
   return value ? value.charAt(0).toUpperCase() + value.slice(1) : "Obchod";
 }
 
@@ -170,9 +185,52 @@ function mapZoom(radiusKm: number) {
   return 10;
 }
 
+function clusterCellKm(zoom: number, branchCount: number) {
+  if (branchCount <= 25 || zoom >= 15) return 0;
+  if (zoom >= 14) return 0.25;
+  if (zoom >= 13) return 0.5;
+  if (zoom >= 12) return 0.9;
+  if (zoom >= 11) return 1.5;
+  return 2.5;
+}
+
+function clusterBranches(branches: NearbyBranch[], zoom: number, centerLatitude: number): BranchCluster[] {
+  const cellKm = clusterCellKm(zoom, branches.length);
+  if (!cellKm) {
+    return branches.map((branch) => ({ latitude: Number(branch.latitude), longitude: Number(branch.longitude), branches: [branch] }));
+  }
+
+  const latCell = cellKm / 111.32;
+  const lonCell = cellKm / Math.max(20, 111.32 * Math.cos((centerLatitude * Math.PI) / 180));
+  const buckets = new Map<string, NearbyBranch[]>();
+
+  for (const branch of branches) {
+    const lat = Number(branch.latitude);
+    const lon = Number(branch.longitude);
+    const key = `${Math.floor(lat / latCell)}:${Math.floor(lon / lonCell)}`;
+    const bucket = buckets.get(key);
+    if (bucket) bucket.push(branch);
+    else buckets.set(key, [branch]);
+  }
+
+  return [...buckets.values()].map((bucket) => ({
+    latitude: bucket.reduce((sum, branch) => sum + Number(branch.latitude), 0) / bucket.length,
+    longitude: bucket.reduce((sum, branch) => sum + Number(branch.longitude), 0) / bucket.length,
+    branches: bucket,
+  }));
+}
+
+function clusterSummary(branches: NearbyBranch[]) {
+  const counts = new Map<string, number>();
+  for (const branch of branches) counts.set(branch.retailer_id, (counts.get(branch.retailer_id) ?? 0) + 1);
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([retailer, count]) => `${retailerLabel(retailer)} ${count}`)
+    .join(" · ");
+}
+
 export function LocationPreferences() {
-  // Defaults only on first paint so the server HTML and client hydration match.
-  // Saved localStorage values are applied after mount.
   const [savedPrefs, setSavedPrefs] = useState<LocationPreferencesValue>(DEFAULT_LOCATION_PREFERENCES);
   const [draft, setDraft] = useState<LocationPreferencesValue>(DEFAULT_LOCATION_PREFERENCES);
   const [status, setStatus] = useState("");
@@ -185,10 +243,23 @@ export function LocationPreferences() {
   const [branchesLoading, setBranchesLoading] = useState(false);
   const [branchesError, setBranchesError] = useState("");
   const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null);
+  const [expandedRetailers, setExpandedRetailers] = useState<Set<string>>(() => new Set());
   const mapElementRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const layersRef = useRef<LeafletLayerGroup | null>(null);
   const branchMarkersRef = useRef(new Map<string, LeafletMarker>());
+
+  const retailerGroups = useMemo<RetailerBranchGroup[]>(() => {
+    const grouped = new Map<string, NearbyBranch[]>();
+    for (const branch of branches) {
+      const current = grouped.get(branch.retailer_id);
+      if (current) current.push(branch);
+      else grouped.set(branch.retailer_id, [branch]);
+    }
+    return [...grouped.entries()]
+      .map(([retailerId, rows]) => ({ retailerId, branches: rows }))
+      .sort((a, b) => (a.branches[0]?.distanceKm ?? Infinity) - (b.branches[0]?.distanceKm ?? Infinity));
+  }, [branches]);
 
   useEffect(() => {
     const applyStored = () => {
@@ -273,6 +344,7 @@ export function LocationPreferences() {
   useEffect(() => {
     if (!mapElementRef.current || draft.latitude == null || draft.longitude == null) return;
     let cancelled = false;
+    let cleanupZoom: (() => void) | null = null;
 
     void loadLeaflet().then((L) => {
       if (cancelled || !mapElementRef.current) return;
@@ -289,42 +361,74 @@ export function LocationPreferences() {
       const map = mapRef.current;
       const group = layersRef.current;
       if (!map || !group) return;
-      group.clearLayers();
-      branchMarkersRef.current.clear();
-      map.setView([draft.latitude!, draft.longitude!], mapZoom(draft.radiusKm));
-      L.circle([draft.latitude!, draft.longitude!], {
-        radius: draft.radiusKm * 1000,
-        color: "#15803d",
-        fillColor: "#86efac",
-        fillOpacity: 0.12,
-        weight: 2,
-      }).addTo(group);
-      L.circleMarker([draft.latitude!, draft.longitude!], {
-        radius: 8,
-        color: "#166534",
-        fillColor: "#22c55e",
-        fillOpacity: 1,
-        weight: 3,
-      }).addTo(group).bindPopup(draft.label || "Vaše poloha");
 
-      for (const branch of branches) {
-        const id = String(branch.id);
-        const marker = L.circleMarker([Number(branch.latitude), Number(branch.longitude)], {
-          radius: selectedBranchId === id ? 9 : 7,
-          color: selectedBranchId === id ? "#111827" : "#1d4ed8",
-          fillColor: "#60a5fa",
-          fillOpacity: 0.95,
-          weight: selectedBranchId === id ? 3 : 2,
-        })
-          .addTo(group)
-          .bindPopup(`<strong>${retailerLabel(branch.retailer_id)}</strong><br>${branch.branch_name ?? branch.address_line ?? branch.city ?? "Pobočka"}<br>${branch.distanceKm.toFixed(1)} km`)
-          .on("click", () => setSelectedBranchId(id));
-        branchMarkersRef.current.set(id, marker);
-      }
+      const renderMapLayers = () => {
+        group.clearLayers();
+        branchMarkersRef.current.clear();
+
+        L.circle([draft.latitude!, draft.longitude!], {
+          radius: draft.radiusKm * 1000,
+          color: "#15803d",
+          fillColor: "#86efac",
+          fillOpacity: 0.12,
+          weight: 2,
+        }).addTo(group);
+        L.circleMarker([draft.latitude!, draft.longitude!], {
+          radius: 8,
+          color: "#166534",
+          fillColor: "#22c55e",
+          fillOpacity: 1,
+          weight: 3,
+        }).addTo(group).bindPopup(draft.label || "Vaše poloha");
+
+        const clusters = clusterBranches(branches, map.getZoom(), draft.latitude!);
+        for (const cluster of clusters) {
+          if (cluster.branches.length === 1) {
+            const branch = cluster.branches[0];
+            const id = String(branch.id);
+            const marker = L.circleMarker([Number(branch.latitude), Number(branch.longitude)], {
+              radius: selectedBranchId === id ? 9 : 7,
+              color: selectedBranchId === id ? "#111827" : "#1d4ed8",
+              fillColor: "#60a5fa",
+              fillOpacity: 0.95,
+              weight: selectedBranchId === id ? 3 : 2,
+            })
+              .addTo(group)
+              .bindPopup(`<strong>${retailerLabel(branch.retailer_id)}</strong><br>${branch.branch_name ?? branch.address_line ?? branch.city ?? "Pobočka"}<br>${branch.distanceKm.toFixed(1)} km`)
+              .on("click", () => {
+                setSelectedBranchId(id);
+                setExpandedRetailers((current) => new Set(current).add(branch.retailer_id));
+              });
+            branchMarkersRef.current.set(id, marker);
+            continue;
+          }
+
+          const clusterCount = cluster.branches.length;
+          const marker = L.circleMarker([cluster.latitude, cluster.longitude], {
+            radius: Math.min(20, 9 + Math.sqrt(clusterCount) * 1.7),
+            color: "#1e3a8a",
+            fillColor: "#2563eb",
+            fillOpacity: 0.88,
+            weight: 3,
+          })
+            .addTo(group)
+            .bindPopup(`<strong>${clusterCount} prodejen</strong><br>${clusterSummary(cluster.branches)}<br><span style="color:#64748b">Kliknutím přiblížit</span>`)
+            .on("click", () => map.setView([cluster.latitude, cluster.longitude], Math.min(17, map.getZoom() + 2)));
+          void marker;
+        }
+      };
+
+      map.setView([draft.latitude!, draft.longitude!], mapZoom(draft.radiusKm));
+      renderMapLayers();
+      map.on("zoomend", renderMapLayers);
+      cleanupZoom = () => map.off("zoomend", renderMapLayers);
       window.setTimeout(() => map.invalidateSize(), 0);
     }).catch(() => setStatus("Mapu se nepodařilo načíst."));
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      cleanupZoom?.();
+    };
   }, [draft.latitude, draft.longitude, draft.radiusKm, draft.label, branches, selectedBranchId]);
 
   useEffect(() => () => {
@@ -346,6 +450,7 @@ export function LocationPreferences() {
     setSuggestions([]);
     setSuggestError("");
     setSelectedBranchId(null);
+    setExpandedRetailers(new Set());
     setStatus("Místo vybráno. Zkontrolujte okruh a potvrďte lokaci.");
   };
 
@@ -368,6 +473,7 @@ export function LocationPreferences() {
         setQuery("Aktuální poloha");
         setSuggestions([]);
         setSelectedBranchId(null);
+        setExpandedRetailers(new Set());
         setStatus("Poloha nalezena. Zkontrolujte okruh a potvrďte lokaci.");
       },
       () => setStatus("Poloha nebyla povolena. Vyhledejte adresu, město nebo PSČ."),
@@ -399,6 +505,20 @@ export function LocationPreferences() {
     setStatus("Lokace byla potvrzena a je dostupná celému Šetříku.");
   };
 
+  const focusBranch = (branch: NearbyBranch) => {
+    const id = String(branch.id);
+    setSelectedBranchId(id);
+    const existing = branchMarkersRef.current.get(id);
+    if (existing) {
+      existing.openPopup();
+      return;
+    }
+    const map = mapRef.current;
+    if (!map) return;
+    map.setView([Number(branch.latitude), Number(branch.longitude)], Math.max(15, map.getZoom()));
+    window.setTimeout(() => branchMarkersRef.current.get(id)?.openPopup(), 80);
+  };
+
   const hasLocation = draft.latitude != null && draft.longitude != null;
   const savedLabel = savedPrefs.label || [savedPrefs.city, savedPrefs.postcode].filter(Boolean).join(" · ") || "nenastaveno";
 
@@ -414,7 +534,11 @@ export function LocationPreferences() {
         .locationPickerFooter { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 16px 20px; border-top: 1px solid #e5e7eb; background: #f8fafc; }
         .locationSearch { position: relative; }
         .locationSuggestionList { position: absolute; z-index: 1200; left: 0; right: 0; top: calc(100% + 4px); max-height: 270px; overflow: auto; border: 1px solid #d1d5db; border-radius: 12px; background: white; box-shadow: 0 14px 32px rgba(0,0,0,.15); }
-        .branchList { display: grid; gap: 8px; max-height: 245px; overflow: auto; padding-right: 3px; }
+        .branchList { display: grid; gap: 8px; max-height: 285px; overflow: auto; padding-right: 3px; }
+        .retailerGroup { border: 1px solid #e2e8f0; border-radius: 11px; background: #fff; overflow: hidden; }
+        .retailerGroupToggle { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 10px 11px; border: 0; background: #fff; text-align: left; cursor: pointer; }
+        .retailerGroupToggle:hover { background: #f8fafc; }
+        .retailerBranchRows { display: grid; gap: 6px; padding: 0 8px 8px; }
         @media (max-width: 820px) {
           .locationPickerGrid { grid-template-columns: 1fr; }
           .locationPickerPanel { border-right: 0; border-bottom: 1px solid #e5e7eb; }
@@ -506,30 +630,53 @@ export function LocationPreferences() {
 
             <div style={{ marginTop: 22, minHeight: 0 }}>
               <h2 style={{ margin: 0, fontSize: 19 }}>Obchody v okolí ({branches.length})</h2>
+              {branches.length > 25 && <p style={{ margin: "5px 0 9px", color: "#64748b", fontSize: 12 }}>Mapa seskupuje blízké pobočky přímo v prohlížeči. Přiblížením se skupiny rozbalí bez dalšího dotazu do databáze.</p>}
               {!hasLocation && <p style={{ color: "#64748b" }}>Vyber svoji polohu, ať uvidíš obchody ve svém okolí.</p>}
               {hasLocation && branchesLoading && <p style={{ color: "#64748b" }}>Načítám aktivní pobočky…</p>}
               {branchesError && <p role="alert" style={{ color: "#b91c1c" }}>{branchesError}</p>}
               {hasLocation && !branchesLoading && !branchesError && branches.length === 0 && <p style={{ color: "#64748b" }}>V tomto okruhu nejsou žádné prodejny.</p>}
               {branches.length > 0 && (
                 <div className="branchList">
-                  {branches.map((branch) => {
-                    const id = String(branch.id);
-                    const address = [branch.address_line, branch.city, branch.postal_code].filter(Boolean).join(", ");
+                  {retailerGroups.map((group) => {
+                    const expanded = expandedRetailers.has(group.retailerId);
+                    const nearest = group.branches[0]?.distanceKm ?? 0;
                     return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedBranchId(id);
-                          branchMarkersRef.current.get(id)?.openPopup();
-                        }}
-                        style={{ padding: 10, borderRadius: 11, border: selectedBranchId === id ? "2px solid #15803d" : "1px solid #e2e8f0", background: selectedBranchId === id ? "#f0fdf4" : "#fff", textAlign: "left", cursor: "pointer" }}
-                      >
-                        <strong>{retailerLabel(branch.retailer_id)}</strong>
-                        {branch.branch_name && <span style={{ display: "block", marginTop: 2, fontSize: 13 }}>{branch.branch_name}</span>}
-                        {address && <span style={{ display: "block", marginTop: 2, color: "#64748b", fontSize: 12 }}>{address}</span>}
-                        <span style={{ display: "block", marginTop: 4, color: "#166534", fontWeight: 800, fontSize: 12 }}>{branch.distanceKm.toFixed(1)} km</span>
-                      </button>
+                      <div className="retailerGroup" key={group.retailerId}>
+                        <button
+                          type="button"
+                          className="retailerGroupToggle"
+                          aria-expanded={expanded}
+                          onClick={() => setExpandedRetailers((current) => {
+                            const next = new Set(current);
+                            if (next.has(group.retailerId)) next.delete(group.retailerId);
+                            else next.add(group.retailerId);
+                            return next;
+                          })}
+                        >
+                          <span><strong>{retailerLabel(group.retailerId)}</strong><span style={{ display: "block", marginTop: 2, color: "#64748b", fontSize: 12 }}>nejbližší {nearest.toFixed(1)} km</span></span>
+                          <span style={{ display: "flex", alignItems: "center", gap: 8, color: "#166534", fontWeight: 900 }}><span>{group.branches.length}</span><span aria-hidden="true">{expanded ? "−" : "+"}</span></span>
+                        </button>
+                        {expanded && (
+                          <div className="retailerBranchRows">
+                            {group.branches.map((branch) => {
+                              const id = String(branch.id);
+                              const address = [branch.address_line, branch.city, branch.postal_code].filter(Boolean).join(", ");
+                              return (
+                                <button
+                                  key={id}
+                                  type="button"
+                                  onClick={() => focusBranch(branch)}
+                                  style={{ padding: 9, borderRadius: 9, border: selectedBranchId === id ? "2px solid #15803d" : "1px solid #e2e8f0", background: selectedBranchId === id ? "#f0fdf4" : "#fff", textAlign: "left", cursor: "pointer" }}
+                                >
+                                  {branch.branch_name && <strong style={{ display: "block", fontSize: 13 }}>{branch.branch_name}</strong>}
+                                  {address && <span style={{ display: "block", marginTop: 2, color: "#64748b", fontSize: 12 }}>{address}</span>}
+                                  <span style={{ display: "block", marginTop: 4, color: "#166534", fontWeight: 800, fontSize: 12 }}>{branch.distanceKm.toFixed(1)} km</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                     );
                   })}
                 </div>
