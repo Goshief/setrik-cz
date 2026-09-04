@@ -105,7 +105,7 @@ describe("leaflet vs offer vs store navigation", () => {
     expect(html).toContain('href="/letaky"');
     expect(html).toContain('href="/obchody/lidl"');
     expect(html).toContain('href="https://www.lidl.cz/letak.pdf"');
-    expect(html).toContain("Otevřít původní zdroj");
+    expect(html).toContain("Otevřít originál");
     expect(html).toContain("Akce z tohoto letáku");
     expect(html).toContain("/nabidky/maslo-250-g-lidl-42");
     expect(html).toContain("/api/letaky/11111111-1111-4111-8111-111111111111/file");
