@@ -52,7 +52,9 @@ export function parseAlbertListing(html: string): DiscoveredLeaflet[] {
           typeof leaflet.viewUrl === "string" ? leaflet.viewUrl : pdfUrl;
         const id = String(leaflet.id ?? "").trim();
         if (!pdfUrl && !viewUrl) continue;
-        const key = sanitizeInternalKey(id || filenameFromUrl(pdfUrl || viewUrl || ""));
+        const key = sanitizeInternalKey(
+          id || filenameFromUrl(pdfUrl || viewUrl || "") || "albert",
+        );
         if (seen.has(key)) continue;
         seen.add(key);
         const start = parseCzechDateRange(String(leaflet.validityStartDateFormatted ?? ""));
