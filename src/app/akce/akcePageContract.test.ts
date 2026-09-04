@@ -27,6 +27,8 @@ describe("/akce page contract", () => {
     expect(loader).toContain('endpoint.searchParams.set("is_active_today", "eq.true")');
     expect(loader).toContain('endpoint.searchParams.set("source_type", "eq.leaflet")');
     expect(loader).toContain(".filter(isLeafletOffer)");
+    expect(loader).toContain("shouldFallbackToPublicAkceCatalog(prepared.offers)");
+    expect(loader).toContain("return loadAkceOffersPage(filters, todayYmd)");
     expect(loader).toContain('cache: "no-store"');
     expect(loader).not.toContain('.select("*")');
     expect(loader).toContain("clearTimeout(timeout)");
