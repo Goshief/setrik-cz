@@ -112,9 +112,11 @@ describe("HomeCenitoBlocks empty states", () => {
     );
 
     expect(html).toContain("Akční letáky");
+    expect(html).toContain("Aktuální akce z obchodů, které má Šetřík právě v nabídce.");
     expect(html).toContain('data-home-leaflets-state="empty"');
     expect(html).toContain('href="/letaky"');
-    expect(html).toContain("Všechny letáky");
+    expect(html).toContain("Všechny akce");
+    expect(html).not.toContain("Všechny letáky");
     expect(html).not.toContain('href="/akce"');
     expect(html).not.toContain('href="/obchody/lidl"');
     expect(html).not.toContain('href="/obchody/kaufland"');
@@ -149,10 +151,15 @@ describe("HomeCenitoBlocks empty states", () => {
       }),
     );
 
+    expect(html).toContain("Akční letáky");
+    expect(html).toContain("Aktuální akce z obchodů, které má Šetřík právě v nabídce.");
     expect(html).toContain('data-home-leaflets-state="live"');
+    expect(html).toContain('href="/letaky"');
+    expect(html).toContain("Všechny akce");
     expect(html).toContain('href="/letaky/11111111-1111-4111-8111-111111111111"');
     expect(html).toContain("Lidl");
     expect(html).toContain("01.09.2026–07.09.2026");
+    expect(html).not.toContain("Všechny letáky");
     expect(html).not.toContain('href="/nabidky/');
     expect(html).not.toContain('href="/akce"');
     expect(html).not.toMatch(/\d+(?:[.,]\d+)?\s*Kč/);
