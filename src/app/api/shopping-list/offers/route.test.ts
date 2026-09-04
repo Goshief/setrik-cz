@@ -14,11 +14,8 @@ vi.mock("@/lib/supabaseClient", () => ({
 }));
 
 vi.mock("@/lib/loadHomeOffersFeed", () => ({
-  withTimeout: (
-    operation: (signal: AbortSignal) => Promise<unknown>,
-    _timeoutMs: number,
-    _label: string,
-  ) => operation(new AbortController().signal),
+  withTimeout: (operation: (signal: AbortSignal) => Promise<unknown>) =>
+    operation(new AbortController().signal),
 }));
 
 describe("GET /api/shopping-list/offers", () => {
