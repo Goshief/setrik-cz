@@ -3,8 +3,8 @@ import Link from "next/link";
 import {
   DEFAULT_AKCE_FILTERS,
   buildAkceProductCards,
-  loadAkceOffersPage,
 } from "@/lib/akceOffersPage";
+import { loadLeafletAkceOffersPage } from "@/lib/akceLeafletOnly";
 import { AkceCatalogLive } from "./AkceCatalogLive";
 import styles from "./page.module.css";
 
@@ -32,22 +32,22 @@ export const metadata: Metadata = {
 };
 
 export default async function AkcePage() {
-  let initialResult: Awaited<ReturnType<typeof loadAkceOffersPage>> | null =
+  let initialResult: Awaited<ReturnType<typeof loadLeafletAkceOffersPage>> | null =
     null;
   try {
-    initialResult = await loadAkceOffersPage(DEFAULT_AKCE_FILTERS);
+    initialResult = await loadLeafletAkceOffersPage(DEFAULT_AKCE_FILTERS);
   } catch (error) {
-    console.error("[akce] active offers load failed", error);
+    console.error("[akce] active leaflet offers load failed", error);
   }
 
   return (
     <div className={styles.page}>
       <header className={styles.hero}>
-        <p className={styles.eyebrow}>Aktuální veřejná data</p>
+        <p className={styles.eyebrow}>LETÁKOVÁ AKCE</p>
         <h1>Všechny aktivní nabídky</h1>
         <p>
-          Vyhledávejte a filtrujte nabídky, které právě procházejí stejnými
-          bezpečnostními pravidly jako karty na homepage.
+          Vyhledávejte a filtrujte pouze nabídky doložené aktuálním letákem.
+          Běžné, e-shopové a testovací ceny se na této stránce nezobrazují.
         </p>
       </header>
 
