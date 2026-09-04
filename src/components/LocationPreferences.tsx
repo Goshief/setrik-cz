@@ -216,13 +216,20 @@ function mapZoom(radiusKm: number) {
   return 10;
 }
 
+function brandMarkerSize(zoom: number, selected: boolean) {
+  if (selected) return zoom >= 16 ? 50 : 46;
+  if (zoom >= 16) return 44;
+  if (zoom >= 14) return 40;
+  return 36;
+}
+
 function clusterCellKm(zoom: number, branchCount: number) {
   if (branchCount <= 25 || zoom >= 15) return 0;
-  if (zoom >= 14) return 0.25;
-  if (zoom >= 13) return 0.5;
-  if (zoom >= 12) return 0.9;
-  if (zoom >= 11) return 1.5;
-  return 2.5;
+  if (zoom >= 14) return 0.22;
+  if (zoom >= 13) return 0.45;
+  if (zoom >= 12) return 0.8;
+  if (zoom >= 11) return 1.35;
+  return 2.25;
 }
 
 function clusterBranches(branches: NearbyBranch[], zoom: number, centerLatitude: number): BranchCluster[] {
@@ -412,19 +419,29 @@ export function LocationPreferences() {
           weight: 3,
         }).addTo(group).bindPopup(escapeHtml(draft.label || "Vaše poloha"));
 
-        const clusters = clusterBranches(branches, map.getZoom(), draft.latitude!);
+        const zoom = map.getZoom();
+        const clusters = clusterBranches(branches, zoom, draft.latitude!);
         for (const cluster of clusters) {
           if (cluster.branches.length === 1) {
             const branch = cluster.branches[0];
             const id = String(branch.id);
             const selected = selectedBranchId === id;
+            const markerSize = brandMarkerSize(zoom, selected);
+            const branding = getRetailerBranding(branch.retailer_id);
             const icon = L.divIcon({
               className: "setrikBrandMapIcon",
               html: retailerMarkerHtml(branch.retailer_id, selected),
-              iconSize: [selected ? 46 : 40, selected ? 46 : 40],
-              iconAnchor: [selected ? 23 : 20, selected ? 23 : 20],
+              iconSize: [markerSize, markerSize],
+              iconAnchor: [markerSize / 2, markerSize / 2],
+              popupAnchor: [0, -(markerSize / 2 + 4)],
             });
-            const marker = L.marker([Number(branch.latitude), Number(branch.longitude)], { icon })
+            const marker = L.marker([Number(branch.latitude), Number(branch.longitude)], {
+              icon,
+              riseOnHover: true,
+              zIndexOffset: selected ? 1200 : 100,
+              title: branding.label,
+              keyboard: true,
+            })
               .addTo(group)
               .bindPopup(branchPopupHtml(branch))
               .on("click", () => {
@@ -436,14 +453,21 @@ export function LocationPreferences() {
           }
 
           const clusterCount = cluster.branches.length;
-          const clusterSize = Math.min(54, 32 + Math.sqrt(clusterCount) * 2.4);
+          const clusterSize = Math.min(50, 30 + Math.sqrt(clusterCount) * 2.2);
           const icon = L.divIcon({
             className: "setrikClusterMapIcon",
             html: clusterMarkerHtml(clusterCount),
             iconSize: [clusterSize, clusterSize],
             iconAnchor: [clusterSize / 2, clusterSize / 2],
+            popupAnchor: [0, -(clusterSize / 2 + 4)],
           });
-          L.marker([cluster.latitude, cluster.longitude], { icon })
+          L.marker([cluster.latitude, cluster.longitude], {
+            icon,
+            riseOnHover: true,
+            zIndexOffset: 200,
+            title: `${clusterCount} prodejen`,
+            keyboard: true,
+          })
             .addTo(group)
             .bindPopup(`<strong>${clusterCount} prodejen</strong><br>${escapeHtml(clusterSummary(cluster.branches))}<br><span style="color:#64748b">Kliknutím přiblížit</span>`)
             .on("click", () => map.setView([cluster.latitude, cluster.longitude], Math.min(17, map.getZoom() + 2)));
@@ -575,11 +599,12 @@ export function LocationPreferences() {
         .retailerBrandBadge img { display: block; width: 30px; height: 30px; object-fit: contain; }
         .retailerBranchRows { display: grid; gap: 6px; padding: 0 8px 8px; }
         .setrikBrandMapIcon, .setrikClusterMapIcon { background: transparent !important; border: 0 !important; }
-        .setrikBrandMapMarker { width: 40px; height: 40px; box-sizing: border-box; display: grid; place-items: center; overflow: hidden; border: 2px solid #fff; border-radius: 999px; background: #fff; color: #334155; font: 900 11px/1 system-ui, sans-serif; letter-spacing: .02em; box-shadow: 0 2px 9px rgba(15,23,42,.36); }
-        .setrikBrandMapMarker.isSelected { width: 46px; height: 46px; border: 3px solid #166534; box-shadow: 0 3px 12px rgba(15,23,42,.45); }
-        .setrikBrandMapMarker img { width: 31px; height: 31px; object-fit: contain; display: block; }
-        .setrikBrandMapMarker.isSelected img { width: 35px; height: 35px; }
-        .setrikClusterMapMarker { width: 100%; height: 100%; display: grid; place-items: center; box-sizing: border-box; border: 3px solid #fff; border-radius: 999px; background: #2563eb; color: #fff; font: 900 13px/1 system-ui, sans-serif; box-shadow: 0 2px 10px rgba(30,58,138,.38); }
+        .setrikBrandMapMarker { width: 100%; height: 100%; box-sizing: border-box; display: grid; place-items: center; overflow: hidden; border: 2px solid #fff; border-radius: 999px; background: #fff; color: #334155; font: 900 11px/1 system-ui, sans-serif; letter-spacing: .02em; box-shadow: 0 2px 9px rgba(15,23,42,.36); transition: transform .12s ease, box-shadow .12s ease; }
+        .setrikBrandMapMarker:hover { transform: scale(1.08); box-shadow: 0 4px 14px rgba(15,23,42,.42); }
+        .setrikBrandMapMarker.isSelected { border: 3px solid #166534; box-shadow: 0 4px 15px rgba(15,23,42,.48); }
+        .setrikBrandMapMarker img { width: 78%; height: 78%; object-fit: contain; display: block; }
+        .setrikClusterMapMarker { width: 100%; height: 100%; display: grid; place-items: center; box-sizing: border-box; border: 3px solid #fff; border-radius: 999px; background: #2563eb; color: #fff; font: 900 13px/1 system-ui, sans-serif; box-shadow: 0 2px 10px rgba(30,58,138,.38); transition: transform .12s ease, box-shadow .12s ease; }
+        .setrikClusterMapMarker:hover { transform: scale(1.08); box-shadow: 0 4px 14px rgba(30,58,138,.46); }
         @media (max-width: 820px) {
           .locationPickerGrid { grid-template-columns: 1fr; }
           .locationPickerPanel { border-right: 0; border-bottom: 1px solid #e5e7eb; }
