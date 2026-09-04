@@ -81,4 +81,20 @@ describe("/poloha page contract", () => {
     const branchFetches = picker.match(/fetch\(`\/api\/location\/branches\?/g) ?? [];
     expect(branchFetches).toHaveLength(1);
   });
+
+  it("debounces radius and location changes and reuses cached branch responses", () => {
+    const picker = read("src/components/LocationPreferences.tsx");
+
+    expect(picker).toContain("BRANCH_QUERY_DEBOUNCE_MS = 650");
+    expect(picker).toContain("function branchQueryKey");
+    expect(picker).toContain("branchCacheRef");
+    expect(picker).toContain("branchCacheRef.current.get(branchQuery.key)");
+    expect(picker).toContain("branchCacheRef.current.set(branchQuery.key, rows)");
+    expect(picker).toContain("BRANCH_CACHE_LIMIT = 24");
+    expect(picker).toContain("radius=${branchQuery.radiusKm}");
+    expect(picker).not.toContain("radius=${draft.radiusKm}");
+
+    const branchFetches = picker.match(/fetch\(`\/api\/location\/branches\?/g) ?? [];
+    expect(branchFetches).toHaveLength(1);
+  });
 });
