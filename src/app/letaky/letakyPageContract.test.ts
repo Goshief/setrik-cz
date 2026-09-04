@@ -58,6 +58,8 @@ describe("/letaky route states", () => {
     );
     expect(page).toContain("loadActiveLeaflets");
     expect(page).toContain("export const revalidate = 900");
+    expect(page).toContain("LetakyCatalogLive");
+    expect(page).not.toContain("LetakyErrorState");
     expect(catalog).toContain("ACTIVE_LEAFLETS_API_PATH");
     expect(detail).toContain("loadActiveLeafletById");
     expect(detail).toContain("loadActiveOffersForLeaflet");

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LetakyCatalogLive } from "./LetakyCatalogLive";
-import { LetakyErrorState } from "./LetakyPageStates";
+import type { ActiveLeaflet } from "@/lib/activeLeaflet";
 import { loadActiveLeaflets } from "@/lib/loadActiveLeaflets";
 
 export const dynamic = "force-static";
@@ -14,17 +14,15 @@ export const metadata: Metadata = {
 };
 
 export default async function LetakyPage() {
-  let initialLeaflets: Awaited<ReturnType<typeof loadActiveLeaflets>> | null =
-    null;
+  let initialLeaflets: ActiveLeaflet[] = [];
   try {
-    initialLeaflets = await loadActiveLeaflets();
+    const loaded = await loadActiveLeaflets();
+    if (loaded.kind === "ok") initialLeaflets = loaded.leaflets;
   } catch (error) {
     console.error("[letaky] catalog load failed", error);
   }
 
-  if (!initialLeaflets || initialLeaflets.kind === "unavailable") {
-    return <LetakyErrorState />;
-  }
-
-  return <LetakyCatalogLive initialLeaflets={initialLeaflets.leaflets} />;
+  // Always hydrate from /api/letaky so a missing RPC or a newly imported
+  // document does not stay baked into a static error/empty page.
+  return <LetakyCatalogLive initialLeaflets={initialLeaflets} />;
 }
