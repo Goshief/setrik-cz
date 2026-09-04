@@ -5,12 +5,12 @@ import {
 } from "@/lib/akceLeafletOnly";
 
 describe("leaflet-only /akce source contract", () => {
-  it("filters the public REST read to active leaflet rows", () => {
+  it("reads from the DB view that requires current source-leaflet validity", () => {
     const url = buildLeafletOffersEndpoint("https://example.supabase.co");
 
-    expect(url.pathname).toBe("/rest/v1/offers_visible");
-    expect(url.searchParams.get("is_active_today")).toBe("eq.true");
-    expect(url.searchParams.get("source_type")).toBe("eq.leaflet");
+    expect(url.pathname).toBe("/rest/v1/leaflet_offers_visible");
+    expect(url.searchParams.get("is_active_today")).toBeNull();
+    expect(url.searchParams.get("source_type")).toBeNull();
   });
 
   it("keeps only canonical leaflet rows as an application-level guard", () => {
