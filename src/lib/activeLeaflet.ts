@@ -220,10 +220,7 @@ export function toPublicActiveLeaflet(doc: ActiveLeafletDocument): ActiveLeaflet
     validTo: doc.validTo,
     validLabel: leafletValidityLabel(doc.validFrom, doc.validTo),
     pageCount: doc.pageCount,
-    coverHref:
-      hasStoredDocument && doc.mimeKind === "image"
-        ? leafletCoverApiPath(doc.id)
-        : null,
+    coverHref: hasStoredDocument ? leafletCoverApiPath(doc.id) : null,
     href: leafletDetailPath(doc.id),
     sourceUrl: doc.sourceUrl,
     mimeKind: doc.mimeKind,

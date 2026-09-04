@@ -87,6 +87,22 @@ describe("leaflet vs offer vs store navigation", () => {
     expect(html).not.toContain('href="/akce?');
   });
 
+  it("/letaky catalog card uses the cover route when coverHref is set", () => {
+    const withCover = {
+      ...leaflet,
+      coverHref: "/api/letaky/11111111-1111-4111-8111-111111111111/cover",
+    };
+    const html = renderToStaticMarkup(
+      createElement(LetakyCatalogGrid, { leaflets: [withCover] }),
+    );
+    expect(html).toContain(
+      'src="/api/letaky/11111111-1111-4111-8111-111111111111/cover"',
+    );
+    expect(html).toContain(`href="${leaflet.href}"`);
+    expect(html).not.toContain("/obchody/");
+    expect(html).not.toContain('href="/nabidky/');
+  });
+
   it("leaflet detail keeps the original source as a secondary link and store page intact", () => {
     const html = renderToStaticMarkup(
       createElement(LeafletDetailView, {

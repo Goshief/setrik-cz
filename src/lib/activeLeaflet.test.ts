@@ -75,7 +75,7 @@ describe("ActiveLeaflet public DTO", () => {
       validTo: "2026-09-07",
       validLabel: "01.09.2026–07.09.2026",
       pageCount: 12,
-      coverHref: null,
+      coverHref: "/api/letaky/11111111-1111-4111-8111-111111111111/cover",
       href: "/letaky/11111111-1111-4111-8111-111111111111",
       sourceUrl: "https://www.lidl.cz/letaky/aktualni.pdf",
       mimeKind: "pdf",
@@ -108,7 +108,13 @@ describe("ActiveLeaflet public DTO", () => {
     expect(json).not.toContain("lidl/2026-w36.pdf");
   });
 
-  it("uses an image cover endpoint only for stored images, never product offers", () => {
+  it("points homepage and catalog cards at the cover API for stored PDFs and images", () => {
+    const pdf = parseActiveLeafletDocument(row());
+    expect(pdf?.mimeKind).toBe("pdf");
+    expect(toPublicActiveLeaflet(pdf!).coverHref).toBe(
+      leafletCoverApiPath(pdf!.id),
+    );
+
     const image = parseActiveLeafletDocument(
       row({
         filename: "cover.webp",
@@ -118,6 +124,11 @@ describe("ActiveLeaflet public DTO", () => {
     expect(toPublicActiveLeaflet(image!).coverHref).toBe(
       leafletCoverApiPath(image!.id),
     );
+
+    const missingStorage = parseActiveLeafletDocument(
+      row({ storage_bucket: null, storage_path: null }),
+    );
+    expect(toPublicActiveLeaflet(missingStorage!).coverHref).toBeNull();
     expect(inferLeafletMimeKind("letak.pdf", null, null)).toBe("pdf");
   });
 });

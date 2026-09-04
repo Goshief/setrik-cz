@@ -7,6 +7,7 @@ import {
   selectRenderableHomeLeaflets,
   type ActiveLeaflet,
 } from "@/lib/activeLeaflet";
+import { LeafletCoverImage } from "@/components/LeafletCoverImage";
 import styles from "./HomeCenitoBlocks.module.css";
 
 const categories = [
@@ -124,16 +125,12 @@ export function HomeLeafletsBlock({
           {cards.map((leaflet) => (
             <Link key={leaflet.id} href={leaflet.href} className={styles.leafletCard}>
               <div className={styles.leafletVisual}>
-                {leaflet.coverHref ? (
-                  <img
-                    src={leaflet.coverHref}
-                    alt=""
-                    className={styles.leafletImage}
-                    loading="lazy"
-                  />
-                ) : (
-                  <span className={styles.leafletFallback}>{leaflet.retailerName}</span>
-                )}
+                <LeafletCoverImage
+                  coverHref={leaflet.coverHref}
+                  retailerName={leaflet.retailerName}
+                  imageClassName={styles.leafletImage}
+                  fallbackClassName={styles.leafletFallback}
+                />
               </div>
               <div className={styles.leafletBody}>
                 <strong>{leaflet.retailerName}</strong>
