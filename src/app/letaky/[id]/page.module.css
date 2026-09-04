@@ -3,26 +3,15 @@
   width: min(100%, 1100px);
   max-width: 100vw;
   margin: 0 auto;
-  padding: 28px 20px 48px;
+  padding: 20px 20px 48px;
   color: #172033;
-}
-
-.visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 .breadcrumb {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 0 0 18px;
+  margin: 0 0 10px;
   color: #5e6876;
   font-size: 14px;
 }
@@ -32,8 +21,25 @@
   text-decoration: none;
 }
 
+.backRow {
+  margin: 0 0 14px;
+}
+
+.back {
+  color: #0757c7;
+  font-size: 14px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
 .hero {
-  margin-bottom: 18px;
+  margin: 0;
 }
 
 .eyebrow {
@@ -47,42 +53,52 @@
 
 .hero h1 {
   margin: 0;
-  font-size: clamp(28px, 4vw, 44px);
+  font-size: clamp(24px, 3.6vw, 40px);
   letter-spacing: -0.03em;
-  line-height: 1.1;
+  line-height: 1.12;
 }
 
 .meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 18px;
-  margin: 10px 0 0;
+  gap: 8px 16px;
+  margin: 8px 0 0;
   color: #5f6b7a;
+  font-size: 15px;
+}
+
+.meta a {
+  color: #0757c7;
+  text-decoration: none;
 }
 
 .viewer {
   display: grid;
   gap: 10px;
   min-width: 0;
+  touch-action: pan-y;
 }
 
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 10px;
 }
 
 .pager {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
 }
 
 .pager button {
-  min-width: 42px;
-  min-height: 38px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
   border: 1px solid #cbd4df;
   border-radius: 8px;
   background: #fff;
@@ -95,9 +111,16 @@
   cursor: default;
 }
 
+.pager span {
+  min-width: 4.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
 .frame {
   width: 100%;
-  min-height: min(78vh, 920px);
+  min-height: min(82vh, 980px);
   border: 1px solid #dbe2ea;
   border-radius: 12px;
   background: #f8fafc;
@@ -105,7 +128,7 @@
 
 .imageFrame {
   width: 100%;
-  max-height: min(78vh, 920px);
+  max-height: min(82vh, 980px);
   object-fit: contain;
   border: 1px solid #dbe2ea;
   border-radius: 12px;
@@ -121,16 +144,27 @@
 }
 
 .source {
-  margin: 8px 0 0;
+  margin: 0;
+  color: #5f6b7a;
+  font-size: 14px;
 }
 
 .source a {
-  color: #0757c7;
-  font-weight: 750;
+  color: #5f6b7a;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .offers {
   margin-top: 28px;
+  padding-top: 8px;
+  border-top: 1px solid #e6ebf1;
+}
+
+.offers h2 {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
 }
 
 .offers ul {
@@ -151,12 +185,50 @@
   margin: 48px auto;
 }
 
+.loading h1,
+.error h1,
+.missingPage h1 {
+  margin: 0 0 8px;
+}
+
+.loading p,
+.error p,
+.missingPage p {
+  margin: 0 0 16px;
+  color: #5f6b7a;
+}
+
+.error button,
+.error a,
+.missingPage a {
+  color: #0757c7;
+  font-weight: 750;
+}
+
 @media (max-width: 720px) {
   .page {
-    padding: 18px 12px 32px;
+    padding: 12px 10px 28px;
+  }
+
+  .hero h1 {
+    font-size: clamp(22px, 7vw, 30px);
+  }
+
+  .pager {
+    gap: 8px;
+  }
+
+  .pager button {
+    flex: 1 1 0;
   }
 
   .frame {
-    min-height: 70vh;
+    min-height: 72vh;
+    border-radius: 8px;
+  }
+
+  .imageFrame {
+    max-height: 72vh;
+    border-radius: 8px;
   }
 }
