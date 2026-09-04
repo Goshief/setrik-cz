@@ -1,5 +1,9 @@
 import { getOfferPipelineMode } from "@/domain/offers/env";
 import { guardUserFacingOffer } from "@/domain/offers/guards";
+import {
+  canUseComparisonGroupForSubstitution,
+  fetchComparisonGroupPolicy,
+} from "@/lib/comparisonGroups";
 import { classifyOfferMatch } from "@/lib/offerMatchPolicy";
 import {
   mapOfferToDetailContextCard,
@@ -78,6 +82,9 @@ export async function fetchProductAlternatives(
   if (!isSupabaseEnvComplete()) return [];
   const group = String(reference.comparable_group_key ?? "").trim();
   if (!group) return [];
+
+  const groupPolicy = await fetchComparisonGroupPolicy(group);
+  if (!canUseComparisonGroupForSubstitution(groupPolicy)) return [];
 
   try {
     const supabase = await createServerSupabaseClient();
