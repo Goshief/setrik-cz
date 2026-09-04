@@ -1,16 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const loadAkceOffersPage = vi.fn();
+const loadLeafletAkceOffersPage = vi.fn();
 
-vi.mock("@/lib/akceOffersPage", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/akceOffersPage")>(
-    "@/lib/akceOffersPage",
-  );
-  return {
-    ...actual,
-    loadAkceOffersPage: (...args: unknown[]) => loadAkceOffersPage(...args),
-  };
-});
+vi.mock("@/lib/akceLeafletOnly", () => ({
+  loadLeafletAkceOffersPage: (...args: unknown[]) =>
+    loadLeafletAkceOffersPage(...args),
+}));
 
 vi.mock("@/lib/mapOfferToProductCard", () => ({
   mapOfferRowToProductCard: (offer: { id: string }, index: number) => ({
@@ -23,12 +18,12 @@ vi.mock("@/lib/mapOfferToProductCard", () => ({
 
 describe("GET /api/akce/offers", () => {
   beforeEach(() => {
-    loadAkceOffersPage.mockReset();
+    loadLeafletAkceOffersPage.mockReset();
   });
 
-  it("returns the paginated public catalog for a client refresh", async () => {
-    loadAkceOffersPage.mockResolvedValue({
-      offers: [{ id: "42", extracted_name: "Máslo" }],
+  it("returns the paginated leaflet-only catalog for a client refresh", async () => {
+    loadLeafletAkceOffersPage.mockResolvedValue({
+      offers: [{ id: "42", extracted_name: "Máslo", source_type: "leaflet" }],
       total: 1,
       page: 1,
       totalPages: 1,
@@ -45,18 +40,19 @@ describe("GET /api/akce/offers", () => {
     );
     const body = await response.json();
 
-    expect(loadAkceOffersPage).toHaveBeenCalledWith(
+    expect(loadLeafletAkceOffersPage).toHaveBeenCalledWith(
       expect.objectContaining({ store: "lidl", page: 1 }),
     );
     expect(response.status).toBe(200);
     expect(body.unavailable).toBe(false);
     expect(body.result.offers).toHaveLength(1);
+    expect(body.result.offers[0]?.source_type).toBe("leaflet");
     expect(body.productCardsByOfferId["42"]?.name).toBe("Karta 0");
     expect(response.headers.get("Cache-Control")).toContain("s-maxage=60");
   });
 
   it("does not cache an outage as a valid empty catalog", async () => {
-    loadAkceOffersPage.mockRejectedValue(new Error("akce timeout"));
+    loadLeafletAkceOffersPage.mockRejectedValue(new Error("akce timeout"));
 
     const { GET } = await import("./route");
     const response = await GET(new Request("https://setrik.cz/api/akce/offers"));
