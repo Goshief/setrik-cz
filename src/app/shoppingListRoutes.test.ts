@@ -16,10 +16,29 @@ describe("shopping list routes", () => {
     const page = source("./muj-nakupni-seznam/page.tsx");
     expect(page).toContain('ShoppingListClient } from "@/app/nabidkova-karta/ShoppingListClient"');
     expect(page).toContain("<ShoppingListClient");
-    expect(page).toContain("offers={offers}");
+    expect(page).toContain("offers={[]}");
+    expect(page).not.toContain("fetchOffersForUserFeed");
     expect(page).toContain("sharedEntries={decodeSharedShoppingList(share)}");
     expect(page).toContain('absolute: "Můj nákupní seznam | Šetřík"');
     expect(page).toContain('canonical: "/muj-nakupni-seznam"');
+  });
+
+  it("stream fallback and production smoke keep P05 substitution copy", () => {
+    const loading = source("./muj-nakupni-seznam/loading.tsx");
+    const client = source("./nabidkova-karta/ShoppingListClient.tsx");
+    const hook = source("../hooks/useShoppingListOffers.ts");
+    const ci = readFileSync(
+      new URL("../../.github/workflows/ci.yml", import.meta.url),
+      "utf8",
+    );
+    expect(loading).toContain("bezpečná pravidla alternativ");
+    expect(client).toContain("bezpečná pravidla alternativ");
+    expect(client).toContain("useShoppingListOffers");
+    expect(hook).toContain("SHOPPING_LIST_OFFERS_API_PATH");
+    expect(ci).toContain("fetch_until_text");
+    expect(ci).toContain('"https://setrik.cz/muj-nakupni-seznam"');
+    expect(ci).toContain('"bezpečná pravidla alternativ"');
+    expect(ci).toContain("Shopping list lost P05 substitution controls");
   });
 
   it("homepage fyzicky vykresluje kompaktní panel z hydratovaného feedu", () => {

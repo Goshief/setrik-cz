@@ -45,6 +45,7 @@ import {
   shoppingListCsv,
 } from "@/lib/shoppingListExchange";
 import { todayYmdInPrague } from "@/lib/pragueDate";
+import { useShoppingListOffers } from "@/hooks/useShoppingListOffers";
 
 type Props = {
   offers: OfferRow[];
@@ -75,7 +76,11 @@ export function sumEntryQuantity(entries: ShoppingListEntry[]): number {
   return entries.reduce((sum, entry) => sum + entry.quantity, 0);
 }
 
-export function ShoppingListClient({ offers, sharedEntries = [] }: Props) {
+export function ShoppingListClient({
+  offers: initialOffers,
+  sharedEntries = [],
+}: Props) {
+  const offers = useShoppingListOffers(initialOffers);
   const {
     entries,
     addManualEntry,
