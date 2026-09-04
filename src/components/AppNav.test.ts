@@ -30,7 +30,7 @@ vi.mock("@/components/AdminNavLink", () => ({
 import { AppNav, isAppNavItemActive, PUBLIC_NAV_ITEMS } from "./AppNav";
 
 function primaryNavMarkup(html: string): string {
-  return html.match(/<nav aria-label="Hlavní navigace">([\s\S]*?)<\/nav>/)?.[1] ?? "";
+  return html.match(/<nav[^>]*aria-label="Hlavní navigace"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
 }
 
 function primaryNavHrefs(html: string): string[] {
