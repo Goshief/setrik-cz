@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ProductCardData } from "@/components/prehled/types";
 import type { AkceOffersPageResult } from "./akceOffersPage";
 import {
   akceUserQueryString,
@@ -25,7 +26,20 @@ function result(
   };
 }
 
-const bakedCards = { "1": { id: "1", name: "Máslo", store: "Lidl", currentPrice: 10 } };
+const bakedCards: Record<string, ProductCardData> = {
+  "1": {
+    id: "1",
+    name: "Máslo",
+    store: "Lidl",
+    currentPrice: 10,
+    originalPrice: 10,
+    hasSale: false,
+    status: "buy",
+    oftenDiscounted: false,
+    saleSoon: false,
+    prehledSection: "none",
+  },
+};
 
 describe("akce live catalog", () => {
   it("strips CI smoke query params so the baked default catalog stays selected", () => {
