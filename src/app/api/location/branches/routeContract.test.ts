@@ -7,15 +7,27 @@ const read = (relativePath: string) =>
   fs.readFileSync(path.join(root, relativePath), "utf8");
 
 describe("/api/location/branches contract", () => {
-  it("uses Supabase as the primary store source and Mapy only as fallback", () => {
+  it("uses Supabase as the authoritative primary source and Mapy only after a true empty Supabase result", () => {
     const route = read("src/app/api/location/branches/route.ts");
 
     expect(route).toContain("const SUPABASE_TIMEOUT_MS = 8000");
-    expect(route).toContain("const persisted = await loadSupabaseBranches");
+    expect(route).toContain("const supabase = await loadSupabaseBranches");
+    expect(route).toContain("if (!supabase.ok)");
+    expect(route).toContain('error: "branches_primary_source_unavailable"');
+    expect(route).toContain("const persisted = supabase.rows");
     expect(route).toContain("persisted.length === 0");
-    expect(route).toContain("const fallbackUsed = persisted.length === 0");
-    expect(route).toContain("fallbackUsed,");
+    expect(route).toContain("const fallbackUsed = persisted.length === 0 && currentPoi.length > 0");
     expect(route).toContain('rest.searchParams.set("limit", "5000")');
+  });
+
+  it("never converts a Supabase timeout/error into a successful empty branch list", () => {
+    const route = read("src/app/api/location/branches/route.ts");
+
+    expect(route).toContain("type SupabaseBranchLoad");
+    expect(route).toContain("return { ok: false, rows: [] }");
+    expect(route).toContain("return { ok: true, rows:");
+    expect(route).toContain('{ status: 503, headers: { "Cache-Control": "no-store" } }');
+    expect(route).toContain('"Cache-Control": branches.length ? "private, max-age=60" : "no-store"');
   });
 
   it("exposes fallbackUsed at the top level so production smoke does not read sources.fallbackUsed only", () => {
