@@ -7,9 +7,9 @@ import {
   HomeCartStripLive,
   HomeLandingLiveProvider,
   HomeLandingOffers,
-  HomeLeafletsBlockLive,
   HomeShoppingListPanelLive,
 } from "./HomeLandingOffers";
+import { HomeLeafletsBlockLive } from "./HomeLeafletsBlockLive";
 
 vi.mock("@/lib/supabaseClient", () => ({
   isSupabaseConfigured: () => false,
@@ -106,9 +106,10 @@ describe("HomeLandingOffers", () => {
     expect(html).toContain('data-home-feed-state="live"');
     expect(html).toContain("Můj nákupní seznam");
     expect(html).toContain("Akční letáky");
-    expect(html).toContain('data-home-leaflets-state="live"');
+    expect(html).toContain('data-home-leaflets-state="loading"');
+    expect(html).toContain('href="/letaky"');
     expect(html).toContain('href="/nabidky/');
     expect(html).not.toContain('data-home-leaflets-state="fallback"');
-    expect(html).not.toContain('href="/obchody/lidl"');
+    expect(html).not.toContain('data-home-leaflets-state="live"');
   });
 });

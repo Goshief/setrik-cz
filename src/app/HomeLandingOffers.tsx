@@ -19,7 +19,7 @@ import {
   type HomeOffersViewState,
 } from "@/lib/homeOffersLive";
 import { HomeCartStrip } from "./HomeCartStrip";
-import { HomeLeafletsBlock, HomeRecommendedProductsBlock } from "./HomeCenitoBlocks";
+import { HomeRecommendedProductsBlock } from "./HomeCenitoBlocks";
 import { HomeOfferCarousel } from "./HomeOfferCarousel";
 import { HomeShoppingListPanel } from "./HomeShoppingListPanel";
 import { HOME_LANDING } from "./homeCopy";
@@ -217,9 +217,4 @@ export function HomeCartStripLive() {
 export function HomeShoppingListPanelLive() {
   const { view } = useHomeOffersLive();
   return <HomeShoppingListPanel offers={view.offers} />;
-}
-
-export function HomeLeafletsBlockLive() {
-  const { view } = useHomeOffersLive();
-  return <HomeLeafletsBlock offers={view.offers} />;
 }

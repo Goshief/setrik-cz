@@ -1,0 +1,162 @@
+.page {
+  box-sizing: border-box;
+  width: min(100%, 1100px);
+  max-width: 100vw;
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+  color: #172033;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+  color: #5e6876;
+  font-size: 14px;
+}
+
+.breadcrumb a {
+  color: #0757c7;
+  text-decoration: none;
+}
+
+.hero {
+  margin-bottom: 18px;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: #17752a;
+  font-size: 13px;
+  font-weight: 850;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 44px);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin: 10px 0 0;
+  color: #5f6b7a;
+}
+
+.viewer {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pager button {
+  min-width: 42px;
+  min-height: 38px;
+  border: 1px solid #cbd4df;
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.pager button:disabled {
+  color: #9aa4b1;
+  cursor: default;
+}
+
+.frame {
+  width: 100%;
+  min-height: min(78vh, 920px);
+  border: 1px solid #dbe2ea;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.imageFrame {
+  width: 100%;
+  max-height: min(78vh, 920px);
+  object-fit: contain;
+  border: 1px solid #dbe2ea;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.missing {
+  padding: 36px 20px;
+  border: 1px dashed #dbe2ea;
+  border-radius: 12px;
+  text-align: center;
+  color: #5f6b7a;
+}
+
+.source {
+  margin: 8px 0 0;
+}
+
+.source a {
+  color: #0757c7;
+  font-weight: 750;
+}
+
+.offers {
+  margin-top: 28px;
+}
+
+.offers ul {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.offers a {
+  color: #0757c7;
+}
+
+.loading,
+.error,
+.missingPage {
+  width: min(100% - 32px, 720px);
+  margin: 48px auto;
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding: 18px 12px 32px;
+  }
+
+  .frame {
+    min-height: 70vh;
+  }
+}

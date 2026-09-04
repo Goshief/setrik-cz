@@ -106,20 +106,54 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).not.toContain("V databázi teď nejsou žádné aktuální letákové nabídky.");
   });
 
-  it("zobrazí prodejny v Akčních letácích, když není dostupný feed nabídek", () => {
+  it("zobrazí prázdný stav letáků bez falešných karet Lidl/Kaufland/Billa/Albert", () => {
     const html = renderToStaticMarkup(
-      createElement(HomeLeafletsBlock, { offers: [] }),
+      createElement(HomeLeafletsBlock, { leaflets: [], state: "empty" }),
     );
 
     expect(html).toContain("Akční letáky");
-    expect(html).toContain('data-home-leaflets-state="fallback"');
-    expect(html).toContain('href="/akce"');
-    expect(html).toContain('href="/obchody/lidl"');
-    expect(html).toContain('href="/obchody/kaufland"');
-    expect(html).toContain('href="/obchody/billa"');
-    expect(html).toContain('href="/obchody/albert"');
-    expect(html).toContain("Zobrazit akce");
+    expect(html).toContain('data-home-leaflets-state="empty"');
+    expect(html).toContain('href="/letaky"');
+    expect(html).toContain("Všechny letáky");
+    expect(html).not.toContain('href="/akce"');
+    expect(html).not.toContain('href="/obchody/lidl"');
+    expect(html).not.toContain('href="/obchody/kaufland"');
+    expect(html).not.toContain('href="/obchody/billa"');
+    expect(html).not.toContain('href="/obchody/albert"');
+    expect(html).not.toContain("Zobrazit akce");
     expect(html).not.toContain('href="/nabidky/');
     expect(html).not.toMatch(/\d+[,.]\d*\s*Kč/);
+  });
+
+  it("karta skutečného letáku vede na /letaky/[id]", () => {
+    const html = renderToStaticMarkup(
+      createElement(HomeLeafletsBlock, {
+        state: "live",
+        leaflets: [
+          {
+            id: "11111111-1111-4111-8111-111111111111",
+            retailerId: "lidl",
+            retailerName: "Lidl",
+            title: "Lidl: akční leták",
+            validFrom: "2026-09-01",
+            validTo: "2026-09-07",
+            validLabel: "01.09.2026–07.09.2026",
+            href: "/letaky/11111111-1111-4111-8111-111111111111",
+            coverHref: null,
+            sourceUrl: "https://www.lidl.cz/letak.pdf",
+            pageCount: 8,
+            mimeKind: "pdf",
+            hasStoredDocument: true,
+          },
+        ],
+      }),
+    );
+
+    expect(html).toContain('data-home-leaflets-state="live"');
+    expect(html).toContain('href="/letaky/11111111-1111-4111-8111-111111111111"');
+    expect(html).toContain("Lidl");
+    expect(html).toContain("01.09.2026–07.09.2026");
+    expect(html).not.toContain('href="/nabidky/');
+    expect(html).not.toContain('href="/akce"');
   });
 });
