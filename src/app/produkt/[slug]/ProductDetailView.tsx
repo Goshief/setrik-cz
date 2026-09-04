@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { OfferDetailContextCard } from "@/lib/offerDetailContext";
 import type { OfferDetailViewModel } from "@/lib/offerDetailViewModel";
+import type { CanonicalProductImage } from "@/lib/productImages";
 import type { StoreBranchRow } from "@/lib/storeBranches";
 import type { OfferPriceInsight } from "@/lib/offerPriceInsight";
 import { ProductNearbyBranches } from "./ProductNearbyBranches";
@@ -11,6 +12,7 @@ type Props = {
   offers: OfferDetailContextCard[];
   alternatives: OfferDetailContextCard[];
   branches: StoreBranchRow[];
+  canonicalImage?: CanonicalProductImage | null;
   priceInsight: OfferPriceInsight;
   concreteOfferPath: string;
 };
@@ -32,6 +34,7 @@ export function ProductDetailView({
   offers,
   alternatives,
   branches,
+  canonicalImage = null,
   priceInsight,
   concreteOfferPath,
 }: Props) {
@@ -45,21 +48,35 @@ export function ProductDetailView({
       </nav>
 
       <header className={styles.hero}>
-        <p className={styles.eyebrow}>Chytrý produkt</p>
-        <h1>{vm.identity.name}</h1>
-        {vm.identity.packaging ? <p className={styles.packaging}>{vm.identity.packaging}</p> : null}
-        <div className={styles.meta}>
-          {vm.identity.brand ? <span>Značka: <strong>{vm.identity.brand}</strong></span> : null}
-          {vm.identity.category ? <span>Kategorie: <strong>{vm.identity.category}</strong></span> : null}
+        <div className={styles.heroContent}>
+          <p className={styles.eyebrow}>Chytrý produkt</p>
+          <h1>{vm.identity.name}</h1>
+          {vm.identity.packaging ? <p className={styles.packaging}>{vm.identity.packaging}</p> : null}
+          <div className={styles.meta}>
+            {vm.identity.brand ? <span>Značka: <strong>{vm.identity.brand}</strong></span> : null}
+            {vm.identity.category ? <span>Kategorie: <strong>{vm.identity.category}</strong></span> : null}
+          </div>
+          {best ? (
+            <p className={styles.best}>
+              Nejlepší doložená aktuální cena: <strong>{kc(best.mainPriceKc)}</strong>
+              {" "}v obchodě <strong>{best.storeName}</strong>
+            </p>
+          ) : (
+            <p className={styles.empty}>Aktuálně nemáme doloženou aktivní cenu.</p>
+          )}
         </div>
-        {best ? (
-          <p className={styles.best}>
-            Nejlepší doložená aktuální cena: <strong>{kc(best.mainPriceKc)}</strong>
-            {" "}v obchodě <strong>{best.storeName}</strong>
-          </p>
-        ) : (
-          <p className={styles.empty}>Aktuálně nemáme doloženou aktivní cenu.</p>
-        )}
+        {canonicalImage ? (
+          <figure className={styles.productImageWrap} data-testid="canonical-product-image">
+            {/* Canonical image URLs come from the curated product_images registry. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              className={styles.productImage}
+              src={canonicalImage.imageUrl}
+              alt={canonicalImage.altText ?? vm.identity.name}
+              loading="eager"
+            />
+          </figure>
+        ) : null}
       </header>
 
       <section className={styles.panel} aria-labelledby="product-prices-title">
