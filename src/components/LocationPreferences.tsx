@@ -70,6 +70,8 @@ type LeafletApi = {
   layerGroup(): { addTo(map: LeafletMap): LeafletLayerGroup };
   circle(center: [number, number], options?: Record<string, unknown>): { addTo(group: LeafletLayerGroup): unknown };
   circleMarker(center: [number, number], options?: Record<string, unknown>): { addTo(group: LeafletLayerGroup): LeafletMarker };
+  divIcon(options?: Record<string, unknown>): unknown;
+  marker(center: [number, number], options?: Record<string, unknown>): { addTo(group: LeafletLayerGroup): LeafletMarker };
 };
 
 export const DEFAULT_LOCATION_PREFERENCES: LocationPreferencesValue = {
@@ -168,8 +170,37 @@ function loadLeaflet(): Promise<LeafletApi> {
   });
 }
 
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;",
+  }[character] ?? character));
+}
+
 function retailerLabel(value: string) {
   return getRetailerBranding(value).label;
+}
+
+function retailerMarkerHtml(retailerId: string, selected: boolean) {
+  const branding = getRetailerBranding(retailerId);
+  const logoPath = getApprovedLogoPath(retailerId);
+  const content = logoPath
+    ? `<img src="${escapeHtml(logoPath)}" alt="" />`
+    : `<span>${escapeHtml(branding.fallbackLabel)}</span>`;
+  return `<div class="setrikBrandMapMarker${selected ? " isSelected" : ""}" aria-label="${escapeHtml(branding.label)}">${content}</div>`;
+}
+
+function clusterMarkerHtml(count: number) {
+  return `<div class="setrikClusterMapMarker" aria-label="${count} prodejen">${count}</div>`;
+}
+
+function branchPopupHtml(branch: NearbyBranch) {
+  const title = escapeHtml(retailerLabel(branch.retailer_id));
+  const detail = escapeHtml(branch.branch_name ?? branch.address_line ?? branch.city ?? "Pobočka");
+  return `<strong>${title}</strong><br>${detail}<br>${branch.distanceKm.toFixed(1)} km`;
 }
 
 function formatRadius(radiusKm: number) {
@@ -379,22 +410,23 @@ export function LocationPreferences() {
           fillColor: "#22c55e",
           fillOpacity: 1,
           weight: 3,
-        }).addTo(group).bindPopup(draft.label || "Vaše poloha");
+        }).addTo(group).bindPopup(escapeHtml(draft.label || "Vaše poloha"));
 
         const clusters = clusterBranches(branches, map.getZoom(), draft.latitude!);
         for (const cluster of clusters) {
           if (cluster.branches.length === 1) {
             const branch = cluster.branches[0];
             const id = String(branch.id);
-            const marker = L.circleMarker([Number(branch.latitude), Number(branch.longitude)], {
-              radius: selectedBranchId === id ? 9 : 7,
-              color: selectedBranchId === id ? "#111827" : "#1d4ed8",
-              fillColor: "#60a5fa",
-              fillOpacity: 0.95,
-              weight: selectedBranchId === id ? 3 : 2,
-            })
+            const selected = selectedBranchId === id;
+            const icon = L.divIcon({
+              className: "setrikBrandMapIcon",
+              html: retailerMarkerHtml(branch.retailer_id, selected),
+              iconSize: [selected ? 46 : 40, selected ? 46 : 40],
+              iconAnchor: [selected ? 23 : 20, selected ? 23 : 20],
+            });
+            const marker = L.marker([Number(branch.latitude), Number(branch.longitude)], { icon })
               .addTo(group)
-              .bindPopup(`<strong>${retailerLabel(branch.retailer_id)}</strong><br>${branch.branch_name ?? branch.address_line ?? branch.city ?? "Pobočka"}<br>${branch.distanceKm.toFixed(1)} km`)
+              .bindPopup(branchPopupHtml(branch))
               .on("click", () => {
                 setSelectedBranchId(id);
                 setExpandedRetailers((current) => new Set(current).add(branch.retailer_id));
@@ -404,17 +436,17 @@ export function LocationPreferences() {
           }
 
           const clusterCount = cluster.branches.length;
-          const marker = L.circleMarker([cluster.latitude, cluster.longitude], {
-            radius: Math.min(20, 9 + Math.sqrt(clusterCount) * 1.7),
-            color: "#1e3a8a",
-            fillColor: "#2563eb",
-            fillOpacity: 0.88,
-            weight: 3,
-          })
+          const clusterSize = Math.min(54, 32 + Math.sqrt(clusterCount) * 2.4);
+          const icon = L.divIcon({
+            className: "setrikClusterMapIcon",
+            html: clusterMarkerHtml(clusterCount),
+            iconSize: [clusterSize, clusterSize],
+            iconAnchor: [clusterSize / 2, clusterSize / 2],
+          });
+          L.marker([cluster.latitude, cluster.longitude], { icon })
             .addTo(group)
-            .bindPopup(`<strong>${clusterCount} prodejen</strong><br>${clusterSummary(cluster.branches)}<br><span style="color:#64748b">Kliknutím přiblížit</span>`)
+            .bindPopup(`<strong>${clusterCount} prodejen</strong><br>${escapeHtml(clusterSummary(cluster.branches))}<br><span style="color:#64748b">Kliknutím přiblížit</span>`)
             .on("click", () => map.setView([cluster.latitude, cluster.longitude], Math.min(17, map.getZoom() + 2)));
-          void marker;
         }
       };
 
@@ -542,6 +574,12 @@ export function LocationPreferences() {
         .retailerBrandBadge { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; overflow: hidden; border: 1px solid #dbe4ea; border-radius: 10px; background: #f8fafc; color: #334155; font-size: 12px; font-weight: 900; letter-spacing: .02em; }
         .retailerBrandBadge img { display: block; width: 30px; height: 30px; object-fit: contain; }
         .retailerBranchRows { display: grid; gap: 6px; padding: 0 8px 8px; }
+        .setrikBrandMapIcon, .setrikClusterMapIcon { background: transparent !important; border: 0 !important; }
+        .setrikBrandMapMarker { width: 40px; height: 40px; box-sizing: border-box; display: grid; place-items: center; overflow: hidden; border: 2px solid #fff; border-radius: 999px; background: #fff; color: #334155; font: 900 11px/1 system-ui, sans-serif; letter-spacing: .02em; box-shadow: 0 2px 9px rgba(15,23,42,.36); }
+        .setrikBrandMapMarker.isSelected { width: 46px; height: 46px; border: 3px solid #166534; box-shadow: 0 3px 12px rgba(15,23,42,.45); }
+        .setrikBrandMapMarker img { width: 31px; height: 31px; object-fit: contain; display: block; }
+        .setrikBrandMapMarker.isSelected img { width: 35px; height: 35px; }
+        .setrikClusterMapMarker { width: 100%; height: 100%; display: grid; place-items: center; box-sizing: border-box; border: 3px solid #fff; border-radius: 999px; background: #2563eb; color: #fff; font: 900 13px/1 system-ui, sans-serif; box-shadow: 0 2px 10px rgba(30,58,138,.38); }
         @media (max-width: 820px) {
           .locationPickerGrid { grid-template-columns: 1fr; }
           .locationPickerPanel { border-right: 0; border-bottom: 1px solid #e5e7eb; }
