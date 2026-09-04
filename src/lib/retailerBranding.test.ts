@@ -15,6 +15,8 @@ describe("retailer branding display gate", () => {
       expect(brand.logoPath).toBe(`/store-logos/custom-${retailerId}.svg`);
       expect(getApprovedLogoPath(retailerId)).toBe(brand.logoPath);
       expect(brand.logoPath).not.toContain("http");
+      expect(brand.color).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(["supermarket", "drogerie"]).toContain(brand.category);
     }
   });
 
@@ -30,6 +32,8 @@ describe("retailer branding display gate", () => {
     expect(brand.legalStatus).toBe("not_approved");
     expect(brand.assetKind).toBeNull();
     expect(brand.logoPath).toBeNull();
-    expect(brand.fallbackLabel).toBe("UN");
+    expect(brand.fallbackLabel).toBe("unknown-shop");
+    expect(brand.color).toBe("#64748b");
+    expect(brand.category).toBe("other");
   });
 });
