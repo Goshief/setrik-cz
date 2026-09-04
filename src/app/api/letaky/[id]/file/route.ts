@@ -1,35 +1,60 @@
 import { NextResponse } from "next/server";
-import { isLeafletDocumentId } from "@/lib/activeLeaflet";
+import { isHttpUrl, isLeafletDocumentId } from "@/lib/activeLeaflet";
 import { resolveLeafletFileUrl } from "@/lib/leafletDocumentAccess";
 import { loadActiveLeafletById } from "@/lib/loadActiveLeaflets";
 
 export const dynamic = "force-dynamic";
 
 type RouteContext = { params: Promise<{ id: string }> };
+type FileErrorCode = "not_found" | "missing_document" | "unavailable";
+
+function jsonError(error: FileErrorCode, status: number) {
+  return NextResponse.json(
+    { error },
+    {
+      status,
+      headers: {
+        "Cache-Control": "private, no-store",
+      },
+    },
+  );
+}
 
 export async function GET(_request: Request, context: RouteContext) {
   const { id } = await context.params;
   if (!isLeafletDocumentId(id)) {
-    return NextResponse.json({ error: "not_found" }, { status: 404 });
+    return jsonError("not_found", 404);
   }
 
-  const loaded = await loadActiveLeafletById(id);
-  if (loaded.kind === "unavailable") {
-    return NextResponse.json({ error: "unavailable" }, { status: 503 });
-  }
-  if (loaded.kind === "not_found") {
-    return NextResponse.json({ error: "not_found" }, { status: 404 });
-  }
+  try {
+    const loaded = await loadActiveLeafletById(id);
+    if (loaded.kind === "unavailable") {
+      return jsonError("unavailable", 503);
+    }
+    if (loaded.kind === "not_found") {
+      return jsonError("not_found", 404);
+    }
 
-  const fileUrl = await resolveLeafletFileUrl(loaded.document);
-  if (!fileUrl) {
-    return NextResponse.json({ error: "missing_document" }, { status: 404 });
+    const file = await resolveLeafletFileUrl(loaded.document);
+    if (file.kind === "ok") {
+      if (!isHttpUrl(file.url)) {
+        return jsonError("unavailable", 500);
+      }
+      return NextResponse.redirect(file.url, {
+        status: 302,
+        headers: {
+          "Cache-Control": "private, no-store",
+        },
+      });
+    }
+    if (file.kind === "unavailable") {
+      return jsonError("unavailable", 503);
+    }
+    if (file.kind === "error") {
+      return jsonError("unavailable", 500);
+    }
+    return jsonError("missing_document", 404);
+  } catch {
+    return jsonError("unavailable", 500);
   }
-
-  return NextResponse.redirect(fileUrl, {
-    status: 302,
-    headers: {
-      "Cache-Control": "private, no-store",
-    },
-  });
 }

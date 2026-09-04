@@ -63,36 +63,80 @@ export function coverCandidatePaths(storagePath: string): string[] {
   return names.map((name) => (prefix ? `${prefix}/${name}` : name));
 }
 
+export type LeafletFileUrlResult =
+  | { kind: "ok"; url: string }
+  | { kind: "missing" }
+  | { kind: "unavailable" }
+  | { kind: "error" };
+
+type SignedPathResult =
+  | { kind: "ok"; url: string }
+  | { kind: "unavailable" }
+  | { kind: "error" };
+
+function safeHttpUrl(value: string | null | undefined): string | null {
+  return isHttpUrl(value) ? value : null;
+}
+
 async function signPath(
   bucket: string,
   path: string,
-): Promise<string | null> {
-  if (!getSupabaseServiceRoleKeyFromEnv()) return null;
+): Promise<SignedPathResult> {
+  if (!getSupabaseServiceRoleKeyFromEnv()) return { kind: "unavailable" };
+
+  let supabase;
   try {
-    const supabase = getSupabaseAdmin();
+    supabase = getSupabaseAdmin();
+  } catch (error) {
+    console.error(
+      "[letaky] signed url unavailable",
+      error instanceof Error ? error.message : "unknown_error",
+    );
+    return { kind: "unavailable" };
+  }
+
+  try {
     const signed = await supabase.storage
       .from(bucket)
       .createSignedUrl(path, LEAFLET_SIGNED_URL_TTL_SECONDS);
-    if (signed.error || !signed.data?.signedUrl) return null;
-    return signed.data.signedUrl;
+    const url = safeHttpUrl(signed.data?.signedUrl);
+    if (signed.error || !url) {
+      console.error(
+        "[letaky] signed url failed",
+        signed.error?.message ?? "missing_signed_url",
+      );
+      return { kind: "error" };
+    }
+    return { kind: "ok", url };
   } catch (error) {
     console.error(
       "[letaky] signed url failed",
       error instanceof Error ? error.message : "unknown_error",
     );
-    return null;
+    return { kind: "error" };
   }
 }
 
+/**
+ * Prefer a short-lived storage signed URL. Fall back to source_url only when it
+ * is a real http(s) document — never javascript: or relative junk.
+ */
 export async function resolveLeafletFileUrl(
   document: ActiveLeafletDocument,
-): Promise<string | null> {
+): Promise<LeafletFileUrlResult> {
+  const fallbackUrl = safeHttpUrl(document.sourceUrl);
+
   if (document.storageBucket && document.storagePath) {
     const signed = await signPath(document.storageBucket, document.storagePath);
-    if (signed) return signed;
+    if (signed.kind === "ok") return { kind: "ok", url: signed.url };
+    if (fallbackUrl) return { kind: "ok", url: fallbackUrl };
+    return signed.kind === "unavailable"
+      ? { kind: "unavailable" }
+      : { kind: "error" };
   }
-  if (isHttpUrl(document.sourceUrl)) return document.sourceUrl;
-  return null;
+
+  if (fallbackUrl) return { kind: "ok", url: fallbackUrl };
+  return { kind: "missing" };
 }
 
 export async function resolveLeafletCoverUrl(
@@ -101,5 +145,6 @@ export async function resolveLeafletCoverUrl(
   if (document.mimeKind !== "image" || !document.storageBucket || !document.storagePath) {
     return null;
   }
-  return signPath(document.storageBucket, document.storagePath);
+  const signed = await signPath(document.storageBucket, document.storagePath);
+  return signed.kind === "ok" ? signed.url : null;
 }
