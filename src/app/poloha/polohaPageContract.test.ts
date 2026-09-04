@@ -82,6 +82,7 @@ describe("/poloha page contract", () => {
     expect(picker).toContain("BRANCH_CACHE_LIMIT = 24");
     expect(picker).toContain("radius=${branchQuery.radiusKm}");
     expect(picker).not.toContain("radius=${draft.radiusKm}");
+    expect(picker).not.toContain("}; setBranchesLoading(true); const timer = window.setTimeout");
     const branchFetches = picker.match(/fetch\(`\/api\/location\/branches\?/g) ?? [];
     expect(branchFetches).toHaveLength(1);
   });
