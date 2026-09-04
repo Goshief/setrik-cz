@@ -39,7 +39,7 @@ describe("/poloha page contract", () => {
 
     expect(picker).toContain("function clusterBranches");
     expect(picker).toContain('map.on("zoomend", renderMapLayers)');
-    expect(picker).toContain("clusterBranches(branches, map.getZoom()");
+    expect(picker).toContain("clusterBranches(branches, zoom");
     expect(picker).toContain("retailerGroups.map((group)");
     expect(picker).toContain("expandedRetailers");
     expect(picker).toContain("bez dalšího dotazu do databáze");
@@ -61,6 +61,22 @@ describe("/poloha page contract", () => {
     expect(picker).toContain("function clusterMarkerHtml(count: number)");
     expect(picker).toContain("setrikClusterMapMarker");
     expect(picker).toContain("escapeHtml");
+
+    const branchFetches = picker.match(/fetch\(`\/api\/location\/branches\?/g) ?? [];
+    expect(branchFetches).toHaveLength(1);
+  });
+
+  it("keeps map pins readable while zooming without adding branch requests", () => {
+    const picker = read("src/components/LocationPreferences.tsx");
+
+    expect(picker).toContain("function brandMarkerSize");
+    expect(picker).toContain("const markerSize = brandMarkerSize(zoom, selected)");
+    expect(picker).toContain("riseOnHover: true");
+    expect(picker).toContain("zIndexOffset: selected ? 1200 : 100");
+    expect(picker).toContain("popupAnchor");
+    expect(picker).toContain(".setrikBrandMapMarker:hover");
+    expect(picker).toContain(".setrikClusterMapMarker:hover");
+    expect(picker).toContain("if (branchCount <= 25 || zoom >= 15) return 0");
 
     const branchFetches = picker.match(/fetch\(`\/api\/location\/branches\?/g) ?? [];
     expect(branchFetches).toHaveLength(1);
