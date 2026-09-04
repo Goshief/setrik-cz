@@ -1,0 +1,78 @@
+import Link from "next/link";
+import type { ActiveLeaflet } from "@/lib/activeLeaflet";
+import { LEAFLET_CATALOG_PATH } from "@/lib/activeLeaflet";
+import styles from "./page.module.css";
+
+export function LetakyLoadingState() {
+  return (
+    <div className={styles.page}>
+      <header className={styles.hero}>
+        <p className={styles.eyebrow}>Aktuální letáky</p>
+        <h1>Všechny letáky</h1>
+        <p>Načítáme platné dokumenty z leaflet_documents.</p>
+      </header>
+      <section
+        className={styles.loading}
+        role="status"
+        aria-live="polite"
+        data-testid="letaky-loading-state"
+      >
+        <h2>Načítáme letáky</h2>
+        <p>Chvíli strpení, připravujeme aktuální katalogy obchodů.</p>
+      </section>
+    </div>
+  );
+}
+
+export function LetakyErrorState() {
+  return (
+    <div className={styles.page}>
+      <section className={styles.error} role="alert" data-testid="letaky-error-state">
+        <h1>Letáky se nepodařilo načíst</h1>
+        <p>Zkuste stránku načíst znovu. Chyba není prezentována jako prázdný seznam ani jako nabídky produktů.</p>
+        <Link href={LEAFLET_CATALOG_PATH}>Zkusit znovu</Link>
+      </section>
+    </div>
+  );
+}
+
+export function LetakyEmptyState() {
+  return (
+    <section className={styles.empty} data-testid="letaky-empty-state">
+      <h2>Teď nemáme žádný aktuálně platný leták</h2>
+      <p>
+        Až import uloží nový záznam do leaflet_documents s platným obdobím, objeví se tady
+        automaticky. Produktové akce zůstávají na stránce Akce.
+      </p>
+      <Link href="/akce">Přejít na Akce</Link>
+    </section>
+  );
+}
+
+export function LetakyCatalogGrid({ leaflets }: { leaflets: ActiveLeaflet[] }) {
+  return (
+    <section className={styles.grid} aria-label="Aktuální letáky">
+      {leaflets.map((leaflet) => (
+        <Link
+          key={leaflet.id}
+          href={leaflet.href}
+          className={styles.card}
+          data-testid="letaky-catalog-card"
+        >
+          <div className={styles.visual}>
+            {leaflet.coverHref ? (
+              <img src={leaflet.coverHref} alt="" className={styles.image} loading="lazy" />
+            ) : (
+              <span className={styles.fallback}>{leaflet.retailerName}</span>
+            )}
+          </div>
+          <div className={styles.body}>
+            <strong>{leaflet.retailerName}</strong>
+            <span>{leaflet.title}</span>
+            <b>{leaflet.validLabel}</b>
+          </div>
+        </Link>
+      ))}
+    </section>
+  );
+}
