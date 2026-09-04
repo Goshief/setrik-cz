@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import type { AkceOffersApiResponse } from "@/lib/akceOffersLive";
 import {
   buildAkceProductCards,
-  loadAkceOffersPage,
   parseAkceFilters,
 } from "@/lib/akceOffersPage";
+import { loadLeafletAkceOffersPage } from "@/lib/akceLeafletOnly";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const filters = parseAkceFilters(params);
 
   try {
-    const result = await loadAkceOffersPage(filters);
+    const result = await loadLeafletAkceOffersPage(filters);
     const body: AkceOffersApiResponse = {
       result,
       productCardsByOfferId: buildAkceProductCards(result),

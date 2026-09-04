@@ -6,19 +6,27 @@ function source(relativePath: string): string {
 }
 
 describe("/akce page contract", () => {
-  it("používá sdílenou homepage kartu, shopping kontrakt a stránkovaný loader", () => {
+  it("používá sdílenou homepage kartu, shopping kontrakt a leaflet-only stránkovaný loader", () => {
     const page = source("./page.tsx");
     const catalog = source("./AkceCatalogLive.tsx");
     expect(page).toContain('export const dynamic = "force-static"');
     expect(page).toContain('AkceCatalogLive } from "./AkceCatalogLive"');
-    expect(page).toContain("loadAkceOffersPage(DEFAULT_AKCE_FILTERS)");
+    expect(page).toContain(
+      'loadLeafletAkceOffersPage } from "@/lib/akceLeafletOnly"',
+    );
+    expect(page).toContain(
+      "loadLeafletAkceOffersPage(DEFAULT_AKCE_FILTERS)",
+    );
+    expect(page).toContain("LETÁKOVÁ AKCE");
     expect(catalog).toContain('HomeOfferCarousel } from "@/app/HomeOfferCarousel"');
-    const loader = source("../../lib/akceOffersPage.ts");
+    const loader = source("../../lib/akceLeafletOnly.ts");
     expect(loader).toContain("const READ_CHUNK_SIZE = 1000");
     expect(loader).toContain("new AbortController()");
     expect(loader).toContain("signal,");
     expect(loader).toContain('endpoint.searchParams.set("select", AKCE_VISIBLE_SELECT)');
     expect(loader).toContain('endpoint.searchParams.set("is_active_today", "eq.true")');
+    expect(loader).toContain('endpoint.searchParams.set("source_type", "eq.leaflet")');
+    expect(loader).toContain(".filter(isLeafletOffer)");
     expect(loader).toContain('cache: "no-store"');
     expect(loader).not.toContain('.select("*")');
     expect(loader).toContain("clearTimeout(timeout)");
