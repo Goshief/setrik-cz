@@ -5,16 +5,30 @@ import {
   selectRenderableHomeLeaflets,
   type ActiveLeaflet,
 } from "@/lib/activeLeaflet";
+import { formatLeafletPageCount } from "./letakyCatalogFilter";
 import styles from "./page.module.css";
+
+const CATALOG_DESCRIPTION =
+  "Aktuální letáky obchodů. Celé dokumenty, oddělené od produktových nabídek.";
+
+export function LetakyCatalogHero({
+  description = CATALOG_DESCRIPTION,
+}: {
+  description?: string;
+}) {
+  return (
+    <header className={styles.hero}>
+      <p className={styles.eyebrow}>Aktuální letáky</p>
+      <h1>Letáky</h1>
+      <p>{description}</p>
+    </header>
+  );
+}
 
 export function LetakyLoadingState() {
   return (
     <div className={styles.page}>
-      <header className={styles.hero}>
-        <p className={styles.eyebrow}>Aktuální letáky</p>
-        <h1>Všechny letáky</h1>
-        <p>Načítáme platné dokumenty z leaflet_documents.</p>
-      </header>
+      <LetakyCatalogHero description="Načítáme platné dokumenty z leaflet_documents." />
       <section
         className={styles.loading}
         role="status"
@@ -59,27 +73,31 @@ export function LetakyCatalogGrid({ leaflets }: { leaflets: ActiveLeaflet[] }) {
 
   return (
     <section className={styles.grid} aria-label="Aktuální letáky">
-      {cards.map((leaflet) => (
-        <Link
-          key={leaflet.id}
-          href={leaflet.href}
-          className={styles.card}
-          data-testid="letaky-catalog-card"
-        >
-          <div className={styles.visual}>
-            {leaflet.coverHref ? (
-              <img src={leaflet.coverHref} alt="" className={styles.image} loading="lazy" />
-            ) : (
-              <span className={styles.fallback}>{leaflet.retailerName}</span>
-            )}
-          </div>
-          <div className={styles.body}>
-            <strong>{leaflet.retailerName}</strong>
-            <span>{leaflet.title}</span>
-            <b>{leaflet.validLabel}</b>
-          </div>
-        </Link>
-      ))}
+      {cards.map((leaflet) => {
+        const pageLabel = formatLeafletPageCount(leaflet.pageCount);
+        return (
+          <Link
+            key={leaflet.id}
+            href={leaflet.href}
+            className={styles.card}
+            data-testid="letaky-catalog-card"
+          >
+            <div className={styles.visual}>
+              {leaflet.coverHref ? (
+                <img src={leaflet.coverHref} alt="" className={styles.image} loading="lazy" />
+              ) : (
+                <span className={styles.fallback}>{leaflet.retailerName}</span>
+              )}
+            </div>
+            <div className={styles.body}>
+              <strong>{leaflet.retailerName}</strong>
+              <span>{leaflet.title}</span>
+              <b>{leaflet.validLabel}</b>
+              {pageLabel ? <em className={styles.pageCount}>{pageLabel}</em> : null}
+            </div>
+          </Link>
+        );
+      })}
     </section>
   );
 }
