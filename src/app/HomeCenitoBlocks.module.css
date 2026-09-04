@@ -161,6 +161,16 @@
   color: var(--muted-foreground, #64748b);
 }
 
+.leafletStatus {
+  margin: 0;
+  padding: 28px 18px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--muted-foreground, #64748b);
+  text-align: center;
+}
+
 .productGrid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));

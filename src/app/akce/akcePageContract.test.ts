@@ -43,7 +43,8 @@ describe("/akce page contract", () => {
     expect(alias).toContain("redirect(");
     expect(nav).toContain('{ href: "/", label: "Domů" }');
     expect(nav).toContain('{ href: "/akce", label: "Akce" }');
-    expect(nav).toContain('{ href: "/slevy", label: "Kategorie" }');
+    expect(nav).toContain('{ href: "/letaky", label: "Letáky" }');
+    expect(nav).not.toContain('{ href: "/slevy", label: "Kategorie" }');
     expect(nav).toContain('href="/poloha"');
     expect(nav).toContain("Nastavit polohu");
     expect(nav).toContain("styles.brand");

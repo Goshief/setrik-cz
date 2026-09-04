@@ -22,6 +22,29 @@ describe("cmsLinks", () => {
 });
 
 describe("cmsNavigation validation", () => {
+  it("výchozí hlavní navigace má Letáky a ne Kategorie/Obchody", () => {
+    expect(DEFAULT_MAIN_NAV_ITEMS.map((item) => item.href)).toEqual([
+      "/",
+      "/akce",
+      "/letaky",
+      "/muj-nakupni-seznam",
+      "/plan-nakupu",
+      "/zrnka",
+    ]);
+    expect(DEFAULT_MAIN_NAV_ITEMS.find((item) => item.id === "leaflets")).toMatchObject({
+      label: "Letáky",
+      href: "/letaky",
+      enabled: true,
+      placement: "main",
+    });
+    expect(DEFAULT_MAIN_NAV_ITEMS.some((item) => item.label === "Kategorie" || item.href === "/slevy")).toBe(
+      false,
+    );
+    expect(DEFAULT_MAIN_NAV_ITEMS.some((item) => item.label === "Obchody" || item.href === "/obchody")).toBe(
+      false,
+    );
+  });
+
   it("validuje pořadí a zapnutí", () => {
     const result = validateCmsNavItemsPayload(
       DEFAULT_MAIN_NAV_ITEMS.map((item) => ({ ...item, enabled: item.id !== "beans" })),
