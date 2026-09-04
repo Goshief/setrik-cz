@@ -101,10 +101,10 @@ export function HomeLeafletsBlock({
       <div className={styles.sectionHeader}>
         <div>
           <h2 id="home-leaflets-heading" className={styles.heading}>Akční letáky</h2>
-          <p className={styles.lead}>Aktuální letáky obchodů, které má Šetřík právě k dispozici.</p>
+          <p className={styles.lead}>Aktuální akce z obchodů, které má Šetřík právě v nabídce.</p>
         </div>
         <Link href={LEAFLET_CATALOG_PATH} className={styles.moreLink}>
-          Všechny letáky
+          Všechny akce
         </Link>
       </div>
       {resolvedState === "loading" ? (

@@ -96,7 +96,11 @@ describe("homepage Akční letáky must not render product offers", () => {
     );
     expect(leafletsBody).toContain("selectRenderableHomeLeaflets");
     expect(leafletsBody).toContain("LEAFLET_CATALOG_PATH");
-    expect(leafletsBody).toContain("Všechny letáky");
+    expect(leafletsBody).toContain("Akční letáky");
+    expect(leafletsBody).toContain("Aktuální akce z obchodů, které má Šetřík právě v nabídce.");
+    expect(leafletsBody).toContain("Všechny akce");
+    expect(leafletsBody).not.toContain("Všechny letáky");
+    expect(leafletsBody).not.toContain("Aktuální letáky obchodů, které má Šetřík právě k dispozici.");
     expect(leafletsBody).not.toContain("OfferRow");
     expect(leafletsBody).not.toContain("buildOfferSlug");
     expect(leafletsBody).not.toContain("offers.slice(0, 8)");
@@ -133,9 +137,11 @@ describe("homepage Akční letáky must not render product offers", () => {
     const section = leafletsSection(html);
 
     expect(section).toContain("Akční letáky");
+    expect(section).toContain("Aktuální akce z obchodů, které má Šetřík právě v nabídce.");
     expect(section).toContain('data-home-leaflets-state="empty"');
     expect(section).toContain('href="/letaky"');
-    expect(section).toContain("Všechny letáky");
+    expect(section).toContain("Všechny akce");
+    expect(section).not.toContain("Všechny letáky");
     expect(section).not.toContain('href="/akce"');
     expect(section).not.toContain("/nabidky/");
     expect(section).not.toMatch(PRICE_RE);
@@ -173,8 +179,11 @@ describe("homepage Akční letáky must not render product offers", () => {
 
     const section = leafletsSection(html);
     expect(section).toContain("Akční letáky");
+    expect(section).toContain("Aktuální akce z obchodů, které má Šetřík právě v nabídce.");
+    expect(section).toContain("Všechny akce");
     expect(section).toContain('data-home-leaflets-state="loading"');
     expect(section).toContain('href="/letaky"');
+    expect(section).not.toContain("Všechny letáky");
     expect(section).not.toContain("/nabidky/");
     expect(section).not.toMatch(PRICE_RE);
     expect(section).not.toContain("Mražená zelenina");

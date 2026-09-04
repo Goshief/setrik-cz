@@ -106,6 +106,8 @@ describe("HomeLandingOffers", () => {
     expect(html).toContain('data-home-feed-state="live"');
     expect(html).toContain("Můj nákupní seznam");
     expect(html).toContain("Akční letáky");
+    expect(html).toContain("Aktuální akce z obchodů, které má Šetřík právě v nabídce.");
+    expect(html).toContain("Všechny akce");
     expect(html).toContain('data-home-leaflets-state="loading"');
     expect(html).toContain('href="/letaky"');
     expect(html).toContain('href="/nabidky/');

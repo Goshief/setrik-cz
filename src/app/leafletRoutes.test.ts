@@ -41,8 +41,12 @@ describe("leaflet vs offer vs store navigation", () => {
     const html = renderToStaticMarkup(
       createElement(HomeLeafletsBlock, { leaflets: [leaflet], state: "live" }),
     );
+    expect(html).toContain("Akční letáky");
+    expect(html).toContain("Aktuální akce z obchodů, které má Šetřík právě v nabídce.");
+    expect(html).toContain("Všechny akce");
     expect(html).toContain('href="/letaky"');
     expect(html).toContain(`href="${leaflet.href}"`);
+    expect(html).not.toContain("Všechny letáky");
     expect(html).not.toContain('href="/nabidky/');
     expect(html).not.toContain('href="/akce"');
     expect(html).not.toContain('href="/obchody/lidl"');
