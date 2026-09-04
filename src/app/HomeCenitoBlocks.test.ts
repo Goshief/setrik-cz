@@ -118,6 +118,7 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).toContain("Všechny akce");
     expect(html).not.toContain("Všechny letáky");
     expect(html).not.toContain('href="/akce"');
+    expect(html).not.toContain("/obchody/");
     expect(html).not.toContain('href="/obchody/lidl"');
     expect(html).not.toContain('href="/obchody/kaufland"');
     expect(html).not.toContain('href="/obchody/billa"');
@@ -127,7 +128,25 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).not.toMatch(/\d+[,.]\d*\s*Kč/);
   });
 
-  it("karta skutečného letáku vede na /letaky/[id]", () => {
+  it("při výpadku letáků ukáže error stav bez falešných karet obchodů", () => {
+    const html = renderToStaticMarkup(
+      createElement(HomeLeafletsBlock, { leaflets: [], state: "unavailable" }),
+    );
+
+    expect(html).toContain("Akční letáky");
+    expect(html).toContain("Aktuální akce z obchodů, které má Šetřík právě v nabídce.");
+    expect(html).toContain("Všechny akce");
+    expect(html).toContain('href="/letaky"');
+    expect(html).toContain('data-home-leaflets-state="unavailable"');
+    expect(html).not.toContain("Všechny letáky");
+    expect(html).not.toContain("/obchody/");
+    expect(html).not.toContain('href="/nabidky/');
+    expect(html).not.toContain('href="/akce"');
+    expect(html).not.toMatch(/\d+(?:[.,]\d+)?\s*Kč/);
+    expect(html).not.toContain("leafletGrid");
+  });
+
+  it("karta skutečného letáku vede na /letaky/[uuid] a bez cover použije placeholder obchodu", () => {
     const html = renderToStaticMarkup(
       createElement(HomeLeafletsBlock, {
         state: "live",
@@ -158,8 +177,52 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).toContain("Všechny akce");
     expect(html).toContain('href="/letaky/11111111-1111-4111-8111-111111111111"');
     expect(html).toContain("Lidl");
+    expect(html).toContain("Lidl: akční leták");
     expect(html).toContain("01.09.2026–07.09.2026");
+    expect(html).toContain("leafletFallback");
+    expect(html).not.toContain("<img");
     expect(html).not.toContain("Všechny letáky");
+    expect(html).not.toContain("/obchody/");
+    expect(html).not.toContain('href="/nabidky/');
+    expect(html).not.toContain('href="/akce"');
+    expect(html).not.toMatch(/\d+(?:[.,]\d+)?\s*Kč/);
+  });
+
+  it("karta s coverHref ukáže cover/první stránku a pořád vede na /letaky/[uuid]", () => {
+    const html = renderToStaticMarkup(
+      createElement(HomeLeafletsBlock, {
+        state: "live",
+        leaflets: [
+          {
+            id: "22222222-2222-4222-8222-222222222222",
+            retailerId: "albert",
+            retailerName: "Albert",
+            title: "Albert: akční leták",
+            validFrom: "2026-09-01",
+            validTo: "2026-09-07",
+            validLabel: "01.09.2026–07.09.2026",
+            href: "/letaky/22222222-2222-4222-8222-222222222222",
+            coverHref: "/api/letaky/22222222-2222-4222-8222-222222222222/cover",
+            sourceUrl: "https://www.albert.cz/letak.jpg",
+            pageCount: 1,
+            mimeKind: "image",
+            hasStoredDocument: true,
+          },
+        ],
+      }),
+    );
+
+    expect(html).toContain("Akční letáky");
+    expect(html).toContain("Aktuální akce z obchodů, které má Šetřík právě v nabídce.");
+    expect(html).toContain("Všechny akce");
+    expect(html).toContain('href="/letaky"');
+    expect(html).toContain('href="/letaky/22222222-2222-4222-8222-222222222222"');
+    expect(html).toContain('src="/api/letaky/22222222-2222-4222-8222-222222222222/cover"');
+    expect(html).toContain("Albert");
+    expect(html).toContain("Albert: akční leták");
+    expect(html).toContain("01.09.2026–07.09.2026");
+    expect(html).not.toContain("leafletFallback");
+    expect(html).not.toContain("/obchody/");
     expect(html).not.toContain('href="/nabidky/');
     expect(html).not.toContain('href="/akce"');
     expect(html).not.toMatch(/\d+(?:[.,]\d+)?\s*Kč/);

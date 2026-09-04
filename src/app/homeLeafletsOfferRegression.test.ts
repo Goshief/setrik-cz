@@ -103,9 +103,10 @@ describe("homepage Akční letáky must not render product offers", () => {
     expect(leafletsBody).not.toContain("Aktuální letáky obchodů, které má Šetřík právě k dispozici.");
     expect(leafletsBody).not.toContain("OfferRow");
     expect(leafletsBody).not.toContain("buildOfferSlug");
-    expect(leafletsBody).not.toContain("offers.slice(0, 8)");
+    expect(leafletsBody).not.toContain("offers.slice");
     expect(leafletsBody).not.toContain("/nabidky");
     expect(leafletsBody).not.toContain("/akce");
+    expect(leafletsBody).not.toContain("/obchody/");
     expect(leafletsBody).not.toContain("Kč");
     expect(leafletsBody).not.toContain("fallbackLeafletStores");
 
@@ -144,6 +145,7 @@ describe("homepage Akční letáky must not render product offers", () => {
     expect(section).not.toContain("Všechny letáky");
     expect(section).not.toContain('href="/akce"');
     expect(section).not.toContain("/nabidky/");
+    expect(section).not.toContain("/obchody/");
     expect(section).not.toMatch(PRICE_RE);
     expect(section).not.toContain("Mražená zelenina");
     expect(section).not.toContain("Sušenky Opavia");
@@ -185,11 +187,47 @@ describe("homepage Akční letáky must not render product offers", () => {
     expect(section).toContain('href="/letaky"');
     expect(section).not.toContain("Všechny letáky");
     expect(section).not.toContain("/nabidky/");
+    expect(section).not.toContain("/obchody/");
     expect(section).not.toMatch(PRICE_RE);
     expect(section).not.toContain("Mražená zelenina");
 
     expect(html).toContain("/nabidky/");
     expect(html).toMatch(PRICE_RE);
+  });
+
+  it("real leaflet card in the rail goes to /letaky/[uuid] with cover, retailer, title and validity", () => {
+    const leaflet: ActiveLeaflet = {
+      id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+      retailerId: "penny",
+      retailerName: "Penny",
+      title: "Penny: akční leták",
+      validFrom: "2026-09-01",
+      validTo: "2026-09-07",
+      validLabel: "01.09.2026–07.09.2026",
+      href: "/letaky/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+      coverHref: "/api/letaky/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee/cover",
+      sourceUrl: "https://www.penny.cz/letak.webp",
+      pageCount: 1,
+      mimeKind: "image",
+      hasStoredDocument: true,
+    };
+    const html = renderToStaticMarkup(
+      createElement(HomeLeafletsBlock, { state: "live", leaflets: [leaflet] }),
+    );
+    const section = leafletsSection(html);
+
+    expect(section).toContain("Akční letáky");
+    expect(section).toContain("Aktuální akce z obchodů, které má Šetřík právě v nabídce.");
+    expect(section).toContain("Všechny akce");
+    expect(section).toContain('href="/letaky"');
+    expect(section).toContain('href="/letaky/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"');
+    expect(section).toContain('src="/api/letaky/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee/cover"');
+    expect(section).toContain("Penny");
+    expect(section).toContain("Penny: akční leták");
+    expect(section).toContain("01.09.2026–07.09.2026");
+    expect(section).not.toContain("/nabidky/");
+    expect(section).not.toContain("/obchody/");
+    expect(section).not.toMatch(PRICE_RE);
   });
 
   it("catalog grid also refuses offer-shaped cards", () => {

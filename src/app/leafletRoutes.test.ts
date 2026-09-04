@@ -46,10 +46,34 @@ describe("leaflet vs offer vs store navigation", () => {
     expect(html).toContain("Všechny akce");
     expect(html).toContain('href="/letaky"');
     expect(html).toContain(`href="${leaflet.href}"`);
+    expect(html).toContain("Lidl");
+    expect(html).toContain("Lidl: akční leták");
+    expect(html).toContain("01.09.2026–07.09.2026");
+    expect(html).toContain("leafletFallback");
     expect(html).not.toContain("Všechny letáky");
-    expect(html).not.toContain('href="/nabidky/');
+    expect(html).not.toContain("/nabidky/");
+    expect(html).not.toContain("/obchody/");
     expect(html).not.toContain('href="/akce"');
-    expect(html).not.toContain('href="/obchody/lidl"');
+    expect(html).not.toMatch(/\d+(?:[.,]\d+)?\s*Kč/);
+  });
+
+  it("homepage leaflet rail shows coverHref when present and never /obchody/", () => {
+    const withCover = {
+      ...leaflet,
+      id: "22222222-2222-4222-8222-222222222222",
+      href: "/letaky/22222222-2222-4222-8222-222222222222",
+      coverHref: "/api/letaky/22222222-2222-4222-8222-222222222222/cover",
+      mimeKind: "image" as const,
+    };
+    const html = renderToStaticMarkup(
+      createElement(HomeLeafletsBlock, { leaflets: [withCover], state: "live" }),
+    );
+    expect(html).toContain("Všechny akce");
+    expect(html).toContain('href="/letaky"');
+    expect(html).toContain('href="/letaky/22222222-2222-4222-8222-222222222222"');
+    expect(html).toContain('src="/api/letaky/22222222-2222-4222-8222-222222222222/cover"');
+    expect(html).not.toContain("/obchody/");
+    expect(html).not.toContain("/nabidky/");
     expect(html).not.toMatch(/\d+(?:[.,]\d+)?\s*Kč/);
   });
 
