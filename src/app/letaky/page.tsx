@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { LetakyCatalogLive } from "./LetakyCatalogLive";
+import { LetakyLoadingState } from "./LetakyPageStates";
 import type { ActiveLeaflet } from "@/lib/activeLeaflet";
 import { loadActiveLeaflets } from "@/lib/loadActiveLeaflets";
 
@@ -24,5 +26,9 @@ export default async function LetakyPage() {
 
   // Always hydrate from /api/letaky so a missing RPC or a newly imported
   // document does not stay baked into a static error/empty page.
-  return <LetakyCatalogLive initialLeaflets={initialLeaflets} />;
+  return (
+    <Suspense fallback={<LetakyLoadingState />}>
+      <LetakyCatalogLive initialLeaflets={initialLeaflets} />
+    </Suspense>
+  );
 }

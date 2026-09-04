@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ACTIVE_LEAFLET_READ_LIMIT,
   ACTIVE_LEAFLETS_API_PATH,
@@ -8,13 +9,13 @@ import {
   selectRenderableHomeLeaflets,
   type ActiveLeaflet,
 } from "@/lib/activeLeaflet";
+import { todayYmdInPrague } from "@/lib/pragueDate";
+import { LetakyCatalogView } from "./LetakyCatalogView";
 import {
-  LetakyCatalogGrid,
-  LetakyEmptyState,
-  LetakyErrorState,
-  LetakyLoadingState,
-} from "./LetakyPageStates";
-import styles from "./page.module.css";
+  letakyCatalogPath,
+  normalizeCatalogRetailerId,
+} from "./letakyCatalogFilter";
+import { LetakyErrorState, LetakyLoadingState } from "./LetakyPageStates";
 
 type FetchStatus = "pending" | "ok" | "error";
 
@@ -35,11 +36,22 @@ export function LetakyCatalogLive({
 }: {
   initialLeaflets: ActiveLeaflet[];
 }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const selectedRetailer = normalizeCatalogRetailerId(searchParams.get("retailer"));
   const [status, setStatus] = useState<FetchStatus>("pending");
   const [leaflets, setLeaflets] = useState(() =>
     selectRenderableHomeLeaflets(initialLeaflets, ACTIVE_LEAFLET_READ_LIMIT),
   );
   const [unavailable, setUnavailable] = useState(false);
+  const [todayYmd] = useState(() => todayYmdInPrague());
+
+  const onSelectRetailer = useCallback(
+    (retailerId: string | null) => {
+      router.replace(letakyCatalogPath(retailerId), { scroll: false });
+    },
+    [router],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -78,33 +90,16 @@ export function LetakyCatalogLive({
   if (status === "pending" && leaflets.length === 0) {
     return <LetakyLoadingState />;
   }
-  if (status === "error" || unavailable) {
-    if (leaflets.length === 0) return <LetakyErrorState />;
-  }
-  if (status === "ok" && leaflets.length === 0) {
-    return (
-      <div className={styles.page}>
-        <header className={styles.hero}>
-          <p className={styles.eyebrow}>Aktuální letáky</p>
-          <h1>Všechny letáky</h1>
-          <p>Celé letákové dokumenty, oddělené od produktových nabídek.</p>
-        </header>
-        <LetakyEmptyState />
-      </div>
-    );
+  if ((status === "error" || unavailable) && leaflets.length === 0) {
+    return <LetakyErrorState />;
   }
 
   return (
-    <div className={styles.page}>
-      <header className={styles.hero}>
-        <p className={styles.eyebrow}>Aktuální letáky</p>
-        <h1>Všechny letáky</h1>
-        <p>Celé letákové dokumenty, oddělené od produktových nabídek.</p>
-      </header>
-      <LetakyCatalogGrid leaflets={leaflets} />
-      <p className={styles.notice}>
-        Platnost se bere z leaflet_documents. Nový dokument se objeví bez nového nasazení webu.
-      </p>
-    </div>
+    <LetakyCatalogView
+      leaflets={leaflets}
+      selectedRetailer={selectedRetailer}
+      onSelectRetailer={onSelectRetailer}
+      todayYmd={todayYmd}
+    />
   );
 }
