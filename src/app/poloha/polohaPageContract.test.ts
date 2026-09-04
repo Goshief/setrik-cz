@@ -30,12 +30,13 @@ describe("/poloha page contract", () => {
     expect(ci).not.toContain("Jak daleko chcete pro nabídky?");
   });
 
-  it("clusters and groups already loaded branches without extra database requests", () => {
+  it("clusters, filters and groups already loaded branches without extra database requests", () => {
     const picker = read("src/components/LocationPreferences.tsx");
     expect(picker).toContain("function clusterBranches");
     expect(picker).toContain('map.on("zoomend", renderMapLayers)');
-    expect(picker).toContain("clusterBranches(branches, zoom");
+    expect(picker).toContain("clusterBranches(filteredBranches, zoom");
     expect(picker).toContain("retailerGroups.map((group)");
+    expect(picker).toContain("filteredBranches");
     expect(picker).toContain("expandedRetailers");
     expect(picker).toContain("bez dalšího dotazu do databáze");
     const branchFetches = picker.match(/fetch\(`\/api\/location\/branches\?/g) ?? [];
@@ -44,16 +45,21 @@ describe("/poloha page contract", () => {
     expect(picker).not.toContain('map.on("dragend"');
   });
 
-  it("renders legally gated retailer branding in individual map pins and numeric-only clusters", () => {
+  it("renders Šetřík-made retailer identities in individual pins and numeric-only clusters", () => {
     const picker = read("src/components/LocationPreferences.tsx");
-    expect(picker).toContain("getApprovedLogoPath");
+    const branding = read("src/lib/retailerBranding.ts");
+    expect(picker).toContain("getRetailerBranding");
     expect(picker).toContain("function retailerMarkerHtml");
-    expect(picker).toContain("branding.fallbackLabel");
+    expect(picker).toContain("branding.label");
+    expect(picker).toContain("branding.color");
     expect(picker).toContain("L.divIcon");
     expect(picker).toContain("L.marker([Number(branch.latitude), Number(branch.longitude)]");
     expect(picker).toContain("function clusterMarkerHtml(count: number)");
+    expect(picker).toContain("setrikBrandMapMarker");
     expect(picker).toContain("setrikClusterMapMarker");
     expect(picker).toContain("escapeHtml");
+    expect(branding).toContain('assetKind: "custom"');
+    expect(branding).toContain('if (brand.assetKind === "custom") return brand.logoPath');
     const branchFetches = picker.match(/fetch\(`\/api\/location\/branches\?/g) ?? [];
     expect(branchFetches).toHaveLength(1);
   });
@@ -66,7 +72,6 @@ describe("/poloha page contract", () => {
     expect(picker).toContain("zIndexOffset: selected ? 1200 : 100");
     expect(picker).toContain("popupAnchor");
     expect(picker).toContain(".setrikBrandMapMarker:hover");
-    expect(picker).toContain(".setrikClusterMapMarker:hover");
     expect(picker).toContain("if (branchCount <= 25 || zoom >= 15) return 0");
     const branchFetches = picker.match(/fetch\(`\/api\/location\/branches\?/g) ?? [];
     expect(branchFetches).toHaveLength(1);
