@@ -217,8 +217,11 @@ jobs:
           require_text /tmp/poloha-body "Vzdálenost" "Location page lost distance choices"
           require_text /tmp/poloha-body "Do kolika obchodů chcete jet?" "Location page lost store limit choices"
 
-          curl --silent --show-error --location https://setrik.cz/plan-nakupu -o /tmp/plan-body
-          require_text /tmp/plan-body "Košík podle počtu obchodů" "Shopping plan lost store-limit comparison"
+          fetch_until_text \
+            "https://setrik.cz/plan-nakupu" \
+            /tmp/plan-body \
+            "Košík podle počtu obchodů" \
+            "Shopping plan lost store-limit comparison"
 
           fetch_until_text \
             "https://setrik.cz/muj-nakupni-seznam" \

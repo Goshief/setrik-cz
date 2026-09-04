@@ -30,6 +30,20 @@ describe("Plán nákupu routes", () => {
     expect(page).toContain("<PlanNakupuClient offers={offers} />");
   });
 
+  it("stream fallback and production smoke keep the store-limit heading", () => {
+    const loading = source("./plan-nakupu/loading.tsx");
+    const ci = readFileSync(
+      new URL("../../.github/workflows/ci.yml", import.meta.url),
+      "utf8",
+    );
+    expect(loading).toContain("Košík podle počtu obchodů");
+    expect(loading).toContain("Jak chceš nakoupit?");
+    expect(ci).toContain("fetch_until_text");
+    expect(ci).toContain('"https://setrik.cz/plan-nakupu"');
+    expect(ci).toContain('"Košík podle počtu obchodů"');
+    expect(ci).toContain("Shopping plan lost store-limit comparison");
+  });
+
   it("klient obsahuje požadovaný nadpis, úvod a pravdivě deaktivované CTA", () => {
     const client = source("./plan-nakupu/PlanNakupuClient.tsx");
     expect(client).toContain("<h1>Jak chceš nakoupit?</h1>");
