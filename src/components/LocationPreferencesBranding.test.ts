@@ -12,7 +12,7 @@ describe("location retailer branding contract", () => {
     expect(picker).toContain('getRetailerBranding(group.retailerId)');
     expect(picker).toContain('getRetailerBranding(branch.retailer_id)');
     expect(picker).toContain('Object.values(RETAILER_BRANDING)');
-    expect(picker).toContain('className="retailerBrandBadge');
+    expect(picker).toContain('"retailerBrandBadge long"');
     expect(picker).toContain('className="retailerLegendPin"');
     expect(picker).toContain('setrikBrandMapMarker');
   });
