@@ -6,6 +6,7 @@ import {
 export type CanonicalProductImage = {
   imageUrl: string;
   altText: string | null;
+  imageRole: "exact" | "representative";
 };
 
 export function buildPrimaryProductImageEndpoint(
@@ -43,6 +44,7 @@ export async function fetchPrimaryProductImageForOffer(
   const rows = (await response.json()) as Array<{
     image_url?: unknown;
     alt_text?: unknown;
+    image_role?: unknown;
   }>;
   const row = rows[0];
   if (!row || typeof row.image_url !== "string" || !row.image_url.startsWith("https://")) {
@@ -54,5 +56,6 @@ export async function fetchPrimaryProductImageForOffer(
     altText: typeof row.alt_text === "string" && row.alt_text.trim()
       ? row.alt_text.trim()
       : null,
+    imageRole: row.image_role === "exact" ? "exact" : "representative",
   };
 }
