@@ -33,4 +33,16 @@ describe("/poloha page contract", () => {
     expect(ci).not.toContain("Kde chcete nakupovat?");
     expect(ci).not.toContain("Jak daleko chcete pro nabídky?");
   });
+
+  it("renders every branch returned by the API in both map markers and the scrollable branch list", () => {
+    const picker = read("src/components/LocationPreferences.tsx");
+
+    expect(picker).toContain("for (const branch of branches)");
+    expect(picker).toContain("{branches.map((branch) => {");
+    expect(picker).toContain("Obchody v okolí ({branches.length})");
+    expect(picker).toContain("branchMarkersRef.current.set(id, marker)");
+    expect(picker).not.toContain("branches.slice(");
+    expect(picker).not.toContain("branches.filter((branch) => branch.retailer_id");
+    expect(picker).not.toContain("draft.maxStores === branches");
+  });
 });
