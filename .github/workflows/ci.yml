@@ -211,11 +211,10 @@ jobs:
           fetch_until_text https://setrik.cz/obchody/lidl /tmp/lidl-body "Lidl" "Lidl retailer page is unavailable"
 
           curl --silent --show-error --location https://setrik.cz/poloha -o /tmp/poloha-body
-          require_text /tmp/poloha-body "Kde chcete nakupovat?" "Location page lost heading"
-          require_text /tmp/poloha-body "Město" "Location page lost city field"
-          require_text /tmp/poloha-body "PSČ" "Location page lost postcode field"
+          require_text /tmp/poloha-body "Tvoje lokace" "Location page lost heading"
+          require_text /tmp/poloha-body "Hledat město nebo adresu" "Location page lost city/address search"
           require_text /tmp/poloha-body "Použít moji aktuální polohu" "Location page lost geolocation action"
-          require_text /tmp/poloha-body "Jak daleko chcete pro nabídky?" "Location page lost distance choices"
+          require_text /tmp/poloha-body "Vzdálenost" "Location page lost distance choices"
           require_text /tmp/poloha-body "Do kolika obchodů chcete jet?" "Location page lost store limit choices"
 
           curl --silent --show-error --location https://setrik.cz/plan-nakupu -o /tmp/plan-body

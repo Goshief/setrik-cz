@@ -171,11 +171,12 @@ function mapZoom(radiusKm: number) {
 }
 
 export function LocationPreferences() {
-  const initial = readLocationPreferences();
-  const [savedPrefs, setSavedPrefs] = useState<LocationPreferencesValue>(initial);
-  const [draft, setDraft] = useState<LocationPreferencesValue>(initial);
+  // Defaults only on first paint so the server HTML and client hydration match.
+  // Saved localStorage values are applied after mount.
+  const [savedPrefs, setSavedPrefs] = useState<LocationPreferencesValue>(DEFAULT_LOCATION_PREFERENCES);
+  const [draft, setDraft] = useState<LocationPreferencesValue>(DEFAULT_LOCATION_PREFERENCES);
   const [status, setStatus] = useState("");
-  const [query, setQuery] = useState(initial.label);
+  const [query, setQuery] = useState(DEFAULT_LOCATION_PREFERENCES.label);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [suggestLoading, setSuggestLoading] = useState(false);
   const [suggestError, setSuggestError] = useState("");
@@ -188,6 +189,18 @@ export function LocationPreferences() {
   const mapRef = useRef<LeafletMap | null>(null);
   const layersRef = useRef<LeafletLayerGroup | null>(null);
   const branchMarkersRef = useRef(new Map<string, LeafletMarker>());
+
+  useEffect(() => {
+    const applyStored = () => {
+      const stored = readLocationPreferences();
+      setSavedPrefs(stored);
+      setDraft(stored);
+      setQuery(stored.label);
+    };
+    applyStored();
+    window.addEventListener("setrik-location-changed", applyStored);
+    return () => window.removeEventListener("setrik-location-changed", applyStored);
+  }, []);
 
   useEffect(() => {
     const text = query.trim();

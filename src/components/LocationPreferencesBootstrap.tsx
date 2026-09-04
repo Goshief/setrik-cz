@@ -17,7 +17,6 @@ type Suggestion = {
 };
 
 export function LocationPreferencesBootstrap() {
-  const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -25,7 +24,6 @@ export function LocationPreferencesBootstrap() {
     const query = (current.label || [current.city, current.postcode].filter(Boolean).join(" ")).trim();
 
     if ((current.latitude != null && current.longitude != null) || query.length < 2) {
-      queueMicrotask(() => setReady(true));
       return;
     }
 
@@ -57,21 +55,10 @@ export function LocationPreferencesBootstrap() {
         setError(reason instanceof Error && reason.message === "mapy_not_configured"
           ? "Mapy.com API není dostupné. Zkontrolujte MAPY_API_KEY."
           : "Uložené místo se nepodařilo převést na souřadnice. Zadejte místo znovu.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setReady(true);
       });
 
     return () => controller.abort();
   }, []);
-
-  if (!ready) {
-    return (
-      <div style={{ minHeight: 700, display: "grid", placeItems: "center", border: "1px solid #d1d5db", borderRadius: 22, background: "#fff" }}>
-        <p style={{ margin: 0, color: "#475569", fontWeight: 700 }}>Načítám uloženou lokaci a mapu…</p>
-      </div>
-    );
-  }
 
   return (
     <>

@@ -1,0 +1,36 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = process.cwd();
+const read = (relativePath: string) =>
+  fs.readFileSync(path.join(root, relativePath), "utf8");
+
+describe("/poloha page contract", () => {
+  it("server-renders the current location picker landmarks that production smoke checks", () => {
+    const page = read("src/app/poloha/page.tsx");
+    const picker = read("src/components/LocationPreferences.tsx");
+    const bootstrap = read("src/components/LocationPreferencesBootstrap.tsx");
+    const ci = read(".github/workflows/ci.yml");
+
+    expect(page).toContain("<LocationPreferencesBootstrap");
+    expect(bootstrap).toContain("<LocationPreferences");
+    expect(bootstrap).not.toContain("Načítám uloženou lokaci a mapu");
+
+    expect(picker).toContain("Tvoje lokace");
+    expect(picker).toContain("Hledat město nebo adresu");
+    expect(picker).toContain("Použít moji aktuální polohu");
+    expect(picker).toContain("Vzdálenost");
+    expect(picker).toContain("Do kolika obchodů chcete jet?");
+    expect(picker).toContain("DEFAULT_LOCATION_PREFERENCES");
+    expect(picker).toContain('window.addEventListener("setrik-location-changed"');
+
+    expect(ci).toContain('require_text /tmp/poloha-body "Tvoje lokace"');
+    expect(ci).toContain('require_text /tmp/poloha-body "Hledat město nebo adresu"');
+    expect(ci).toContain('require_text /tmp/poloha-body "Použít moji aktuální polohu"');
+    expect(ci).toContain('require_text /tmp/poloha-body "Vzdálenost"');
+    expect(ci).toContain('require_text /tmp/poloha-body "Do kolika obchodů chcete jet?"');
+    expect(ci).not.toContain("Kde chcete nakupovat?");
+    expect(ci).not.toContain("Jak daleko chcete pro nabídky?");
+  });
+});
