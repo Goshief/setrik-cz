@@ -106,4 +106,26 @@ describe("AppNav active state", () => {
     expect(nav).not.toContain('href="/slevy"');
     expect(nav).not.toContain('href="/obchody"');
   });
+
+  it("nevrátí staré Kategorie/Obchody ani ze zveřejněné CMS konfigurace", () => {
+    const html = renderToStaticMarkup(
+      createElement(AppNav, {
+        dbConfigured: true,
+        navItems: [
+          { href: "/", label: "Domů" },
+          { href: "/akce", label: "Akce" },
+          { href: "/slevy", label: "Kategorie" },
+          { href: "/obchody", label: "Obchody" },
+        ],
+      }),
+    );
+    expect(primaryNavHrefs(html)).toEqual([
+      "/",
+      "/akce",
+      "/letaky",
+      "/muj-nakupni-seznam",
+      "/plan-nakupu",
+      "/zrnka",
+    ]);
+  });
 });

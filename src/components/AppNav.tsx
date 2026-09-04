@@ -20,6 +20,19 @@ export const PUBLIC_NAV_ITEMS: { href: string; label: string }[] = [
   { href: "/zrnka", label: "Zrnka" },
 ];
 
+const PRIMARY_NAV_HREFS = new Set(PUBLIC_NAV_ITEMS.map((item) => item.href));
+
+export function normalizePrimaryNavItems(
+  items: readonly { href: string; label: string }[],
+): { href: string; label: string }[] {
+  const configured = new Map(
+    items
+      .filter((item) => PRIMARY_NAV_HREFS.has(item.href))
+      .map((item) => [item.href, item]),
+  );
+  return PUBLIC_NAV_ITEMS.map((fallback) => configured.get(fallback.href) ?? fallback);
+}
+
 export function isAppNavItemActive(pathname: string, href: string): boolean {
   return href === "/"
     ? pathname === "/"
@@ -29,7 +42,7 @@ export function isAppNavItemActive(pathname: string, href: string): boolean {
 export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
   const pathname = usePathname();
   const dbOk = dbConfigured === true;
-  const visibleItems = navItems;
+  const visibleItems = normalizePrimaryNavItems(navItems);
 
   return (
     <header className={styles.wrap}>
