@@ -67,13 +67,6 @@ export function buildActiveLeafletsRpcUrl(supabaseUrl: string): URL {
   return endpoint;
 }
 
-export function buildActiveLeafletRpcUrl(supabaseUrl: string, id: string): URL {
-  const endpoint = new URL(ACTIVE_LEAFLET_RPC_PATH, supabaseUrl);
-  endpoint.searchParams.set("p_id", id);
-  endpoint.searchParams.set("select", LEAFLET_DOCUMENT_SELECT);
-  return endpoint;
-}
-
 async function fetchWithTimeout(
   url: URL,
   headers: HeadersInit,
