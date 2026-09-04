@@ -14,31 +14,76 @@ export type ActiveLeafletsApiResponse = {
   unavailable: boolean;
 };
 
-export async function GET(request: Request) {
-  const url = new URL(request.url);
-  const limitRaw = Number.parseInt(url.searchParams.get("limit") ?? "", 10);
-  const limit =
-    Number.isFinite(limitRaw) && limitRaw > 0
-      ? Math.min(limitRaw, ACTIVE_LEAFLET_READ_LIMIT)
-      : undefined;
+const UNAVAILABLE_CACHE = "public, max-age=0, s-maxage=10";
+const EMPTY_CACHE = UNAVAILABLE_CACHE;
+const LIVE_CACHE = `public, max-age=0, s-maxage=${ACTIVE_LEAFLETS_REVALIDATE_SECONDS}, stale-while-revalidate=1800`;
 
-  const loaded = await loadActiveLeaflets();
-  if (loaded.kind === "unavailable") {
-    const body: ActiveLeafletsApiResponse = { leaflets: [], unavailable: true };
-    return NextResponse.json(body, {
-      status: 503,
-      headers: { "Cache-Control": "public, max-age=0, s-maxage=10" },
-    });
+function parseLimit(request: Request): number {
+  const raw = new URL(request.url).searchParams.get("limit");
+  const parsed = Number.parseInt(raw ?? "", 10);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return ACTIVE_LEAFLET_READ_LIMIT;
   }
+  return Math.min(parsed, ACTIVE_LEAFLET_READ_LIMIT);
+}
 
-  const leaflets = selectRenderableHomeLeaflets(
-    loaded.leaflets,
-    limit ?? ACTIVE_LEAFLET_READ_LIMIT,
+/** Copy only the public ActiveLeaflet DTO so storage/service-role fields cannot leak. */
+function toPublicLeafletPayload(leaflet: ActiveLeaflet): ActiveLeaflet {
+  return {
+    id: leaflet.id,
+    retailerId: leaflet.retailerId,
+    retailerName: leaflet.retailerName,
+    title: leaflet.title,
+    validFrom: leaflet.validFrom,
+    validTo: leaflet.validTo,
+    validLabel: leaflet.validLabel,
+    href: leaflet.href,
+    coverHref: leaflet.coverHref,
+    sourceUrl: leaflet.sourceUrl,
+    pageCount: leaflet.pageCount,
+    mimeKind: leaflet.mimeKind,
+    hasStoredDocument: leaflet.hasStoredDocument,
+  };
+}
+
+function jsonResponse(
+  body: ActiveLeafletsApiResponse,
+  status: number,
+  cacheControl: string,
+) {
+  return NextResponse.json(body, {
+    status,
+    headers: { "Cache-Control": cacheControl },
+  });
+}
+
+function unavailableResponse() {
+  return jsonResponse(
+    { leaflets: [], unavailable: true },
+    503,
+    UNAVAILABLE_CACHE,
   );
-  const body: ActiveLeafletsApiResponse = { leaflets, unavailable: false };
-  const cacheControl =
-    leaflets.length === 0
-      ? "public, max-age=0, s-maxage=10"
-      : `public, max-age=0, s-maxage=${ACTIVE_LEAFLETS_REVALIDATE_SECONDS}, stale-while-revalidate=1800`;
-  return NextResponse.json(body, { headers: { "Cache-Control": cacheControl } });
+}
+
+export async function GET(request: Request) {
+  const limit = parseLimit(request);
+
+  try {
+    const loaded = await loadActiveLeaflets();
+    if (loaded.kind !== "ok") {
+      return unavailableResponse();
+    }
+
+    const leaflets = selectRenderableHomeLeaflets(loaded.leaflets, limit).map(
+      toPublicLeafletPayload,
+    );
+    const body: ActiveLeafletsApiResponse = { leaflets, unavailable: false };
+    return jsonResponse(
+      body,
+      200,
+      leaflets.length === 0 ? EMPTY_CACHE : LIVE_CACHE,
+    );
+  } catch {
+    return unavailableResponse();
+  }
 }
