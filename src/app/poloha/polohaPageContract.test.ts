@@ -49,4 +49,20 @@ describe("/poloha page contract", () => {
     expect(picker).not.toContain('map.on("moveend"');
     expect(picker).not.toContain('map.on("dragend"');
   });
+
+  it("renders legally gated retailer branding in individual map pins and numeric-only clusters", () => {
+    const picker = read("src/components/LocationPreferences.tsx");
+
+    expect(picker).toContain("getApprovedLogoPath");
+    expect(picker).toContain("function retailerMarkerHtml");
+    expect(picker).toContain("branding.fallbackLabel");
+    expect(picker).toContain("L.divIcon");
+    expect(picker).toContain("L.marker([Number(branch.latitude), Number(branch.longitude)]");
+    expect(picker).toContain("function clusterMarkerHtml(count: number)");
+    expect(picker).toContain("setrikClusterMapMarker");
+    expect(picker).toContain("escapeHtml");
+
+    const branchFetches = picker.match(/fetch\(`\/api\/location\/branches\?/g) ?? [];
+    expect(branchFetches).toHaveLength(1);
+  });
 });
