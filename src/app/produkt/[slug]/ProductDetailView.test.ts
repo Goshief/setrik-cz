@@ -55,18 +55,26 @@ function card(id: string, storeName: string, price: number): OfferDetailContextC
 }
 
 describe("ProductDetailView", () => {
-  it("zobrazí kanonický produkt a ceny více obchodů bez označení alternativ za shodu", () => {
+  it("zobrazí kanonický produkt, ceny a pravdivě označený ilustrační obrázek", () => {
     const html = renderToStaticMarkup(
       React.createElement(ProductDetailView, {
         viewModel: vm,
         offers: [card("1", "Albert", 39.9), card("2", "Lidl", 44.9)],
         alternatives: [],
         branches: [],
+        canonicalImage: {
+          imageUrl: "https://example.com/maslo.png",
+          altText: "Máslo",
+          imageRole: "representative",
+        },
         priceInsight: collectingInsight,
         concreteOfferPath: "/nabidky/maslo-albert-1",
       }),
     );
     expect(html).toContain('data-testid="canonical-product-page"');
+    expect(html).toContain('data-testid="canonical-product-image"');
+    expect(html).toContain("https://example.com/maslo.png");
+    expect(html).toContain("Ilustrační obrázek produktu");
     expect(html).toContain("Ceny stejného produktu");
     expect(html).toContain("Albert");
     expect(html).toContain("Lidl");
