@@ -50,6 +50,13 @@ type RetailerBranchGroup = {
   branches: NearbyBranch[];
 };
 
+type BranchQuery = {
+  latitude: number;
+  longitude: number;
+  radiusKm: number;
+  key: string;
+};
+
 type LeafletMarker = {
   bindPopup(html: string): LeafletMarker;
   on(event: string, handler: () => void): LeafletMarker;
@@ -86,6 +93,8 @@ export const DEFAULT_LOCATION_PREFERENCES: LocationPreferencesValue = {
 };
 
 const storeOptions = [1, 2, 3] as const;
+const BRANCH_QUERY_DEBOUNCE_MS = 650;
+const BRANCH_CACHE_LIMIT = 24;
 
 function clampRadius(value: unknown): number {
   const parsed = Number(value);
@@ -203,6 +212,10 @@ function branchPopupHtml(branch: NearbyBranch) {
   return `<strong>${title}</strong><br>${detail}<br>${branch.distanceKm.toFixed(1)} km`;
 }
 
+function branchQueryKey(latitude: number, longitude: number, radiusKm: number) {
+  return `${latitude.toFixed(5)}:${longitude.toFixed(5)}:${radiusKm.toFixed(1)}`;
+}
+
 function formatRadius(radiusKm: number) {
   if (radiusKm < 1) return `${Math.round(radiusKm * 1000)} m`;
   return `${Number(radiusKm.toFixed(1))} km`;
@@ -280,12 +293,14 @@ export function LocationPreferences() {
   const [branches, setBranches] = useState<NearbyBranch[]>([]);
   const [branchesLoading, setBranchesLoading] = useState(false);
   const [branchesError, setBranchesError] = useState("");
+  const [branchQuery, setBranchQuery] = useState<BranchQuery | null>(null);
   const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null);
   const [expandedRetailers, setExpandedRetailers] = useState<Set<string>>(() => new Set());
   const mapElementRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const layersRef = useRef<LeafletLayerGroup | null>(null);
   const branchMarkersRef = useRef(new Map<string, LeafletMarker>());
+  const branchCacheRef = useRef(new Map<string, NearbyBranch[]>());
 
   const retailerGroups = useMemo<RetailerBranchGroup[]>(() => {
     const grouped = new Map<string, NearbyBranch[]>();
@@ -352,7 +367,33 @@ export function LocationPreferences() {
 
   useEffect(() => {
     if (draft.latitude == null || draft.longitude == null) {
+      setBranchQuery(null);
       setBranches([]);
+      setBranchesLoading(false);
+      setBranchesError("");
+      return;
+    }
+
+    const nextQuery: BranchQuery = {
+      latitude: draft.latitude,
+      longitude: draft.longitude,
+      radiusKm: draft.radiusKm,
+      key: branchQueryKey(draft.latitude, draft.longitude, draft.radiusKm),
+    };
+    setBranchesLoading(true);
+    const timer = window.setTimeout(() => {
+      setBranchQuery((current) => current?.key === nextQuery.key ? current : nextQuery);
+    }, BRANCH_QUERY_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [draft.latitude, draft.longitude, draft.radiusKm]);
+
+  useEffect(() => {
+    if (!branchQuery) return;
+
+    const cached = branchCacheRef.current.get(branchQuery.key);
+    if (cached) {
+      setBranches(cached);
+      setBranchesLoading(false);
       setBranchesError("");
       return;
     }
@@ -360,11 +401,17 @@ export function LocationPreferences() {
     const controller = new AbortController();
     setBranchesLoading(true);
     setBranchesError("");
-    fetch(`/api/location/branches?lat=${draft.latitude}&lon=${draft.longitude}&radius=${draft.radiusKm}`, { signal: controller.signal })
+    fetch(`/api/location/branches?lat=${branchQuery.latitude}&lon=${branchQuery.longitude}&radius=${branchQuery.radiusKm}`, { signal: controller.signal })
       .then(async (response) => {
         const payload = (await response.json()) as { branches?: NearbyBranch[] };
         if (!response.ok) throw new Error("branches_failed");
-        setBranches(payload.branches ?? []);
+        const rows = payload.branches ?? [];
+        if (branchCacheRef.current.size >= BRANCH_CACHE_LIMIT) {
+          const oldestKey = branchCacheRef.current.keys().next().value as string | undefined;
+          if (oldestKey) branchCacheRef.current.delete(oldestKey);
+        }
+        branchCacheRef.current.set(branchQuery.key, rows);
+        setBranches(rows);
       })
       .catch(() => {
         if (!controller.signal.aborted) {
@@ -377,7 +424,7 @@ export function LocationPreferences() {
       });
 
     return () => controller.abort();
-  }, [draft.latitude, draft.longitude, draft.radiusKm]);
+  }, [branchQuery]);
 
   useEffect(() => {
     if (!mapElementRef.current || draft.latitude == null || draft.longitude == null) return;
