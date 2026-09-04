@@ -8,8 +8,11 @@ function source(relativePath: string): string {
 describe("/akce page contract", () => {
   it("používá sdílenou homepage kartu, shopping kontrakt a stránkovaný loader", () => {
     const page = source("./page.tsx");
-    expect(page).toContain('HomeOfferCarousel } from "@/app/HomeOfferCarousel"');
-    expect(page).toContain("loadAkceOffersPage(filters)");
+    const catalog = source("./AkceCatalogLive.tsx");
+    expect(page).toContain('export const dynamic = "force-static"');
+    expect(page).toContain('AkceCatalogLive } from "./AkceCatalogLive"');
+    expect(page).toContain("loadAkceOffersPage(DEFAULT_AKCE_FILTERS)");
+    expect(catalog).toContain('HomeOfferCarousel } from "@/app/HomeOfferCarousel"');
     const loader = source("../../lib/akceOffersPage.ts");
     expect(loader).toContain("const READ_CHUNK_SIZE = 1000");
     expect(loader).toContain("new AbortController()");
@@ -19,9 +22,9 @@ describe("/akce page contract", () => {
     expect(loader).toContain('cache: "no-store"');
     expect(loader).not.toContain('.select("*")');
     expect(loader).toContain("clearTimeout(timeout)");
-    expect(page).toContain("maxCards={result.pageSize}");
-    expect(page).toContain("buildAkceHref(filters, result.page + 1)");
-    expect(page).toContain('action="/akce"');
+    expect(catalog).toContain("maxCards={result.pageSize}");
+    expect(catalog).toContain("buildAkceHref(filters, result.page + 1)");
+    expect(catalog).toContain('action="/akce"');
   });
 
   it("/hledani je alias a hlavní navigace zpřístupňuje klíčové produktové vstupy", () => {
@@ -39,32 +42,32 @@ describe("/akce page contract", () => {
   });
 
   it("výsledky vyhledávání používají kartu s kanonickým detailem nabídky", () => {
-    const page = source("./page.tsx");
+    const catalog = source("./AkceCatalogLive.tsx");
     const carousel = source("../HomeOfferCarousel.tsx");
-    expect(page).toContain("<HomeOfferCarousel");
-    expect(page).toContain('id="akce-results-title"');
-    expect(page).toContain("Výsledky nabídek");
+    expect(catalog).toContain("<HomeOfferCarousel");
+    expect(catalog).toContain('id="akce-results-title"');
+    expect(catalog).toContain("Výsledky nabídek");
     expect(carousel).toContain("const href = card.detailPath");
     expect(carousel).toContain("<Link href={href}");
   });
 
   it("vyhledávání je serverový GET formulář s jednoznačným prázdným stavem", () => {
-    const page = source("./page.tsx");
+    const catalog = source("./AkceCatalogLive.tsx");
     const combobox = source("./AkceSearchCombobox.tsx");
     const states = source("./AkcePageStates.tsx");
-    expect(page).toContain(
+    expect(catalog).toContain(
       "key={buildAkceHref(filters, 1)}",
     );
-    expect(page).toContain('method="get"');
-    expect(page).toContain('action="/akce"');
-    expect(page).toContain("<AkceSearchCombobox");
-    expect(page).toContain("options={result.searchSuggestions}");
+    expect(catalog).toContain('method="get"');
+    expect(catalog).toContain('action="/akce"');
+    expect(catalog).toContain("<AkceSearchCombobox");
+    expect(catalog).toContain("options={result.searchSuggestions}");
     expect(combobox).toContain('role="combobox"');
     expect(combobox).toContain('role="listbox"');
     expect(combobox).toContain('role="option"');
     expect(combobox).toContain("aria-activedescendant");
     expect(combobox).toContain("currentQueryString");
-    expect(page).toContain("<AkceEmptyState />");
+    expect(catalog).toContain("<AkceEmptyState />");
     expect(states).toContain('data-testid="akce-empty-state"');
     expect(states).toContain("Žádné odpovídající nabídky");
     expect(states).toContain("Zobrazit všechny aktivní nabídky");

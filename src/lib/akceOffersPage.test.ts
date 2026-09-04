@@ -7,6 +7,7 @@ import {
   buildAkceAliasTarget,
   buildAkceHref,
   filterAndPaginateAkceOffers,
+  parseAkceFilters,
   parseAkceSort,
   prepareAkcePublicOffers,
   type AkceFilters,
@@ -400,6 +401,15 @@ describe("akce offers page", () => {
     );
     expect(buildAkceHref(selected, 1)).not.toContain("page=");
     expect(parseAkceSort("neplatne")).toBe("recommended");
+    expect(parseAkceFilters({ q: " máslo ", store: "albert", loyalty: "1", page: "3" })).toEqual(
+      expect.objectContaining({
+        q: "máslo",
+        store: "albert",
+        loyaltyOnly: true,
+        page: 3,
+        sort: "recommended",
+      }),
+    );
   });
 
   it("převede staré /hledani odkazy na jediný feed nebo canonical detail", () => {

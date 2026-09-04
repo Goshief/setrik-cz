@@ -14,6 +14,7 @@ describe("/akce route states", () => {
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-live="polite"');
     expect(html).toContain('data-testid="akce-loading-state"');
+    expect(html).toContain("Všechny aktivní nabídky");
     expect(html).toContain("Načítáme nabídky");
   });
 

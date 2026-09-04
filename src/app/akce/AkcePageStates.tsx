@@ -4,13 +4,18 @@ import styles from "./page.module.css";
 export function AkceLoadingState() {
   return (
     <div className={styles.page}>
+      <header className={styles.hero}>
+        <p className={styles.eyebrow}>Aktuální veřejná data</p>
+        <h1>Všechny aktivní nabídky</h1>
+        <p>Načítáme nabídky. Připravujeme aktuální akce a filtry.</p>
+      </header>
       <section
         className={styles.loading}
         role="status"
         aria-live="polite"
         data-testid="akce-loading-state"
       >
-        <h1>Načítáme nabídky</h1>
+        <h2>Načítáme nabídky</h2>
         <p>Chvíli strpení, připravujeme aktuální akce.</p>
       </section>
     </div>
