@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { getApprovedLogoPath, getRetailerBranding } from "@/lib/retailerBranding";
 
 export const LOCATION_STORAGE_KEY = "setrik-location-preferences-v1";
 
@@ -168,8 +169,7 @@ function loadLeaflet(): Promise<LeafletApi> {
 }
 
 function retailerLabel(value: string) {
-  if (value === "dm") return "dm";
-  return value ? value.charAt(0).toUpperCase() + value.slice(1) : "Obchod";
+  return getRetailerBranding(value).label;
 }
 
 function formatRadius(radiusKm: number) {
@@ -538,6 +538,9 @@ export function LocationPreferences() {
         .retailerGroup { border: 1px solid #e2e8f0; border-radius: 11px; background: #fff; overflow: hidden; }
         .retailerGroupToggle { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 10px 11px; border: 0; background: #fff; text-align: left; cursor: pointer; }
         .retailerGroupToggle:hover { background: #f8fafc; }
+        .retailerBrandSummary { display: flex; gap: 10px; align-items: center; min-width: 0; }
+        .retailerBrandBadge { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; overflow: hidden; border: 1px solid #dbe4ea; border-radius: 10px; background: #f8fafc; color: #334155; font-size: 12px; font-weight: 900; letter-spacing: .02em; }
+        .retailerBrandBadge img { display: block; width: 30px; height: 30px; object-fit: contain; }
         .retailerBranchRows { display: grid; gap: 6px; padding: 0 8px 8px; }
         @media (max-width: 820px) {
           .locationPickerGrid { grid-template-columns: 1fr; }
@@ -640,6 +643,8 @@ export function LocationPreferences() {
                   {retailerGroups.map((group) => {
                     const expanded = expandedRetailers.has(group.retailerId);
                     const nearest = group.branches[0]?.distanceKm ?? 0;
+                    const branding = getRetailerBranding(group.retailerId);
+                    const logoPath = getApprovedLogoPath(group.retailerId);
                     return (
                       <div className="retailerGroup" key={group.retailerId}>
                         <button
@@ -653,7 +658,12 @@ export function LocationPreferences() {
                             return next;
                           })}
                         >
-                          <span><strong>{retailerLabel(group.retailerId)}</strong><span style={{ display: "block", marginTop: 2, color: "#64748b", fontSize: 12 }}>nejbližší {nearest.toFixed(1)} km</span></span>
+                          <span className="retailerBrandSummary">
+                            <span className="retailerBrandBadge" aria-hidden="true">
+                              {logoPath ? <img src={logoPath} alt="" /> : branding.fallbackLabel}
+                            </span>
+                            <span><strong>{branding.label}</strong><span style={{ display: "block", marginTop: 2, color: "#64748b", fontSize: 12 }}>nejbližší {nearest.toFixed(1)} km</span></span>
+                          </span>
                           <span style={{ display: "flex", alignItems: "center", gap: 8, color: "#166534", fontWeight: 900 }}><span>{group.branches.length}</span><span aria-hidden="true">{expanded ? "−" : "+"}</span></span>
                         </button>
                         {expanded && (
