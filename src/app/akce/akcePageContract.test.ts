@@ -23,7 +23,7 @@ describe("/akce page contract", () => {
     expect(loader).toContain("const READ_CHUNK_SIZE = 1000");
     expect(loader).toContain("new AbortController()");
     expect(loader).toContain("signal,");
-    expect(loader).toContain('new URL("/rest/v1/leaflet_offers_visible", supabaseUrl)');
+    expect(loader).toContain('new URL("/rest/v1/rpc/get_active_leaflet_offers", supabaseUrl)');
     expect(loader).toContain('endpoint.searchParams.set("select", AKCE_VISIBLE_SELECT)');
     expect(loader).toContain(".filter(isLeafletOffer)");
     expect(loader).toContain('cache: "no-store"');
