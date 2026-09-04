@@ -7,6 +7,7 @@ import styles from "../nabidkova-karta/ShoppingListClient.module.css";
 export default function MujNakupniSeznamLoading() {
   return (
     <div className={styles.page} role="status" aria-live="polite" aria-busy="true">
+      <h1 className={styles.heroTitle}>Můj nákupní seznam</h1>
       <p className={styles.shortIntro}>
         Načítám nákupní seznam. U každé konkrétní položky můžete nastavit
         bezpečná pravidla alternativ.

@@ -32,6 +32,7 @@ describe("shopping list routes", () => {
       "utf8",
     );
     expect(loading).toContain("bezpečná pravidla alternativ");
+    expect(loading).toContain("Můj nákupní seznam");
     expect(client).toContain("bezpečná pravidla alternativ");
     expect(client).toContain("useShoppingListOffers");
     expect(hook).toContain("SHOPPING_LIST_OFFERS_API_PATH");
