@@ -63,6 +63,32 @@ export function coverCandidatePaths(storagePath: string): string[] {
   return names.map((name) => (prefix ? `${prefix}/${name}` : name));
 }
 
+/** First-page render target stored next to the PDF, e.g. `lidl/2026-w36.webp`. */
+export function preferredGeneratedCoverPath(storagePath: string): string {
+  const trimmed = storagePath.replace(/^\/+/, "");
+  const prefix = parentPrefix(trimmed);
+  const stem = stemName(trimmed);
+  return prefix ? `${prefix}/${stem}.webp` : `${stem}.webp`;
+}
+
+export function matchCoverCandidate(
+  storagePath: string,
+  existingNames: Iterable<string>,
+): string | null {
+  const names = new Set(
+    [...existingNames]
+      .map((name) => name.replace(/^\/+/, "").trim())
+      .filter(Boolean),
+  );
+  if (names.size === 0) return null;
+
+  for (const candidate of coverCandidatePaths(storagePath)) {
+    const base = candidate.split("/").pop() ?? candidate;
+    if (names.has(candidate) || names.has(base)) return candidate;
+  }
+  return null;
+}
+
 export type LeafletFileUrlResult =
   | { kind: "ok"; url: string }
   | { kind: "missing" }
@@ -139,12 +165,71 @@ export async function resolveLeafletFileUrl(
   return { kind: "missing" };
 }
 
+async function listCoverFileNames(
+  bucket: string,
+  storagePath: string,
+): Promise<string[] | null> {
+  if (!getSupabaseServiceRoleKeyFromEnv()) return null;
+
+  let supabase;
+  try {
+    supabase = getSupabaseAdmin();
+  } catch (error) {
+    console.error(
+      "[letaky] cover list unavailable",
+      error instanceof Error ? error.message : "unknown_error",
+    );
+    return null;
+  }
+
+  const prefix = parentPrefix(storagePath.replace(/^\/+/, ""));
+  try {
+    const listed = await supabase.storage.from(bucket).list(prefix, { limit: 100 });
+    if (listed.error) {
+      console.error("[letaky] cover list failed", listed.error.message);
+      return null;
+    }
+    return (listed.data ?? [])
+      .map((item) => item.name)
+      .filter((name): name is string => Boolean(name));
+  } catch (error) {
+    console.error(
+      "[letaky] cover list failed",
+      error instanceof Error ? error.message : "unknown_error",
+    );
+    return null;
+  }
+}
+
+export async function findExistingCoverCandidate(
+  bucket: string,
+  storagePath: string,
+): Promise<string | null> {
+  const names = await listCoverFileNames(bucket, storagePath);
+  if (!names) return null;
+  return matchCoverCandidate(storagePath, names);
+}
+
+/**
+ * Cheap request-time cover lookup: sign an existing image, or the first sibling
+ * cover candidate next to a PDF. Never rasterizes a PDF here.
+ */
 export async function resolveLeafletCoverUrl(
   document: ActiveLeafletDocument,
 ): Promise<string | null> {
-  if (document.mimeKind !== "image" || !document.storageBucket || !document.storagePath) {
-    return null;
+  if (!document.storageBucket || !document.storagePath) return null;
+
+  if (document.mimeKind === "image") {
+    const signed = await signPath(document.storageBucket, document.storagePath);
+    return signed.kind === "ok" ? signed.url : null;
   }
-  const signed = await signPath(document.storageBucket, document.storagePath);
+
+  const candidate = await findExistingCoverCandidate(
+    document.storageBucket,
+    document.storagePath,
+  );
+  if (!candidate) return null;
+
+  const signed = await signPath(document.storageBucket, candidate);
   return signed.kind === "ok" ? signed.url : null;
 }

@@ -4,11 +4,15 @@ import {
   LEAFLET_SIGNED_URL_TTL_SECONDS,
   contentTypeForLeaflet,
   coverCandidatePaths,
+  matchCoverCandidate,
+  preferredGeneratedCoverPath,
+  resolveLeafletCoverUrl,
   resolveLeafletFileUrl,
 } from "./leafletDocumentAccess";
 
-const { createSignedUrl } = vi.hoisted(() => ({
+const { createSignedUrl, listObjects } = vi.hoisted(() => ({
   createSignedUrl: vi.fn(),
+  listObjects: vi.fn(),
 }));
 
 vi.mock("@/lib/supabaseAdmin", () => ({
@@ -17,6 +21,8 @@ vi.mock("@/lib/supabaseAdmin", () => ({
       from: (bucket: string) => ({
         createSignedUrl: (path: string, expiresIn: number) =>
           createSignedUrl(bucket, path, expiresIn),
+        list: (prefix: string, options?: unknown) =>
+          listObjects(bucket, prefix, options),
       }),
     },
   }),
@@ -48,6 +54,8 @@ function leafletDocument(
 describe("leaflet document access", () => {
   beforeEach(() => {
     createSignedUrl.mockReset();
+    listObjects.mockReset();
+    listObjects.mockResolvedValue({ data: [], error: null });
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "server-only-test-key");
   });
 
@@ -58,11 +66,29 @@ describe("leaflet document access", () => {
   it("odvodí content-type z názvu souboru", () => {
     expect(contentTypeForLeaflet("pdf", "letak.pdf", null)).toBe("application/pdf");
     expect(contentTypeForLeaflet("image", "cover.webp", null)).toBe("image/webp");
+    expect(contentTypeForLeaflet("image", "cover.jpg", null)).toBe("image/jpeg");
+    expect(contentTypeForLeaflet("image", null, "lidl/2026-w36.webp")).toBe(
+      "image/webp",
+    );
   });
 
   it("navrhne možné cover cesty vedle PDF, ale nepředstírá produktový obrázek", () => {
     expect(coverCandidatePaths("lidl/2026-w36.pdf")).toContain("lidl/cover.webp");
     expect(coverCandidatePaths("lidl/2026-w36.pdf")).toContain("lidl/2026-w36.webp");
+    expect(coverCandidatePaths("lidl/2026-w36.pdf")).toContain("lidl/page-1.webp");
+    expect(preferredGeneratedCoverPath("lidl/2026-w36.pdf")).toBe(
+      "lidl/2026-w36.webp",
+    );
+    expect(
+      matchCoverCandidate("lidl/2026-w36.pdf", [
+        "2026-w36.pdf",
+        "2026-w36.webp",
+      ]),
+    ).toBe("lidl/2026-w36.webp");
+    expect(
+      matchCoverCandidate("lidl/2026-w36.pdf", ["2026-w36.pdf", "page-1.webp"]),
+    ).toBe("lidl/page-1.webp");
+    expect(matchCoverCandidate("lidl/2026-w36.pdf", ["2026-w36.pdf"])).toBeNull();
   });
 
   it("vytvoří krátkodobý signed URL přes service-role na serveru (TTL 120 s)", async () => {
@@ -138,5 +164,96 @@ describe("leaflet document access", () => {
 
     expect(result).toEqual({ kind: "unavailable" });
     expect(createSignedUrl).not.toHaveBeenCalled();
+  });
+
+  it("pro PDF podepíše existující sourozenecký cover, např. lidl/2026-w36.webp", async () => {
+    const signedUrl =
+      "https://example.supabase.co/storage/v1/object/sign/leaflets/lidl/2026-w36.webp?token=cover";
+    listObjects.mockResolvedValue({
+      data: [{ name: "2026-w36.pdf" }, { name: "2026-w36.webp" }],
+      error: null,
+    });
+    createSignedUrl.mockResolvedValue({
+      data: { signedUrl },
+      error: null,
+    });
+
+    const result = await resolveLeafletCoverUrl(leafletDocument());
+
+    expect(result).toBe(signedUrl);
+    expect(listObjects).toHaveBeenCalledWith("leaflets", "lidl", { limit: 100 });
+    expect(createSignedUrl).toHaveBeenCalledWith(
+      "leaflets",
+      "lidl/2026-w36.webp",
+      LEAFLET_SIGNED_URL_TTL_SECONDS,
+    );
+  });
+
+  it("pro PDF použije page-1.webp, když stem.webp chybí", async () => {
+    const signedUrl =
+      "https://example.supabase.co/storage/v1/object/sign/leaflets/lidl/page-1.webp?token=cover";
+    listObjects.mockResolvedValue({
+      data: [{ name: "2026-w36.pdf" }, { name: "page-1.webp" }],
+      error: null,
+    });
+    createSignedUrl.mockResolvedValue({
+      data: { signedUrl },
+      error: null,
+    });
+
+    await expect(resolveLeafletCoverUrl(leafletDocument())).resolves.toBe(
+      signedUrl,
+    );
+    expect(createSignedUrl).toHaveBeenCalledWith(
+      "leaflets",
+      "lidl/page-1.webp",
+      LEAFLET_SIGNED_URL_TTL_SECONDS,
+    );
+  });
+
+  it("vrátí null, když u PDF cover kandidát neexistuje nebo podpis selže", async () => {
+    listObjects.mockResolvedValue({
+      data: [{ name: "2026-w36.pdf" }],
+      error: null,
+    });
+
+    await expect(resolveLeafletCoverUrl(leafletDocument())).resolves.toBeNull();
+    expect(createSignedUrl).not.toHaveBeenCalled();
+
+    listObjects.mockResolvedValue({
+      data: [{ name: "2026-w36.webp" }],
+      error: null,
+    });
+    createSignedUrl.mockResolvedValue({
+      data: { signedUrl: null },
+      error: { message: "not found" },
+    });
+
+    await expect(resolveLeafletCoverUrl(leafletDocument())).resolves.toBeNull();
+  });
+
+  it("pro uložený obrázek podepíše storage path bez listování složky", async () => {
+    const signedUrl =
+      "https://example.supabase.co/storage/v1/object/sign/leaflets/lidl/cover.webp?token=img";
+    createSignedUrl.mockResolvedValue({
+      data: { signedUrl },
+      error: null,
+    });
+
+    const result = await resolveLeafletCoverUrl(
+      leafletDocument({
+        mimeKind: "image",
+        storagePath: "lidl/cover.webp",
+        filename: "cover.webp",
+      }),
+    );
+
+    expect(result).toBe(signedUrl);
+    expect(listObjects).not.toHaveBeenCalled();
+    expect(createSignedUrl).toHaveBeenCalledWith(
+      "leaflets",
+      "lidl/cover.webp",
+      LEAFLET_SIGNED_URL_TTL_SECONDS,
+    );
   });
 });

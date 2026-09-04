@@ -227,4 +227,34 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).not.toContain('href="/akce"');
     expect(html).not.toMatch(/\d+(?:[.,]\d+)?\s*Kč/);
   });
+
+  it("živá karta PDF letáku bere náhled z /api/letaky/[id]/cover", () => {
+    const html = renderToStaticMarkup(
+      createElement(HomeLeafletsBlock, {
+        state: "live",
+        leaflets: [
+          {
+            id: "11111111-1111-4111-8111-111111111111",
+            retailerId: "lidl",
+            retailerName: "Lidl",
+            title: "Lidl: akční leták",
+            validFrom: "2026-09-01",
+            validTo: "2026-09-07",
+            validLabel: "01.09.2026–07.09.2026",
+            href: "/letaky/11111111-1111-4111-8111-111111111111",
+            coverHref: "/api/letaky/11111111-1111-4111-8111-111111111111/cover",
+            sourceUrl: "https://www.lidl.cz/letak.pdf",
+            pageCount: 8,
+            mimeKind: "pdf",
+            hasStoredDocument: true,
+          },
+        ],
+      }),
+    );
+
+    expect(html).toContain('src="/api/letaky/11111111-1111-4111-8111-111111111111/cover"');
+    expect(html).toContain('href="/letaky/11111111-1111-4111-8111-111111111111"');
+    expect(html).not.toContain("leafletFallback");
+    expect(html).not.toContain("/obchody/");
+  });
 });

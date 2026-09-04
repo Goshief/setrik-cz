@@ -5,6 +5,7 @@ import {
   selectRenderableHomeLeaflets,
   type ActiveLeaflet,
 } from "@/lib/activeLeaflet";
+import { LeafletCoverImage } from "@/components/LeafletCoverImage";
 import { formatLeafletPageCount } from "./letakyCatalogFilter";
 import styles from "./page.module.css";
 
@@ -83,11 +84,12 @@ export function LetakyCatalogGrid({ leaflets }: { leaflets: ActiveLeaflet[] }) {
             data-testid="letaky-catalog-card"
           >
             <div className={styles.visual}>
-              {leaflet.coverHref ? (
-                <img src={leaflet.coverHref} alt="" className={styles.image} loading="lazy" />
-              ) : (
-                <span className={styles.fallback}>{leaflet.retailerName}</span>
-              )}
+              <LeafletCoverImage
+                coverHref={leaflet.coverHref}
+                retailerName={leaflet.retailerName}
+                imageClassName={styles.image}
+                fallbackClassName={styles.fallback}
+              />
             </div>
             <div className={styles.body}>
               <strong>{leaflet.retailerName}</strong>
