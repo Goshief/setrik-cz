@@ -49,19 +49,19 @@ jobs:
           const required = requiredRaw.split(',').filter(Boolean);
           const missing = required.filter((r) => !retailers.includes(r));
           const invalidDistance = branches.filter((b) => !Number.isFinite(Number(b.distanceKm)) || Number(b.distanceKm) > 5.000001);
+          const fallbackUsed = payload.sources?.fallbackUsed;
 
           console.log(JSON.stringify({
             location: name,
             branchCount: branches.length,
             retailers,
             sources: payload.sources,
-            fallbackUsed: payload.fallbackUsed,
             nearestKm: branches.length ? branches[0].distanceKm : null,
             farthestKm: branches.length ? branches[branches.length - 1].distanceKm : null,
           }));
 
           if (branches.length < min) throw new Error(`${name}: expected at least ${min} branches, got ${branches.length}`);
-          if (payload.fallbackUsed !== false) throw new Error(`${name}: Supabase should be authoritative; fallbackUsed=${payload.fallbackUsed}`);
+          if (fallbackUsed !== false) throw new Error(`${name}: Supabase should be authoritative; fallbackUsed=${fallbackUsed}`);
           if (!payload.sources || Number(payload.sources.supabase) < branches.length) throw new Error(`${name}: invalid Supabase source count`);
           if (Number(payload.sources.mapy) !== 0) throw new Error(`${name}: Mapy fallback unexpectedly contributed rows`);
           if (missing.length) throw new Error(`${name}: missing retailers ${missing.join(', ')}`);
