@@ -27,7 +27,15 @@ vi.mock("@/components/AdminNavLink", () => ({
   AdminNavLink: () => null,
 }));
 
-import { AppNav, isAppNavItemActive } from "./AppNav";
+import { AppNav, isAppNavItemActive, PUBLIC_NAV_ITEMS } from "./AppNav";
+
+function primaryNavMarkup(html: string): string {
+  return html.match(/<nav aria-label="Hlavní navigace">([\s\S]*?)<\/nav>/)?.[1] ?? "";
+}
+
+function primaryNavHrefs(html: string): string[] {
+  return [...primaryNavMarkup(html).matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+}
 
 describe("AppNav active state", () => {
   it("označí Akce vizuálně i sémanticky pouze na /akce", () => {
@@ -63,5 +71,39 @@ describe("AppNav active state", () => {
       /href="\/plan-nakupu" aria-current="page" class="[^"]*itemActive/,
     );
     expect(html).not.toContain('href="/moznosti-reseni"');
+  });
+
+  it("hlavní navigace obsahuje Letáky a už ne Kategorie ani Obchody", () => {
+    expect(PUBLIC_NAV_ITEMS).toEqual([
+      { href: "/", label: "Domů" },
+      { href: "/akce", label: "Akce" },
+      { href: "/letaky", label: "Letáky" },
+      { href: "/muj-nakupni-seznam", label: "Nákupní seznam" },
+      { href: "/plan-nakupu", label: "Plán nákupu" },
+      { href: "/zrnka", label: "Zrnka" },
+    ]);
+
+    navigation.pathname = "/letaky";
+    const html = renderToStaticMarkup(
+      createElement(AppNav, { dbConfigured: false }),
+    );
+    const nav = primaryNavMarkup(html);
+
+    expect(primaryNavHrefs(html)).toEqual([
+      "/",
+      "/akce",
+      "/letaky",
+      "/muj-nakupni-seznam",
+      "/plan-nakupu",
+      "/zrnka",
+    ]);
+    expect(nav).toContain(">Letáky</a>");
+    expect(nav).toMatch(
+      /href="\/letaky" aria-current="page" class="[^"]*itemActive/,
+    );
+    expect(nav).not.toContain(">Kategorie</a>");
+    expect(nav).not.toContain(">Obchody</a>");
+    expect(nav).not.toContain('href="/slevy"');
+    expect(nav).not.toContain('href="/obchody"');
   });
 });

@@ -203,7 +203,7 @@ export const CONTENT_DEFINITIONS = [
   {
     key: "chrome.nav.items",
     defaultValue:
-      '[{"id":"home","label":"Domů","href":"/","enabled":true,"order":1,"placement":"main"},{"id":"deals","label":"Akce","href":"/akce","enabled":true,"order":2,"placement":"main"},{"id":"shopping_list","label":"Nákupní seznam","href":"/muj-nakupni-seznam","enabled":true,"order":3,"placement":"main"},{"id":"shopping_plan","label":"Plán nákupu","href":"/plan-nakupu","enabled":true,"order":4,"placement":"main"},{"id":"beans","label":"Zrnka","href":"/zrnka","enabled":true,"order":5,"placement":"main"}]',
+      '[{"id":"home","label":"Domů","href":"/","enabled":true,"order":1,"placement":"main"},{"id":"deals","label":"Akce","href":"/akce","enabled":true,"order":2,"placement":"main"},{"id":"leaflets","label":"Letáky","href":"/letaky","enabled":true,"order":3,"placement":"main"},{"id":"shopping_list","label":"Nákupní seznam","href":"/muj-nakupni-seznam","enabled":true,"order":4,"placement":"main"},{"id":"shopping_plan","label":"Plán nákupu","href":"/plan-nakupu","enabled":true,"order":5,"placement":"main"},{"id":"beans","label":"Zrnka","href":"/zrnka","enabled":true,"order":6,"placement":"main"}]',
   },
   {
     key: "chrome.footer.items",
