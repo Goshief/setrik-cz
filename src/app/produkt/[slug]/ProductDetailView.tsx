@@ -67,7 +67,6 @@ export function ProductDetailView({
         </div>
         {canonicalImage ? (
           <figure className={styles.productImageWrap} data-testid="canonical-product-image">
-            {/* Canonical image URLs come from the curated product_images registry. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               className={styles.productImage}
@@ -75,6 +74,9 @@ export function ProductDetailView({
               alt={canonicalImage.altText ?? vm.identity.name}
               loading="eager"
             />
+            {canonicalImage.imageRole === "representative" ? (
+              <figcaption className={styles.productImageCaption}>Ilustrační obrázek produktu</figcaption>
+            ) : null}
           </figure>
         ) : null}
       </header>
@@ -99,10 +101,7 @@ export function ProductDetailView({
             </div>
             {offers.map((offer, index) => (
               <div className={styles.row} role="row" key={offer.offerId}>
-                <span role="cell">
-                  <strong>{offer.storeName}</strong>
-                  {index === 0 ? <small>Nejvýhodnější doložená nabídka</small> : null}
-                </span>
+                <span role="cell"><strong>{offer.storeName}</strong>{index === 0 ? <small>Nejvýhodnější doložená nabídka</small> : null}</span>
                 <span role="cell" className={styles.price}>{kc(offer.mainPriceKc)}</span>
                 <span role="cell">
                   {offer.referencePriceKc != null ? <small>Běžně {kc(offer.referencePriceKc)}</small> : null}
@@ -114,23 +113,11 @@ export function ProductDetailView({
               </div>
             ))}
           </div>
-        ) : (
-          <p className={styles.empty} data-testid="product-prices-empty">
-            Pro tento produkt nyní nemáme žádnou bezpečně porovnatelnou aktivní nabídku.
-          </p>
-        )}
+        ) : <p className={styles.empty} data-testid="product-prices-empty">Pro tento produkt nyní nemáme žádnou bezpečně porovnatelnou aktivní nabídku.</p>}
       </section>
 
       <section className={styles.panel} aria-labelledby="price-history-title" data-testid="price-history">
-        <div className={styles.heading}>
-          <div>
-            <h2 id="price-history-title">Historie ceny</h2>
-            <p>Doporučení vychází jen z uložených cenových snapshotů, ne z marketingového odhadu.</p>
-          </div>
-          <strong className={styles.recommendation} data-state={priceInsight.recommendation}>
-            {priceInsight.label}
-          </strong>
-        </div>
+        <div className={styles.heading}><div><h2 id="price-history-title">Historie ceny</h2><p>Doporučení vychází jen z uložených cenových snapshotů, ne z marketingového odhadu.</p></div><strong className={styles.recommendation} data-state={priceInsight.recommendation}>{priceInsight.label}</strong></div>
         <p>{priceInsight.explanation}</p>
         {priceInsight.minimumPrice != null && priceInsight.medianPrice != null ? (
           <dl className={styles.historyStats}>
@@ -146,37 +133,13 @@ export function ProductDetailView({
       <ProductNearbyBranches branches={branches} />
 
       <section className={styles.panel} aria-labelledby="product-alternatives-title">
-        <div className={styles.heading}>
-          <div>
-            <h2 id="product-alternatives-title">Bezpečné alternativy</h2>
-            <p>Jde o podobné výrobky, ne o totožný produkt. Vždy je označujeme odděleně.</p>
-          </div>
-          <Link href="/muj-nakupni-seznam">Upravit pravidla alternativ</Link>
-        </div>
+        <div className={styles.heading}><div><h2 id="product-alternatives-title">Bezpečné alternativy</h2><p>Jde o podobné výrobky, ne o totožný produkt. Vždy je označujeme odděleně.</p></div><Link href="/muj-nakupni-seznam">Upravit pravidla alternativ</Link></div>
         {alternatives.length > 0 ? (
-          <ul className={styles.alternativeList}>
-            {alternatives.map((offer) => (
-              <li key={offer.offerId}>
-                <div>
-                  <strong>{offer.name}{offer.packaging ? ` · ${offer.packaging}` : ""}</strong>
-                  <small>{offer.storeName} · Bezpečná alternativa, není stejný produkt</small>
-                </div>
-                <b>{kc(offer.mainPriceKc)}</b>
-                <Link href={offer.canonicalPath}>Zobrazit</Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className={styles.empty} data-testid="product-alternatives-empty">
-            Nemáme bezpečně doloženou alternativu odpovídající stejné produktové skupině.
-          </p>
-        )}
+          <ul className={styles.alternativeList}>{alternatives.map((offer) => <li key={offer.offerId}><div><strong>{offer.name}{offer.packaging ? ` · ${offer.packaging}` : ""}</strong><small>{offer.storeName} · Bezpečná alternativa, není stejný produkt</small></div><b>{kc(offer.mainPriceKc)}</b><Link href={offer.canonicalPath}>Zobrazit</Link></li>)}</ul>
+        ) : <p className={styles.empty} data-testid="product-alternatives-empty">Nemáme bezpečně doloženou alternativu odpovídající stejné produktové skupině.</p>}
       </section>
 
-      <aside className={styles.notice}>
-        Podobné alternativy zde nejsou vydávány za stejný produkt. Pravidla značky a balení
-        nastavíte u položky v nákupním seznamu.
-      </aside>
+      <aside className={styles.notice}>Podobné alternativy zde nejsou vydávány za stejný produkt. Pravidla značky a balení nastavíte u položky v nákupním seznamu.</aside>
     </main>
   );
 }
