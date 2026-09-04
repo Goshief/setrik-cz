@@ -260,14 +260,52 @@ export function resolveActiveLeaflets(
   return unique;
 }
 
+const OFFER_PRICE_RE = /\d+(?:[.,]\d+)?\s*Kč/;
+
+export function looksLikeOfferPriceLabel(value: string): boolean {
+  return OFFER_PRICE_RE.test(value);
+}
+
+export function leafletHrefDocumentId(href: string): string | null {
+  if (!href.startsWith(`${LEAFLET_CATALOG_PATH}/`)) return null;
+  const rest = href.slice(LEAFLET_CATALOG_PATH.length + 1);
+  const id = decodeURIComponent((rest.split(/[?#]/, 1)[0] ?? "").trim());
+  return isLeafletDocumentId(id) ? id : null;
+}
+
 export function isActiveLeaflet(value: unknown): value is ActiveLeaflet {
   if (typeof value !== "object" || value == null) return false;
   const row = value as Record<string, unknown>;
-  return (
-    isLeafletDocumentId(String(row.id ?? "")) &&
-    typeof row.retailerName === "string" &&
-    typeof row.title === "string" &&
-    typeof row.href === "string" &&
-    String(row.href).startsWith(`${LEAFLET_CATALOG_PATH}/`)
-  );
+  const id = String(row.id ?? "");
+  if (!isLeafletDocumentId(id)) return false;
+  if (typeof row.retailerName !== "string" || typeof row.title !== "string") {
+    return false;
+  }
+  if (typeof row.href !== "string") return false;
+  if (row.href.includes("/nabidky") || /(^|\/)akce(\?|$)/.test(row.href)) {
+    return false;
+  }
+  return leafletHrefDocumentId(row.href) === id;
+}
+
+/** Homepage/catalog cards: real leaflet_documents only, never product offers. */
+export function isRenderableHomeLeaflet(value: unknown): value is ActiveLeaflet {
+  if (!isActiveLeaflet(value)) return false;
+  const labels = [value.retailerName, value.title, value.validLabel ?? ""];
+  if (labels.some((label) => looksLikeOfferPriceLabel(label))) return false;
+  if (labels.some((label) => label.includes("/nabidky"))) return false;
+  return typeof value.validLabel === "string" && value.validLabel.length > 0;
+}
+
+export function selectRenderableHomeLeaflets(
+  leaflets: readonly unknown[],
+  limit = ACTIVE_LEAFLET_HOME_LIMIT,
+): ActiveLeaflet[] {
+  const selected: ActiveLeaflet[] = [];
+  for (const item of leaflets) {
+    if (!isRenderableHomeLeaflet(item)) continue;
+    selected.push(item);
+    if (selected.length >= limit) break;
+  }
+  return selected;
 }

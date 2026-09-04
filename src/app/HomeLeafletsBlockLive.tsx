@@ -5,6 +5,7 @@ import {
   ACTIVE_LEAFLET_HOME_LIMIT,
   ACTIVE_LEAFLETS_API_PATH,
   isActiveLeaflet,
+  selectRenderableHomeLeaflets,
   type ActiveLeaflet,
 } from "@/lib/activeLeaflet";
 import { HomeLeafletsBlock } from "./HomeCenitoBlocks";
@@ -45,7 +46,7 @@ export function HomeLeafletsBlockLive() {
             response.ok ? "leaflets_invalid_payload" : `leaflets_http_${response.status}`,
           );
         }
-        setLeaflets(payload.leaflets.slice(0, ACTIVE_LEAFLET_HOME_LIMIT));
+        setLeaflets(selectRenderableHomeLeaflets(payload.leaflets, ACTIVE_LEAFLET_HOME_LIMIT));
         setUnavailable(payload.unavailable);
         setStatus("ok");
       } catch (error) {

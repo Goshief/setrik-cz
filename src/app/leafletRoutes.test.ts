@@ -46,6 +46,7 @@ describe("leaflet vs offer vs store navigation", () => {
     expect(html).not.toContain('href="/nabidky/');
     expect(html).not.toContain('href="/akce"');
     expect(html).not.toContain('href="/obchody/lidl"');
+    expect(html).not.toMatch(/\d+(?:[.,]\d+)?\s*Kč/);
   });
 
   it("/letaky catalog cards go to leaflet detail, not product offers", () => {

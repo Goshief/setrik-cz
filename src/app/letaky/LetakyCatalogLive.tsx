@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import {
+  ACTIVE_LEAFLET_READ_LIMIT,
   ACTIVE_LEAFLETS_API_PATH,
   isActiveLeaflet,
+  selectRenderableHomeLeaflets,
   type ActiveLeaflet,
 } from "@/lib/activeLeaflet";
 import {
@@ -34,7 +36,9 @@ export function LetakyCatalogLive({
   initialLeaflets: ActiveLeaflet[];
 }) {
   const [status, setStatus] = useState<FetchStatus>("pending");
-  const [leaflets, setLeaflets] = useState(initialLeaflets);
+  const [leaflets, setLeaflets] = useState(() =>
+    selectRenderableHomeLeaflets(initialLeaflets, ACTIVE_LEAFLET_READ_LIMIT),
+  );
   const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
@@ -51,7 +55,9 @@ export function LetakyCatalogLive({
         if (!isLeafletsPayload(payload)) {
           throw new Error("letaky_invalid_payload");
         }
-        setLeaflets(payload.leaflets);
+        setLeaflets(
+          selectRenderableHomeLeaflets(payload.leaflets, ACTIVE_LEAFLET_READ_LIMIT),
+        );
         setUnavailable(payload.unavailable);
         setStatus("ok");
       } catch (error) {

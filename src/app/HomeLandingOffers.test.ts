@@ -111,5 +111,13 @@ describe("HomeLandingOffers", () => {
     expect(html).toContain('href="/nabidky/');
     expect(html).not.toContain('data-home-leaflets-state="fallback"');
     expect(html).not.toContain('data-home-leaflets-state="live"');
+    const leafletsSection = html.match(
+      /<section[^>]*data-testid="home-leaflets-section"[^>]*>[\s\S]*?<\/section>/,
+    )?.[0];
+    expect(leafletsSection).toBeTruthy();
+    expect(leafletsSection).toContain('data-home-leaflets-state="loading"');
+    expect(leafletsSection).not.toContain("/nabidky/");
+    expect(leafletsSection).not.toMatch(/\d+(?:[.,]\d+)?\s*Kč/);
+    expect(leafletsSection).not.toContain("Máslo 250 g");
   });
 });

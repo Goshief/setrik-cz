@@ -2,8 +2,11 @@ import Link from "next/link";
 import type { OfferRow } from "@/lib/offerDisplay";
 import type { ProductCardData } from "@/components/prehled/types";
 import { HomeRecommendedProductsLive } from "./HomeRecommendedProductsLive";
-import type { ActiveLeaflet } from "@/lib/activeLeaflet";
-import { LEAFLET_CATALOG_PATH } from "@/lib/activeLeaflet";
+import {
+  LEAFLET_CATALOG_PATH,
+  selectRenderableHomeLeaflets,
+  type ActiveLeaflet,
+} from "@/lib/activeLeaflet";
 import styles from "./HomeCenitoBlocks.module.css";
 
 const categories = [
@@ -78,11 +81,23 @@ export function HomeLeafletsBlock({
   leaflets,
   state = "live",
 }: {
-  leaflets: ActiveLeaflet[];
+  leaflets: readonly ActiveLeaflet[];
   state?: HomeLeafletsState;
 }) {
+  const cards = selectRenderableHomeLeaflets(leaflets);
+  const resolvedState: HomeLeafletsState =
+    state === "loading" || state === "unavailable"
+      ? state
+      : cards.length === 0
+        ? "empty"
+        : "live";
+
   return (
-    <section className={styles.section} aria-labelledby="home-leaflets-heading">
+    <section
+      className={styles.section}
+      aria-labelledby="home-leaflets-heading"
+      data-testid="home-leaflets-section"
+    >
       <div className={styles.sectionHeader}>
         <div>
           <h2 id="home-leaflets-heading" className={styles.heading}>Akční letáky</h2>
@@ -92,21 +107,21 @@ export function HomeLeafletsBlock({
           Všechny letáky
         </Link>
       </div>
-      {state === "loading" ? (
+      {resolvedState === "loading" ? (
         <p className={styles.leafletStatus} role="status" data-home-leaflets-state="loading">
           Načítáme aktuální letáky…
         </p>
-      ) : state === "unavailable" ? (
+      ) : resolvedState === "unavailable" ? (
         <p className={styles.leafletStatus} role="alert" data-home-leaflets-state="unavailable">
           Aktuální letáky se teď nepodařilo načíst. Zkuste to prosím znovu.
         </p>
-      ) : leaflets.length === 0 ? (
+      ) : resolvedState === "empty" ? (
         <p className={styles.leafletStatus} role="status" data-home-leaflets-state="empty">
           Teď nemáme žádný aktuálně platný leták. Produktové nabídky z letáků najdete v Akcích, ne tady.
         </p>
       ) : (
         <div className={styles.leafletGrid} data-home-leaflets-state="live">
-          {leaflets.slice(0, 8).map((leaflet) => (
+          {cards.map((leaflet) => (
             <Link key={leaflet.id} href={leaflet.href} className={styles.leafletCard}>
               <div className={styles.leafletVisual}>
                 {leaflet.coverHref ? (

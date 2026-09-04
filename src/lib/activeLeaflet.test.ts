@@ -9,8 +9,10 @@ import {
   leafletDetailPath,
   leafletDedupeKey,
   leafletFileApiPath,
+  looksLikeOfferPriceLabel,
   parseActiveLeafletDocument,
   resolveActiveLeaflets,
+  selectRenderableHomeLeaflets,
   toPublicActiveLeaflet,
 } from "./activeLeaflet";
 
@@ -144,5 +146,39 @@ describe("ActiveLeaflet resolver", () => {
     expect(buildLeafletTitle("Lidl", null, "2026-09-01", "2026-09-07")).toContain(
       "Lidl",
     );
+  });
+
+  it("never selects product-offer cards that belong on /nabidky", () => {
+    const real = toPublicActiveLeaflet(parseActiveLeafletDocument(row())!);
+    const screenshotOffer = {
+      id: "515",
+      retailerId: "globus",
+      retailerName: "globus",
+      title: "Sušenky Opavia",
+      validFrom: "2026-05-18",
+      validTo: "2026-10-10",
+      validLabel: "25,4 Kč",
+      href: "/nabidky/susenky-opavia-350-g-globus-515",
+      coverHref: null,
+      sourceUrl: null,
+      pageCount: null,
+      mimeKind: "unknown",
+      hasStoredDocument: false,
+    };
+    const pricedLeafletShape = {
+      ...real,
+      validLabel: "34,9 Kč",
+      title: "Mražená zelenina",
+    };
+    const selected = selectRenderableHomeLeaflets([
+      screenshotOffer,
+      pricedLeafletShape,
+      real,
+    ]);
+    expect(looksLikeOfferPriceLabel("25,4 Kč")).toBe(true);
+    expect(looksLikeOfferPriceLabel(real.validLabel)).toBe(false);
+    expect(selected).toEqual([real]);
+    expect(JSON.stringify(selected)).not.toContain("/nabidky/");
+    expect(JSON.stringify(selected)).not.toMatch(/\d+(?:[.,]\d+)?\s*Kč/);
   });
 });

@@ -155,5 +155,6 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).toContain("01.09.2026–07.09.2026");
     expect(html).not.toContain('href="/nabidky/');
     expect(html).not.toContain('href="/akce"');
+    expect(html).not.toMatch(/\d+(?:[.,]\d+)?\s*Kč/);
   });
 });

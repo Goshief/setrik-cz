@@ -1,6 +1,10 @@
 import Link from "next/link";
-import type { ActiveLeaflet } from "@/lib/activeLeaflet";
-import { LEAFLET_CATALOG_PATH } from "@/lib/activeLeaflet";
+import {
+  ACTIVE_LEAFLET_READ_LIMIT,
+  LEAFLET_CATALOG_PATH,
+  selectRenderableHomeLeaflets,
+  type ActiveLeaflet,
+} from "@/lib/activeLeaflet";
 import styles from "./page.module.css";
 
 export function LetakyLoadingState() {
@@ -50,9 +54,12 @@ export function LetakyEmptyState() {
 }
 
 export function LetakyCatalogGrid({ leaflets }: { leaflets: ActiveLeaflet[] }) {
+  const cards = selectRenderableHomeLeaflets(leaflets, ACTIVE_LEAFLET_READ_LIMIT);
+  if (cards.length === 0) return <LetakyEmptyState />;
+
   return (
     <section className={styles.grid} aria-label="Aktuální letáky">
-      {leaflets.map((leaflet) => (
+      {cards.map((leaflet) => (
         <Link
           key={leaflet.id}
           href={leaflet.href}

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   ACTIVE_LEAFLET_READ_LIMIT,
   ACTIVE_LEAFLETS_REVALIDATE_SECONDS,
+  selectRenderableHomeLeaflets,
   type ActiveLeaflet,
 } from "@/lib/activeLeaflet";
 import { loadActiveLeaflets } from "@/lib/loadActiveLeaflets";
@@ -30,8 +31,10 @@ export async function GET(request: Request) {
     });
   }
 
-  const leaflets =
-    limit != null ? loaded.leaflets.slice(0, limit) : loaded.leaflets;
+  const leaflets = selectRenderableHomeLeaflets(
+    loaded.leaflets,
+    limit ?? ACTIVE_LEAFLET_READ_LIMIT,
+  );
   const body: ActiveLeafletsApiResponse = { leaflets, unavailable: false };
   const cacheControl =
     leaflets.length === 0
