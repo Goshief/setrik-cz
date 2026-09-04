@@ -20,10 +20,26 @@ function jsonError(error: FileErrorCode, status: number) {
   );
 }
 
+function fixtureResponse(body: Buffer, contentType: string) {
+  return new NextResponse(new Uint8Array(body), {
+    status: 200,
+    headers: {
+      "Content-Type": contentType,
+      "Cache-Control": "private, no-store",
+    },
+  });
+}
+
 export async function GET(_request: Request, context: RouteContext) {
   const { id } = await context.params;
   if (!isLeafletDocumentId(id)) {
     return jsonError("not_found", 404);
+  }
+
+  if (process.env.NODE_ENV === "development") {
+    const { getDevLeafletFixtureFile } = await import("@/lib/devLeafletFixtures");
+    const fixture = getDevLeafletFixtureFile(id);
+    if (fixture) return fixtureResponse(fixture.body, fixture.contentType);
   }
 
   try {

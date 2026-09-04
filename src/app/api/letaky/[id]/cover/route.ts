@@ -25,6 +25,20 @@ export async function GET(_request: Request, context: RouteContext) {
     return jsonError("not_found", 404);
   }
 
+  if (process.env.NODE_ENV === "development") {
+    const { getDevLeafletFixtureCover } = await import("@/lib/devLeafletFixtures");
+    const fixture = getDevLeafletFixtureCover(id);
+    if (fixture) {
+      return new NextResponse(new Uint8Array(fixture.body), {
+        status: 200,
+        headers: {
+          "Content-Type": fixture.contentType,
+          "Cache-Control": "private, no-store",
+        },
+      });
+    }
+  }
+
   const loaded = await loadActiveLeafletById(id);
   if (loaded.kind === "unavailable") {
     return jsonError("unavailable", 503);

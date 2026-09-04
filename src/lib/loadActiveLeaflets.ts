@@ -180,32 +180,44 @@ function toResult(
   };
 }
 
+async function withDevLeafletsIfEmpty(
+  result: ActiveLeafletsLoadResult,
+): Promise<ActiveLeafletsLoadResult> {
+  if (process.env.NODE_ENV !== "development") return result;
+  if (result.kind === "ok" && result.leaflets.length > 0) return result;
+  const { buildDevLeafletLoadResult } = await import("./devLeafletFixtures");
+  return buildDevLeafletLoadResult();
+}
+
 export async function loadActiveLeaflets(
   todayYmd = todayYmdInPrague(),
 ): Promise<ActiveLeafletsLoadResult> {
   const supabaseUrl = getSupabaseUrlFromEnv();
   const publishableKey = getSupabaseAnonOrPublishableKeyFromEnv();
   if (!supabaseUrl || !publishableKey) {
-    return { kind: "unavailable", error: "Chybí veřejná konfigurace Supabase." };
+    return withDevLeafletsIfEmpty({
+      kind: "unavailable",
+      error: "Chybí veřejná konfigurace Supabase.",
+    });
   }
 
   try {
     const rpc = await fetchViaRpc(supabaseUrl, publishableKey);
-    if (!rpc.missing) return toResult(rpc.rows, todayYmd);
+    if (!rpc.missing) return withDevLeafletsIfEmpty(toResult(rpc.rows, todayYmd));
 
     const serviceRoleKey = getSupabaseServiceRoleKeyFromEnv();
     if (!serviceRoleKey) {
-      return {
+      return withDevLeafletsIfEmpty({
         kind: "unavailable",
         error: "RPC get_active_leaflet_documents ještě není nasazené.",
-      };
+      });
     }
     const rows = await fetchViaServiceRole(supabaseUrl, serviceRoleKey, todayYmd);
-    return toResult(rows, todayYmd);
+    return withDevLeafletsIfEmpty(toResult(rows, todayYmd));
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown_error";
     console.error("[letaky] active leaflets load failed", message);
-    return { kind: "unavailable", error: message };
+    return withDevLeafletsIfEmpty({ kind: "unavailable", error: message });
   }
 }
 
@@ -218,6 +230,11 @@ export async function loadActiveLeafletById(
   | { kind: "unavailable"; error: string }
 > {
   if (!isLeafletDocumentId(id)) return { kind: "not_found" };
+  if (process.env.NODE_ENV === "development") {
+    const { getDevLeafletById } = await import("./devLeafletFixtures");
+    const fixture = getDevLeafletById(id);
+    if (fixture) return fixture;
+  }
   const supabaseUrl = getSupabaseUrlFromEnv();
   const publishableKey = getSupabaseAnonOrPublishableKeyFromEnv();
   if (!supabaseUrl || !publishableKey) {
