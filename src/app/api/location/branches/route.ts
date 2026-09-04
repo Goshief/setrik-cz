@@ -35,6 +35,11 @@ type BoundingBox = {
   maxLon: number;
 };
 
+type SupabaseBranchLoad = {
+  ok: boolean;
+  rows: StoreBranch[];
+};
+
 const RETAILERS: RetailerDefinition[] = [
   { id: "lidl", query: "Lidl", aliases: ["lidl"] },
   { id: "kaufland", query: "Kaufland", aliases: ["kaufland"] },
@@ -121,7 +126,7 @@ function dedupeBranches(branches: StoreBranch[]) {
   return [...byKey.values()];
 }
 
-async function loadSupabaseBranches(latitude: number, longitude: number, radiusKm: number): Promise<StoreBranch[]> {
+async function loadSupabaseBranches(latitude: number, longitude: number, radiusKm: number): Promise<SupabaseBranchLoad> {
   const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
   const supabaseKey = (
     process.env.SUPABASE_SERVICE_ROLE_KEY ??
@@ -129,7 +134,7 @@ async function loadSupabaseBranches(latitude: number, longitude: number, radiusK
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
     ""
   ).trim();
-  if (!supabaseUrl || !supabaseKey) return [];
+  if (!supabaseUrl || !supabaseKey) return { ok: false, rows: [] };
 
   const area = bbox(latitude, longitude, radiusKm);
   const rest = new URL(`${supabaseUrl.replace(/\/$/, "")}/rest/v1/store_branches`);
@@ -147,10 +152,10 @@ async function loadSupabaseBranches(latitude: number, longitude: number, radiusK
       cache: "no-store",
       signal: AbortSignal.timeout(SUPABASE_TIMEOUT_MS),
     });
-    if (!response.ok) return [];
-    return (await response.json()) as StoreBranch[];
+    if (!response.ok) return { ok: false, rows: [] };
+    return { ok: true, rows: (await response.json()) as StoreBranch[] };
   } catch {
-    return [];
+    return { ok: false, rows: [] };
   }
 }
 
@@ -243,7 +248,20 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "invalid_coordinates", branches: [] }, { status: 400 });
   }
 
-  const persisted = await loadSupabaseBranches(latitude, longitude, radiusKm);
+  const supabase = await loadSupabaseBranches(latitude, longitude, radiusKm);
+  if (!supabase.ok) {
+    return NextResponse.json(
+      {
+        error: "branches_primary_source_unavailable",
+        branches: [],
+        fallbackUsed: false,
+        sources: { supabase: 0, mapy: 0, fallbackUsed: false, supabaseOk: false },
+      },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const persisted = supabase.rows;
   const currentPoi = persisted.length === 0
     ? await loadMapyBranches(latitude, longitude, radiusKm)
     : [];
@@ -254,11 +272,7 @@ export async function GET(request: Request) {
     .filter((row) => (row.distanceKm ?? Number.POSITIVE_INFINITY) <= radiusKm)
     .sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0));
 
-  if (!branches.length && !process.env.MAPY_API_KEY) {
-    return NextResponse.json({ error: "branches_sources_unavailable", branches: [] }, { status: 503 });
-  }
-
-  const fallbackUsed = persisted.length === 0;
+  const fallbackUsed = persisted.length === 0 && currentPoi.length > 0;
   return NextResponse.json(
     {
       branches,
@@ -267,8 +281,9 @@ export async function GET(request: Request) {
         supabase: persisted.length,
         mapy: currentPoi.length,
         fallbackUsed,
+        supabaseOk: true,
       },
     },
-    { headers: { "Cache-Control": "private, max-age=60" } },
+    { headers: { "Cache-Control": branches.length ? "private, max-age=60" : "no-store" } },
   );
 }
