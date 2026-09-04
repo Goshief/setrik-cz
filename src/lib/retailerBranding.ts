@@ -18,7 +18,13 @@ const BRANDING: Readonly<Record<string, RetailerBranding>> = Object.freeze({
   tesco: Object.freeze({ retailerId: "tesco", label: "Tesco", fallbackLabel: "TE", legalStatus: "pending", logoPath: null }),
   kaufland: Object.freeze({ retailerId: "kaufland", label: "Kaufland", fallbackLabel: "KA", legalStatus: "pending", logoPath: null }),
   penny: Object.freeze({ retailerId: "penny", label: "PENNY", fallbackLabel: "PE", legalStatus: "pending", logoPath: null }),
-  globus: Object.freeze({ retailerId: "globus", label: "Globus", fallbackLabel: "GL", legalStatus: "pending", logoPath: null }),
+  globus: Object.freeze({
+    retailerId: "globus",
+    label: "Globus",
+    fallbackLabel: "GL",
+    legalStatus: "approved",
+    logoPath: "https://a.storyblok.com/f/228091/1417x1417/d1a7e3f8a7/logo_bily_podklad_bez_deskriptor.jpg/m/300x300/filters%3Afocal%28%29%3Aformat%28jpeg%29",
+  }),
 });
 
 export function getRetailerBranding(retailerId: string): RetailerBranding {
