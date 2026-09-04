@@ -21,7 +21,6 @@ type Suggestion = { name: string; label: string; location: string; city: string;
 type NearbyBranch = { id: string | number; retailer_id: string; branch_name: string | null; address_line: string | null; city: string | null; postal_code: string | null; latitude: number; longitude: number; distanceKm: number };
 type BranchCluster = { latitude: number; longitude: number; branches: NearbyBranch[] };
 type RetailerBranchGroup = { retailerId: string; branches: NearbyBranch[] };
-type BranchQuery = { latitude: number; longitude: number; radiusKm: number; key: string };
 type RetailerFilter = "all" | Extract<RetailerCategory, "supermarket" | "drogerie">;
 type LeafletMarker = { bindPopup(html: string): LeafletMarker; on(event: string, handler: () => void): LeafletMarker; openPopup(): void };
 type LeafletLayerGroup = { clearLayers(): void };
@@ -40,8 +39,6 @@ export const DEFAULT_LOCATION_PREFERENCES: LocationPreferencesValue = { label: "
 
 const storeOptions = [1, 2, 3] as const;
 const EMPTY_RADIUS_OPTIONS = [1, 5, 10] as const;
-const BRANCH_QUERY_DEBOUNCE_MS = 650;
-const BRANCH_CACHE_LIMIT = 24;
 const FILTERS: ReadonlyArray<{ id: RetailerFilter; label: string }> = [
   { id: "all", label: "Všechny" },
   { id: "supermarket", label: "Supermarkety" },
@@ -83,7 +80,6 @@ function branchPopupHtml(branch: NearbyBranch) {
   const address = [branch.address_line, branch.city, branch.postal_code].filter(Boolean).join(", ");
   return `<div class="setrikBranchPopup"><div class="setrikPopupBrand" style="--setrik-brand:${escapeHtml(branding.color)}">${escapeHtml(branding.label)}</div><div><strong>${escapeHtml(branding.label)}</strong><div>${escapeHtml(address || branch.branch_name || "Pobočka")}</div><small>${branch.distanceKm.toFixed(1)} km</small></div></div>`;
 }
-function branchQueryKey(latitude: number, longitude: number, radiusKm: number) { return `${latitude.toFixed(5)}:${longitude.toFixed(5)}:${radiusKm.toFixed(1)}`; }
 function formatRadius(radiusKm: number) { if (radiusKm < 1) return `${Math.round(radiusKm * 1000)} m`; return `${Number(radiusKm.toFixed(1))} km`; }
 function mapZoom(radiusKm: number) { if (radiusKm <= 0.5) return 15; if (radiusKm <= 2) return 14; if (radiusKm <= 8) return 13; if (radiusKm <= 20) return 11; return 10; }
 function brandMarkerSize(zoom: number, selected: boolean) { if (selected) return zoom >= 16 ? 58 : 54; if (zoom >= 16) return 52; if (zoom >= 14) return 48; return 44; }
@@ -108,7 +104,6 @@ export function LocationPreferences() {
   const [branches, setBranches] = useState<NearbyBranch[]>([]);
   const [branchesLoading, setBranchesLoading] = useState(false);
   const [branchesError, setBranchesError] = useState("");
-  const [branchQuery, setBranchQuery] = useState<BranchQuery | null>(null);
   const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null);
   const [expandedRetailers, setExpandedRetailers] = useState<Set<string>>(() => new Set());
   const [retailerFilter, setRetailerFilter] = useState<RetailerFilter>("all");
@@ -116,8 +111,6 @@ export function LocationPreferences() {
   const mapRef = useRef<LeafletMap | null>(null);
   const layersRef = useRef<LeafletLayerGroup | null>(null);
   const branchMarkersRef = useRef(new Map<string, LeafletMarker>());
-  const branchCacheRef = useRef(new Map<string, NearbyBranch[]>());
-  const branchQueryInitializedRef = useRef(false);
 
   const filteredBranches = useMemo(() => retailerFilter === "all" ? branches : branches.filter((branch) => getRetailerBranding(branch.retailer_id).category === retailerFilter), [branches, retailerFilter]);
   const retailerGroups = useMemo<RetailerBranchGroup[]>(() => {
@@ -130,23 +123,31 @@ export function LocationPreferences() {
   useEffect(() => { const text = query.trim(); if (text.length < 2 || text === draft.label.trim()) { setSuggestions([]); setSuggestLoading(false); setSuggestError(""); return; } const controller = new AbortController(); const timer = window.setTimeout(async () => { setSuggestLoading(true); setSuggestError(""); try { const response = await fetch(`/api/location/suggest?q=${encodeURIComponent(text)}`, { signal: controller.signal }); const payload = (await response.json()) as { items?: Suggestion[] }; if (!response.ok) { setSuggestions([]); setSuggestError(response.status === 503 ? "Vyhledávání Mapy.com není v produkci nakonfigurované." : "Místo se nepodařilo vyhledat."); return; } setSuggestions(payload.items ?? []); setActiveSuggestion(-1); } catch { if (!controller.signal.aborted) { setSuggestions([]); setSuggestError("Místo se nepodařilo vyhledat."); } } finally { if (!controller.signal.aborted) setSuggestLoading(false); } }, 300); return () => { controller.abort(); window.clearTimeout(timer); }; }, [query, draft.label]);
   useEffect(() => {
     if (draft.latitude == null || draft.longitude == null) {
-      branchQueryInitializedRef.current = false;
-      setBranchQuery(null);
       setBranches([]);
       setBranchesLoading(false);
       setBranchesError("");
       return;
     }
-    const nextQuery: BranchQuery = { latitude: draft.latitude, longitude: draft.longitude, radiusKm: draft.radiusKm, key: branchQueryKey(draft.latitude, draft.longitude, draft.radiusKm) };
-    if (!branchQueryInitializedRef.current) {
-      branchQueryInitializedRef.current = true;
-      setBranchQuery(nextQuery);
-      return;
-    }
-    const timer = window.setTimeout(() => { setBranchQuery((current) => current?.key === nextQuery.key ? current : nextQuery); }, BRANCH_QUERY_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
+    const controller = new AbortController();
+    setBranchesLoading(true);
+    setBranchesError("");
+    fetch(`/api/location/branches?lat=${draft.latitude}&lon=${draft.longitude}&radius=${draft.radiusKm}`, { signal: controller.signal })
+      .then(async (response) => {
+        const payload = (await response.json()) as { branches?: NearbyBranch[] };
+        if (!response.ok) throw new Error("branches_failed");
+        setBranches(payload.branches ?? []);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setBranches([]);
+          setBranchesError("Okolní prodejny se teď nepodařilo načíst.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setBranchesLoading(false);
+      });
+    return () => controller.abort();
   }, [draft.latitude, draft.longitude, draft.radiusKm]);
-  useEffect(() => { if (!branchQuery) return; const cached = branchCacheRef.current.get(branchQuery.key); if (cached) { setBranches(cached); setBranchesLoading(false); setBranchesError(""); return; } const controller = new AbortController(); setBranchesLoading(true); setBranchesError(""); fetch(`/api/location/branches?lat=${branchQuery.latitude}&lon=${branchQuery.longitude}&radius=${branchQuery.radiusKm}`, { signal: controller.signal }).then(async (response) => { const payload = (await response.json()) as { branches?: NearbyBranch[] }; if (!response.ok) throw new Error("branches_failed"); const rows = payload.branches ?? []; if (branchCacheRef.current.size >= BRANCH_CACHE_LIMIT) { const oldestKey = branchCacheRef.current.keys().next().value as string | undefined; if (oldestKey) branchCacheRef.current.delete(oldestKey); } branchCacheRef.current.set(branchQuery.key, rows); setBranches(rows); }).catch(() => { if (!controller.signal.aborted) { setBranches([]); setBranchesError("Okolní prodejny se teď nepodařilo načíst."); } }).finally(() => { if (!controller.signal.aborted) setBranchesLoading(false); }); return () => controller.abort(); }, [branchQuery]);
 
   useEffect(() => {
     if (!mapElementRef.current || draft.latitude == null || draft.longitude == null) return; let cancelled = false; let cleanupZoom: (() => void) | null = null;
