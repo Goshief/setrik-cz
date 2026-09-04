@@ -38,10 +38,10 @@ describe("Plán nákupu routes", () => {
     );
     expect(loading).toContain("Košík podle počtu obchodů");
     expect(loading).toContain("Jak chceš nakoupit?");
-    expect(ci).toContain("fetch_until_text");
+    expect(ci).toContain("cold_stream_request");
     expect(ci).toContain('"https://setrik.cz/plan-nakupu"');
     expect(ci).toContain('"Košík podle počtu obchodů"');
-    expect(ci).toContain("Shopping plan lost store-limit comparison");
+    expect(ci).toContain("Cold /plan-nakupu regression");
   });
 
   it("klient obsahuje požadovaný nadpis, úvod a pravdivě deaktivované CTA", () => {

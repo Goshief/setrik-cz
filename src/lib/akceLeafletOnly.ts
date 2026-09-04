@@ -49,10 +49,8 @@ export function shouldFallbackToPublicAkceCatalog(
 }
 
 export function buildLeafletOffersEndpoint(supabaseUrl: string): URL {
-  const endpoint = new URL("/rest/v1/offers_visible", supabaseUrl);
+  const endpoint = new URL("/rest/v1/rpc/get_active_leaflet_offers", supabaseUrl);
   endpoint.searchParams.set("select", AKCE_VISIBLE_SELECT);
-  endpoint.searchParams.set("is_active_today", "eq.true");
-  endpoint.searchParams.set("source_type", "eq.leaflet");
   endpoint.searchParams.set("limit", String(READ_CHUNK_SIZE));
   return endpoint;
 }

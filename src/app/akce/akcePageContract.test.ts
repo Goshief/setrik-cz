@@ -23,9 +23,8 @@ describe("/akce page contract", () => {
     expect(loader).toContain("const READ_CHUNK_SIZE = 1000");
     expect(loader).toContain("new AbortController()");
     expect(loader).toContain("signal,");
+    expect(loader).toContain('new URL("/rest/v1/rpc/get_active_leaflet_offers", supabaseUrl)');
     expect(loader).toContain('endpoint.searchParams.set("select", AKCE_VISIBLE_SELECT)');
-    expect(loader).toContain('endpoint.searchParams.set("is_active_today", "eq.true")');
-    expect(loader).toContain('endpoint.searchParams.set("source_type", "eq.leaflet")');
     expect(loader).toContain(".filter(isLeafletOffer)");
     expect(loader).toContain("shouldFallbackToPublicAkceCatalog(prepared.offers)");
     expect(loader).toContain("return loadAkceOffersPage(filters, todayYmd)");
@@ -65,9 +64,7 @@ describe("/akce page contract", () => {
     const catalog = source("./AkceCatalogLive.tsx");
     const combobox = source("./AkceSearchCombobox.tsx");
     const states = source("./AkcePageStates.tsx");
-    expect(catalog).toContain(
-      "key={buildAkceHref(filters, 1)}",
-    );
+    expect(catalog).toContain("key={buildAkceHref(filters, 1)}");
     expect(catalog).toContain('method="get"');
     expect(catalog).toContain('action="/akce"');
     expect(catalog).toContain("<AkceSearchCombobox");

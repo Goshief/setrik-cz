@@ -39,7 +39,7 @@ describe("shopping list routes", () => {
     expect(ci).toContain("fetch_until_text");
     expect(ci).toContain('"https://setrik.cz/muj-nakupni-seznam"');
     expect(ci).toContain('"bezpečná pravidla alternativ"');
-    expect(ci).toContain("Shopping list lost P05 substitution controls");
+    expect(ci).toContain("Shopping list lost substitution controls");
   });
 
   it("homepage fyzicky vykresluje kompaktní panel z hydratovaného feedu", () => {

@@ -22,12 +22,12 @@ import {
 } from "@/lib/akceLeafletOnly";
 
 describe("leaflet-only /akce source contract", () => {
-  it("filters the public REST read to active leaflet rows", () => {
+  it("reads from the validated source-leaflet RPC", () => {
     const url = buildLeafletOffersEndpoint("https://example.supabase.co");
 
-    expect(url.pathname).toBe("/rest/v1/offers_visible");
-    expect(url.searchParams.get("is_active_today")).toBe("eq.true");
-    expect(url.searchParams.get("source_type")).toBe("eq.leaflet");
+    expect(url.pathname).toBe("/rest/v1/rpc/get_active_leaflet_offers");
+    expect(url.searchParams.get("select")).toBeTruthy();
+    expect(url.searchParams.get("limit")).toBe("1000");
   });
 
   it("keeps only canonical leaflet rows as an application-level guard", () => {
