@@ -23,7 +23,7 @@ import styles from "./page.module.css";
 type FetchStatus = "pending" | "ok" | "error";
 
 type Props = {
-  initialResult: AkceOffersPageResult;
+  initialResult: AkceOffersPageResult | null;
   initialProductCardsByOfferId: Record<string, ProductCardData>;
 };
 
@@ -123,6 +123,37 @@ export function AkceCatalogLive({
   });
   const result = view.result ?? initialResult;
   const currentQueryString = queryString;
+
+  if (!result) {
+    return (
+      <>
+        <Suspense fallback={null}>
+          <AkceQuerySync onQueryString={setQueryString} />
+        </Suspense>
+        {view.unavailable ? (
+          <section
+            className={styles.error}
+            role="alert"
+            data-testid="akce-error-state"
+          >
+            <h2>Nabídky se nepodařilo načíst</h2>
+            <p>Zkuste stránku načíst znovu. Chyba není prezentována jako prázdný seznam.</p>
+            <Link href="/akce">Zkusit znovu</Link>
+          </section>
+        ) : (
+          <section
+            className={styles.loading}
+            role="status"
+            aria-live="polite"
+            data-testid="akce-loading-state"
+          >
+            <h2>Načítáme nabídky</h2>
+            <p>Připravujeme aktuální akce a filtry.</p>
+          </section>
+        )}
+      </>
+    );
+  }
 
   return (
     <>
