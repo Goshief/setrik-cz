@@ -258,13 +258,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "branches_sources_unavailable", branches: [] }, { status: 503 });
   }
 
+  const fallbackUsed = persisted.length === 0;
   return NextResponse.json(
     {
       branches,
+      fallbackUsed,
       sources: {
         supabase: persisted.length,
         mapy: currentPoi.length,
-        fallbackUsed: persisted.length === 0,
+        fallbackUsed,
       },
     },
     { headers: { "Cache-Control": "private, max-age=60" } },

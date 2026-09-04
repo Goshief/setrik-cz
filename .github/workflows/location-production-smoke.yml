@@ -49,13 +49,14 @@ jobs:
           const required = requiredRaw.split(',').filter(Boolean);
           const missing = required.filter((r) => !retailers.includes(r));
           const invalidDistance = branches.filter((b) => !Number.isFinite(Number(b.distanceKm)) || Number(b.distanceKm) > 5.000001);
-          const fallbackUsed = payload.sources?.fallbackUsed;
+          const fallbackUsed = payload.fallbackUsed ?? payload.sources?.fallbackUsed;
 
           console.log(JSON.stringify({
             location: name,
             branchCount: branches.length,
             retailers,
             sources: payload.sources,
+            fallbackUsed,
             nearestKm: branches.length ? branches[0].distanceKm : null,
             farthestKm: branches.length ? branches[branches.length - 1].distanceKm : null,
           }));
