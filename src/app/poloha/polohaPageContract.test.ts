@@ -90,7 +90,7 @@ describe("/poloha page contract", () => {
   it("offers explicit 1/5/10 km empty-state expansion without automatic radius probing", () => {
     const picker = read("src/components/LocationPreferences.tsx");
     expect(picker).toContain("EMPTY_RADIUS_OPTIONS = [1, 5, 10]");
-    expect(picker).toContain("function chooseEmptyRadius");
+    expect(picker).toContain("const chooseEmptyRadius = (radiusKm: number)");
     expect(picker).toContain("Zkusit {formatRadius(radiusKm)}");
     expect(picker).toContain("Šetřík nic automaticky nezkouší na pozadí.");
     expect(picker).toContain("EMPTY_RADIUS_OPTIONS.filter((radiusKm) => radiusKm > draft.radiusKm)");
