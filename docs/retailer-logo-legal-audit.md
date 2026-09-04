@@ -38,6 +38,42 @@ Kontrola byla provedena pouze proti oficiálním webům jednotlivých řetězců
 
 Samotná existence souboru „logo ke stažení“ ještě není důkaz, že jej smíme trvale používat v UI nezávislé komerční aplikace. Proto zůstává všech 10 značek ve stavu `pending` až do kroku 3 – právního posouzení konkrétních podmínek / souhlasu.
 
+## Krok 3/10 – právní triage a cesta ke schválení
+
+### Právní základ, na který se nespoléháme bez dalšího
+
+Právo ochranných známek v EU umožňuje třetí straně za určitých podmínek použít cizí ochrannou známku pro identifikaci nebo odkaz na zboží/služby vlastníka známky, pokud je použití v souladu s poctivými obchodními zvyklostmi. To ale není automatické povolení ke kopírování grafického loga do UI; navíc může být relevantní i autorské právo a konkrétní brand pravidla. Šetřík proto používá konzervativní pravidlo: grafické logo jde do produkce až při `approved`.
+
+### Rozhodovací matice pro 10 značek
+
+| retailer_id | výsledek kroku 3 | cesta k legálnímu nasazení |
+|---|---|---|
+| `dm` | pending – uživatel chce značku použít; veřejné press materiály jsou popsány pro redakční účely | vyžádat písemné potvrzení na `press@dm.cz`, že oficiální logo smí být použito v mapě a seznamu prodejen Šetříku čistě k identifikaci prodejen, bez náznaku partnerství |
+| `globus` | pending, vysoká připravenost | máme oficiální PDF pravidel a oficiální ZIP log; před produkčním použitím potvrdit, že pravidla „použití loga v médiích“ pokrývají dlouhodobé UI nezávislé aplikace; jinak napsat `media@globus.cz` |
+| `rossmann` | pending, vysoká připravenost | oficiální sekce log existuje; vyžádat potvrzení rozsahu použití pro identifikaci poboček v aplikaci |
+| `tesco` | pending, vysoká připravenost | oficiální Media library obsahuje logo; vyžádat potvrzení na `press.cz@tesco.com`, že download lze použít v nezávislé mapě prodejen |
+| `penny` | pending, vysoká připravenost | oficiální tiskové centrum nabízí loga; vyžádat potvrzení na `media@penny.cz` pro dlouhodobé UI použití |
+| `albert` | pending | požádat `czpress@albert.cz` o oficiální SVG/PNG + písemné potvrzení použití pouze k identifikaci poboček |
+| `billa` | pending | vzhledem k výslovné ochraně značek/log požádat `media@billa.cz` o písemný souhlas a oficiální asset |
+| `lidl` | pending | požádat `media@lidl.cz` o oficiální asset a souhlas pro mapové/list UI |
+| `kaufland` | pending | požádat `press@kaufland.cz` o oficiální asset a souhlas pro mapové/list UI |
+| `teta` | pending | požádat `info@tetadrogerie.cz` o oficiální logo soubor a souhlas s použitím k identifikaci poboček |
+
+### Jednotná žádost o souhlas
+
+Předmět: `Žádost o souhlas s použitím loga pro identifikaci prodejen v aplikaci Šetřík`
+
+Textová osnova:
+
+> Provozujeme nezávislou českou aplikaci Šetřík, která uživatelům zobrazuje veřejně dostupné informace o prodejnách a jejich akčních nabídkách. Rádi bychom vaše oficiální logo používali výhradně k identifikaci vašich prodejen v seznamu a na mapě. Logo nebude upravováno, nebude použito v reklamě Šetříku a použití nebude naznačovat partnerství, sponzorství ani podporu aplikace z vaší strany. Prosíme o potvrzení, zda je takové použití povoleno, a případně o zaslání doporučeného oficiálního SVG/PNG souboru a brand pravidel.
+
+### Produkční pravidlo po kroku 3
+
+- `approved`: použít pouze oficiální asset + dodržet brand manuál.
+- `pending`: zobrazit neutrální Šetřík badge / textový název, ne grafickou napodobeninu loga.
+- `not_approved`: originální logo nepoužít.
+- U dm je technická příprava povolena, ale produkční originální logo zůstává blokované do písemného potvrzení nebo jiného dostatečně jasného oficiálního právního podkladu.
+
 ## Technické pravidlo
 
 - Loga budou po schválení uložena staticky v `public/store-logos/`.
