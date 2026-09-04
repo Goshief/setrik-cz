@@ -92,8 +92,8 @@ describe("leaflet-only /akce empty-catalog fallback", () => {
 
     const fetchMock = vi.mocked(globalThis.fetch);
     expect(fetchMock).toHaveBeenCalled();
-    const leafletRequest = fetchMock.mock.calls[0]?.[0];
-    expect(String(leafletRequest)).toContain("source_type=eq.leaflet");
+    const leafletRequest = String(fetchMock.mock.calls[0]?.[0]);
+    expect(leafletRequest).toContain("/rest/v1/rpc/get_active_leaflet_offers");
     expect(loadAkceOffersPage).toHaveBeenCalledWith(
       DEFAULT_AKCE_FILTERS,
       "2026-09-04",
