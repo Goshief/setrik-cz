@@ -43,10 +43,14 @@ const RETAILERS: RetailerDefinition[] = [
   { id: "penny", query: "PENNY", aliases: ["penny", "penny market"] },
   { id: "billa", query: "BILLA", aliases: ["billa"] },
   { id: "globus", query: "Globus", aliases: ["globus"] },
+  { id: "dm", query: "dm drogerie", aliases: ["dm drogerie", "dm drogerie markt"] },
+  { id: "rossmann", query: "ROSSMANN", aliases: ["rossmann"] },
+  { id: "teta", query: "Teta drogerie", aliases: ["teta", "teta drogerie"] },
 ];
 
 const MAPY_PAGE_LIMIT = 15;
 const MAPY_MAX_SPLIT_DEPTH = 4;
+const SUPABASE_TIMEOUT_MS = 8000;
 
 function toRad(value: number) {
   return (value * Math.PI) / 180;
@@ -141,7 +145,7 @@ async function loadSupabaseBranches(latitude: number, longitude: number, radiusK
     const response = await fetch(rest, {
       headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
       cache: "no-store",
-      signal: AbortSignal.timeout(3500),
+      signal: AbortSignal.timeout(SUPABASE_TIMEOUT_MS),
     });
     if (!response.ok) return [];
     return (await response.json()) as StoreBranch[];
@@ -194,9 +198,6 @@ async function queryMapyArea(
     const payload = (await response.json()) as { items?: MapyEntity[] };
     const items = payload.items ?? [];
 
-    // Geocoding has a finite page size and no pagination cursor. If a cell is
-    // saturated, recursively subdivide it so dense areas (especially Prague)
-    // still return every matching branch instead of only the first page.
     if (items.length >= MAPY_PAGE_LIMIT && depth < MAPY_MAX_SPLIT_DEPTH) {
       const children = await Promise.all(
         splitBoundingBox(area).map((child) => queryMapyArea(retailer, child, apiKey, depth + 1)),
@@ -242,10 +243,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "invalid_coordinates", branches: [] }, { status: 400 });
   }
 
-  const [persisted, currentPoi] = await Promise.all([
-    loadSupabaseBranches(latitude, longitude, radiusKm),
-    loadMapyBranches(latitude, longitude, radiusKm),
-  ]);
+  const persisted = await loadSupabaseBranches(latitude, longitude, radiusKm);
+  const currentPoi = persisted.length === 0
+    ? await loadMapyBranches(latitude, longitude, radiusKm)
+    : [];
 
   const branches = dedupeBranches([...persisted, ...currentPoi])
     .filter((row) => Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)))
@@ -258,7 +259,14 @@ export async function GET(request: Request) {
   }
 
   return NextResponse.json(
-    { branches, sources: { supabase: persisted.length, mapy: currentPoi.length } },
+    {
+      branches,
+      sources: {
+        supabase: persisted.length,
+        mapy: currentPoi.length,
+        fallbackUsed: persisted.length === 0,
+      },
+    },
     { headers: { "Cache-Control": "private, max-age=60" } },
   );
 }
