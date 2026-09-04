@@ -6,13 +6,6 @@ import { normalizeDatabaseOfferId } from "@/lib/offerId";
 import { offerDetailPath, buildOfferSlug } from "@/lib/offerSlug";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 import type { OfferRow } from "@/lib/offerDisplay";
-import { notFound } from "next/navigation";
-import { isLeafletDocumentId } from "@/lib/activeLeaflet";
-import { loadActiveLeafletById, loadActiveOffersForLeaflet } from "@/lib/loadActiveLeaflets";
-import { normalizeDatabaseOfferId } from "@/lib/offerId";
-import { offerDetailPath, buildOfferSlug } from "@/lib/offerSlug";
-import { formatStoreDisplayName } from "@/lib/storeDisplayName";
-import type { OfferRow } from "@/lib/offerDisplay";
 import { LeafletDetailView } from "./LeafletDetailView";
 
 type PageProps = { params: Promise<{ id: string }> };
