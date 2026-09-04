@@ -11,7 +11,7 @@ import { filterOffersForPublicSearch } from "@/lib/offerInternalTestFilter";
 import { normalizeDatabaseOfferId } from "@/lib/offerId";
 import { enrichOffersWithCardImageUrls } from "@/lib/mapOfferToProductCard";
 import { todayYmdInPrague } from "@/lib/pragueDate";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { isSupabaseEnvComplete } from "@/lib/supabaseEnv";
 
 function asRows(data: unknown): OfferRow[] {
@@ -93,8 +93,9 @@ export async function fetchSameProductOffersForDetail(
   const fallbackName = textOrNull(offer.normalized_name);
   if (!familyKey && !fallbackName) return [];
 
-  const supabase = await createServerSupabaseClient();
+  const supabase = createPublicSupabaseClient();
   const candidates: OfferRow[] = [];
+  const candidateLimit = 80;
 
   try {
     if (familyKey) {
@@ -103,7 +104,8 @@ export async function fetchSameProductOffersForDetail(
         .select("*")
         .eq("product_family_key", familyKey)
         .neq("id", offer.id)
-        .order("valid_from", { ascending: false });
+        .order("valid_from", { ascending: false })
+        .limit(candidateLimit);
       if (!error) candidates.push(...asRows(data));
     }
 
@@ -116,7 +118,8 @@ export async function fetchSameProductOffersForDetail(
         .select("*")
         .ilike("product_family_key", `${familyPrefix}%`)
         .neq("id", offer.id)
-        .order("valid_from", { ascending: false });
+        .order("valid_from", { ascending: false })
+        .limit(candidateLimit);
       if (!error) candidates.push(...asRows(data));
     }
 
@@ -128,7 +131,8 @@ export async function fetchSameProductOffersForDetail(
         .select("*")
         .eq("normalized_name", fallbackName)
         .neq("id", offer.id)
-        .order("valid_from", { ascending: false });
+        .order("valid_from", { ascending: false })
+        .limit(candidateLimit);
       if (!error) candidates.push(...asRows(data));
     }
   } catch {

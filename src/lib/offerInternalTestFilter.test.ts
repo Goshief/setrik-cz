@@ -13,11 +13,14 @@ describe("isInternalTestOffer", () => {
 
   it("skryje běžně pojmenovaný produkt z testovacího obchodu", () => {
     expect(isInternalTestOffer({ extracted_name: "Nutella", store_id: "test-store-1" })).toBe(true);
+    expect(isInternalTestOffer({ extracted_name: "Nutella", store_id: "Test Store" })).toBe(true);
     expect(isInternalTestOffer({ extracted_name: "Máslo 250 g", store_id: "e2e-bod36-store-1778404345036" })).toBe(true);
   });
 
-  it("rozpozná jen interní prefixy store_id", () => {
+  it("rozpozná jen interní prefixy store_id včetně lidského zápisu", () => {
     expect(isInternalTestStoreId("test-store-1")).toBe(true);
+    expect(isInternalTestStoreId("test-store")).toBe(true);
+    expect(isInternalTestStoreId("Test Store")).toBe(true);
     expect(isInternalTestStoreId("e2e-bod36-store-1")).toBe(true);
     expect(isInternalTestStoreId("tesco")).toBe(false);
     expect(isInternalTestStoreId("albert")).toBe(false);
@@ -47,6 +50,7 @@ describe("isInternalTestOffer", () => {
     const out = filterPublicOffers([
       { extracted_name: "E2E-X", id: 1 },
       { extracted_name: "Nutella", store_id: "test-store-1", id: 2 },
+      { extracted_name: "Nutella", store_id: "Test Store", id: 5 },
       { extracted_name: "Jogurt", store_id: "albert", notes: "e2e-dashboard-integrity", id: 3 },
       { extracted_name: "Normální", store_id: "lidl", id: 4 },
     ]);

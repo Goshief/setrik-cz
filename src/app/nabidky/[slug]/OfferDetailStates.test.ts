@@ -28,6 +28,18 @@ describe("offer detail route states", () => {
     expect(page).toContain("redirect(vm.identity.canonicalPath)");
   });
 
+  it("veřejný detail neblokuje Cloudflare stream čtením session cookies", () => {
+    const loader = source("../../../lib/loadOfferDetail.ts");
+    const comparable = source("../../../lib/fetchSameProductOffersForDetail.ts");
+    const publicClient = source("../../../lib/supabase/public.ts");
+    expect(loader).toContain("createPublicSupabaseClient");
+    expect(loader).not.toContain("createServerSupabaseClient");
+    expect(comparable).toContain("createPublicSupabaseClient");
+    expect(comparable).toContain(".limit(candidateLimit)");
+    expect(publicClient).toContain("createResilientFetch");
+    expect(publicClient).not.toContain("next/headers");
+  });
+
   it("nenalezená nabídka vede zpět na uživatelskou homepage", () => {
     const html = renderToStaticMarkup(createElement(OfferDetailNotFound));
     expect(html).toContain('data-testid="offer-detail-not-found-state"');

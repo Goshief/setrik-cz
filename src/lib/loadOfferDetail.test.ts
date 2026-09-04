@@ -16,8 +16,8 @@ const db = vi.hoisted(() => ({
   maybeSingle: vi.fn(),
 }));
 
-vi.mock("@/lib/supabase/server", () => ({
-  createServerSupabaseClient: async () => ({
+vi.mock("@/lib/supabase/public", () => ({
+  createPublicSupabaseClient: () => ({
     from: db.from,
   }),
 }));
@@ -145,6 +145,20 @@ describe("loadOfferDetailById", () => {
     await expect(loadOfferDetailById("330", "2026-07-27")).resolves.toEqual({
       kind: "unavailable",
       offerId: "330",
+      reason: "internal",
+    });
+
+    db.result = {
+      data: row({
+        id: "1",
+        extracted_name: "Nutella",
+        store_id: "Test Store",
+      }),
+      error: null,
+    };
+    await expect(loadOfferDetailById("1", "2026-07-27")).resolves.toEqual({
+      kind: "unavailable",
+      offerId: "1",
       reason: "internal",
     });
 

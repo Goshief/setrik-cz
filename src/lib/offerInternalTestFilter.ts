@@ -22,9 +22,21 @@ export function isInternalTestName(name: string): boolean {
   return NOTES_MARKERS.some((marker) => lower.includes(marker));
 }
 
+function slugifyStoreId(storeId: string): string {
+  return storeId
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 export function isInternalTestStoreId(storeId: unknown): boolean {
   const normalized = String(storeId ?? "").trim();
-  return normalized !== "" && INTERNAL_STORE_ID.test(normalized);
+  if (normalized === "") return false;
+  if (INTERNAL_STORE_ID.test(normalized)) return true;
+  const slug = slugifyStoreId(normalized);
+  return slug !== "" && INTERNAL_STORE_ID.test(slug);
 }
 
 /**
