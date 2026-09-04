@@ -21,6 +21,7 @@ import {
 } from "@/lib/offerPriceHistory";
 import { buildOfferPriceInsight } from "@/lib/offerPriceInsight";
 import { loadActiveStoreBranches } from "@/lib/storeDirectory";
+import { fetchPrimaryProductImageForOffer } from "@/lib/productImages";
 import { todayYmdInPrague } from "@/lib/pragueDate";
 import { ProductDetailView } from "./ProductDetailView";
 
@@ -53,10 +54,11 @@ async function loadProduct(slug: string) {
   const canonicalSlug = buildProductSlug(viewModel.shopping.offer);
   if (slug !== canonicalSlug) redirect(productDetailPath(canonicalSlug));
 
-  const [candidates, alternatives, allBranches] = await Promise.all([
+  const [candidates, alternatives, allBranches, canonicalImage] = await Promise.all([
     fetchSameProductOffersForDetail(viewModel.shopping.offer, todayYmd),
     fetchProductAlternatives(viewModel.shopping.offer, todayYmd),
     loadActiveStoreBranches().catch(() => []),
+    fetchPrimaryProductImageForOffer(offerId).catch(() => null),
   ]);
   const context = buildOfferDetailContext(
     viewModel.shopping.offer,
@@ -91,12 +93,20 @@ async function loadProduct(slug: string) {
     retailerIds.has(String(branch.retailer_id)),
   );
 
-  return { viewModel, offers, alternatives, branches, canonicalSlug, priceInsight };
+  return {
+    viewModel,
+    offers,
+    alternatives,
+    branches,
+    canonicalSlug,
+    canonicalImage,
+    priceInsight,
+  };
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const { viewModel: vm, canonicalSlug } = await loadProduct(slug);
+  const { viewModel: vm, canonicalSlug, canonicalImage } = await loadProduct(slug);
   const productName = `${vm.identity.name}${vm.identity.packaging ? ` ${vm.identity.packaging}` : ""}`;
   const canonical = productDetailPath(canonicalSlug);
   return {
@@ -109,19 +119,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       url: canonical,
       title: `${productName} – ceny v obchodech`,
       description: `Porovnání aktuálních cen produktu ${productName} napříč obchody.`,
+      images: canonicalImage ? [{ url: canonicalImage.imageUrl }] : undefined,
     },
   };
 }
 
 export default async function ProductDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const { viewModel, offers, alternatives, branches, priceInsight } = await loadProduct(slug);
+  const { viewModel, offers, alternatives, branches, canonicalImage, priceInsight } = await loadProduct(slug);
   return (
     <ProductDetailView
       viewModel={viewModel}
       offers={offers}
       alternatives={alternatives}
       branches={branches}
+      canonicalImage={canonicalImage}
       priceInsight={priceInsight}
       concreteOfferPath={offerDetailPath(buildOfferSlug(viewModel.shopping.offer))}
     />
