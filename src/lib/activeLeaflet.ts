@@ -21,7 +21,10 @@ const FAILED_PROCESSING = new Set([
 
 export type LeafletMimeKind = "pdf" | "image" | "unknown";
 
-/** Internal document row used by server loaders and storage signing. */
+/**
+ * Server-only leaflet_documents row. May hold storageBucket/storagePath for
+ * signed URLs. Never serialize this type to the browser or JSON APIs.
+ */
 export type ActiveLeafletDocument = {
   id: string;
   retailerId: string;
@@ -40,7 +43,13 @@ export type ActiveLeafletDocument = {
   mimeKind: LeafletMimeKind;
 };
 
-/** Public DTO for homepage, catalog and JSON APIs. No storage internals. */
+/**
+ * Public ActiveLeaflet DTO (homepage, catalog, JSON).
+ * Fields: id, retailerId, retailerName, title, validFrom, validTo, validLabel,
+ * pageCount, coverHref, href, sourceUrl.
+ * mimeKind / hasStoredDocument are viewer extras only — never bucket, path,
+ * processing_status, import_id, or internal_leaflet_key.
+ */
 export type ActiveLeaflet = {
   id: string;
   retailerId: string;
@@ -49,10 +58,10 @@ export type ActiveLeaflet = {
   validFrom: string;
   validTo: string;
   validLabel: string;
-  href: string;
-  coverHref: string | null;
-  sourceUrl: string | null;
   pageCount: number | null;
+  coverHref: string | null;
+  href: string;
+  sourceUrl: string | null;
   mimeKind: LeafletMimeKind;
   hasStoredDocument: boolean;
 };
@@ -210,13 +219,13 @@ export function toPublicActiveLeaflet(doc: ActiveLeafletDocument): ActiveLeaflet
     validFrom: doc.validFrom,
     validTo: doc.validTo,
     validLabel: leafletValidityLabel(doc.validFrom, doc.validTo),
-    href: leafletDetailPath(doc.id),
+    pageCount: doc.pageCount,
     coverHref:
       hasStoredDocument && doc.mimeKind === "image"
         ? leafletCoverApiPath(doc.id)
         : null,
+    href: leafletDetailPath(doc.id),
     sourceUrl: doc.sourceUrl,
-    pageCount: doc.pageCount,
     mimeKind: doc.mimeKind,
     hasStoredDocument,
   };
