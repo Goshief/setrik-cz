@@ -1,0 +1,79 @@
+name: Location production smoke
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-location-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify production branch API in three Czech locations
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          check_location() {
+            local name="$1"
+            local lat="$2"
+            local lon="$3"
+            local min_count="$4"
+            local required="$5"
+            local out="/tmp/location-${name}.json"
+            local code
+
+            code=$(curl --silent --show-error --location \
+              --retry 3 --retry-delay 2 --max-time 25 \
+              --header "Cache-Control: no-cache, no-store" \
+              --output "$out" --write-out '%{http_code}' \
+              "https://setrik.cz/api/location/branches?lat=${lat}&lon=${lon}&radius=5&__smoke=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}")
+
+            if [[ "$code" != "200" ]]; then
+              cat "$out" || true
+              echo "::error::${name}: expected HTTP 200, got ${code}"
+              exit 1
+            fi
+
+            node - "$name" "$min_count" "$required" "$out" <<'NODE'
+          const fs = require('fs');
+          const [name, minRaw, requiredRaw, file] = process.argv.slice(2);
+          const payload = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const branches = Array.isArray(payload.branches) ? payload.branches : [];
+          const min = Number(minRaw);
+          const retailers = [...new Set(branches.map((b) => b.retailer_id))].sort();
+          const required = requiredRaw.split(',').filter(Boolean);
+          const missing = required.filter((r) => !retailers.includes(r));
+          const invalidDistance = branches.filter((b) => !Number.isFinite(Number(b.distanceKm)) || Number(b.distanceKm) > 5.000001);
+
+          console.log(JSON.stringify({
+            location: name,
+            branchCount: branches.length,
+            retailers,
+            sources: payload.sources,
+            fallbackUsed: payload.fallbackUsed,
+            nearestKm: branches.length ? branches[0].distanceKm : null,
+            farthestKm: branches.length ? branches[branches.length - 1].distanceKm : null,
+          }));
+
+          if (branches.length < min) throw new Error(`${name}: expected at least ${min} branches, got ${branches.length}`);
+          if (payload.fallbackUsed !== false) throw new Error(`${name}: Supabase should be authoritative; fallbackUsed=${payload.fallbackUsed}`);
+          if (!payload.sources || Number(payload.sources.supabase) < branches.length) throw new Error(`${name}: invalid Supabase source count`);
+          if (Number(payload.sources.mapy) !== 0) throw new Error(`${name}: Mapy fallback unexpectedly contributed rows`);
+          if (missing.length) throw new Error(`${name}: missing retailers ${missing.join(', ')}`);
+          if (invalidDistance.length) throw new Error(`${name}: ${invalidDistance.length} rows are outside the requested 5 km radius or have invalid distance`);
+          for (let i = 1; i < branches.length; i++) {
+            if (Number(branches[i].distanceKm) + 1e-9 < Number(branches[i - 1].distanceKm)) {
+              throw new Error(`${name}: branches are not sorted by distance`);
+            }
+          }
+          NODE
+          }
+
+          check_location brno 49.1951 16.6068 80 "albert,billa,dm,kaufland,lidl,penny,rossmann,tesco,teta"
+          check_location praha 50.0755 14.4378 140 "albert,billa,dm,kaufland,lidl,penny,rossmann,tesco,teta"
+          check_location vyskov 49.2775 16.9989 7 "albert,dm,kaufland,lidl,rossmann,tesco,teta"
