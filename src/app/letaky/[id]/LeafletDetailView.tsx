@@ -3,6 +3,7 @@ import type { ActiveLeaflet } from "@/lib/activeLeaflet";
 import { leafletFileApiPath } from "@/lib/activeLeaflet";
 import { leafletExpiryText } from "@/lib/leafletExpiry";
 import { leafletIsMarkedNew } from "@/lib/leafletNewness";
+import { LeafletAnalyticsMount } from "./LeafletAnalyticsMount";
 import { LeafletPdfViewer } from "./LeafletPdfViewer";
 import { LeafletRegionButton } from "./LeafletRegionButton";
 import styles from "./page.module.css";
@@ -14,6 +15,7 @@ export function LeafletDetailView({ leaflet }: { leaflet: ActiveLeaflet }) {
 
   return (
     <main className={styles.page} data-testid="leaflet-detail-page" data-leaflet-id={leaflet.id}>
+      <LeafletAnalyticsMount leafletId={leaflet.id}/>
       <nav className={styles.breadcrumb} aria-label="Drobečková navigace">
         <Link href="/letaky">Letáky</Link><span aria-hidden="true">/</span><span>{leaflet.retailerName}</span>
       </nav>
