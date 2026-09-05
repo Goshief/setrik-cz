@@ -7,6 +7,7 @@ on:
       - "src/lib/fetchOffersUserFeed.ts"
       - "src/lib/homepageSignals.ts"
       - "src/app/produkt/**"
+      - "src/app/stav/**"
       - "src/lib/shoppingPlan.singleStore.test.ts"
       - ".github/workflows/db-io-hotfix.yml"
   workflow_dispatch:
@@ -37,8 +38,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Lint
         run: npm run lint
-      - name: Test DB feed hotfix
-        run: npx vitest run src/lib/fetchOffersUserFeed.test.ts src/lib/fetchOffersVisible.test.ts src/lib/loadHomeOffersFeed.test.ts
+      - name: Test release-critical logic
+        run: npx vitest run src/lib/fetchOffersUserFeed.test.ts src/lib/fetchOffersVisible.test.ts src/lib/loadHomeOffersFeed.test.ts src/lib/setrikAssistant.test.ts src/lib/shoppingListExchange.test.ts
       - name: Typecheck
         run: npm run typecheck
       - name: Build
@@ -48,20 +49,35 @@ jobs:
       - name: Deploy to Cloudflare
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: npx wrangler deploy --keep-vars
-      - name: Verify production is responding
+      - name: Verify production feature release
         if: env.CLOUDFLARE_API_TOKEN != ''
         shell: bash
         run: |
           set -euo pipefail
-          for attempt in 1 2 3 4 5 6; do
-            code=$(curl --silent --show-error --location --max-time 60 \
-              --header "Cache-Control: no-cache, no-store" \
-              --output /tmp/home --write-out '%{http_code}' \
-              "https://setrik.cz/?__db_io_hotfix=${GITHUB_RUN_ID}-${attempt}") || true
-            if [[ "$code" == "200" ]] && grep -q "Kategorie" /tmp/home; then
-              exit 0
-            fi
-            sleep 3
-          done
-          cat /tmp/home || true
-          exit 1
+          require_url_text() {
+            local url="$1" pattern="$2" label="$3" file="/tmp/setrik-smoke"
+            local code=""
+            for attempt in 1 2 3 4 5 6; do
+              code=$(curl --silent --show-error --location --max-time 60 \
+                --header "Cache-Control: no-cache, no-store" \
+                --output "$file" --write-out '%{http_code}' \
+                "${url}${url#*\?}" >/dev/null 2>&1 || true)
+              code=$(curl --silent --show-error --location --max-time 60 \
+                --header "Cache-Control: no-cache, no-store" \
+                --output "$file" --write-out '%{http_code}' "$url") || true
+              if [[ "$code" == "200" ]] && grep -q "$pattern" "$file"; then
+                return 0
+              fi
+              sleep 3
+            done
+            cat "$file" || true
+            echo "::error::$label (HTTP $code, missing: $pattern)"
+            exit 1
+          }
+
+          require_url_text "https://setrik.cz/?__release=${GITHUB_RUN_ID}" "Poradit" "Chatbot launcher is not deployed"
+          require_url_text "https://setrik.cz/stav?__release=${GITHUB_RUN_ID}" "15. Průvodce Šetříkem" "Release status page is not deployed"
+          require_url_text "https://setrik.cz/manifest.webmanifest?__release=${GITHUB_RUN_ID}" "pwa-icon.svg" "PWA manifest is not deployed"
+          require_url_text "https://setrik.cz/sw.js?__release=${GITHUB_RUN_ID}" "setrik-shell-v2" "Service worker is not deployed"
+
+          echo "Current Setrik feature release is deployed and production markers are present"
