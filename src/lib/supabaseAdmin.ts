@@ -6,6 +6,13 @@ import {
 } from "./supabaseEnv";
 
 let adminClient: SupabaseClient | null = null;
+const DEFAULT_ADMIN_FETCH_TIMEOUT_MS = 6_000;
+
+function adminFetchTimeoutMs(): number {
+  const configured = Number(process.env.SUPABASE_ADMIN_FETCH_TIMEOUT_MS ?? "");
+  if (!Number.isFinite(configured)) return DEFAULT_ADMIN_FETCH_TIMEOUT_MS;
+  return Math.min(20_000, Math.max(1_500, Math.trunc(configured)));
+}
 
 /** Decode JWT payload (no signature verification) — used only to reject anon/publishable keys. */
 function decodeJwtPayload(key: string): { role?: string } | null {
@@ -68,7 +75,7 @@ export function getSupabaseAdmin(): SupabaseClient {
       },
       global: {
         fetch: (input, init) =>
-          createResilientFetch(20_000)(input, {
+          createResilientFetch(adminFetchTimeoutMs())(input, {
             ...init,
             cache: "no-store",
           }),
