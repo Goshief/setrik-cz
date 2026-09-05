@@ -11,6 +11,8 @@ export const LEAFLET_CATALOG_PATH = "/letaky";
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
 const FAILED_PROCESSING = new Set([
   "failed",
   "error",
@@ -129,6 +131,25 @@ function bool(value: unknown): boolean {
   return normalized === "true" || normalized === "t" || normalized === "1";
 }
 
+export function isValidLeafletYmd(value: string): boolean {
+  const match = YMD_RE.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+export function hasPublishableLeafletValidity(validFrom: string, validTo: string): boolean {
+  return isValidLeafletYmd(validFrom) && isValidLeafletYmd(validTo) && validFrom <= validTo;
+}
+
 export function leafletDedupeKey(
   doc: Pick<
     ActiveLeafletDocument,
@@ -144,7 +165,12 @@ export function isCurrentlyValidLeaflet(
   validTo: string,
   todayYmd: string,
 ): boolean {
-  return validFrom <= todayYmd && validTo >= todayYmd;
+  return (
+    hasPublishableLeafletValidity(validFrom, validTo) &&
+    isValidLeafletYmd(todayYmd) &&
+    validFrom <= todayYmd &&
+    validTo >= todayYmd
+  );
 }
 
 export function isFailedLeafletProcessing(status: string | null): boolean {
@@ -176,7 +202,7 @@ export function parseActiveLeafletDocument(raw: unknown): ActiveLeafletDocument 
 
   const validFrom = parseOfferDateYmd(row.valid_from);
   const validTo = parseOfferDateYmd(row.valid_to);
-  if (!validFrom || !validTo) return null;
+  if (!validFrom || !validTo || !hasPublishableLeafletValidity(validFrom, validTo)) return null;
 
   const sourceCandidate = text(row.source_url);
   const sourceUrl = isHttpUrl(sourceCandidate) ? sourceCandidate : null;
@@ -231,6 +257,8 @@ export function resolveActiveLeaflets(
   todayYmd: string,
   limit = ACTIVE_LEAFLET_READ_LIMIT,
 ): ActiveLeafletDocument[] {
+  if (!isValidLeafletYmd(todayYmd) || limit <= 0) return [];
+
   const parsed = rows
     .map(parseActiveLeafletDocument)
     .filter((doc): doc is ActiveLeafletDocument => doc != null)
