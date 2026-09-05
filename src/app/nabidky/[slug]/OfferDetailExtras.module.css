@@ -1,0 +1,134 @@
+.insights {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.panel,
+.sharePanel {
+  border: 1px solid #dfe6df;
+  border-radius: 14px;
+  background: #fff;
+  padding: 18px;
+  box-shadow: 0 8px 24px rgba(20, 50, 30, 0.05);
+}
+
+.panel h2,
+.sharePanel h2 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+}
+
+.panel p,
+.sharePanel p {
+  margin: 0 0 12px;
+  color: #56615a;
+}
+
+.scoreGrid,
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.metric {
+  border: 1px solid #e3e9e4;
+  border-radius: 10px;
+  padding: 12px;
+  background: #f9fbf9;
+}
+
+.metric span,
+.metric small {
+  display: block;
+  color: #66716a;
+}
+
+.metric strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 1.2rem;
+}
+
+.recommendation {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 7px 11px;
+  background: #eef8ef;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.minimumBadge {
+  display: inline-flex;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: #e8f7ea;
+  font-weight: 700;
+  margin-left: 8px;
+}
+
+.alternativeList {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 10px;
+}
+
+.alternativeList li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px 18px;
+  align-items: center;
+  border-top: 1px solid #edf1ed;
+  padding-top: 10px;
+}
+
+.alternativeList small {
+  display: block;
+  color: #66716a;
+  margin-top: 3px;
+}
+
+.alternativeList a,
+.shareButtons a,
+.shareButtons button,
+.planLink {
+  border: 0;
+  border-radius: 9px;
+  padding: 9px 12px;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  background: #0b7a38;
+  color: #fff;
+}
+
+.shareButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.shareButtons button:nth-child(2),
+.shareButtons a {
+  background: #f2f5f2;
+  color: #173b24;
+  border: 1px solid #d7e0d8;
+}
+
+.validity {
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .panel,
+  .sharePanel { padding: 14px; }
+  .alternativeList li { grid-template-columns: 1fr; }
+  .shareButtons > * { flex: 1 1 140px; text-align: center; }
+}
