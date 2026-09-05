@@ -5,6 +5,10 @@ const sql = readFileSync(
   new URL("../../sql/20260905_matching_engine_v2.sql", import.meta.url),
   "utf8",
 );
+const prioritySql = readFileSync(
+  new URL("../../sql/20260905_matching_identity_priority.sql", import.meta.url),
+  "utf8",
+);
 
 describe("matching engine v2 migration", () => {
   it("adds validated GTIN/EAN and retailer identity before fuzzy matching", () => {
@@ -15,6 +19,15 @@ describe("matching engine v2 migration", () => {
     expect(sql.indexOf("identity_method:='retailer_external_id'")).toBeLessThan(sql.indexOf("with scored as ("));
     expect(sql).toContain("identity_score:=1");
     expect(sql).toContain("identity_score:=0.995");
+  });
+
+  it("lets real source identity bypass the weaker legacy family-key prefill", () => {
+    expect(prioritySql).toContain("new.ean is not null and public.is_valid_gtin(new.ean)");
+    expect(prioritySql).toContain("nullif(btrim(new.source_external_id),'') is not null");
+    expect(prioritySql).toContain("new.store_product_id:=null");
+    expect(prioritySql.indexOf("new.store_product_id:=null")).toBeLessThan(
+      prioritySql.indexOf("sp.store_product_key=new.store_id||':'||new.product_family_key"),
+    );
   });
 
   it("uses full structured evidence including pack count", () => {
