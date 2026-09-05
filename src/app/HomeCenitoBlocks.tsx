@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ProductCardData } from "@/components/prehled/types";
 import type { ActiveLeaflet } from "@/lib/activeLeaflet";
 import type { OfferRow } from "@/lib/offerDisplay";
+import { HomeLeafletCarousel } from "./HomeLeafletCarousel";
 import { HomeRecommendedProductsLive } from "./HomeRecommendedProductsLive";
 import styles from "./HomeCenitoBlocks.module.css";
 
@@ -93,28 +94,8 @@ export function HomeLeafletsBlock({
         <Link href="/letaky" className={styles.moreLink}>Všechny akce</Link>
       </div>
 
-      <div className={styles.leafletGrid} data-home-leaflets-state={state}>
-        {visibleLeaflets.map((leaflet) => (
-          <Link key={leaflet.id} href={leaflet.href} className={styles.leafletCard}>
-            <div className={styles.leafletVisual}>
-              {leaflet.coverHref ? (
-                <img
-                  src={leaflet.coverHref}
-                  alt={`${leaflet.retailerName} – ${leaflet.title}`}
-                  className={styles.leafletImage}
-                  loading="lazy"
-                />
-              ) : (
-                <span className={styles.leafletFallback}>{leaflet.retailerName}</span>
-              )}
-            </div>
-            <div className={styles.leafletBody}>
-              <strong>{leaflet.retailerName}</strong>
-              <span>{leaflet.title}</span>
-              <b>{leaflet.validLabel}</b>
-            </div>
-          </Link>
-        ))}
+      <div data-home-leaflets-state={state}>
+        {visibleLeaflets.length > 0 ? <HomeLeafletCarousel leaflets={visibleLeaflets} /> : null}
       </div>
 
       {loading ? <p className={styles.leafletStatus}>Načítáme aktuální letáky…</p> : null}
