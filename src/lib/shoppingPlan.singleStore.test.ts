@@ -47,27 +47,26 @@ function offer(
 function entry(listKey: string, offerId: string, family: string): ShoppingListEntry {
   return {
     listKey,
+    type: "product",
     offerId,
     quantity: 1,
     label: family,
-    productFamilyKey: family,
-    comparableGroupKey: family,
-  } as unknown as ShoppingListEntry;
+  };
 }
 
 describe("shopping plan – cheapest single store", () => {
   it("vybere nejlevnější jediný obchod, který pokryje celý seznam", () => {
     const entries = [
-      entry("milk", "a1", "milk"),
-      entry("bread", "a2", "bread"),
+      entry("milk", "101", "milk"),
+      entry("bread", "102", "bread"),
     ];
 
     const offers: OfferRow[] = [
-      offer("a1", "store-a", "milk", 30),
-      offer("a2", "store-a", "bread", 40),
-      offer("b1", "store-b", "milk", 25),
-      offer("b2", "store-b", "bread", 35),
-      offer("c1", "store-c", "milk", 20),
+      offer("101", "store-a", "milk", 30),
+      offer("102", "store-a", "bread", 40),
+      offer("201", "store-b", "milk", 25),
+      offer("202", "store-b", "bread", 35),
+      offer("301", "store-c", "milk", 20),
     ];
 
     const plan = computeShoppingPlan(entries, offers, TODAY, { maxStores: 3 });
@@ -82,13 +81,13 @@ describe("shopping plan – cheapest single store", () => {
 
   it("nepředstírá úplný košík, pokud žádný jediný obchod nepokryje všechny položky", () => {
     const entries = [
-      entry("milk", "a1", "milk"),
-      entry("bread", "b2", "bread"),
+      entry("milk", "101", "milk"),
+      entry("bread", "202", "bread"),
     ];
 
     const offers: OfferRow[] = [
-      offer("a1", "store-a", "milk", 30),
-      offer("b2", "store-b", "bread", 35),
+      offer("101", "store-a", "milk", 30),
+      offer("202", "store-b", "bread", 35),
     ];
 
     const plan = computeShoppingPlan(entries, offers, TODAY, { maxStores: 3 });

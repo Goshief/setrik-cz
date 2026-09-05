@@ -15,6 +15,8 @@ export const PUBLIC_NAV_ITEMS: { href: string; label: string }[] = [
   { href: "/", label: "Domů" },
   { href: "/akce", label: "Akce" },
   { href: "/letaky", label: "Letáky" },
+  { href: "/slevy", label: "Kategorie" },
+  { href: "/obchody", label: "Obchody" },
   { href: "/muj-nakupni-seznam", label: "Nákupní seznam" },
   { href: "/plan-nakupu", label: "Plán nákupu" },
   { href: "/zrnka", label: "Zrnka" },
