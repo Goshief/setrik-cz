@@ -7,9 +7,9 @@ import {
   HomeCartStripLive,
   HomeLandingLiveProvider,
   HomeLandingOffers,
-  HomeLeafletsBlockLive,
   HomeShoppingListPanelLive,
 } from "./HomeLandingOffers";
+import { HomeLeafletsBlockLive } from "./HomeLeafletsBlockLive";
 
 vi.mock("@/lib/supabaseClient", () => ({
   isSupabaseConfigured: () => false,
@@ -106,9 +106,20 @@ describe("HomeLandingOffers", () => {
     expect(html).toContain('data-home-feed-state="live"');
     expect(html).toContain("Můj nákupní seznam");
     expect(html).toContain("Akční letáky");
-    expect(html).toContain('data-home-leaflets-state="live"');
+    expect(html).toContain("Aktuální akce z obchodů, které má Šetřík právě v nabídce.");
+    expect(html).toContain("Všechny akce");
+    expect(html).toContain('data-home-leaflets-state="loading"');
+    expect(html).toContain('href="/letaky"');
     expect(html).toContain('href="/nabidky/');
     expect(html).not.toContain('data-home-leaflets-state="fallback"');
-    expect(html).not.toContain('href="/obchody/lidl"');
+    expect(html).not.toContain('data-home-leaflets-state="live"');
+    const leafletsSection = html.match(
+      /<section[^>]*data-testid="home-leaflets-section"[^>]*>[\s\S]*?<\/section>/,
+    )?.[0];
+    expect(leafletsSection).toBeTruthy();
+    expect(leafletsSection).toContain('data-home-leaflets-state="loading"');
+    expect(leafletsSection).not.toContain("/nabidky/");
+    expect(leafletsSection).not.toMatch(/\d+(?:[.,]\d+)?\s*Kč/);
+    expect(leafletsSection).not.toContain("Máslo 250 g");
   });
 });

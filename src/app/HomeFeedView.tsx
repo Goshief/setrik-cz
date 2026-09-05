@@ -27,9 +27,9 @@ import {
   HomeCartStripLive,
   HomeLandingLiveProvider,
   HomeLandingOffers,
-  HomeLeafletsBlockLive,
   HomeShoppingListPanelLive,
 } from "./HomeLandingOffers";
+import { HomeLeafletsBlockLive } from "./HomeLeafletsBlockLive";
 import { HomePremiumFeedCta } from "./HomePremiumFeedCta";
 import { HomeTrustStrip } from "./HomeTrustStrip";
 import { HomeCategoriesBlock } from "./HomeCenitoBlocks";

@@ -38,3 +38,25 @@ describe("leaflet offer lineage migration", () => {
     expect(publicSql).toMatch(/grant execute on function public\.get_active_leaflet_offers\(\) to anon, authenticated/i);
   });
 });
+
+describe("active leaflet documents public RPC", () => {
+  const documentsSql = readFileSync(
+    new URL("../../sql/20260904_expose_active_leaflet_documents_safely.sql", import.meta.url),
+    "utf8",
+  );
+
+  it("exposes currently valid leaflet_documents without granting table reads", () => {
+    expect(documentsSql).toMatch(/create or replace function public\.get_active_leaflet_documents\(\)/i);
+    expect(documentsSql).toMatch(/from public\.leaflet_documents d/i);
+    expect(documentsSql).toMatch(/current_date between d\.valid_from::date and d\.valid_to::date/i);
+    expect(documentsSql).toMatch(/revoke all on function public\.get_active_leaflet_documents\(\) from public, anon, authenticated/i);
+    expect(documentsSql).toMatch(/grant execute on function public\.get_active_leaflet_documents\(\) to anon, authenticated/i);
+    expect(documentsSql).toMatch(/get_active_offers_for_leaflet\(p_leaflet_id uuid\)/i);
+    expect(documentsSql).toMatch(/o\.leaflet_id/i);
+    expect(documentsSql).toMatch(/revoke all on table public\.leaflet_documents from public, anon, authenticated/i);
+    expect(documentsSql).not.toMatch(/grant select on table public\.leaflet_documents/i);
+    expect(documentsSql).toMatch(/alter table public\.leaflet_documents enable row level security/i);
+    expect(documentsSql).toMatch(/notify pgrst,\s*'reload schema'/i);
+    expect(documentsSql).toMatch(/security definer/i);
+  });
+});

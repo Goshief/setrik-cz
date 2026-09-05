@@ -27,14 +27,17 @@ async function loadStoreFacets(): Promise<StoreFacet[] | null> {
   endpoint.searchParams.set("is_active_today", "eq.true");
   endpoint.searchParams.set("limit", "300");
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3_000);
   try {
-    const response = await fetch(endpoint, {
-      headers: { accept: "application/json", apikey: publishableKey },
-      next: { revalidate: 3600 },
-      signal: controller.signal,
-    });
+    const response = await Promise.race([
+      fetch(endpoint, {
+        headers: { accept: "application/json", apikey: publishableKey },
+        next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(3_000),
+      }),
+      new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error("store_facets_timeout")), 3_000);
+      }),
+    ]);
     if (!response.ok) {
       console.error("[obchody] store facets HTTP", response.status);
       return null;
@@ -52,8 +55,6 @@ async function loadStoreFacets(): Promise<StoreFacet[] | null> {
   } catch (error) {
     console.error("[obchody] store facets load failed", error);
     return null;
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
