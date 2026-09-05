@@ -21,13 +21,12 @@ describe("Plán nákupu routes", () => {
     expect(config).toContain("permanent: true");
   });
 
-  it("nová route má požadovaný canonical, metadata a skutečný klient", () => {
+  it("/plan-nakupu přesměruje na integrovaný plán v nákupním seznamu", () => {
     const page = source("./plan-nakupu/page.tsx");
-    expect(page).toContain('const PATH = "/plan-nakupu"');
+    expect(page).toContain('import { redirect } from "next/navigation"');
     expect(page).toContain('export const dynamic = "force-dynamic"');
-    expect(page).toContain('title: "Plán nákupu | Šetřík"');
-    expect(page).toContain("alternates: { canonical: PATH }");
-    expect(page).toContain("<PlanNakupuClient offers={offers} />");
+    expect(page).toContain('redirect("/muj-nakupni-seznam#plan-nakupu")');
+    expect(page).not.toContain("<PlanNakupuClient");
   });
 
   it("stream fallback and production smoke keep the store-limit heading", () => {
