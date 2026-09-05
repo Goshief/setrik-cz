@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit --incremental false",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e:leaflets": "node scripts/e2e-leaflets.mjs",
     "cf:build": "opennextjs-cloudflare build && node scripts/publish-cloudflare-static-routes.mjs",
     "cf:preview": "npm run cf:build && opennextjs-cloudflare preview",
     "cf:deploy": "npm run cf:build && wrangler deploy --keep-vars",
