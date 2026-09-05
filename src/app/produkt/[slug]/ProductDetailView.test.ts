@@ -31,9 +31,21 @@ const vm = {
     brand: "Madeta",
     category: "Mléčné výrobky",
   },
-} as OfferDetailViewModel;
+  shopping: {
+    offer: {
+      id: "1",
+      product_family_key: "maslo-250-g",
+      comparable_group_key: "maslo",
+    },
+  },
+} as unknown as OfferDetailViewModel;
 
-function card(id: string, storeName: string, price: number): OfferDetailContextCard {
+function card(
+  id: string,
+  storeName: string,
+  price: number,
+  sourceType: string,
+): OfferDetailContextCard {
   return {
     offerId: id,
     canonicalPath: `/nabidky/maslo-${id}`,
@@ -51,18 +63,23 @@ function card(id: string, storeName: string, price: number): OfferDetailContextC
     unitPriceKc: price * 4,
     unitLabel: "Kč / kg",
     loyaltyPriceKc: null,
-    promoLabel: "Letáková akce",
-    validFrom: "2026-08-20",
-    validTo: "2026-08-31",
+    promoLabel: sourceType === "leaflet" ? "Letáková akce" : null,
+    validFrom: "2026-09-01",
+    validTo: "2026-09-08",
+    sourceType,
+    leafletId: sourceType === "leaflet" ? `leaflet-${id}` : null,
   };
 }
 
 describe("ProductDetailView", () => {
-  it("zobrazí kanonický produkt, ceny a pravdivě označený ilustrační obrázek", () => {
+  it("oddělí letákové akce od ostatních aktuálních cen", () => {
     const html = renderToStaticMarkup(
       React.createElement(ProductDetailView, {
         viewModel: vm,
-        offers: [card("1", "Albert", 39.9), card("2", "Lidl", 44.9)],
+        offers: [
+          card("1", "Albert", 39.9, "leaflet"),
+          card("2", "Lidl", 44.9, "regular"),
+        ],
         alternatives: [],
         branches: [],
         canonicalImage: {
@@ -75,24 +92,22 @@ describe("ProductDetailView", () => {
         concreteOfferPath: "/nabidky/maslo-albert-1",
       }),
     );
+
     expect(html).toContain('data-testid="canonical-product-page"');
-    expect(html).toContain('data-testid="canonical-product-image"');
-    expect(html).toContain("https://example.com/maslo.png");
-    expect(html).toContain("Ilustrační obrázek produktu");
-    expect(html).toContain("Ceny stejného produktu");
+    expect(html).toContain('data-testid="leaflet-offers-section"');
+    expect(html).toContain('data-testid="current-offers-section"');
+    expect(html).toContain("Letákové akce");
+    expect(html).toContain("Ostatní aktuální ceny");
+    expect(html).toContain("LETÁKOVÁ AKCE");
+    expect(html).toContain("AKTUÁLNÍ CENA");
+    expect(html).toContain("Platí 2026-09-01–2026-09-08");
     expect(html).toContain("Albert");
     expect(html).toContain("Lidl");
     expect(html).toContain("39,90");
-    expect(html).toContain("bez falešných záměn");
-    expect(html).toContain("/nabidky/maslo-2");
-    expect(html).toContain("Bezpečné alternativy");
-    expect(html).toContain("Nastavte přesnou polohu");
-    expect(html).toContain("Historie ceny");
-    expect(html).toContain("Historie se teprve sbírá");
-    expect(html).toContain("Do zásoby nenavrhujeme");
+    expect(html).toContain("Ilustrační obrázek produktu");
   });
 
-  it("má pravdivý prázdný stav", () => {
+  it("zobrazí pravdivé prázdné stavy obou sekcí", () => {
     const html = renderToStaticMarkup(
       React.createElement(ProductDetailView, {
         viewModel: vm,
@@ -104,7 +119,9 @@ describe("ProductDetailView", () => {
         concreteOfferPath: "/nabidky/maslo-albert-1",
       }),
     );
-    expect(html).toContain('data-testid="product-prices-empty"');
-    expect(html).toContain("nemáme žádnou bezpečně porovnatelnou");
+
+    expect(html).toContain("nemáme doloženou aktivní letákovou akci");
+    expect(html).toContain("nemáme doloženou další aktuální cenu mimo leták");
+    expect(html).toContain("Aktuálně nemáme doloženou aktivní cenu");
   });
 });
