@@ -4,7 +4,9 @@ import type { OfferDetailViewModel } from "@/lib/offerDetailViewModel";
 import type { CanonicalProductImage } from "@/lib/productImages";
 import type { StoreBranchRow } from "@/lib/storeBranches";
 import type { OfferPriceInsight } from "@/lib/offerPriceInsight";
+import type { PriceHistorySnapshot } from "@/lib/offerPriceHistory";
 import { ProductNearbyBranches } from "./ProductNearbyBranches";
+import { PriceHistoryChart } from "./PriceHistoryChart";
 import styles from "./page.module.css";
 
 type Props = {
@@ -14,6 +16,7 @@ type Props = {
   branches: StoreBranchRow[];
   canonicalImage?: CanonicalProductImage | null;
   priceInsight: OfferPriceInsight;
+  priceHistorySnapshots: PriceHistorySnapshot[];
   concreteOfferPath: string;
 };
 
@@ -36,6 +39,7 @@ export function ProductDetailView({
   branches,
   canonicalImage = null,
   priceInsight,
+  priceHistorySnapshots,
   concreteOfferPath,
 }: Props) {
   const best = offers[0] ?? null;
@@ -119,6 +123,10 @@ export function ProductDetailView({
       <section className={styles.panel} aria-labelledby="price-history-title" data-testid="price-history">
         <div className={styles.heading}><div><h2 id="price-history-title">Historie ceny</h2><p>Doporučení vychází jen z uložených cenových snapshotů, ne z marketingového odhadu.</p></div><strong className={styles.recommendation} data-state={priceInsight.recommendation}>{priceInsight.label}</strong></div>
         <p>{priceInsight.explanation}</p>
+        <PriceHistoryChart
+          snapshots={priceHistorySnapshots}
+          currentPrice={best?.mainPriceKc ?? null}
+        />
         {priceInsight.minimumPrice != null && priceInsight.medianPrice != null ? (
           <dl className={styles.historyStats}>
             <div><dt>Historické minimum</dt><dd>{kc(priceInsight.minimumPrice)}</dd></div>
