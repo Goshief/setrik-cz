@@ -74,7 +74,7 @@ describe("HomeLandingOffers", () => {
     expect(html).not.toContain("Načítáme aktuální produkty přímo z databáze nabídek.");
   });
 
-  it("hydrates recommended products, carousel, and leaflets from the same live view", () => {
+  it("hydrates recommended products and carousel while whole leaflets wait for their live API", () => {
     const baked = [offer("42", "Máslo 250 g")];
     const html = renderToStaticMarkup(
       createElement(
@@ -106,7 +106,7 @@ describe("HomeLandingOffers", () => {
     expect(html).toContain('data-home-feed-state="live"');
     expect(html).toContain("Můj nákupní seznam");
     expect(html).toContain("Akční letáky");
-    expect(html).toContain('data-home-leaflets-state="live"');
+    expect(html).toContain('data-home-leaflets-state="loading"');
     expect(html).toContain('href="/nabidky/');
     expect(html).not.toContain('data-home-leaflets-state="fallback"');
     expect(html).not.toContain('href="/obchody/lidl"');
