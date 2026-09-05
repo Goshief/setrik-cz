@@ -19,6 +19,7 @@ import {
   fetchOfferPriceHistoryBatch,
   mergePriceHistorySnapshots,
 } from "@/lib/offerPriceHistory";
+import { fetchCanonicalProductPriceHistoryByOfferId } from "@/lib/canonicalProductPriceHistory";
 import { buildOfferPriceInsight } from "@/lib/offerPriceInsight";
 import { loadActiveStoreBranches } from "@/lib/storeDirectory";
 import { fetchPrimaryProductImageForOffer } from "@/lib/productImages";
@@ -79,11 +80,21 @@ async function loadProduct(slug: string) {
         a.storeName.localeCompare(b.storeName, "cs"),
     );
 
-  const historyViews = await fetchOfferPriceHistoryBatch([
-    viewModel.shopping.offer,
-    ...candidates,
-  ]).catch(() => new Map());
-  const priceHistorySnapshots = mergePriceHistorySnapshots(historyViews.values());
+  // Prefer the canonical product_id already persisted on price snapshots. That
+  // lets history cross retailers while keeping exact product identity. Legacy
+  // rows without canonical linkage use the conservative family/store fallback.
+  const canonicalHistory = await fetchCanonicalProductPriceHistoryByOfferId(
+    offerId,
+  ).catch(() => null);
+  let priceHistorySnapshots = canonicalHistory;
+  if (priceHistorySnapshots == null) {
+    const historyViews = await fetchOfferPriceHistoryBatch([
+      viewModel.shopping.offer,
+      ...candidates,
+    ]).catch(() => new Map());
+    priceHistorySnapshots = mergePriceHistorySnapshots(historyViews.values());
+  }
+
   const priceInsight = buildOfferPriceInsight(
     priceHistorySnapshots,
     offers[0]?.mainPriceKc ?? null,
