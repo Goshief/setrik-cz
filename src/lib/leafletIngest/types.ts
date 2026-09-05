@@ -14,11 +14,7 @@ export type HttpGet = (
   contentType: string | null;
 }>;
 
-export type ValidityEvidence = {
-  from: string | null;
-  to: string | null;
-  evidence: string[];
-};
+export type ValidityEvidence = { from: string | null; to: string | null; evidence: string[] };
 
 export type DiscoveredLeaflet = {
   retailerId: string;
@@ -26,6 +22,7 @@ export type DiscoveredLeaflet = {
   sourceUrl: string;
   pdfUrl: string | null;
   internalLeafletKey: string;
+  regionKey?: string | null;
   validFrom: string | null;
   validTo: string | null;
   validityEvidence: string[];
@@ -38,6 +35,7 @@ export type LeafletDocumentRow = {
   retailer_id: string;
   source_url: string | null;
   internal_leaflet_key: string;
+  region_key?: string | null;
   valid_from: string | null;
   valid_to: string | null;
   storage_bucket: string | null;
@@ -48,66 +46,23 @@ export type LeafletDocumentRow = {
 };
 
 export type ExistingLeafletLookup = {
-  findExisting: (input: {
-    retailerId: string;
-    internalLeafletKey: string;
-    validFrom: string | null;
-    validTo: string | null;
-  }) => Promise<{ id: string } | null>;
+  findExisting: (input: { retailerId: string; internalLeafletKey: string; validFrom: string | null; validTo: string | null }) => Promise<{ id: string } | null>;
 };
 
 export type LeafletStorageWriter = {
-  upload: (input: {
-    bucket: string;
-    path: string;
-    bytes: Uint8Array;
-    contentType: string;
-  }) => Promise<void>;
+  upload: (input: { bucket: string; path: string; bytes: Uint8Array; contentType: string }) => Promise<void>;
   insertDocument: (row: LeafletDocumentRow) => Promise<{ id: string }>;
   updateDocument?: (id: string, patch: Partial<LeafletDocumentRow>) => Promise<void>;
 };
 
 export type CoverRenderer = (pdfBytes: Uint8Array) => Promise<Uint8Array | null>;
 export type IngestMode = "dry-run" | "apply";
-
 export type IngestItemResult = {
-  retailerId: string;
-  internalLeafletKey: string;
-  title: string;
-  sourceUrl: string;
-  pdfUrl: string | null;
-  validFrom: string | null;
-  validTo: string | null;
-  pageCount: number | null;
-  storagePath: string | null;
-  coverPath: string | null;
-  action:
-    | "would-insert"
-    | "inserted"
-    | "skipped-duplicate"
-    | "skipped-no-pdf"
-    | "skipped-unpublished-validity"
-    | "skipped-not-current"
-    | "failed";
-  publishable: boolean;
-  notes: string[];
+  retailerId: string; internalLeafletKey: string; title: string; sourceUrl: string; pdfUrl: string | null;
+  validFrom: string | null; validTo: string | null; pageCount: number | null; storagePath: string | null; coverPath: string | null;
+  action: "would-insert" | "inserted" | "skipped-duplicate" | "skipped-no-pdf" | "skipped-unpublished-validity" | "skipped-not-current" | "failed";
+  publishable: boolean; notes: string[];
 };
-
-export type RetailerIngestResult = {
-  retailerId: string;
-  listingUrls: string[];
-  needsLiveSelector: string | null;
-  items: IngestItemResult[];
-};
-
-export type DiscoverContext = {
-  get: HttpGet;
-  extras?: Record<string, string>;
-};
-
-export type LeafletRetailerAdapter = {
-  retailerId: string;
-  listingUrls: string[];
-  needsLiveSelector: string | null;
-  discover: (ctx: DiscoverContext) => Promise<DiscoveredLeaflet[]>;
-};
+export type RetailerIngestResult = { retailerId: string; listingUrls: string[]; needsLiveSelector: string | null; items: IngestItemResult[] };
+export type DiscoverContext = { get: HttpGet; extras?: Record<string, string> };
+export type LeafletRetailerAdapter = { retailerId: string; listingUrls: string[]; needsLiveSelector: string | null; discover: (ctx: DiscoverContext) => Promise<DiscoveredLeaflet[]> };
