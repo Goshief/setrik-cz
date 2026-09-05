@@ -16,9 +16,6 @@ export function PwaInstall() {
       navigator.serviceWorker.register("/sw.js").catch(() => undefined);
     }
 
-    const media = window.matchMedia("(display-mode: standalone)");
-    setInstalled(media.matches);
-
     const handlePrompt = (event: Event) => {
       event.preventDefault();
       setInstallEvent(event as BeforeInstallPromptEvent);
