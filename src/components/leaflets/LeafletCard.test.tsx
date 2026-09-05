@@ -36,8 +36,30 @@ describe("LeafletCard", () => {
     expect(html).toContain("Platí 2. 9. 2026–8. 9. 2026");
     expect(html).toContain('data-leaflet-card="true"');
     expect(html).toContain(`data-leaflet-id="${leaflet.id}"`);
+    expect(html).toContain('data-leaflet-new="false"');
+    expect(html).not.toContain("Nový");
     expect(html).not.toContain("/nabidky/");
     expect(html).not.toContain("/obchody/");
+  });
+
+  it("ukáže badge Nový pouze pro dokument explicitně označený podle importního stáří", () => {
+    const fresh = renderToStaticMarkup(
+      createElement(LeafletCard, {
+        leaflet: { ...leaflet, isNew: true } as ActiveLeaflet,
+        variant: "catalog",
+      }),
+    );
+    const old = renderToStaticMarkup(
+      createElement(LeafletCard, {
+        leaflet: { ...leaflet, isNew: false } as ActiveLeaflet,
+        variant: "catalog",
+      }),
+    );
+
+    expect(fresh).toContain('data-leaflet-new="true"');
+    expect(fresh).toContain("Nový");
+    expect(old).toContain('data-leaflet-new="false"');
+    expect(old).not.toContain("Nový");
   });
 
   it("catalog varianta může navíc ukázat počet stran bez změny core card contractu", () => {
