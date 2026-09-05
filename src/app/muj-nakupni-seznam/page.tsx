@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ShoppingListClient } from "@/app/nabidkova-karta/ShoppingListClient";
 import { decodeSharedShoppingList } from "@/lib/shoppingListExchange";
+import { ShoppingListQrShare } from "./ShoppingListQrShare";
 
 export const dynamic = "force-dynamic";
 
@@ -23,9 +24,12 @@ export default async function MujNakupniSeznamPage({ searchParams }: PageProps) 
   const rawShare = (await searchParams)?.share;
   const share = Array.isArray(rawShare) ? rawShare[0] : rawShare;
   return (
-    <ShoppingListClient
-      offers={[]}
-      sharedEntries={decodeSharedShoppingList(share)}
-    />
+    <>
+      <ShoppingListClient
+        offers={[]}
+        sharedEntries={decodeSharedShoppingList(share)}
+      />
+      <ShoppingListQrShare />
+    </>
   );
 }
