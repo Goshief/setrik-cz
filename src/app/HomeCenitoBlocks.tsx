@@ -29,7 +29,12 @@ export function HomeCategoriesBlock({ embedded = false }: { embedded?: boolean }
 }
 
 export function HomeLeafletsBlock({ leaflets, unavailable = false, loading = false }: { leaflets: ActiveLeaflet[]; unavailable?: boolean; loading?: boolean }) {
-  const visibleLeaflets = leaflets.slice(0, 8);
+  const seenRetailers = new Set<string>();
+  const visibleLeaflets = leaflets.filter((leaflet) => {
+    if (seenRetailers.has(leaflet.retailerId)) return false;
+    seenRetailers.add(leaflet.retailerId);
+    return true;
+  }).slice(0, 8);
   const state = loading ? "loading" : unavailable ? "unavailable" : visibleLeaflets.length ? "live" : "empty";
   return (
     <section className={styles.section} aria-labelledby="home-leaflets-heading">
