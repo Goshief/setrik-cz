@@ -73,7 +73,6 @@
 
 .categoryCard:hover,
 .categoryCard:focus-visible,
-.leafletCard:hover,
 .productCard:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
@@ -177,60 +176,6 @@
   scroll-snap-align: start;
 }
 
-.leafletCard,
-.productCard {
-  border: 1px solid rgba(15, 23, 42, 0.1);
-  border-radius: 14px;
-  overflow: hidden;
-  background: #fff;
-  color: inherit;
-  text-decoration: none;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.leafletCard {
-  display: block;
-  height: 100%;
-}
-
-.leafletCard:focus-visible {
-  outline: 3px solid rgba(37, 99, 235, 0.22);
-  outline-offset: -3px;
-}
-
-.leafletVisual {
-  aspect-ratio: 4 / 3;
-  background: linear-gradient(135deg, #f8fafc, #eef2f7);
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-}
-
-.leafletImage,
-.productImage {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.leafletFallback {
-  font-weight: 900;
-  letter-spacing: 0.12em;
-  font-size: 1.2rem;
-}
-
-.leafletBody {
-  display: grid;
-  gap: 4px;
-  padding: 10px 12px 12px;
-  font-size: 0.86rem;
-}
-
-.leafletBody span,
-.productCard span {
-  color: var(--muted-foreground, #64748b);
-}
-
 .leafletStatus {
   margin: 10px 0 0;
   color: var(--muted-foreground, #64748b);
@@ -259,7 +204,18 @@
   display: grid;
   gap: 5px;
   padding: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
   font-size: 0.86rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.productCard span {
+  color: var(--muted-foreground, #64748b);
 }
 
 .productVisual {
@@ -269,6 +225,12 @@
   display: grid;
   place-items: center;
   overflow: hidden;
+}
+
+.productImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .productFallback {
