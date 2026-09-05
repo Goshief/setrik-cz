@@ -5,6 +5,7 @@ import type { CanonicalProductImage } from "@/lib/productImages";
 import type { StoreBranchRow } from "@/lib/storeBranches";
 import type { OfferPriceInsight } from "@/lib/offerPriceInsight";
 import type { PriceHistorySnapshot } from "@/lib/offerPriceHistory";
+import { classifyProductOfferSection } from "@/lib/productOfferSections";
 import { ProductNearbyBranches } from "./ProductNearbyBranches";
 import { PriceHistoryChart } from "./PriceHistoryChart";
 import { PriceAlertControl } from "./PriceAlertControl";
@@ -33,6 +34,63 @@ function unitPrice(card: OfferDetailContextCard): string {
   return `${kc(card.unitPriceKc)} ${card.unitLabel.replace("Kč ", "")}`;
 }
 
+function OfferTable({
+  offers,
+  bestPrice,
+  leaflet,
+}: {
+  offers: OfferDetailContextCard[];
+  bestPrice: number | null;
+  leaflet: boolean;
+}) {
+  if (offers.length === 0) {
+    return (
+      <p className={styles.empty}>
+        {leaflet
+          ? "Pro tento produkt nyní nemáme doloženou aktivní letákovou akci."
+          : "Pro tento produkt nyní nemáme doloženou další aktuální cenu mimo leták."}
+      </p>
+    );
+  }
+
+  return (
+    <div className={styles.table} role="table">
+      <div className={styles.header} role="row">
+        <span role="columnheader">Obchod</span>
+        <span role="columnheader">Cena</span>
+        <span role="columnheader">Běžná / klubová</span>
+        <span role="columnheader">Jednotková cena</span>
+        <span role="columnheader">Detail</span>
+      </div>
+      {offers.map((offer) => {
+        const difference = bestPrice == null ? null : Math.max(0, offer.mainPriceKc - bestPrice);
+        return (
+          <div className={styles.row} role="row" key={offer.offerId}>
+            <span role="cell">
+              <strong>{offer.storeName}</strong>
+              {leaflet ? <small className={styles.leafletBadge}>LETÁKOVÁ AKCE</small> : <small>Aktuální cena</small>}
+              {leaflet && (offer.validFrom || offer.validTo) ? (
+                <small>Platí {offer.validFrom ?? "?"}–{offer.validTo ?? "?"}</small>
+              ) : null}
+            </span>
+            <span role="cell" className={styles.price}>
+              {kc(offer.mainPriceKc)}
+              {difference != null && difference > 0.009 ? <small>+{kc(difference)} proti nejlevnější</small> : difference != null ? <small>Nejlevnější</small> : null}
+            </span>
+            <span role="cell">
+              {offer.referencePriceKc != null ? <small>Běžně {kc(offer.referencePriceKc)}</small> : null}
+              {offer.loyaltyPriceKc != null ? <small>Klubově {kc(offer.loyaltyPriceKc)}</small> : null}
+              {offer.referencePriceKc == null && offer.loyaltyPriceKc == null ? "—" : null}
+            </span>
+            <span role="cell">{unitPrice(offer)}</span>
+            <span role="cell"><Link href={offer.canonicalPath}>Zobrazit nabídku</Link></span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ProductDetailView({
   viewModel: vm,
   offers,
@@ -45,11 +103,19 @@ export function ProductDetailView({
 }: Props) {
   const best = offers[0] ?? null;
   const bestPrice = best?.mainPriceKc ?? null;
+  const leafletOffers = offers.filter(
+    (offer) => classifyProductOfferSection(offer) === "leaflet",
+  );
+  const currentOffers = offers.filter(
+    (offer) => classifyProductOfferSection(offer) === "current",
+  );
   const productKey = String(
     vm.shopping.offer.product_family_key ??
       vm.shopping.offer.comparable_group_key ??
       vm.shopping.offer.id,
   );
+  const bestIsLeaflet = best ? classifyProductOfferSection(best) === "leaflet" : false;
+
   return (
     <main className={styles.page} data-testid="canonical-product-page">
       <nav className={styles.breadcrumb} aria-label="Drobečková navigace">
@@ -74,10 +140,11 @@ export function ProductDetailView({
             </div>
           ) : null}
           {best ? (
-            <p className={styles.best}>
+            <div className={styles.best}>
               Nejlepší doložená aktuální cena: <strong>{kc(best.mainPriceKc)}</strong>
               {" "}v obchodě <strong>{best.storeName}</strong>
-            </p>
+              {bestIsLeaflet ? <span className={styles.leafletBadge}>LETÁKOVÁ AKCE</span> : <span className={styles.currentPriceBadge}>AKTUÁLNÍ CENA</span>}
+            </div>
           ) : (
             <p className={styles.empty}>Aktuálně nemáme doloženou aktivní cenu.</p>
           )}
@@ -102,41 +169,26 @@ export function ProductDetailView({
         <div className={styles.heading}>
           <div>
             <h2 id="product-prices-title">Ceny stejného produktu</h2>
-            <p>Porovnáváme jen shodnou produktovou identitu a srovnatelné balení napříč obchody.</p>
+            <p>Letákové akce držíme odděleně od ostatních aktuálních cen. Porovnáváme jen shodnou produktovou identitu a srovnatelné balení.</p>
           </div>
           <Link href={concreteOfferPath}>Detail výchozí nabídky</Link>
         </div>
 
-        {offers.length > 0 ? (
-          <div className={styles.table} role="table">
-            <div className={styles.header} role="row">
-              <span role="columnheader">Obchod</span>
-              <span role="columnheader">Akční cena</span>
-              <span role="columnheader">Běžná / klubová</span>
-              <span role="columnheader">Jednotková cena</span>
-              <span role="columnheader">Detail</span>
-            </div>
-            {offers.map((offer, index) => {
-              const difference = bestPrice == null ? null : Math.max(0, offer.mainPriceKc - bestPrice);
-              return (
-                <div className={styles.row} role="row" key={offer.offerId}>
-                  <span role="cell"><strong>{offer.storeName}</strong>{index === 0 ? <small>Nejvýhodnější doložená nabídka</small> : null}</span>
-                  <span role="cell" className={styles.price}>
-                    {kc(offer.mainPriceKc)}
-                    {difference != null && difference > 0.009 ? <small>+{kc(difference)} proti nejlevnější</small> : index === 0 ? <small>Nejlevnější</small> : null}
-                  </span>
-                  <span role="cell">
-                    {offer.referencePriceKc != null ? <small>Běžně {kc(offer.referencePriceKc)}</small> : null}
-                    {offer.loyaltyPriceKc != null ? <small>Klubově {kc(offer.loyaltyPriceKc)}</small> : null}
-                    {offer.referencePriceKc == null && offer.loyaltyPriceKc == null ? "—" : null}
-                  </span>
-                  <span role="cell">{unitPrice(offer)}</span>
-                  <span role="cell"><Link href={offer.canonicalPath}>Zobrazit nabídku</Link></span>
-                </div>
-              );
-            })}
+        <div className={styles.offerSection} data-testid="leaflet-offers-section">
+          <div className={styles.offerSectionHeading}>
+            <h3>Letákové akce</h3>
+            <span className={styles.leafletBadge}>LETÁKOVÁ AKCE</span>
           </div>
-        ) : <p className={styles.empty} data-testid="product-prices-empty">Pro tento produkt nyní nemáme žádnou bezpečně porovnatelnou aktivní nabídku.</p>}
+          <OfferTable offers={leafletOffers} bestPrice={bestPrice} leaflet />
+        </div>
+
+        <div className={styles.offerSection} data-testid="current-offers-section">
+          <div className={styles.offerSectionHeading}>
+            <h3>Ostatní aktuální ceny</h3>
+            <span className={styles.currentPriceBadge}>AKTUÁLNÍ CENA</span>
+          </div>
+          <OfferTable offers={currentOffers} bestPrice={bestPrice} leaflet={false} />
+        </div>
       </section>
 
       <PriceAlertControl
