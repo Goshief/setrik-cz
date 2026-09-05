@@ -36,6 +36,8 @@ export type OfferDetailContextCard = {
   promoLabel: string | null;
   validFrom: string | null;
   validTo: string | null;
+  sourceType: string | null;
+  leafletId: string | null;
 };
 
 export type OfferDetailContext = {
@@ -100,6 +102,8 @@ export function mapOfferToDetailContextCard(
     promoLabel: promoTypeLabelCs(offer.promo_type) ?? null,
     validFrom: textOrNull(offer.valid_from),
     validTo: textOrNull(offer.valid_to),
+    sourceType: textOrNull(offer.source_type),
+    leafletId: textOrNull(offer.leaflet_id),
   };
 }
 
