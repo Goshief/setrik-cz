@@ -77,9 +77,9 @@ describe("shopping plan – cheapest two-store combination", () => {
     expect(new Set(twoStores?.storeNames)).toEqual(new Set(["Albert", "Kaufland"]));
     expect(twoStores?.items.map((item) => [item.label, item.storeName, item.unitPriceKc]))
       .toEqual([
-        ["Mléko 1 ks", "Albert", 22],
-        ["Chléb 1 ks", "Kaufland", 20],
-        ["Máslo 1 ks", "Kaufland", 48],
+        ["Mléko · 1 ks", "Albert", 22],
+        ["Chléb · 1 ks", "Kaufland", 20],
+        ["Máslo · 1 ks", "Kaufland", 48],
       ]);
   });
 
