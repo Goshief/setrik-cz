@@ -106,20 +106,15 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).not.toContain("V databázi teď nejsou žádné aktuální letákové nabídky.");
   });
 
-  it("zobrazí prodejny v Akčních letácích, když není dostupný feed nabídek", () => {
+  it("ukáže prázdný stav Akčních letáků, když žádný platný leták není", () => {
     const html = renderToStaticMarkup(
-      createElement(HomeLeafletsBlock, { offers: [] }),
+      createElement(HomeLeafletsBlock, { leaflets: [] }),
     );
 
     expect(html).toContain("Akční letáky");
-    expect(html).toContain('data-home-leaflets-state="fallback"');
-    expect(html).toContain('href="/akce"');
-    expect(html).toContain('href="/obchody/lidl"');
-    expect(html).toContain('href="/obchody/kaufland"');
-    expect(html).toContain('href="/obchody/billa"');
-    expect(html).toContain('href="/obchody/albert"');
-    expect(html).toContain("Zobrazit akce");
+    expect(html).toContain('data-home-leaflets-state="empty"');
+    expect(html).toContain('href="/letaky"');
+    expect(html).toContain("Aktuálně nemáme žádný platný leták k zobrazení.");
     expect(html).not.toContain('href="/nabidky/');
-    expect(html).not.toMatch(/\d+[,.]\d*\s*Kč/);
   });
 });
