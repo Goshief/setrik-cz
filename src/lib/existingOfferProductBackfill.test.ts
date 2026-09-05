@@ -46,4 +46,10 @@ describe("bod 12 existing offer product backfill", () => {
     expect(migration).toContain("is distinct from");
     expect(migration).toContain("select public.backfill_existing_offer_product_identity();");
   });
+
+  it("keeps reconciliation functions service-role only", () => {
+    expect(migration).toContain("revoke all on function public.backfill_existing_offer_product_identity() from public, anon, authenticated");
+    expect(migration).toContain("grant execute on function public.backfill_existing_offer_product_identity() to service_role");
+    expect(migration).toContain("revoke all on function public.audit_existing_offer_product_identity() from public, anon, authenticated");
+  });
 });
