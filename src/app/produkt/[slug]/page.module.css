@@ -6,4 +6,10 @@
 .historyStats div{padding:12px;border-radius:10px;background:#f8fafc}
 .historyStats dt{color:#64748b;font-size:13px}.historyStats dd{margin:5px 0 0;font-weight:850}
 .historyNote{display:block;color:#64748b}
-@media(max-width:760px){.historyStats{grid-template-columns:1fr 1fr}.recommendation{justify-self:start}}
+.historyChartWrap{margin:18px 0;padding:16px;border:1px solid #e2e8f0;border-radius:14px;background:#fbfdff}
+.historyChartSummary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.historyChartSummary div{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:#fff;border:1px solid #edf1f5}
+.historyChartSummary span{font-size:12px;color:#64748b}.historyChartSummary strong{font-size:16px}
+.historyChartScroller{overflow-x:auto}.historyChart{display:block;width:100%;min-width:520px;height:auto}
+.historyChartAxis{stroke:#cbd5e1;stroke-width:1}.historyChartLine{fill:none;stroke:#0f7b2a;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.historyChartPoint{fill:#fff;stroke:#0f7b2a;stroke-width:3}.historyChartLabel{fill:#64748b;font-size:12px}.historyChartCaption{display:block;margin-top:8px;color:#64748b}.historyChartEmpty{margin:18px 0;padding:18px;border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc;color:#64748b}
+@media(max-width:760px){.historyStats{grid-template-columns:1fr 1fr}.recommendation{justify-self:start}.historyChartSummary{grid-template-columns:1fr 1fr}.historyChartWrap{padding:12px}}
