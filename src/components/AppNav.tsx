@@ -26,6 +26,8 @@ export function isAppNavItemActive(pathname: string, href: string): boolean {
 export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
   const pathname = usePathname();
   const dbOk = dbConfigured === true;
+  const visibleItems = navItems.filter(({ href }) => href !== "/plan-nakupu");
+
   return (
     <header className={styles.wrap}>
       <div className={styles.topRow}>
@@ -39,7 +41,7 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
         <div className={styles.trailing} suppressHydrationWarning>{dbOk ? <AuthNav /> : null}</div>
       </div>
       <nav className={styles.nav} aria-label="Hlavní navigace">
-        {navItems.map(({ href, label }) => {
+        {visibleItems.map(({ href, label }) => {
           const active = isAppNavItemActive(pathname, href);
           return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={active ? styles.itemActive : styles.item}>{label}</Link>;
         })}
