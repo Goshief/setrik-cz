@@ -49,17 +49,17 @@ describe("shopping plan – cheapest two-store combination", () => {
   it("vybere nejlevnější dvojici obchodů, která pokryje celý seznam", () => {
     const plan = computeShoppingPlan(
       [
-        entry("milk-a", "Mléko"),
-        entry("bread-a", "Chléb"),
-        entry("butter-a", "Máslo"),
+        entry("101", "Mléko"),
+        entry("102", "Chléb"),
+        entry("103", "Máslo"),
       ],
       [
-        offer("milk-a", "lidl", 30, "milk|1", "Mléko"),
-        offer("milk-b", "albert", 22, "milk|1", "Mléko"),
-        offer("bread-a", "lidl", 35, "bread|1", "Chléb"),
-        offer("bread-b", "kaufland", 20, "bread|1", "Chléb"),
-        offer("butter-a", "albert", 50, "butter|1", "Máslo"),
-        offer("butter-b", "kaufland", 48, "butter|1", "Máslo"),
+        offer("101", "lidl", 30, "milk|1", "Mléko"),
+        offer("201", "albert", 22, "milk|1", "Mléko"),
+        offer("102", "lidl", 35, "bread|1", "Chléb"),
+        offer("202", "kaufland", 20, "bread|1", "Chléb"),
+        offer("103", "albert", 50, "butter|1", "Máslo"),
+        offer("203", "kaufland", 48, "butter|1", "Máslo"),
       ],
       TODAY,
       { maxStores: 2 },
@@ -77,22 +77,22 @@ describe("shopping plan – cheapest two-store combination", () => {
     expect(new Set(twoStores?.storeNames)).toEqual(new Set(["Albert", "Kaufland"]));
     expect(twoStores?.items.map((item) => [item.label, item.storeName, item.unitPriceKc]))
       .toEqual([
-        ["Mléko 1 ks", "Albert", 22],
-        ["Chléb 1 ks", "Kaufland", 20],
-        ["Máslo 1 ks", "Kaufland", 48],
+        ["Mléko · 1 ks", "Albert", 22],
+        ["Chléb · 1 ks", "Kaufland", 20],
+        ["Máslo · 1 ks", "Kaufland", 48],
       ]);
   });
 
   it("nepoužije třetí obchod, i když by jednotlivá položka byla levnější", () => {
     const plan = computeShoppingPlan(
-      [entry("a", "A"), entry("b", "B"), entry("c", "C")],
+      [entry("101", "A"), entry("102", "B"), entry("103", "C")],
       [
-        offer("a", "lidl", 10, "a|1", "A"),
-        offer("a2", "albert", 12, "a|1", "A"),
-        offer("b", "albert", 10, "b|1", "B"),
-        offer("b2", "kaufland", 12, "b|1", "B"),
-        offer("c", "kaufland", 10, "c|1", "C"),
-        offer("c2", "lidl", 12, "c|1", "C"),
+        offer("101", "lidl", 10, "a|1", "A"),
+        offer("201", "albert", 12, "a|1", "A"),
+        offer("102", "albert", 10, "b|1", "B"),
+        offer("202", "kaufland", 12, "b|1", "B"),
+        offer("103", "kaufland", 10, "c|1", "C"),
+        offer("203", "lidl", 12, "c|1", "C"),
       ],
       TODAY,
       { maxStores: 2 },
