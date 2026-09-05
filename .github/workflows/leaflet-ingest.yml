@@ -40,3 +40,9 @@ jobs:
           else
             npm run ingest:leaflets -- --apply
           fi
+      - name: Freshness alarm
+        if: ${{ inputs.retailer == '' || inputs.retailer == null }}
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: npm run check:leaflet-freshness
