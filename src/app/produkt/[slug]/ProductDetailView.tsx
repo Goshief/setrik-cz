@@ -134,6 +134,16 @@ export function ProductDetailView({
 
       <section className={styles.panel} aria-labelledby="price-history-title" data-testid="price-history">
         <div className={styles.heading}><div><h2 id="price-history-title">Historie ceny</h2><p>Doporučení vychází jen z uložených cenových snapshotů, ne z marketingového odhadu.</p></div><strong className={styles.recommendation} data-state={priceInsight.recommendation}>{priceInsight.label}</strong></div>
+        <div className={styles.setrikScoreCard} data-testid="setrik-score">
+          <div>
+            <span>Šetřík skóre</span>
+            <strong>{priceInsight.setrikScore == null ? "—" : `${priceInsight.setrikScore}/100`}</strong>
+          </div>
+          <div>
+            <b>{priceInsight.setrikScoreLabel}</b>
+            <small>Skóre porovnává aktuální cenu s historickým minimem a typickou cenou. Při kratší historii je záměrně konzervativnější.</small>
+          </div>
+        </div>
         <p>{priceInsight.explanation}</p>
         <PriceHistoryChart
           snapshots={priceHistorySnapshots}
