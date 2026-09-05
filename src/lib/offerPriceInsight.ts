@@ -7,13 +7,43 @@ export type OfferPriceInsight = {
   confidence: PriceConfidence; currentPrice: number | null; minimumPrice: number | null;
   medianPrice: number | null; maximumPrice: number | null; snapshotCount: number;
   observationDays: number; historySpanDays: number; stockUpEligible: boolean; stockUpNote: string;
+  setrikScore: number | null; setrikScoreLabel: string;
 };
 const DAY_MS = 86_400_000;
 const round = (n: number) => Math.round(n * 100) / 100;
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 function median(values: number[]): number | null {
   if (!values.length) return null;
   const sorted=[...values].sort((a,b)=>a-b), m=Math.floor(sorted.length/2);
   return sorted.length%2 ? sorted[m]! : (sorted[m-1]!+sorted[m]!)/2;
+}
+function scoreLabel(score: number | null): string {
+  if (score == null) return "Čekáme na více dat";
+  if (score >= 90) return "Mimořádně výhodná cena";
+  if (score >= 75) return "Velmi výhodná cena";
+  if (score >= 60) return "Dobrá cena";
+  if (score >= 40) return "Běžná cena";
+  return "Nevýhodná cena";
+}
+function buildSetrikScore(
+  current: number | null,
+  minimum: number | null,
+  medianValue: number | null,
+  confidence: PriceConfidence,
+): number | null {
+  if (current == null || minimum == null || medianValue == null || confidence === "none") return null;
+  let raw: number;
+  if (current <= minimum) raw = 100;
+  else if (medianValue <= minimum * 1.001) raw = current <= medianValue * 1.03 ? 80 : 45;
+  else if (current <= medianValue) {
+    const position = (current - minimum) / (medianValue - minimum);
+    raw = 100 - position * 40;
+  } else {
+    const overMedian = (current - medianValue) / medianValue;
+    raw = 60 - overMedian * 120;
+  }
+  const confidenceCap = confidence === "low" ? 85 : confidence === "medium" ? 95 : 100;
+  return Math.round(clamp(raw, 0, confidenceCap));
 }
 export function buildOfferPriceInsight(
   snapshots: PriceHistorySnapshot[], currentPrice: number | null,
@@ -39,10 +69,12 @@ export function buildOfferPriceInsight(
   const confidence: PriceConfidence=observations.length>=8&&historySpanDays>=60?"high":
     observations.length>=5&&historySpanDays>=28?"medium":
     observations.length>=3&&historySpanDays>=14?"low":"none";
+  const setrikScore = buildSetrikScore(current, minimumPrice, medianPrice, confidence);
   const eligible=options.stockUpEligible===true;
   const common={currentPrice:current,minimumPrice,medianPrice,maximumPrice,snapshotCount:unique.size,
     observationDays:observations.length,historySpanDays,confidence,stockUpEligible:eligible,
-    stockUpNote:eligible?"Do zásoby jen pro doloženě trvanlivý produkt.":"Do zásoby nenavrhujeme bez doložené trvanlivosti produktu."};
+    stockUpNote:eligible?"Do zásoby jen pro doloženě trvanlivý produkt.":"Do zásoby nenavrhujeme bez doložené trvanlivosti produktu.",
+    setrikScore,setrikScoreLabel:scoreLabel(setrikScore)};
   if(confidence==="none"||current==null||minimumPrice==null||medianPrice==null)
     return {...common,recommendation:"collecting",label:"Historie se teprve sbírá",
       explanation:"Pro doporučení potřebujeme nejméně tři různé dny a alespoň 14 dní historie."};
