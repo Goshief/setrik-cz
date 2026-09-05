@@ -103,7 +103,7 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).toContain('href="/nabidky/');
   });
 
-  it("Akční letáky vykreslí jen skutečný leaflet dokument a zachová přesné copy", () => {
+  it("Akční letáky vykreslí skutečný leaflet dokument v carouselu a zachová přesné copy", () => {
     const id = "11111111-1111-4111-8111-111111111111";
     const html = renderToStaticMarkup(
       createElement(HomeLeafletsBlock, {
@@ -137,6 +137,8 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).toContain("Velký leták");
     expect(html).toContain("2. 9. 2026–8. 9. 2026");
     expect(html).toContain('data-home-leaflets-state="live"');
+    expect(html).toContain('aria-label="Předchozí letáky"');
+    expect(html).toContain('aria-label="Další letáky"');
     expect(html).not.toContain('href="/nabidky/');
     expect(html).not.toContain('href="/obchody/');
     expect(html).not.toMatch(/\d+[,.]\d*\s*Kč/);
@@ -150,6 +152,7 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).toContain('data-home-leaflets-state="empty"');
     expect(html).toContain("Aktuálně nemáme žádný platný leták k zobrazení.");
     expect(html).toContain('href="/letaky"');
+    expect(html).not.toContain('aria-label="Předchozí letáky"');
     expect(html).not.toContain('href="/obchody/lidl"');
     expect(html).not.toContain('href="/obchody/kaufland"');
     expect(html).not.toContain('href="/nabidky/');
