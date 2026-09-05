@@ -13,6 +13,7 @@ on:
       - "src/app/muj-nakupni-seznam/**"
       - "src/app/nabidkova-karta/**"
       - "src/app/stav/**"
+      - "src/app/HomeCenitoBlocks.test.ts"
       - "src/lib/shoppingPlan.singleStore.test.ts"
       - ".github/workflows/db-io-hotfix.yml"
   workflow_dispatch:
@@ -44,7 +45,7 @@ jobs:
       - name: Lint
         run: npm run lint
       - name: Test release-critical logic
-        run: npx vitest run src/lib/fetchOffersUserFeed.test.ts src/lib/fetchOffersVisible.test.ts src/lib/loadHomeOffersFeed.test.ts src/lib/setrikAssistant.test.ts src/lib/shoppingListExchange.test.ts src/app/nabidky/[slug]/OfferDetailShoppingControls.test.ts
+        run: npx vitest run src/lib/fetchOffersUserFeed.test.ts src/lib/fetchOffersVisible.test.ts src/lib/loadHomeOffersFeed.test.ts src/lib/setrikAssistant.test.ts src/lib/shoppingListExchange.test.ts src/app/nabidky/[slug]/OfferDetailShoppingControls.test.ts src/app/HomeCenitoBlocks.test.ts
       - name: Typecheck
         run: npm run typecheck
       - name: Build
