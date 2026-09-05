@@ -52,7 +52,19 @@ function ymd(value: string | null): string | null {
   return value.match(/^(\d{4}-\d{2}-\d{2})/)?.[1] ?? null;
 }
 
-function buildDrops(offers: OfferRow[], rows: SnapshotRow[]): DropItem[] {
+function todayYmdPrague(): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Prague",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+function buildDrops(offers: OfferRow[], rows: SnapshotRow[], todayYmd: string): DropItem[] {
   const offerByKey = new Map<string, OfferRow>();
   for (const offer of offers) {
     const storeId = String(offer.store_id ?? "").trim();
@@ -81,7 +93,13 @@ function buildDrops(offers: OfferRow[], rows: SnapshotRow[]): DropItem[] {
     if (days.length < 2) continue;
     const [previousDay, previousPrice] = days.at(-2)!;
     const [currentDay, currentPrice] = days.at(-1)!;
-    if (previousDay === currentDay || currentPrice >= previousPrice - 0.009) continue;
+    if (
+      currentDay !== todayYmd ||
+      previousDay === currentDay ||
+      currentPrice >= previousPrice - 0.009
+    ) {
+      continue;
+    }
     const dropKc = Math.round((previousPrice - currentPrice) * 100) / 100;
     const dropPct = Math.round((dropKc / previousPrice) * 100);
     result.push({
@@ -132,6 +150,7 @@ export function HomePriceDropsLive({ offers }: Props) {
       try {
         const supabase = createBrowserSupabaseClient();
         const cutoff = new Date(Date.now() - 3 * 86_400_000).toISOString();
+        const todayYmd = todayYmdPrague();
         const groups = new Map<string, string[]>();
         for (const offer of candidates) {
           const storeId = String(offer.store_id ?? "").trim();
@@ -158,7 +177,7 @@ export function HomePriceDropsLive({ offers }: Props) {
           if (controller.signal.aborted) return;
         }
 
-        if (!cancelled) setDrops(buildDrops(candidates, rows));
+        if (!cancelled) setDrops(buildDrops(candidates, rows, todayYmd));
       } catch {
         if (!cancelled) setDrops([]);
       } finally {
