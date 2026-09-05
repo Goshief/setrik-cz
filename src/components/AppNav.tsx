@@ -14,15 +14,11 @@ type Props = {
 export const PUBLIC_NAV_ITEMS: { href: string; label: string }[] = [
   { href: "/", label: "Domů" },
   { href: "/akce", label: "Akce" },
+  { href: "/letaky", label: "Letáky" },
   { href: "/muj-nakupni-seznam", label: "Nákupní seznam" },
   { href: "/plan-nakupu", label: "Plán nákupu" },
   { href: "/zrnka", label: "Zrnka" },
 ];
-
-const PRODUCT_NAV_ITEMS = [
-  { href: "/slevy", label: "Kategorie" },
-  { href: "/obchody", label: "Obchody" },
-] as const;
 
 export function isAppNavItemActive(pathname: string, href: string): boolean {
   return href === "/"
@@ -33,11 +29,6 @@ export function isAppNavItemActive(pathname: string, href: string): boolean {
 export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
   const pathname = usePathname();
   const dbOk = dbConfigured === true;
-  const existingHrefs = new Set(navItems.map((item) => item.href));
-  const visibleItems = [
-    ...PRODUCT_NAV_ITEMS.filter((item) => !existingHrefs.has(item.href)),
-    ...navItems,
-  ];
 
   return (
     <header className={styles.wrap}>
@@ -73,7 +64,7 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
       </div>
 
       <nav className={styles.nav} aria-label="Hlavní navigace">
-        {visibleItems.map(({ href, label }) => {
+        {navItems.map(({ href, label }) => {
           const active = isAppNavItemActive(pathname, href);
           return (
             <Link
