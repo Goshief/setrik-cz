@@ -11,6 +11,8 @@
   padding: 12px 18px;
   font-weight: 800;
   cursor: pointer;
+  background: #0f7b2a;
+  color: #fff;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
 }
 
@@ -18,8 +20,8 @@
   position: absolute;
   right: 0;
   bottom: 58px;
-  width: min(380px, calc(100vw - 24px));
-  max-height: min(620px, calc(100vh - 110px));
+  width: min(430px, calc(100vw - 24px));
+  max-height: min(680px, calc(100vh - 110px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -64,7 +66,7 @@
 
 .userMessage,
 .assistantMessage {
-  max-width: 88%;
+  max-width: 94%;
   padding: 10px 12px;
   border-radius: 14px;
 }
@@ -85,10 +87,47 @@
   line-height: 1.45;
 }
 
-.assistantMessage a {
+.assistantMessage > a {
   display: inline-block;
   margin-top: 7px;
   font-weight: 700;
+}
+
+.offerList {
+  display: grid;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.offerCard {
+  display: flex !important;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 0 !important;
+  padding: 9px 10px;
+  border: 1px solid rgba(15, 123, 42, 0.18);
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+}
+
+.offerCard > span:first-child {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.offerCard small {
+  color: #667085;
+}
+
+.offerPrice {
+  flex: 0 0 auto;
+  display: grid;
+  gap: 2px;
+  text-align: right;
+  color: #0f7b2a;
 }
 
 .quick {
@@ -128,6 +167,14 @@
   padding: 10px 13px;
   font-weight: 700;
   cursor: pointer;
+  background: #0f7b2a;
+  color: #fff;
+}
+
+.form button:disabled,
+.form input:disabled {
+  opacity: 0.65;
+  cursor: wait;
 }
 
 .note {
@@ -144,5 +191,9 @@
   .panel {
     width: calc(100vw - 24px);
     bottom: 56px;
+  }
+
+  .launcher {
+    padding: 11px 14px;
   }
 }
