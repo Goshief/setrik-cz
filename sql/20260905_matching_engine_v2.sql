@@ -28,9 +28,7 @@ declare
   total integer:=0;
   check_digit integer;
 begin
-  if g is null or length(g) not in (8,12,13,14) then
-    return false;
-  end if;
+  if g is null or length(g) not in (8,12,13,14) then return false; end if;
   body_len:=length(g)-1;
   check_digit:=substring(g from length(g) for 1)::integer;
   for i in 1..body_len loop
@@ -42,19 +40,12 @@ end;
 $$;
 
 create index if not exists offers_raw_ean_idx
-  on public.offers_raw(public.normalize_gtin(ean))
-  where ean is not null;
+  on public.offers_raw(public.normalize_gtin(ean)) where ean is not null;
 create index if not exists offers_raw_store_external_id_idx
   on public.offers_raw(store_id,source_external_id)
   where nullif(btrim(source_external_id),'') is not null;
 create index if not exists store_products_ean_idx
-  on public.store_products(public.normalize_gtin(ean))
-  where ean is not null;
-create unique index if not exists store_products_store_external_id_uq
-  on public.store_products(store_id,source_external_id)
-  where false;
--- The preceding no-op compatibility index is intentionally replaced below if an old schema lacks source_external_id.
-drop index if exists public.store_products_store_external_id_uq;
+  on public.store_products(public.normalize_gtin(ean)) where ean is not null;
 create unique index if not exists store_products_store_external_id_uq
   on public.store_products(store_id,external_id)
   where nullif(btrim(external_id),'') is not null;
@@ -62,8 +53,8 @@ create unique index if not exists products_valid_gtin_uq
   on public.products(public.normalize_gtin(ean))
   where public.is_valid_gtin(ean);
 
--- Preserve an explicit same-store assignment. The legacy BEFORE trigger otherwise overwrites a reviewed/matcher assignment
--- with the family-key fallback.
+-- Preserve an explicit active same-store assignment. The old BEFORE trigger always replaced it
+-- with the family-key fallback, which made human/matcher selections unreliable.
 create or replace function public.assign_offer_store_product_id()
 returns trigger
 language plpgsql
@@ -73,14 +64,11 @@ declare
   matched_store_product_id uuid;
   explicit_ok boolean:=false;
 begin
-  if tg_op='UPDATE'
-     and new.store_product_id is distinct from old.store_product_id
-     and new.store_product_id is not null then
+  if new.store_product_id is not null
+     and (tg_op='INSERT' or new.store_product_id is distinct from old.store_product_id) then
     select exists(
       select 1 from public.store_products sp
-      where sp.id=new.store_product_id
-        and sp.store_id=new.store_id
-        and sp.is_active=true
+      where sp.id=new.store_product_id and sp.store_id=new.store_id and sp.is_active=true
     ) into explicit_ok;
     if not explicit_ok then
       raise exception 'store_product % is not an active product of store %',new.store_product_id,new.store_id;
@@ -88,23 +76,11 @@ begin
     return new;
   end if;
 
-  if tg_op='INSERT' and new.store_product_id is not null then
-    select exists(
-      select 1 from public.store_products sp
-      where sp.id=new.store_product_id
-        and sp.store_id=new.store_id
-        and sp.is_active=true
-    ) into explicit_ok;
-    if explicit_ok then return new; end if;
-  end if;
-
   matched_store_product_id:=null;
-  if coalesce(btrim(new.store_id),'')<>''
-     and coalesce(btrim(new.product_family_key),'')<>'' then
+  if coalesce(btrim(new.store_id),'')<>'' and coalesce(btrim(new.product_family_key),'')<>'' then
     select sp.id into matched_store_product_id
     from public.store_products sp
-    where sp.store_product_key=new.store_id||':'||new.product_family_key
-      and sp.is_active=true
+    where sp.store_product_key=new.store_id||':'||new.product_family_key and sp.is_active=true
     limit 1;
   end if;
   new.store_product_id:=matched_store_product_id;
@@ -115,7 +91,7 @@ $$;
 create table if not exists public.product_match_learning_rules (
   id uuid primary key default gen_random_uuid(),
   rule_type text not null check(rule_type in ('ean','retailer_external_id','normalized_signature')),
-  store_id text,
+  store_id text not null default '',
   rule_key text not null,
   product_id uuid not null references public.products(id) on delete cascade,
   source_offer_id bigint references public.offers_raw(id) on delete set null,
@@ -125,10 +101,9 @@ create table if not exists public.product_match_learning_rules (
   use_count bigint not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  last_used_at timestamptz
+  last_used_at timestamptz,
+  unique(rule_type,store_id,rule_key)
 );
-create unique index if not exists product_match_learning_rules_identity_uq
-  on public.product_match_learning_rules(rule_type,coalesce(store_id,''),rule_key);
 create index if not exists product_match_learning_rules_product_idx
   on public.product_match_learning_rules(product_id,status);
 alter table public.product_match_learning_rules enable row level security;
@@ -177,14 +152,13 @@ begin
   if not exists(select 1 from public.products where id=p_product_id and is_active=true) then
     raise exception 'active product % not found',p_product_id;
   end if;
-
   sig:=public.product_match_signature(p_offer_id);
   g:=public.normalize_gtin(o.ean);
 
   if public.is_valid_gtin(g) then
     insert into public.product_match_learning_rules as r(rule_type,store_id,rule_key,product_id,source_offer_id,reviewer)
-    values('ean',null,g,p_product_id,p_offer_id,nullif(btrim(p_reviewer),''))
-    on conflict(rule_type,coalesce(store_id,''),rule_key) do update set
+    values('ean','',g,p_product_id,p_offer_id,nullif(btrim(p_reviewer),''))
+    on conflict(rule_type,store_id,rule_key) do update set
       status=case when r.product_id=excluded.product_id then 'active' else 'conflicted' end,
       updated_at=now(),reviewer=excluded.reviewer,source_offer_id=excluded.source_offer_id;
     learned:=learned+1;
@@ -193,7 +167,7 @@ begin
   if nullif(btrim(o.source_external_id),'') is not null then
     insert into public.product_match_learning_rules as r(rule_type,store_id,rule_key,product_id,source_offer_id,reviewer)
     values('retailer_external_id',o.store_id,btrim(o.source_external_id),p_product_id,p_offer_id,nullif(btrim(p_reviewer),''))
-    on conflict(rule_type,coalesce(store_id,''),rule_key) do update set
+    on conflict(rule_type,store_id,rule_key) do update set
       status=case when r.product_id=excluded.product_id then 'active' else 'conflicted' end,
       updated_at=now(),reviewer=excluded.reviewer,source_offer_id=excluded.source_offer_id;
     learned:=learned+1;
@@ -202,7 +176,7 @@ begin
   if sig is not null then
     insert into public.product_match_learning_rules as r(rule_type,store_id,rule_key,product_id,source_offer_id,reviewer)
     values('normalized_signature',o.store_id,sig,p_product_id,p_offer_id,nullif(btrim(p_reviewer),''))
-    on conflict(rule_type,coalesce(store_id,''),rule_key) do update set
+    on conflict(rule_type,store_id,rule_key) do update set
       status=case when r.product_id=excluded.product_id then 'active' else 'conflicted' end,
       updated_at=now(),reviewer=excluded.reviewer,source_offer_id=excluded.source_offer_id;
     learned:=learned+1;
@@ -217,9 +191,10 @@ language plpgsql
 set search_path=public
 as $$
 begin
-  if new.method='human_review' and new.status='accepted' and new.product_id is not null
-     and (tg_op='INSERT' or old.method is distinct from new.method or old.status is distinct from new.status or old.product_id is distinct from new.product_id) then
-    perform public.learn_product_match_rules(new.offer_id,new.product_id,null);
+  if new.method='human_review' and new.status='accepted' and new.product_id is not null then
+    if tg_op='INSERT' or old.method is distinct from new.method or old.status is distinct from new.status or old.product_id is distinct from new.product_id then
+      perform public.learn_product_match_rules(new.offer_id,new.product_id,null);
+    end if;
   end if;
   return new;
 end;
@@ -332,21 +307,35 @@ begin
 
   g:=case when public.is_valid_gtin(o.ean) then public.normalize_gtin(o.ean) else null end;
   if g is not null then
-    select count(distinct x.product_id),min(x.product_id) into identity_count,identity_product
+    select count(distinct x.product_id) into identity_count
     from (
       select p.id product_id from public.products p where p.is_active=true and public.normalize_gtin(p.ean)=g
       union
       select sp.product_id from public.store_products sp join public.products p on p.id=sp.product_id and p.is_active=true
       where sp.is_active=true and public.normalize_gtin(sp.ean)=g
     ) x;
-    if identity_count=1 then identity_method:='ean'; identity_score:=1; end if;
+    if identity_count=1 then
+      select x.product_id into identity_product from (
+        select p.id product_id from public.products p where p.is_active=true and public.normalize_gtin(p.ean)=g
+        union
+        select sp.product_id from public.store_products sp join public.products p on p.id=sp.product_id and p.is_active=true
+        where sp.is_active=true and public.normalize_gtin(sp.ean)=g
+      ) x limit 1;
+      identity_method:='ean'; identity_score:=1;
+    end if;
   end if;
 
   if identity_product is null and nullif(btrim(o.source_external_id),'') is not null then
-    select count(distinct sp.product_id),min(sp.product_id) into identity_count,identity_product
+    select count(distinct sp.product_id) into identity_count
     from public.store_products sp join public.products p on p.id=sp.product_id and p.is_active=true
     where sp.store_id=o.store_id and sp.external_id=btrim(o.source_external_id) and sp.is_active=true;
-    if identity_count=1 then identity_method:='retailer_external_id'; identity_score:=0.995; end if;
+    if identity_count=1 then
+      select sp.product_id into identity_product
+      from public.store_products sp join public.products p on p.id=sp.product_id and p.is_active=true
+      where sp.store_id=o.store_id and sp.external_id=btrim(o.source_external_id) and sp.is_active=true
+      limit 1;
+      identity_method:='retailer_external_id'; identity_score:=0.995;
+    end if;
   end if;
 
   if identity_product is null then
@@ -355,7 +344,7 @@ begin
     from public.product_match_learning_rules lr
     join public.products p on p.id=lr.product_id and p.is_active=true
     where lr.status='active' and (
-      (g is not null and lr.rule_type='ean' and lr.store_id is null and lr.rule_key=g)
+      (g is not null and lr.rule_type='ean' and lr.store_id='' and lr.rule_key=g)
       or (nullif(btrim(o.source_external_id),'') is not null and lr.rule_type='retailer_external_id' and lr.store_id=o.store_id and lr.rule_key=btrim(o.source_external_id))
       or (sig is not null and lr.rule_type='normalized_signature' and lr.store_id=o.store_id and lr.rule_key=sig)
     )
@@ -461,7 +450,6 @@ begin
 end;
 $$;
 
--- Importers can safely upsert stable source identities before evaluation.
 create or replace function public.set_offer_source_identity(
   p_offer_id bigint,
   p_ean text default null,
@@ -472,23 +460,17 @@ language plpgsql
 security invoker
 set search_path=public
 as $$
-declare
-  g text;
+declare g text;
 begin
   g:=public.normalize_gtin(p_ean);
-  if g is not null and not public.is_valid_gtin(g) then
-    raise exception 'invalid GTIN/EAN: %',p_ean;
-  end if;
-  update public.offers_raw set
-    ean=g,
-    source_external_id=nullif(btrim(p_source_external_id),'')
-  where id=p_offer_id;
+  if g is not null and not public.is_valid_gtin(g) then raise exception 'invalid GTIN/EAN: %',p_ean; end if;
+  update public.offers_raw set ean=g,source_external_id=nullif(btrim(p_source_external_id),'') where id=p_offer_id;
   if not found then raise exception 'offer % not found',p_offer_id; end if;
   return public.evaluate_offer_product_match(p_offer_id,true);
 end;
 $$;
 
--- Existing human-reviewed decisions become learned exact rules; there is no fuzzy learning.
+-- Backfill only learned exact rules from already accepted human decisions. No fuzzy self-training.
 do $$
 declare x record;
 begin
