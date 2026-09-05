@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "src/lib/fetchOffersUserFeed.ts"
+      - "src/lib/homepageSignals.ts"
       - "src/app/produkt/**"
       - "src/lib/shoppingPlan.singleStore.test.ts"
       - ".github/workflows/db-io-hotfix.yml"
