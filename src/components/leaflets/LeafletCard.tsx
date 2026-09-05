@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ActiveLeaflet } from "@/lib/activeLeaflet";
+import { leafletExpiryText } from "@/lib/leafletExpiry";
 import { leafletIsMarkedNew } from "@/lib/leafletNewness";
 import styles from "./LeafletCard.module.css";
 
@@ -18,6 +19,7 @@ export function LeafletCard({
 }: Props) {
   const className = `${styles.card} ${variant === "home" ? styles.home : styles.catalog}`;
   const isNew = leafletIsMarkedNew(leaflet);
+  const expiryText = leafletExpiryText(leaflet);
 
   return (
     <Link
@@ -27,6 +29,7 @@ export function LeafletCard({
       data-leaflet-id={leaflet.id}
       data-leaflet-retailer={leaflet.retailerId}
       data-leaflet-new={isNew ? "true" : "false"}
+      data-leaflet-expiry={expiryText ?? undefined}
     >
       <div className={styles.coverWrap}>
         {isNew ? <span className={styles.newBadge}>Nový</span> : null}
@@ -46,6 +49,7 @@ export function LeafletCard({
         <strong className={styles.retailer}>{leaflet.retailerName}</strong>
         <span className={styles.title}>{leaflet.title}</span>
         <span className={styles.validity}>Platí {leaflet.validLabel}</span>
+        {expiryText ? <strong className={styles.expiry}>{expiryText}</strong> : null}
         {showPageCount && leaflet.pageCount ? (
           <span className={styles.pages}>{leaflet.pageCount} stran</span>
         ) : null}
