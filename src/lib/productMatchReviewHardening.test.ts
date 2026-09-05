@@ -11,11 +11,12 @@ const apiRoute = readFileSync(
 );
 
 describe("product match review hardening", () => {
-  it("preserves explicit human-reviewed store product identity", () => {
-    expect(hardeningMigration).toContain("explicit_human_review_match");
-    expect(hardeningMigration).toContain("product_match_review");
-    expect(hardeningMigration).toContain(":human-review-product:%");
-    expect(hardeningMigration).toContain("return new;");
+  it("preserves an explicit same-store assignment even for an existing store product", () => {
+    expect(hardeningMigration).toContain("new.store_product_id is distinct from old.store_product_id");
+    expect(hardeningMigration).toContain("sp.id = new.store_product_id");
+    expect(hardeningMigration).toContain("sp.store_id = new.store_id");
+    expect(hardeningMigration).toContain("sp.is_active = true");
+    expect(hardeningMigration).toContain("explicit_same_store_assignment");
   });
 
   it("refuses to close a review unless linkage and decision agree", () => {
@@ -25,7 +26,10 @@ describe("product match review hardening", () => {
     expect(hardeningMigration).toContain("d.method = 'human_review'");
   });
 
-  it("keeps PostgreSQL bigint offer ids lossless in the admin API", () => {
+  it("returns PostgreSQL bigint offer ids as text before JSON reaches the admin API", () => {
+    expect(hardeningMigration).toContain("get_product_match_review_context");
+    expect(hardeningMigration).toContain("o.id::text as offer_id");
+    expect(apiRoute).toContain('supabase.rpc("get_product_match_review_context"');
     expect(apiRoute).toContain("normalizeOfferId");
     expect(apiRoute).toContain("PG_BIGINT_MAX");
     expect(apiRoute).not.toContain("Number(body.offerId)");
