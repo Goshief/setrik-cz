@@ -26,6 +26,7 @@ type FetchArgs = [
   brandType?: HomeBrandTypeFilter,
   rowLimit?: number,
   supabase?: SupabaseClient,
+  activeOnly?: boolean,
 ];
 
 export type UserFeedBundle = {
@@ -66,6 +67,7 @@ async function fetchOffersForUserFeedInternal(
     brandType,
     rowLimit,
     supabase,
+    activeOnly = false,
   ] = args;
   const raw = await fetchOffersForHome(
     search,
@@ -76,6 +78,7 @@ async function fetchOffersForUserFeedInternal(
     rowLimit,
     supabase,
     signal,
+    activeOnly,
   );
   const bundle = runUserFacingOfferPipeline(
     raw,
@@ -116,7 +119,12 @@ async function fetchOffersForUserFeedInternal(
   };
 }
 
-/** Administrační načtení celé sady nad existujícím cílovým feed pipeline. */
+/**
+ * Homepage/admin feed. Veřejná homepage nepotřebuje skenovat 5000 historických
+ * nabídek: aktivní filtr se proto posílá přímo do PostgREST/PostgreSQL a limit
+ * je omezený na 1000. Tím se výrazně snižuje diskové I/O i objem následných
+ * editorial dotazů.
+ */
 export async function fetchAllOffersForUserFeed(
   search?: string,
   storeId?: string,
@@ -126,10 +134,15 @@ export async function fetchAllOffersForUserFeed(
   _options: Record<string, unknown> = {},
   _runtimeContext: EditorialRuntimeContext = {},
 ): Promise<UserFeedBundle> {
-  void _options;
+  const requestedLimit = Number(_options.rowLimit);
+  const rowLimit = Number.isFinite(requestedLimit)
+    ? Math.min(Math.max(1, Math.trunc(requestedLimit)), 1000)
+    : 1000;
+  const activeOnly = _options.activeOnly !== false;
+
   return fetchOffersForUserFeedInternal(
     undefined,
-    [search, storeId, category, sort, brandType, 5000],
+    [search, storeId, category, sort, brandType, rowLimit, undefined, activeOnly],
     _runtimeContext,
   );
 }
