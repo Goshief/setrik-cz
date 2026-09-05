@@ -6,6 +6,8 @@ on:
     paths:
       - "src/lib/fetchOffersUserFeed.ts"
       - "src/lib/homepageSignals.ts"
+      - "src/lib/supabaseAdmin.ts"
+      - "src/lib/supabase/resilientFetch.ts"
       - "src/app/produkt/**"
       - "src/app/stav/**"
       - "src/lib/shoppingPlan.singleStore.test.ts"
