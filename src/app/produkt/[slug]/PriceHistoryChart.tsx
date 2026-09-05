@@ -45,6 +45,17 @@ function formatDate(date: string): string {
   return new Intl.DateTimeFormat("cs-CZ", { day: "numeric", month: "numeric" }).format(parsed);
 }
 
+function minimumWithinDays(points: DailyPoint[], days: number): number | null {
+  if (points.length === 0) return null;
+  const latestDate = new Date(`${points.at(-1)!.date}T23:59:59Z`);
+  const cutoff = new Date(latestDate);
+  cutoff.setUTCDate(cutoff.getUTCDate() - (days - 1));
+  const prices = points
+    .filter((point) => new Date(`${point.date}T12:00:00Z`) >= cutoff)
+    .map((point) => point.price);
+  return prices.length > 0 ? Math.min(...prices) : null;
+}
+
 export function PriceHistoryChart({ snapshots, currentPrice = null }: Props) {
   const points = buildDailyPoints(snapshots);
   if (points.length < 2) {
@@ -59,6 +70,8 @@ export function PriceHistoryChart({ snapshots, currentPrice = null }: Props) {
   const minimum = Math.min(...prices);
   const maximum = Math.max(...prices);
   const average = prices.reduce((sum, price) => sum + price, 0) / prices.length;
+  const minimum30 = minimumWithinDays(points, 30);
+  const minimum90 = minimumWithinDays(points, 90);
   const width = 760;
   const height = 240;
   const padX = 28;
@@ -78,7 +91,9 @@ export function PriceHistoryChart({ snapshots, currentPrice = null }: Props) {
     <div className={styles.historyChartWrap} data-testid="price-history-chart">
       <div className={styles.historyChartSummary}>
         <div><span>Aktuální</span><strong>{kc(currentPrice ?? last.price)}</strong></div>
-        <div><span>Minimum</span><strong>{kc(minimum)}</strong></div>
+        <div><span>Minimum 30 dní</span><strong>{minimum30 != null ? kc(minimum30) : "—"}</strong></div>
+        <div><span>Minimum 90 dní</span><strong>{minimum90 != null ? kc(minimum90) : "—"}</strong></div>
+        <div><span>Historické minimum</span><strong>{kc(minimum)}</strong></div>
         <div><span>Maximum</span><strong>{kc(maximum)}</strong></div>
         <div><span>Průměr</span><strong>{kc(average)}</strong></div>
       </div>
@@ -104,7 +119,7 @@ export function PriceHistoryChart({ snapshots, currentPrice = null }: Props) {
           <text x={padX + 4} y={height - padY - 8} className={styles.historyChartLabel}>{kc(minimum)}</text>
         </svg>
       </div>
-      <small className={styles.historyChartCaption}>Graf používá nejnižší doloženou cenu produktu pro každý den.</small>
+      <small className={styles.historyChartCaption}>30/90denní minimum se počítá z nejnižší doložené ceny produktu pro každý den historie.</small>
     </div>
   );
 }
