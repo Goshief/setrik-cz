@@ -116,5 +116,6 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).toContain('href="/letaky"');
     expect(html).toContain("Aktuálně nemáme žádný platný leták k zobrazení.");
     expect(html).not.toContain('href="/nabidky/');
+    expect(html).not.toContain('href="/obchody/');
   });
 });
