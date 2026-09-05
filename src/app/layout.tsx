@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { AppNav } from "@/components/AppNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PwaInstall } from "@/components/PwaInstall";
+import { SetrikAssistant } from "@/components/SetrikAssistant";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
 import { AuthProvider } from "@/components/AuthProvider";
 import { ShoppingListProvider } from "@/hooks/useShoppingList";
@@ -78,6 +79,7 @@ export default function RootLayout({
             <main className="flex min-h-0 flex-1 flex-col">{children}</main>
             <SiteFooter links={footerLinks} />
             <PwaInstall />
+            <SetrikAssistant />
           </ShoppingListProvider>
         </AuthProvider>
       </body>
