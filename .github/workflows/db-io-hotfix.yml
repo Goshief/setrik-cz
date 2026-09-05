@@ -9,6 +9,9 @@ on:
       - "src/lib/supabaseAdmin.ts"
       - "src/lib/supabase/resilientFetch.ts"
       - "src/app/produkt/**"
+      - "src/app/nabidky/**"
+      - "src/app/muj-nakupni-seznam/**"
+      - "src/app/nabidkova-karta/**"
       - "src/app/stav/**"
       - "src/lib/shoppingPlan.singleStore.test.ts"
       - ".github/workflows/db-io-hotfix.yml"
@@ -41,7 +44,7 @@ jobs:
       - name: Lint
         run: npm run lint
       - name: Test release-critical logic
-        run: npx vitest run src/lib/fetchOffersUserFeed.test.ts src/lib/fetchOffersVisible.test.ts src/lib/loadHomeOffersFeed.test.ts src/lib/setrikAssistant.test.ts src/lib/shoppingListExchange.test.ts
+        run: npx vitest run src/lib/fetchOffersUserFeed.test.ts src/lib/fetchOffersVisible.test.ts src/lib/loadHomeOffersFeed.test.ts src/lib/setrikAssistant.test.ts src/lib/shoppingListExchange.test.ts src/app/nabidky/[slug]/OfferDetailShoppingControls.test.ts
       - name: Typecheck
         run: npm run typecheck
       - name: Build
@@ -62,10 +65,6 @@ jobs:
             for attempt in 1 2 3 4 5 6; do
               code=$(curl --silent --show-error --location --max-time 60 \
                 --header "Cache-Control: no-cache, no-store" \
-                --output "$file" --write-out '%{http_code}' \
-                "${url}${url#*\?}" >/dev/null 2>&1 || true)
-              code=$(curl --silent --show-error --location --max-time 60 \
-                --header "Cache-Control: no-cache, no-store" \
                 --output "$file" --write-out '%{http_code}' "$url") || true
               if [[ "$code" == "200" ]] && grep -q "$pattern" "$file"; then
                 return 0
@@ -81,5 +80,6 @@ jobs:
           require_url_text "https://setrik.cz/stav?__release=${GITHUB_RUN_ID}" "15. Průvodce Šetříkem" "Release status page is not deployed"
           require_url_text "https://setrik.cz/manifest.webmanifest?__release=${GITHUB_RUN_ID}" "pwa-icon.svg" "PWA manifest is not deployed"
           require_url_text "https://setrik.cz/sw.js?__release=${GITHUB_RUN_ID}" "setrik-shell-v2" "Service worker is not deployed"
+          require_url_text "https://setrik.cz/nabidky/susenky-opavia-150-g-penny-513?__release=${GITHUB_RUN_ID}" "Povolit oznámení v prohlížeči" "Price alert notification control is not deployed on primary offer detail"
 
           echo "Current Setrik feature release is deployed and production markers are present"
