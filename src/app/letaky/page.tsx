@@ -8,9 +8,15 @@ import styles from "./letaky.module.css";
 export const revalidate = 900;
 
 export const metadata: Metadata = {
-  title: "Aktuální akční letáky | Šetřík",
-  description: "Aktuální celé letáky obchodů na jednom místě.",
+  title: "Aktuální akční letáky obchodů | Šetřík",
+  description: "Prohlédněte si celé aktuální akční letáky Lidl, Kaufland, Billa, Penny, Albert, Tesco, Globus a dalších obchodů přímo na Šetříku.",
   alternates: { canonical: "/letaky" },
+  openGraph: {
+    type: "website",
+    title: "Aktuální akční letáky | Šetřík",
+    description: "Celé aktuální letáky obchodů na jednom místě.",
+    url: "/letaky",
+  },
 };
 
 function LoadingFallback() {
@@ -25,28 +31,45 @@ function LoadingFallback() {
   );
 }
 
+function CatalogStructuredData({ leaflets }: { leaflets: ActiveLeaflet[] }) {
+  const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://setrik.cz").replace(/\/$/, "");
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "Aktuální akční letáky",
+    url: `${site}/letaky`,
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: leaflets.length,
+      itemListElement: leaflets.slice(0, 50).map((leaflet, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        url: `${site}${leaflet.href}`,
+        name: `${leaflet.retailerName} – ${leaflet.title}`,
+      })),
+    },
+  };
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />;
+}
+
 export default async function LetakyPage() {
   let initialLeaflets: ActiveLeaflet[] = [];
   let initialUnavailable = false;
-
   try {
     const loaded = await loadActiveLeaflets();
-    if (loaded.kind === "ok") {
-      initialLeaflets = loaded.leaflets;
-    } else {
-      initialUnavailable = true;
-    }
+    initialLeaflets = loaded.leaflets;
+    initialUnavailable = loaded.unavailable;
   } catch (error) {
     console.error("[letaky] initial catalog load failed", error);
     initialUnavailable = true;
   }
 
   return (
-    <Suspense fallback={<LoadingFallback />}>
-      <LetakyCatalogClient
-        initialLeaflets={initialLeaflets}
-        initialUnavailable={initialUnavailable}
-      />
-    </Suspense>
+    <>
+      <CatalogStructuredData leaflets={initialLeaflets} />
+      <Suspense fallback={<LoadingFallback />}>
+        <LetakyCatalogClient initialLeaflets={initialLeaflets} initialUnavailable={initialUnavailable} />
+      </Suspense>
+    </>
   );
 }
