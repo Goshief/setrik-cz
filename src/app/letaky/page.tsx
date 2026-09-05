@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { leafletFileApiPath } from "@/lib/activeLeaflet";
 import { loadActiveLeaflets } from "@/lib/loadActiveLeaflets";
 
 export const dynamic = "force-dynamic";
@@ -12,41 +13,82 @@ export const metadata: Metadata = {
 
 type Props = { searchParams: Promise<{ retailer?: string }> };
 
+const SUPPORTED_RETAILERS = [
+  ["billa", "Billa"],
+  ["lidl", "Lidl"],
+  ["kaufland", "Kaufland"],
+  ["penny", "Penny"],
+  ["albert", "Albert"],
+] as const;
+
 export default async function LetakyPage({ searchParams }: Props) {
   const params = await searchParams;
   const selected = (params.retailer ?? "").trim().toLowerCase();
   const result = await loadActiveLeaflets();
-  const retailers = [...new Map(result.leaflets.map((leaflet) => [leaflet.retailerId, leaflet.retailerName])).entries()].sort((a,b) => a[1].localeCompare(b[1], "cs"));
-  const validSelected = selected && retailers.some(([id]) => id === selected) ? selected : "";
+  const counts = new Map<string, number>();
+  for (const leaflet of result.leaflets) counts.set(leaflet.retailerId, (counts.get(leaflet.retailerId) ?? 0) + 1);
+  const validSelected = selected && SUPPORTED_RETAILERS.some(([id]) => id === selected) ? selected : "";
   const visible = validSelected ? result.leaflets.filter((leaflet) => leaflet.retailerId === validSelected) : result.leaflets;
 
   return (
-    <main style={{width:"min(1180px, calc(100% - 32px))",margin:"0 auto",padding:"28px 0 56px"}}>
-      <header style={{display:"grid",gap:8,marginBottom:20}}>
-        <p style={{margin:0,fontWeight:800,color:"#166534",textTransform:"uppercase",letterSpacing:".08em",fontSize:".78rem"}}>Aktuální celé letáky</p>
-        <h1 style={{margin:0}}>Akční letáky</h1>
-        <p style={{margin:0,color:"#64748b"}}>Vyberte obchod a otevřete celý aktuální leták přímo na Šetříku.</p>
+    <main style={{width:"min(1180px, calc(100% - 32px))",margin:"0 auto",padding:"30px 0 64px"}}>
+      <header style={{display:"grid",gap:10,marginBottom:28,maxWidth:760}}>
+        <p style={{margin:0,fontWeight:900,color:"#166534",textTransform:"uppercase",letterSpacing:".09em",fontSize:".78rem"}}>Letáky tento týden</p>
+        <h1 style={{margin:0,fontSize:"clamp(2rem,5vw,3.6rem)",lineHeight:1}}>Co je tento týden v akci?</h1>
+        <p style={{margin:0,color:"#64748b",fontSize:"1.05rem",lineHeight:1.55}}>Projdi si aktuální celé letáky obchodů, otevři konkrétní leták a listuj jím přímo na Šetříku.</p>
       </header>
-      {!result.unavailable && retailers.length ? (
-        <nav aria-label="Filtrovat letáky podle obchodu" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:22}}>
-          <Link href="/letaky">Všechny ({result.leaflets.length})</Link>
-          {retailers.map(([id,name]) => <Link key={id} href={`/letaky?retailer=${encodeURIComponent(id)}`}>{name} ({result.leaflets.filter((leaflet)=>leaflet.retailerId===id).length})</Link>)}
+
+      <section aria-label="Vyber obchod" style={{marginBottom:28}}>
+        <h2 style={{fontSize:"1rem",margin:"0 0 12px"}}>Vyber obchod</h2>
+        <nav aria-label="Filtrovat letáky podle obchodu" style={{display:"flex",gap:10,flexWrap:"wrap"}}>
+          <Link href="/letaky" aria-current={!validSelected ? "page" : undefined} style={filterStyle(!validSelected)}>
+            <span style={bubbleStyle}>Vše</span><span>Všechny obchody</span><b>{result.leaflets.length}</b>
+          </Link>
+          {SUPPORTED_RETAILERS.map(([id,name]) => {
+            const active = validSelected === id;
+            const count = counts.get(id) ?? 0;
+            return (
+              <Link key={id} href={`/letaky?retailer=${encodeURIComponent(id)}`} aria-current={active ? "page" : undefined} style={filterStyle(active)}>
+                <span style={bubbleStyle}>{name.slice(0,1)}</span><span>{name}</span><b>{count}</b>
+              </Link>
+            );
+          })}
         </nav>
-      ) : null}
+      </section>
+
+      <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:16,marginBottom:14}}>
+        <h2 style={{margin:0}}>Všechny aktivní letáky</h2>
+        <strong style={{color:"#166534"}}>{visible.length} {visible.length === 1 ? "aktivní leták" : "aktivních letáků"}</strong>
+      </div>
+
       {result.unavailable ? <p>Aktuální letáky jsou dočasně nedostupné.</p> : null}
-      {!result.unavailable && result.leaflets.length === 0 ? <p>Aktuálně nemáme žádný platný leták k zobrazení.</p> : null}
-      <section aria-label="Aktuální letáky" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:14}}>
+      {!result.unavailable && visible.length === 0 ? (
+        <div style={{border:"1px solid #e2e8f0",borderRadius:18,padding:"34px 24px",background:"#fff",textAlign:"center"}}>
+          <h3 style={{margin:"0 0 8px"}}>Pro tento výběr žádné letáky nemáme</h3>
+          <p style={{margin:"0 0 18px",color:"#64748b"}}>Zvol jiný obchod nebo se vrať na „Všechny obchody“.</p>
+          <Link href="/letaky" style={{fontWeight:800}}>Vyčistit filtr</Link>
+        </div>
+      ) : null}
+
+      <section aria-label="Aktuální letáky" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:18}}>
         {visible.map((leaflet) => (
-          <Link key={leaflet.id} href={leaflet.href} style={{border:"1px solid #e2e8f0",borderRadius:16,overflow:"hidden",background:"#fff",color:"inherit",textDecoration:"none"}}>
-            <div style={{aspectRatio:"4/3",display:"grid",placeItems:"center",background:"#f1f5f9",overflow:"hidden"}}>
-              <strong style={{fontSize:"1.15rem"}}>{leaflet.retailerName}</strong>
+          <Link key={leaflet.id} href={leaflet.href} style={{border:"1px solid #e2e8f0",borderRadius:18,overflow:"hidden",background:"#fff",color:"inherit",textDecoration:"none",boxShadow:"0 8px 26px rgba(15,23,42,.06)"}}>
+            <div style={{aspectRatio:"3/4",display:"grid",placeItems:"center",background:"#f8fafc",overflow:"hidden",position:"relative"}}>
+              <iframe
+                src={`${leafletFileApiPath(leaflet.id)}#page=1&toolbar=0&navpanes=0&scrollbar=0`}
+                title={`Obálka letáku ${leaflet.retailerName}`}
+                loading="lazy"
+                tabIndex={-1}
+                aria-hidden="true"
+                style={{width:"100%",height:"100%",border:0,pointerEvents:"none",background:"#fff"}}
+              />
+              <span style={{position:"absolute",left:10,top:10,background:"rgba(255,255,255,.94)",border:"1px solid #e2e8f0",borderRadius:999,padding:"6px 9px",fontWeight:900,fontSize:".78rem"}}>{leaflet.retailerName}</span>
             </div>
-            <div style={{display:"grid",gap:5,padding:12}}>
-              <strong>{leaflet.retailerName}</strong>
-              <span>{leaflet.title}</span>
-              <b>Platí {leaflet.validLabel}</b>
+            <div style={{display:"grid",gap:6,padding:14}}>
+              <strong style={{fontSize:"1.02rem"}}>{leaflet.title}</strong>
+              <span style={{color:"#64748b"}}>Platí {leaflet.validLabel}</span>
               {leaflet.pageCount ? <small>{leaflet.pageCount} stran</small> : null}
-              <small>{leaflet.hasStoredDocument ? "Celý dokument na Šetříku" : "Aktuální oficiální leták"}</small>
+              <b style={{color:"#166534"}}>Otevřít celý leták →</b>
             </div>
           </Link>
         ))}
@@ -54,3 +96,15 @@ export default async function LetakyPage({ searchParams }: Props) {
     </main>
   );
 }
+
+function filterStyle(active: boolean): React.CSSProperties {
+  return {
+    display:"inline-flex",alignItems:"center",gap:8,padding:"8px 11px 8px 8px",borderRadius:999,
+    border: active ? "2px solid #166534" : "1px solid #dbe4ee",background: active ? "#f0fdf4" : "#fff",
+    color:"inherit",textDecoration:"none",fontWeight:800,
+  };
+}
+
+const bubbleStyle: React.CSSProperties = {
+  width:32,height:32,borderRadius:"50%",display:"grid",placeItems:"center",background:"#ecfdf5",color:"#166534",fontWeight:900,fontSize:".78rem",
+};
