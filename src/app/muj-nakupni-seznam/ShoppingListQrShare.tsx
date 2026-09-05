@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { QrCode } from "lucide-react";
+import { Copy, Facebook, Mail, QrCode, Share2 } from "lucide-react";
 import { useShoppingList } from "@/hooks/useShoppingList";
 import { encodeSharedShoppingList } from "@/lib/shoppingListExchange";
 
@@ -10,6 +10,7 @@ const MAX_QR_URL_LENGTH = 3500;
 export function ShoppingListQrShare() {
   const { entries } = useShoppingList();
   const [visible, setVisible] = useState(false);
+  const [status, setStatus] = useState("");
 
   const shareUrl = useMemo(() => {
     if (typeof window === "undefined" || entries.length === 0) return "";
@@ -21,6 +22,39 @@ export function ShoppingListQrShare() {
   const qrSrc = visible && shareUrl && !tooLong
     ? `https://quickchart.io/qr?size=280&margin=2&text=${encodeURIComponent(shareUrl)}`
     : "";
+  const shareText = "Můj nákupní seznam ze Šetříku";
+
+  async function nativeShare() {
+    if (!shareUrl) return;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: "Šetřík – nákupní seznam",
+          text: shareText,
+          url: shareUrl,
+        });
+        setStatus("Sdílení otevřeno.");
+        return;
+      } catch (error) {
+        if ((error as DOMException)?.name === "AbortError") return;
+      }
+    }
+    await copyLink();
+  }
+
+  async function copyLink() {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setStatus("Odkaz zkopírován.");
+    } catch {
+      setStatus("Odkaz se nepodařilo zkopírovat. Zkuste systémové sdílení.");
+    }
+  }
+
+  function openShare(url: string) {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
 
   if (entries.length === 0) return null;
 
@@ -30,9 +64,9 @@ export function ShoppingListQrShare() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="mb-1 text-sm font-semibold uppercase tracking-wide text-emerald-700">Sdílení seznamu</p>
-            <h2 id="shopping-list-qr-title" className="text-xl font-bold text-slate-900">QR kód nákupního seznamu</h2>
+            <h2 id="shopping-list-qr-title" className="text-xl font-bold text-slate-900">Pošlete nákupní seznam dál</h2>
             <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              Po naskenování se otevře stejný sdílecí odkaz jako u tlačítka Sdílet. QR se načte až po vašem kliknutí.
+              Sdílejte odkaz, e-mail, WhatsApp, Facebook nebo QR kód. Příjemci se otevře stejný seznam v Šetříku.
             </p>
           </div>
           <button
@@ -46,9 +80,52 @@ export function ShoppingListQrShare() {
           </button>
         </div>
 
+        <div className="mt-4 flex flex-wrap gap-2" aria-label="Možnosti sdílení nákupního seznamu">
+          <button
+            type="button"
+            onClick={() => void nativeShare()}
+            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white"
+          >
+            <Share2 size={17} aria-hidden="true" />
+            Sdílet…
+          </button>
+          <button
+            type="button"
+            onClick={() => void copyLink()}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800"
+          >
+            <Copy size={17} aria-hidden="true" />
+            Kopírovat odkaz
+          </button>
+          <a
+            href={`mailto:?subject=${encodeURIComponent("Nákupní seznam ze Šetříku")}&body=${encodeURIComponent(`${shareText}\n\n${shareUrl}`)}`}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800"
+          >
+            <Mail size={17} aria-hidden="true" />
+            E-mail
+          </a>
+          <button
+            type="button"
+            onClick={() => openShare(`https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`)}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800"
+          >
+            WhatsApp
+          </button>
+          <button
+            type="button"
+            onClick={() => openShare(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`)}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800"
+          >
+            <Facebook size={17} aria-hidden="true" />
+            Facebook
+          </button>
+        </div>
+
+        {status ? <p className="mt-3 text-sm font-medium text-emerald-800" role="status">{status}</p> : null}
+
         {tooLong ? (
           <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900" role="status">
-            Tento seznam je pro spolehlivý QR kód příliš dlouhý. Použijte klasické tlačítko Sdílet a pošlete odkaz.
+            Tento seznam je pro spolehlivý QR kód příliš dlouhý. Ostatní možnosti sdílení zůstávají dostupné.
           </p>
         ) : null}
 
