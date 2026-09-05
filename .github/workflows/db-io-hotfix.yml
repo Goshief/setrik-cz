@@ -1,0 +1,65 @@
+name: DB IO hotfix deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/lib/fetchOffersUserFeed.ts"
+      - "src/app/produkt/[slug]/PriceAlertControl.tsx"
+      - ".github/workflows/db-io-hotfix.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-io-hotfix-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: a3ade7c4621e226f23fe0d3dae611ef6
+      NEXT_PUBLIC_SUPABASE_URL: https://qeemacnpokbklmmyidet.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: sb_publishable_d392UrVAYOMnDM62ZAU9jw_APyU3OJj
+      HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Test DB feed hotfix
+        run: npx vitest run src/lib/fetchOffersUserFeed.test.ts src/lib/fetchOffersVisible.test.ts src/lib/loadHomeOffersFeed.test.ts
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+      - name: Cloudflare build
+        run: npm run cf:build
+      - name: Deploy to Cloudflare
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx wrangler deploy --keep-vars
+      - name: Verify production is responding
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl --silent --show-error --location --max-time 60 \
+              --header "Cache-Control: no-cache, no-store" \
+              --output /tmp/home --write-out '%{http_code}' \
+              "https://setrik.cz/?__db_io_hotfix=${GITHUB_RUN_ID}-${attempt}") || true
+            if [[ "$code" == "200" ]] && grep -q "Kategorie" /tmp/home; then
+              exit 0
+            fi
+            sleep 3
+          done
+          cat /tmp/home || true
+          exit 1
