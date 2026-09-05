@@ -34,6 +34,7 @@ export type ActiveLeafletDocument = {
   createdAt: string | null;
   storageBucket: string | null;
   storagePath: string | null;
+  hasStoredDocumentHint: boolean;
   pageCount: number | null;
   filename: string | null;
   processingStatus: string | null;
@@ -121,6 +122,13 @@ function intOrNull(value: unknown): number | null {
   return Number.isFinite(n) && n > 0 ? Math.trunc(n) : null;
 }
 
+function bool(value: unknown): boolean {
+  if (value === true) return true;
+  if (value === false || value == null) return false;
+  const normalized = text(value).toLowerCase();
+  return normalized === "true" || normalized === "t" || normalized === "1";
+}
+
 export function leafletDedupeKey(
   doc: Pick<
     ActiveLeafletDocument,
@@ -190,6 +198,7 @@ export function parseActiveLeafletDocument(raw: unknown): ActiveLeafletDocument 
     createdAt: text(row.created_at) || null,
     storageBucket,
     storagePath,
+    hasStoredDocumentHint: bool(row.has_stored_document),
     pageCount: intOrNull(row.page_count),
     filename,
     processingStatus: text(row.processing_status) || null,
@@ -198,7 +207,7 @@ export function parseActiveLeafletDocument(raw: unknown): ActiveLeafletDocument 
 }
 
 export function toPublicActiveLeaflet(doc: ActiveLeafletDocument): ActiveLeaflet {
-  const hasStoredDocument = Boolean(doc.storagePath);
+  const hasStoredDocument = Boolean(doc.storagePath) || doc.hasStoredDocumentHint;
   return {
     id: doc.id,
     retailerId: doc.retailerId,
