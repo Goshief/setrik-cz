@@ -1,8 +1,7 @@
 import Link from "next/link";
-import type { OfferRow } from "@/lib/offerDisplay";
-import { buildOfferSlug } from "@/lib/offerSlug";
-import { offerCardMapKey } from "@/lib/offerId";
 import type { ProductCardData } from "@/components/prehled/types";
+import type { ActiveLeaflet } from "@/lib/activeLeaflet";
+import type { OfferRow } from "@/lib/offerDisplay";
 import { HomeRecommendedProductsLive } from "./HomeRecommendedProductsLive";
 import styles from "./HomeCenitoBlocks.module.css";
 
@@ -38,22 +37,6 @@ const approvedCategoryImages: Record<string, string> = {
   pets: "/category-images/pets.svg",
 };
 
-const fallbackLeafletStores = [
-  ["Lidl", "lidl"],
-  ["Kaufland", "kaufland"],
-  ["Billa", "billa"],
-  ["Albert", "albert"],
-] as const;
-
-function storeName(offer: OfferRow): string {
-  return String(
-    (offer as unknown as Record<string, unknown>).store_name ??
-      (offer as unknown as Record<string, unknown>).store ??
-      offer.store_id ??
-      "Akční nabídka",
-  );
-}
-
 export function HomeCategoriesBlock({ embedded = false }: { embedded?: boolean }) {
   if (!embedded) return null;
 
@@ -88,9 +71,17 @@ export function HomeCategoriesBlock({ embedded = false }: { embedded?: boolean }
   );
 }
 
-export function HomeLeafletsBlock({ offers }: { offers: OfferRow[] }) {
-  const leafletOffers = offers.slice(0, 8);
-  const showFallback = leafletOffers.length === 0;
+export function HomeLeafletsBlock({
+  leaflets,
+  unavailable = false,
+  loading = false,
+}: {
+  leaflets: ActiveLeaflet[];
+  unavailable?: boolean;
+  loading?: boolean;
+}) {
+  const visibleLeaflets = leaflets.slice(0, 8);
+  const state = loading ? "loading" : unavailable ? "unavailable" : visibleLeaflets.length > 0 ? "live" : "empty";
 
   return (
     <section className={styles.section} aria-labelledby="home-leaflets-heading">
@@ -99,41 +90,40 @@ export function HomeLeafletsBlock({ offers }: { offers: OfferRow[] }) {
           <h2 id="home-leaflets-heading" className={styles.heading}>Akční letáky</h2>
           <p className={styles.lead}>Aktuální akce z obchodů, které má Šetřík právě v nabídce.</p>
         </div>
-        <Link href="/akce" className={styles.moreLink}>Všechny akce</Link>
+        <Link href="/letaky" className={styles.moreLink}>Všechny akce</Link>
       </div>
-      <div className={styles.leafletGrid} data-home-leaflets-state={showFallback ? "fallback" : "live"}>
-        {showFallback ? fallbackLeafletStores.map(([name, slug]) => (
-          <Link key={`leaflet-store-${slug}`} href={`/obchody/${slug}`} className={styles.leafletCard}>
+
+      <div className={styles.leafletGrid} data-home-leaflets-state={state}>
+        {visibleLeaflets.map((leaflet) => (
+          <Link key={leaflet.id} href={leaflet.href} className={styles.leafletCard}>
             <div className={styles.leafletVisual}>
-              <span className={styles.leafletFallback}>{name}</span>
+              {leaflet.coverHref ? (
+                <img
+                  src={leaflet.coverHref}
+                  alt={`${leaflet.retailerName} – ${leaflet.title}`}
+                  className={styles.leafletImage}
+                  loading="lazy"
+                />
+              ) : (
+                <span className={styles.leafletFallback}>{leaflet.retailerName}</span>
+              )}
             </div>
             <div className={styles.leafletBody}>
-              <strong>{name}</strong>
-              <span>Akční nabídky obchodu</span>
-              <b>Zobrazit akce</b>
+              <strong>{leaflet.retailerName}</strong>
+              <span>{leaflet.title}</span>
+              <b>{leaflet.validLabel}</b>
             </div>
           </Link>
-        )) : leafletOffers.map((offer, index) => {
-          const record = offer as unknown as Record<string, unknown>;
-          const image = typeof record.image_url === "string" ? record.image_url : typeof record.image === "string" ? record.image : "";
-          const name = String(record.product_name ?? record.name ?? record.extracted_name ?? "Akční nabídka");
-          const rawPrice = record.price ?? record.price_total ?? record.price_after_sale;
-          const price = rawPrice == null ? "" : `${String(rawPrice).replace(".", ",")} Kč`;
-          const href = `/nabidky/${buildOfferSlug(offer)}`;
-          return (
-            <Link key={`${offerCardMapKey(offer)}-${index}`} href={href} className={styles.leafletCard}>
-              <div className={styles.leafletVisual}>
-                {image ? <img src={image} alt="" className={styles.leafletImage} loading="lazy" /> : <span className={styles.leafletFallback}>AKCE</span>}
-              </div>
-              <div className={styles.leafletBody}>
-                <strong>{storeName(offer)}</strong>
-                <span>{name}</span>
-                {price ? <b>{price}</b> : null}
-              </div>
-            </Link>
-          );
-        })}
+        ))}
       </div>
+
+      {loading ? <p className={styles.leafletStatus}>Načítáme aktuální letáky…</p> : null}
+      {!loading && unavailable ? (
+        <p className={styles.leafletStatus}>Aktuální letáky jsou dočasně nedostupné.</p>
+      ) : null}
+      {!loading && !unavailable && visibleLeaflets.length === 0 ? (
+        <p className={styles.leafletStatus}>Aktuálně nemáme žádný platný leták k zobrazení.</p>
+      ) : null}
     </section>
   );
 }
