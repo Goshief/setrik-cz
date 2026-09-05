@@ -43,7 +43,7 @@ export async function ingestRetailerLeaflets(adapter: LeafletRetailerAdapter, op
       try { const coverBytes = await options.coverRenderer(pdfBytes); if (coverBytes?.length) { await options.writer.upload({ bucket: LEAFLET_STORAGE_BUCKET, path: coverPath, bytes: coverBytes, contentType: "image/webp" }); coverWritten = coverPath; } else notes.push("cover-renderer-empty"); }
       catch { notes.push("cover-renderer-failed"); }
     } else notes.push("cover-renderer-missing");
-    const inserted = await options.writer.insertDocument({ retailer_id: leaflet.retailerId, source_url: leaflet.sourceUrl, internal_leaflet_key: leaflet.internalLeafletKey, valid_from: leaflet.validFrom, valid_to: leaflet.validTo, storage_bucket: LEAFLET_STORAGE_BUCKET, storage_path: storagePath, page_count: pageCount, filename: leaflet.filename, processing_status: "ready" });
+    const inserted = await options.writer.insertDocument({ retailer_id: leaflet.retailerId, source_url: leaflet.sourceUrl, internal_leaflet_key: leaflet.internalLeafletKey, region_key: leaflet.regionKey ?? null, valid_from: leaflet.validFrom, valid_to: leaflet.validTo, storage_bucket: LEAFLET_STORAGE_BUCKET, storage_path: storagePath, page_count: pageCount, filename: leaflet.filename, processing_status: "ready" });
     items.push(itemResult(leaflet, { action: "inserted", pageCount, storagePath, coverPath: coverWritten, publishable: true, notes: [...notes, `id=${inserted.id}`] }));
   }
   return { retailerId: adapter.retailerId, listingUrls: adapter.listingUrls, needsLiveSelector: adapter.needsLiveSelector, items };
