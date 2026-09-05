@@ -10,12 +10,17 @@ type QueueRow = {
   created_at: string | null;
 };
 
-type DecisionRow = {
-  offer_id: string | number;
+type ReviewContextRow = {
+  offer_id: string;
+  store_id: string;
+  extracted_name: string | null;
+  image_url: string | null;
+  product_family_key: string | null;
+  store_product_id: string | null;
   product_id: string | null;
   score: number | string | null;
   margin: number | string | null;
-  status: string;
+  decision_status: string | null;
   reasons: unknown;
   candidates: unknown;
 };
@@ -95,23 +100,17 @@ export async function GET(request: Request) {
     .filter((id): id is string => id !== null);
   if (!offerIds.length) return NextResponse.json({ ok: true, items: [], total: 0 });
 
-  const [{ data: offers, error: offersError }, { data: decisions, error: decisionsError }] = await Promise.all([
-    supabase
-      .from("offers_raw")
-      .select("id,store_id,extracted_name,image_url,product_family_key,store_product_id")
-      .in("id", offerIds),
-    supabase
-      .from("product_match_decisions")
-      .select("offer_id,product_id,score,margin,status,reasons,candidates")
-      .in("offer_id", offerIds),
-  ]);
-  if (offersError) return NextResponse.json({ ok: false, error: offersError.message }, { status: 500 });
-  if (decisionsError) return NextResponse.json({ ok: false, error: decisionsError.message }, { status: 500 });
+  // The RPC casts PostgreSQL bigint IDs to text before JSON serialization, so
+  // offer IDs remain lossless even after they grow past Number.MAX_SAFE_INTEGER.
+  const { data: contextData, error: contextError } = await supabase.rpc("get_product_match_review_context", {
+    p_offer_ids: offerIds,
+  });
+  if (contextError) return NextResponse.json({ ok: false, error: contextError.message }, { status: 500 });
 
-  const decisionRows = (decisions ?? []) as DecisionRow[];
+  const contextRows = (contextData ?? []) as ReviewContextRow[];
   const productIds = Array.from(
     new Set(
-      decisionRows.flatMap((row) => [row.product_id ?? "", ...candidateIds(row.candidates)]).filter(Boolean),
+      contextRows.flatMap((row) => [row.product_id ?? "", ...candidateIds(row.candidates)]).filter(Boolean),
     ),
   );
   let products: ProductRow[] = [];
@@ -124,28 +123,41 @@ export async function GET(request: Request) {
     products = (result.data ?? []) as ProductRow[];
   }
 
-  const offerById = new Map((offers ?? []).map((row) => [String(row.id), row]));
-  const decisionById = new Map(decisionRows.map((row) => [String(row.offer_id), row]));
+  const contextById = new Map(contextRows.map((row) => [row.offer_id, row]));
   const productById = new Map(products.map((row) => [row.id, row]));
 
   const items = queue.flatMap((row) => {
     const offerId = normalizeOfferId(row.entity_id);
     if (!offerId) return [];
-    const offer = offerById.get(offerId);
-    if (!offer) return [];
-    const decision = decisionById.get(offerId);
-    const ids = decision ? candidateIds(decision.candidates) : [];
+    const context = contextById.get(offerId);
+    if (!context) return [];
+    const ids = candidateIds(context.candidates);
     const candidates = ids.flatMap((id) => {
       const product = productById.get(id);
       if (!product) return [];
-      return [{ ...product, score: candidateScore(decision?.candidates, id) }];
+      return [{ ...product, score: candidateScore(context.candidates, id) }];
     });
     return [{
-      offer: { ...offer, id: offerId },
+      offer: {
+        id: offerId,
+        store_id: context.store_id,
+        extracted_name: context.extracted_name,
+        image_url: context.image_url,
+        product_family_key: context.product_family_key,
+        store_product_id: context.store_product_id,
+      },
       risk: row.risk,
       reason: row.reason,
       createdAt: row.created_at,
-      decision: decision ?? null,
+      decision: context.decision_status == null ? null : {
+        offer_id: offerId,
+        product_id: context.product_id,
+        score: context.score,
+        margin: context.margin,
+        status: context.decision_status,
+        reasons: context.reasons,
+        candidates: context.candidates,
+      },
       candidates,
     }];
   });
