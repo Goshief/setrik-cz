@@ -13,6 +13,7 @@ type StoredAlert = {
   targetPrice: number;
   productName: string;
   updatedAt: string;
+  lastNotifiedPrice?: number | null;
 };
 
 const STORAGE_PREFIX = "setrik:price-alert:";
@@ -28,6 +29,22 @@ function formatKc(value: number): string {
   }).format(value)} Kč`;
 }
 
+function readStoredAlert(productKey: string): StoredAlert | null {
+  try {
+    const raw = window.localStorage.getItem(storageKey(productKey));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredAlert;
+    if (!Number.isFinite(parsed.targetPrice) || parsed.targetPrice <= 0) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredAlert(productKey: string, alert: StoredAlert): void {
+  window.localStorage.setItem(storageKey(productKey), JSON.stringify(alert));
+}
+
 export function PriceAlertControl({ productKey, productName, currentPrice }: Props) {
   const [targetPrice, setTargetPrice] = useState<string>("");
   const [savedTarget, setSavedTarget] = useState<number | null>(null);
@@ -35,20 +52,13 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
 
   useEffect(() => {
     let cancelled = false;
-    try {
-      const raw = window.localStorage.getItem(storageKey(productKey));
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as StoredAlert;
-      if (Number.isFinite(parsed.targetPrice) && parsed.targetPrice > 0) {
-        queueMicrotask(() => {
-          if (cancelled) return;
-          setSavedTarget(parsed.targetPrice);
-          setTargetPrice(String(parsed.targetPrice));
-        });
-      }
-    } catch {
-      // Ignore corrupted local data and let the user save a fresh alert.
-    }
+    const parsed = readStoredAlert(productKey);
+    if (!parsed) return;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setSavedTarget(parsed.targetPrice);
+      setTargetPrice(String(parsed.targetPrice));
+    });
     return () => {
       cancelled = true;
     };
@@ -58,6 +68,29 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
     () => savedTarget != null && currentPrice != null && currentPrice <= savedTarget,
     [savedTarget, currentPrice],
   );
+
+  useEffect(() => {
+    if (!reached || currentPrice == null) return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+
+    const stored = readStoredAlert(productKey);
+    if (!stored) return;
+    if (stored.lastNotifiedPrice != null && Math.abs(stored.lastNotifiedPrice - currentPrice) < 0.01) return;
+
+    try {
+      new Notification(`Šetřík: ${productName}`, {
+        body: `Cena klesla na ${formatKc(currentPrice)} a dosáhla vašeho limitu ${formatKc(stored.targetPrice)}.`,
+        icon: "/pwa-icon.svg",
+        tag: `setrik-price-alert-${productKey}`,
+      });
+      writeStoredAlert(productKey, {
+        ...stored,
+        lastNotifiedPrice: currentPrice,
+      });
+    } catch {
+      // Notification support differs by browser; inline status remains available.
+    }
+  }, [currentPrice, productKey, productName, reached]);
 
   const reachedStatus =
     reached && currentPrice != null
@@ -75,8 +108,9 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
       targetPrice: value,
       productName,
       updatedAt: new Date().toISOString(),
+      lastNotifiedPrice: null,
     };
-    window.localStorage.setItem(storageKey(productKey), JSON.stringify(payload));
+    writeStoredAlert(productKey, payload);
     setSavedTarget(value);
     setStatus(`Hlídač uložen pro cenu ${formatKc(value)}.`);
   }
@@ -98,12 +132,7 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
       setStatus("Oznámení nebyla povolena.");
       return;
     }
-    setStatus("Oznámení jsou povolena pro tuto návštěvu webu.");
-    if (reached && currentPrice != null) {
-      new Notification(`Šetřík: ${productName}`, {
-        body: `Cena je nyní ${formatKc(currentPrice)}.`,
-      });
-    }
+    setStatus("Oznámení jsou povolena. Šetřík vás upozorní při dosažení cílové ceny během návštěvy webu.");
   }
 
   return (
