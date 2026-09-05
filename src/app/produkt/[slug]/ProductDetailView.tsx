@@ -170,10 +170,29 @@ export function ProductDetailView({
       <ProductNearbyBranches branches={branches} />
 
       <section className={styles.panel} aria-labelledby="product-alternatives-title">
-        <div className={styles.heading}><div><h2 id="product-alternatives-title">Bezpečné alternativy</h2><p>Jde o podobné výrobky, ne o totožný produkt. Vždy je označujeme odděleně.</p></div><Link href="/muj-nakupni-seznam">Upravit pravidla alternativ</Link></div>
+        <div className={styles.heading}><div><h2 id="product-alternatives-title">Levnější alternativy</h2><p>Podobné výrobky ve stejné bezpečně povolené srovnávací skupině. Nejde o totožný produkt.</p></div><Link href="/muj-nakupni-seznam">Upravit pravidla alternativ</Link></div>
         {alternatives.length > 0 ? (
-          <ul className={styles.alternativeList}>{alternatives.map((offer) => <li key={offer.offerId}><div><strong>{offer.name}{offer.packaging ? ` · ${offer.packaging}` : ""}</strong><small>{offer.storeName} · Bezpečná alternativa, není stejný produkt</small></div><b>{kc(offer.mainPriceKc)}</b><Link href={offer.canonicalPath}>Zobrazit</Link></li>)}</ul>
-        ) : <p className={styles.empty} data-testid="product-alternatives-empty">Nemáme bezpečně doloženou alternativu odpovídající stejné produktové skupině.</p>}
+          <ul className={styles.alternativeList}>
+            {alternatives.map((offer) => {
+              const savingKc = bestPrice != null ? Math.max(0, bestPrice - offer.mainPriceKc) : 0;
+              const savingPct = bestPrice != null && bestPrice > 0 && savingKc > 0
+                ? Math.round((savingKc / bestPrice) * 100)
+                : 0;
+              return (
+                <li key={offer.offerId}>
+                  <div>
+                    <strong>{offer.name}{offer.packaging ? ` · ${offer.packaging}` : ""}</strong>
+                    <small>{offer.storeName} · Bezpečná alternativa, není stejný produkt</small>
+                    <small>Jednotková cena: {unitPrice(offer)}</small>
+                    {savingKc > 0.009 ? <small>Ušetříte {kc(savingKc)}{savingPct > 0 ? ` (${savingPct} %)` : ""}</small> : null}
+                  </div>
+                  <b>{kc(offer.mainPriceKc)}</b>
+                  <Link href={offer.canonicalPath}>Zobrazit</Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : <p className={styles.empty} data-testid="product-alternatives-empty">Nemáme bezpečně doloženou levnější alternativu odpovídající stejné produktové skupině.</p>}
       </section>
 
       <aside className={styles.notice}>Podobné alternativy zde nejsou vydávány za stejný produkt. Pravidla značky a balení nastavíte u položky v nákupním seznamu.</aside>
