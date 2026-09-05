@@ -18,6 +18,24 @@ export function parseShoppingAssistantLiveQuery(
   if (!raw) return null;
 
   const normalized = normalize(raw);
+
+  const localFeatureQuestion = [
+    "nakupni seznam",
+    "seznam",
+    "kosik",
+    "hlidac",
+    "historie ceny",
+    "setrik skore",
+    "notifik",
+    "oznamen",
+    "sdilet",
+    "sdileni",
+    "qr kod",
+    "pwa",
+    "nainstalovat",
+  ].some((token) => normalized.includes(token));
+  if (localFeatureQuestion) return null;
+
   const asksForLiveData = [
     "nejlevnejsi",
     "kde koupit",
@@ -44,6 +62,7 @@ export function parseShoppingAssistantLiveQuery(
     .replace(/\b(?:nejlevn[eě]j[sš][ií]|nejlep[sš][ií]|aktu[aá]ln[ií])\b/gi, " ")
     .replace(/\b(?:akce|sleva)\s+na\b/gi, " ")
     .replace(/\b(?:do|pod|max(?:im[aá]ln[eě])?|nejv[yý][sš]e)\s*\d+(?:[.,]\d+)?\s*(?:k[cč])?\b/gi, " ")
+    .replace(/\b(?:za\s+kg|za\s+litr|podle\s+jednotkov[eé]\s+ceny)\b/gi, " ")
     .replace(/[?!,:;]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
