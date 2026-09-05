@@ -1,0 +1,42 @@
+name: Leaflet ingest
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      retailer:
+        description: "Optional retailer id"
+        required: false
+        type: string
+
+concurrency:
+  group: leaflet-ingest-production
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install PDF renderer
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Ingest current leaflets
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RETAILER: ${{ inputs.retailer }}
+        run: |
+          if [ -n "$RETAILER" ]; then
+            npm run ingest:leaflets -- --apply --retailer="$RETAILER"
+          else
+            npm run ingest:leaflets -- --apply
+          fi
