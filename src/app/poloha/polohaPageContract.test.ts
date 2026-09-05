@@ -77,22 +77,17 @@ describe("/poloha page contract", () => {
     expect(branchFetches).toHaveLength(1);
   });
 
-  it("loads the first saved location immediately, then debounces later changes and reuses cache", () => {
+  it("uses the proven direct branch fetch for every meaningful location or radius change", () => {
     const picker = read("src/components/LocationPreferences.tsx");
-    expect(picker).toContain("BRANCH_QUERY_DEBOUNCE_MS = 650");
-    expect(picker).toContain("branchQueryInitializedRef");
-    expect(picker).toContain("if (!branchQueryInitializedRef.current)");
-    expect(picker).toContain("setBranchQuery(nextQuery)");
-    expect(picker).toContain("window.setTimeout");
-    expect(picker).toContain("function branchQueryKey");
-    expect(picker).toContain("branchCacheRef");
-    expect(picker).toContain("branchCacheRef.current.get(branchQuery.key)");
-    expect(picker).toContain("branchCacheRef.current.set(branchQuery.key, rows)");
-    expect(picker).toContain("BRANCH_CACHE_LIMIT = 24");
-    expect(picker).toContain("radius=${branchQuery.radiusKm}");
-    expect(picker).not.toContain("radius=${draft.radiusKm}");
+    expect(picker).toContain("radius=${draft.radiusKm}");
+    expect(picker).toContain("[draft.latitude, draft.longitude, draft.radiusKm]");
+    expect(picker).toContain("setBranches(payload.branches ?? [])");
+    expect(picker).not.toContain("BranchQuery");
+    expect(picker).not.toContain("branchQueryInitializedRef");
+    expect(picker).not.toContain("branchCacheRef");
+    expect(picker).not.toContain("BRANCH_QUERY_DEBOUNCE_MS");
+    expect(picker).not.toContain("BRANCH_CACHE_LIMIT");
     expect(picker).toContain('const branchCountLabel = branchesLoading && branches.length === 0 ? "…" : String(filteredBranches.length)');
-    expect(picker).toContain("branchesLoading && branches.length > 0");
     const branchFetches = picker.match(/fetch\(`\/api\/location\/branches\?/g) ?? [];
     expect(branchFetches).toHaveLength(1);
   });
