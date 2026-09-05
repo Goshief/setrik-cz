@@ -52,7 +52,7 @@ function entry(listKey: string, offerId: string, family: string): ShoppingListEn
     label: family,
     productFamilyKey: family,
     comparableGroupKey: family,
-  } as ShoppingListEntry;
+  } as unknown as ShoppingListEntry;
 }
 
 describe("shopping plan – cheapest single store", () => {
