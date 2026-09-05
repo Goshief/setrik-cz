@@ -6,6 +6,8 @@ on:
     paths:
       - "src/lib/fetchOffersUserFeed.ts"
       - "src/app/produkt/[slug]/PriceAlertControl.tsx"
+      - "src/app/produkt/[slug]/ProductDetailView.test.ts"
+      - "src/lib/shoppingPlan.singleStore.test.ts"
       - ".github/workflows/db-io-hotfix.yml"
   workflow_dispatch:
 
