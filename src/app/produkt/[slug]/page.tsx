@@ -83,8 +83,9 @@ async function loadProduct(slug: string) {
     viewModel.shopping.offer,
     ...candidates,
   ]).catch(() => new Map());
+  const priceHistorySnapshots = mergePriceHistorySnapshots(historyViews.values());
   const priceInsight = buildOfferPriceInsight(
-    mergePriceHistorySnapshots(historyViews.values()),
+    priceHistorySnapshots,
     offers[0]?.mainPriceKc ?? null,
   );
 
@@ -101,6 +102,7 @@ async function loadProduct(slug: string) {
     canonicalSlug,
     canonicalImage,
     priceInsight,
+    priceHistorySnapshots,
   };
 }
 
@@ -126,7 +128,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ProductDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const { viewModel, offers, alternatives, branches, canonicalImage, priceInsight } = await loadProduct(slug);
+  const {
+    viewModel,
+    offers,
+    alternatives,
+    branches,
+    canonicalImage,
+    priceInsight,
+    priceHistorySnapshots,
+  } = await loadProduct(slug);
   return (
     <ProductDetailView
       viewModel={viewModel}
@@ -135,6 +145,7 @@ export default async function ProductDetailPage({ params }: PageProps) {
       branches={branches}
       canonicalImage={canonicalImage}
       priceInsight={priceInsight}
+      priceHistorySnapshots={priceHistorySnapshots}
       concreteOfferPath={offerDetailPath(buildOfferSlug(viewModel.shopping.offer))}
     />
   );
