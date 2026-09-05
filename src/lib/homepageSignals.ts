@@ -17,7 +17,7 @@ import {
 } from "@/lib/sessionMemoryService";
 import {
   buildStorePreferenceProfile,
-  mergeStorePreferenceSignals,
+  type StorePreferenceOverride,
   type StorePreferenceProfile,
   type StorePreferenceSignal,
 } from "@/lib/storePreferenceEngine";
@@ -120,21 +120,6 @@ function isRecentTimestamp(value: string | null | undefined, maxAgeHours: number
   return Date.now() - ts <= maxAgeHours * 60 * 60 * 1000;
 }
 
-function dominantValue(values: string[]): string | null {
-  if (values.length === 0) return null;
-  const counts = new Map<string, number>();
-  for (const value of values) {
-    const normalized = value.trim().toLowerCase();
-    if (!normalized) continue;
-    counts.set(normalized, (counts.get(normalized) ?? 0) + 1);
-  }
-  const sorted = [...counts.entries()].sort((a, b) => {
-    if (b[1] !== a[1]) return b[1] - a[1];
-    return a[0].localeCompare(b[0], "cs");
-  });
-  return sorted[0]?.[0] ?? null;
-}
-
 function runtimeEventToStoreSignal(row: RuntimeEventRow): StorePreferenceSignal | null {
   const payload = row.payload ?? {};
   const storeId =
@@ -222,7 +207,6 @@ async function loadClickHistory(viewerKey: string | null): Promise<HomepageClick
     if (error) return emptyClickHistory(viewerKey);
 
     const rows = (data ?? []) as RuntimeEventRow[];
-
     const clickedOfferIds = new Set<string>();
     const clickedCategories = new Set<string>();
     const clickedBrands = new Set<string>();
@@ -280,8 +264,6 @@ async function loadStorePreferenceSignals(viewerKey: string | null): Promise<Sto
       .from("editorial_runtime_events")
       .select("entity_key, event_type, payload, happened_at")
       .eq("payload->>viewer_key", viewerKey)
-      // Two recent session-memory windows are enough for store affinity and avoid
-      // scanning roughly six months of JSON-filtered runtime events on every load.
       .gte("happened_at", new Date(Date.now() - SESSION_MEMORY_TTL_SECONDS * 1000 * 2).toISOString())
       .order("happened_at", { ascending: false })
       .limit(240);
@@ -303,18 +285,13 @@ export async function loadHomepageViewerSignals(): Promise<HomepageViewerSignals
   const storePreferenceResetCookie = cookieStore.get("setrik_store_preference_reset")?.value ?? null;
   const timezone = resolveTimezone(cookieStore.get("setrik_tz")?.value ?? null);
   const todayLocalYmd = toLocalYmd(new Date(), timezone);
-  const watchlistCookieIds = parseCookieArray(
-    cookieStore.get(WATCHLIST_COOKIE_KEY)?.value,
-  );
-  const shoppingListCookieHints = parseCookieArray(
-    cookieStore.get(SHOPPING_LIST_COOKIE_KEY)?.value,
-  );
+  const watchlistCookieIds = parseCookieArray(cookieStore.get(WATCHLIST_COOKIE_KEY)?.value);
+  const shoppingListCookieHints = parseCookieArray(cookieStore.get(SHOPPING_LIST_COOKIE_KEY)?.value);
 
   let watchlistProductKeys: string[] = [];
   let cartQueries: string[] = [];
   let cartItemCreatedAts: string[] = [];
   let cartSignalFromCookie = false;
-  const plannerStoreAffinity: string[] = [];
   let persona: HomepagePersona = "guest";
   let userId: string | null = null;
 
@@ -325,7 +302,6 @@ export async function loadHomepageViewerSignals(): Promise<HomepageViewerSignals
     if (user) {
       userId = user.id;
       persona = "logged_in";
-
       try {
         const admin = getSupabaseAdmin();
         const { data: watchlistRows, error: watchlistError } = await admin
@@ -333,7 +309,6 @@ export async function loadHomepageViewerSignals(): Promise<HomepageViewerSignals
           .select("product_key")
           .eq("user_id", user.id)
           .limit(60);
-
         if (!watchlistError) {
           watchlistProductKeys = (watchlistRows ?? [])
             .map((row) => String(row.product_key ?? "").trim())
@@ -383,30 +358,46 @@ export async function loadHomepageViewerSignals(): Promise<HomepageViewerSignals
   if (cartQueries.length > 0) persona = "cart_user";
 
   const watchlistProfiles = await loadWatchlistProfiles(watchlistProductKeys);
-  const viewerKey = buildViewerKey({
-    userId,
-    anonymousSessionId: viewerCookie,
-  });
+  const viewerKey = buildViewerKey(userId, viewerCookie);
   const clickHistory = await loadClickHistory(viewerKey);
   const storeSignals = await loadStorePreferenceSignals(viewerKey);
-  const storePreferenceProfile = buildStorePreferenceProfile(storeSignals);
   const explicitReset = storePreferenceResetCookie === "1";
-  const preferredStoreDecision = mergeStorePreferenceSignals({
-    explicitStoreId: preferredStoreCookie,
-    explicitReset,
-    plannerStoreIds: plannerStoreAffinity,
-    clickStoreIds: clickHistory.clickedStores,
-    storePreferenceProfile,
+  const nowIso = new Date().toISOString();
+  const overrides: StorePreferenceOverride[] = explicitReset
+    ? [{ storeId: null, mode: "reset", createdAt: nowIso, reason: "cookie_reset" }]
+    : preferredStoreCookie
+      ? [{ storeId: preferredStoreCookie, mode: "pin", createdAt: nowIso, reason: "preferred_store_cookie" }]
+      : [];
+  const storePreferenceProfile = buildStorePreferenceProfile({
+    viewerKey,
+    signals: storeSignals,
+    overrides,
+    mergeProvenance: [userId ? "authenticated_viewer" : "anonymous_viewer"],
   });
+  const preferredStoreId = storePreferenceProfile.preferredStoreId;
+  const preferredStoreSource: HomepageViewerSignals["preferredStoreSource"] =
+    explicitReset || !preferredStoreId
+      ? "none"
+      : preferredStoreCookie
+        ? "cookie"
+        : "store_affinity";
+
   const cartSignalFresh =
-    cartSignalFromCookie ||
-    cartItemCreatedAts.some((createdAt) => isRecentTimestamp(createdAt, 72));
+    cartSignalFromCookie || cartItemCreatedAts.some((createdAt) => isRecentTimestamp(createdAt, 72));
   const sessionMemorySnapshot = buildSessionMemorySnapshot({
     viewerKey,
-    cartQueries,
-    watchlistProductKeys,
-    clickedOfferIds: clickHistory.clickedOfferIds,
-    preferredStoreId: preferredStoreDecision.storeId,
+    sessionId: viewerCookie,
+    persona,
+    clickHistory: {
+      eventCount: clickHistory.eventCount,
+      clickedStores: clickHistory.clickedStores,
+      clickedCategories: clickHistory.clickedCategories,
+    },
+    cartItemCount: cartQueries.length,
+    watchlistCount: watchlistProductKeys.length,
+    preferredStoreId,
+    preferredStoreSource,
+    preferredStoreConfidence: storePreferenceProfile.confidence,
   });
 
   return {
@@ -424,8 +415,8 @@ export async function loadHomepageViewerSignals(): Promise<HomepageViewerSignals
     cartItemCount: cartQueries.length,
     cartSignalFresh,
     watchlistCount: watchlistProductKeys.length,
-    preferredStoreId: preferredStoreDecision.storeId,
-    preferredStoreSource: preferredStoreDecision.source,
+    preferredStoreId,
+    preferredStoreSource,
     storePreferenceProfile,
     timezone,
     todayLocalYmd,
