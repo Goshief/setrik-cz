@@ -67,6 +67,12 @@ export function ProductDetailView({
             {vm.identity.brand ? <span>Značka: <strong>{vm.identity.brand}</strong></span> : null}
             {vm.identity.category ? <span>Kategorie: <strong>{vm.identity.category}</strong></span> : null}
           </div>
+          {priceInsight.atHistoricalMinimum ? (
+            <div className={styles.historicalMinimumBadge} data-testid="historical-minimum-badge">
+              Na historickém minimu
+              {priceInsight.minimumPrice != null ? <span>{kc(priceInsight.minimumPrice)}</span> : null}
+            </div>
+          ) : null}
           {best ? (
             <p className={styles.best}>
               Nejlepší doložená aktuální cena: <strong>{kc(best.mainPriceKc)}</strong>
