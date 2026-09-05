@@ -21,7 +21,7 @@ export async function GET(_request: Request, { params }: Props) {
     const admin = getSupabaseAdmin();
     const { data: row, error } = await admin
       .from("leaflet_documents")
-      .select("retailer_id,storage_bucket,storage_path,filename,source_url,cover_storage_path,valid_from,valid_to")
+      .select("retailer_id,storage_bucket,storage_path,filename,cover_storage_path,valid_from,valid_to")
       .eq("id", id)
       .maybeSingle();
 
@@ -46,31 +46,28 @@ export async function GET(_request: Request, { params }: Props) {
 
     if (!coverPath && row.retailer_id) {
       const hash = shortPdfHash(row.storage_path) ?? shortPdfHash(row.filename);
-      let intakeQuery = admin
-        .from("leaflet_pdf_intake")
-        .select("batch_id,pdf_sha256")
-        .eq("store_id", row.retailer_id)
-        .order("created_at", { ascending: false })
-        .limit(20);
+      if (hash) {
+        const { data: intakes } = await admin
+          .from("leaflet_pdf_intake")
+          .select("batch_id,pdf_sha256")
+          .eq("store_id", row.retailer_id)
+          .order("created_at", { ascending: false })
+          .limit(50);
+        const intake = (intakes ?? []).find((item: { batch_id?: string | null; pdf_sha256?: string | null }) =>
+          Boolean(item?.batch_id) && String(item.pdf_sha256 ?? "").toLowerCase().startsWith(hash),
+        );
 
-      if (row.source_url) intakeQuery = intakeQuery.or(`pdf_source_url.eq.${row.source_url}`);
-      const { data: intakes } = await intakeQuery;
-      const intake = (intakes ?? []).find((item: { batch_id?: string | null; pdf_sha256?: string | null }) => {
-        if (!item?.batch_id) return false;
-        if (!hash) return true;
-        return String(item.pdf_sha256 ?? "").toLowerCase().startsWith(hash);
-      });
-
-      if (intake?.batch_id) {
-        const { data: page } = await admin
-          .from("leaflet_pdf_pages")
-          .select("image_storage_path")
-          .eq("batch_id", intake.batch_id)
-          .eq("page_no", 1)
-          .maybeSingle();
-        if (page?.image_storage_path) {
-          coverPath = page.image_storage_path;
-          await admin.from("leaflet_documents").update({ cover_storage_path: coverPath }).eq("id", id);
+        if (intake?.batch_id) {
+          const { data: page } = await admin
+            .from("leaflet_pdf_pages")
+            .select("image_storage_path")
+            .eq("batch_id", intake.batch_id)
+            .eq("page_no", 1)
+            .maybeSingle();
+          if (page?.image_storage_path) {
+            coverPath = page.image_storage_path;
+            await admin.from("leaflet_documents").update({ cover_storage_path: coverPath }).eq("id", id);
+          }
         }
       }
     }
