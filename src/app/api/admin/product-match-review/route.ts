@@ -10,12 +10,17 @@ type QueueRow = {
   created_at: string | null;
 };
 
-type DecisionRow = {
-  offer_id: string | number;
+type ReviewContextRow = {
+  offer_id: string;
+  store_id: string;
+  extracted_name: string | null;
+  image_url: string | null;
+  product_family_key: string | null;
+  store_product_id: string | null;
   product_id: string | null;
   score: number | string | null;
   margin: number | string | null;
-  status: string;
+  decision_status: string | null;
   reasons: unknown;
   candidates: unknown;
 };
@@ -27,6 +32,18 @@ type ProductRow = {
   quantity_value: number | string | null;
   quantity_unit: string | null;
 };
+
+const PG_BIGINT_MAX = "9223372036854775807";
+
+function normalizeOfferId(value: unknown): string | null {
+  const raw = String(value ?? "").trim();
+  if (!/^\d+$/.test(raw)) return null;
+  const normalized = raw.replace(/^0+(?=\d)/, "");
+  if (normalized === "0") return null;
+  if (normalized.length > PG_BIGINT_MAX.length) return null;
+  if (normalized.length === PG_BIGINT_MAX.length && normalized > PG_BIGINT_MAX) return null;
+  return normalized;
+}
 
 function candidateIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -79,27 +96,19 @@ export async function GET(request: Request) {
 
   const queue = (queueData ?? []) as QueueRow[];
   const offerIds = queue
-    .map((row) => Number(row.entity_id))
-    .filter((id) => Number.isSafeInteger(id) && id > 0);
+    .map((row) => normalizeOfferId(row.entity_id))
+    .filter((id): id is string => id !== null);
   if (!offerIds.length) return NextResponse.json({ ok: true, items: [], total: 0 });
 
-  const [{ data: offers, error: offersError }, { data: decisions, error: decisionsError }] = await Promise.all([
-    supabase
-      .from("offers_raw")
-      .select("id,store_id,extracted_name,image_url,product_family_key,store_product_id")
-      .in("id", offerIds),
-    supabase
-      .from("product_match_decisions")
-      .select("offer_id,product_id,score,margin,status,reasons,candidates")
-      .in("offer_id", offerIds),
-  ]);
-  if (offersError) return NextResponse.json({ ok: false, error: offersError.message }, { status: 500 });
-  if (decisionsError) return NextResponse.json({ ok: false, error: decisionsError.message }, { status: 500 });
+  const { data: contextData, error: contextError } = await supabase.rpc("get_product_match_review_context", {
+    p_offer_ids: offerIds,
+  });
+  if (contextError) return NextResponse.json({ ok: false, error: contextError.message }, { status: 500 });
 
-  const decisionRows = (decisions ?? []) as DecisionRow[];
+  const contextRows = (contextData ?? []) as ReviewContextRow[];
   const productIds = Array.from(
     new Set(
-      decisionRows.flatMap((row) => [row.product_id ?? "", ...candidateIds(row.candidates)]).filter(Boolean),
+      contextRows.flatMap((row) => [row.product_id ?? "", ...candidateIds(row.candidates)]).filter(Boolean),
     ),
   );
   let products: ProductRow[] = [];
@@ -112,26 +121,41 @@ export async function GET(request: Request) {
     products = (result.data ?? []) as ProductRow[];
   }
 
-  const offerById = new Map((offers ?? []).map((row) => [String(row.id), row]));
-  const decisionById = new Map(decisionRows.map((row) => [String(row.offer_id), row]));
+  const contextById = new Map(contextRows.map((row) => [row.offer_id, row]));
   const productById = new Map(products.map((row) => [row.id, row]));
 
   const items = queue.flatMap((row) => {
-    const offer = offerById.get(row.entity_id);
-    if (!offer) return [];
-    const decision = decisionById.get(row.entity_id);
-    const ids = decision ? candidateIds(decision.candidates) : [];
+    const offerId = normalizeOfferId(row.entity_id);
+    if (!offerId) return [];
+    const context = contextById.get(offerId);
+    if (!context) return [];
+    const ids = candidateIds(context.candidates);
     const candidates = ids.flatMap((id) => {
       const product = productById.get(id);
       if (!product) return [];
-      return [{ ...product, score: candidateScore(decision?.candidates, id) }];
+      return [{ ...product, score: candidateScore(context.candidates, id) }];
     });
     return [{
-      offer,
+      offer: {
+        id: offerId,
+        store_id: context.store_id,
+        extracted_name: context.extracted_name,
+        image_url: context.image_url,
+        product_family_key: context.product_family_key,
+        store_product_id: context.store_product_id,
+      },
       risk: row.risk,
       reason: row.reason,
       createdAt: row.created_at,
-      decision: decision ?? null,
+      decision: context.decision_status == null ? null : {
+        offer_id: offerId,
+        product_id: context.product_id,
+        score: context.score,
+        margin: context.margin,
+        status: context.decision_status,
+        reasons: context.reasons,
+        candidates: context.candidates,
+      },
       candidates,
     }];
   });
@@ -150,11 +174,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "invalid_json" }, { status: 400 });
   }
 
-  const offerId = Number(body.offerId);
+  const offerId = normalizeOfferId(body.offerId);
   const action = String(body.action ?? "").trim();
   const productId = body.productId == null ? null : String(body.productId).trim();
   const note = body.note == null ? null : String(body.note).trim();
-  if (!Number.isSafeInteger(offerId) || offerId <= 0) {
+  if (!offerId) {
     return NextResponse.json({ ok: false, error: "invalid_offer_id" }, { status: 400 });
   }
   if (!["approve_candidate", "select_product", "reject_match"].includes(action)) {
