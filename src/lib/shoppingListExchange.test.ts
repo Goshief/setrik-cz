@@ -56,6 +56,24 @@ describe("shopping list exchange", () => {
     expect(JSON.stringify(decoded)).not.toContain("list_key");
   });
 
+  it("bezpečně odmítne poškozený nebo příliš dlouhý sdílený odkaz", () => {
+    expect(decodeSharedShoppingList("%%%neni-base64%%%")) .toEqual([]);
+    expect(decodeSharedShoppingList("x".repeat(12_001))).toEqual([]);
+    expect(decodeSharedShoppingList(null)).toEqual([]);
+  });
+
+  it("nepřijme payload s neznámou verzí", () => {
+    const encoded = encodeSharedShoppingList(entries);
+    const decodedText = atob(encoded.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (encoded.length % 4)) % 4));
+    const parsed = JSON.parse(new TextDecoder().decode(Uint8Array.from(decodedText, (char) => char.charCodeAt(0))));
+    parsed.v = 999;
+    const raw = new TextEncoder().encode(JSON.stringify(parsed));
+    let binary = "";
+    for (const byte of raw) binary += String.fromCharCode(byte);
+    const unknownVersion = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    expect(decodeSharedShoppingList(unknownVersion)).toEqual([]);
+  });
+
   it("exportuje UTF-8 CSV s českými znaky, množstvím a detailem", () => {
     const csv = shoppingListCsv(entries, [offer], "2026-07-29");
     expect(csv.startsWith("\uFEFF")).toBe(true);
