@@ -10,7 +10,7 @@ import {
   filterLeafletsByRetailer,
   leafletRetailers,
   letakyCatalogPath,
-  normalizeRetailerFilter,
+  resolveRetailerFilter,
 } from "./letakyCatalog";
 import styles from "./letaky.module.css";
 
@@ -46,6 +46,12 @@ function isPayload(value: unknown): value is ApiPayload {
   );
 }
 
+function leafletWord(count: number): string {
+  if (count === 1) return "leták";
+  if (count >= 2 && count <= 4) return "letáky";
+  return "letáků";
+}
+
 export function LetakyCatalogClient({ initialLeaflets, initialUnavailable = false }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -53,12 +59,24 @@ export function LetakyCatalogClient({ initialLeaflets, initialUnavailable = fals
   const [unavailable, setUnavailable] = useState(initialUnavailable);
   const [loading, setLoading] = useState(initialLeaflets.length === 0 && !initialUnavailable);
 
-  const selectedRetailer = normalizeRetailerFilter(searchParams.get("retailer"));
   const retailers = useMemo(() => leafletRetailers(leaflets), [leaflets]);
+  const rawRetailer = searchParams.get("retailer");
+  const selectedRetailer = resolveRetailerFilter(rawRetailer, retailers);
   const visibleLeaflets = useMemo(
     () => filterLeafletsByRetailer(leaflets, selectedRetailer),
     [leaflets, selectedRetailer],
   );
+
+  useEffect(() => {
+    const normalizedRaw = String(rawRetailer ?? "").trim().toLowerCase();
+    const isInvalid =
+      normalizedRaw !== "" &&
+      normalizedRaw !== ALL_RETAILERS &&
+      selectedRetailer === ALL_RETAILERS;
+    if (isInvalid) {
+      router.replace("/letaky", { scroll: false });
+    }
+  }, [rawRetailer, router, selectedRetailer]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -113,7 +131,7 @@ export function LetakyCatalogClient({ initialLeaflets, initialUnavailable = fals
             className={selectedRetailer === ALL_RETAILERS ? styles.filterActive : styles.filter}
             aria-pressed={selectedRetailer === ALL_RETAILERS}
           >
-            Všechny
+            Všechny <span aria-hidden="true">({leaflets.length})</span>
           </button>
           {retailers.map((retailer) => (
             <button
@@ -123,7 +141,7 @@ export function LetakyCatalogClient({ initialLeaflets, initialUnavailable = fals
               className={selectedRetailer === retailer.id ? styles.filterActive : styles.filter}
               aria-pressed={selectedRetailer === retailer.id}
             >
-              {retailer.name}
+              {retailer.name} <span aria-hidden="true">({retailer.count})</span>
             </button>
           ))}
         </nav>
@@ -138,7 +156,7 @@ export function LetakyCatalogClient({ initialLeaflets, initialUnavailable = fals
           ? "Aktuálně nemáme žádný platný leták k zobrazení."
           : null}
         {!loading && leaflets.length > 0
-          ? `${visibleLeaflets.length} ${visibleLeaflets.length === 1 ? "leták" : "letáků"}`
+          ? `${visibleLeaflets.length} ${leafletWord(visibleLeaflets.length)}`
           : null}
       </div>
 
