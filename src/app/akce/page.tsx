@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import {
   DEFAULT_AKCE_FILTERS,
   buildAkceProductCards,
@@ -51,22 +50,12 @@ export default async function AkcePage() {
         </p>
       </header>
 
-      {initialResult ? (
-        <AkceCatalogLive
-          initialResult={initialResult}
-          initialProductCardsByOfferId={buildAkceProductCards(initialResult)}
-        />
-      ) : (
-        <section
-          className={styles.error}
-          role="alert"
-          data-testid="akce-error-state"
-        >
-          <h2>Nabídky se nepodařilo načíst</h2>
-          <p>Zkuste stránku načíst znovu. Chyba není prezentována jako prázdný seznam.</p>
-          <Link href="/akce">Zkusit znovu</Link>
-        </section>
-      )}
+      <AkceCatalogLive
+        initialResult={initialResult}
+        initialProductCardsByOfferId={
+          initialResult ? buildAkceProductCards(initialResult) : {}
+        }
+      />
 
       <p className={styles.notice}>
         Ceny a dostupnost se mohou lišit podle prodejny. Podrobnosti ověřte v
