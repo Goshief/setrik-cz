@@ -19,6 +19,9 @@ const collectingInsight = {
   historySpanDays: 0,
   stockUpEligible: false,
   stockUpNote: "Do zásoby nenavrhujeme bez doložené trvanlivosti produktu.",
+  setrikScore: null,
+  setrikScoreLabel: null,
+  atHistoricalMinimum: false,
 } as const;
 
 const vm = {
