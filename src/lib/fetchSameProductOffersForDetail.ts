@@ -14,6 +14,58 @@ import { todayYmdInPrague } from "@/lib/pragueDate";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { isSupabaseEnvComplete } from "@/lib/supabaseEnv";
 
+const SAME_PRODUCT_SELECT = [
+  "id",
+  "store_id",
+  "extracted_name",
+  "normalized_name",
+  "normalized_name_canonical",
+  "product_family_key",
+  "comparable_group_key",
+  "price_total",
+  "price_corrected_total",
+  "price_standard",
+  "price_after_sale",
+  "price_with_loyalty_card",
+  "has_loyalty_card_price",
+  "price_public_blocked",
+  "price_anomaly_flag",
+  "price_anomaly_severity",
+  "promo_type",
+  "brand",
+  "brand_type",
+  "category",
+  "pack_qty",
+  "pack_unit",
+  "pack_unit_qty",
+  "unit_base",
+  "unit_base_qty",
+  "multipack_count",
+  "multipack_item_qty",
+  "multipack_total_base_qty",
+  "valid_from",
+  "valid_to",
+  "is_active_today",
+  "is_future",
+  "unit_price_value",
+  "unit_price_unit",
+  "image_url",
+  "candidate_image_url",
+  "approved_image_key",
+  "suggested_image_key",
+  "image_key",
+  "candidate_image_key",
+  "primary_image_asset_id",
+  "display_image_source_type",
+  "image_admin_approved",
+  "image_shadow_disabled",
+  "image_shadow_review_status",
+  "source_table",
+  "source_type",
+  "review_status",
+  "review_reason",
+].join(",");
+
 function asRows(data: unknown): OfferRow[] {
   if (!Array.isArray(data)) return [];
   return data.map((row) => {
@@ -80,7 +132,8 @@ function familyQueryPrefix(value: string): string | null {
 
 /**
  * Načte jen kandidáty se stejnou produktovou identitou. Kategorie se záměrně
- * nepoužívá jako zdroj kandidátů.
+ * nepoužívá jako zdroj kandidátů. Dotazy vybírají jen sloupce potřebné pro
+ * validaci, ceny, balení a obrázek místo drahého select("*").
  */
 export async function fetchSameProductOffersForDetail(
   offer: OfferRow,
@@ -94,52 +147,52 @@ export async function fetchSameProductOffersForDetail(
   if (!familyKey && !fallbackName) return [];
 
   const supabase = createPublicSupabaseClient();
-  const candidates: OfferRow[] = [];
-  const candidateLimit = 80;
+  const candidates = new Map<string, OfferRow>();
+  const candidateLimit = 50;
+  const addRows = (rows: unknown) => {
+    for (const row of asRows(rows)) candidates.set(String(row.id), row);
+  };
 
   try {
     if (familyKey) {
       const { data, error } = await supabase
         .from("offers_visible")
-        .select("*")
+        .select(SAME_PRODUCT_SELECT)
         .eq("product_family_key", familyKey)
         .neq("id", offer.id)
         .order("valid_from", { ascending: false })
         .limit(candidateLimit);
-      if (!error) candidates.push(...asRows(data));
+      if (!error) addRows(data);
     }
 
-    // Starší importy zapisovaly stejnou rodinu v několika formátech. Prefix
-    // pouze rozšíří kandidátní množinu; o zařazení vždy rozhodne přesná
-    // kanonická rodina a shodné strukturované balení v lokálním filtru.
-    if (familyPrefix) {
+    // Prefix fallback spouštíme jen když přesná rodina nedala rozumný výsledek.
+    if (familyPrefix && candidates.size < 8) {
       const { data, error } = await supabase
         .from("offers_visible")
-        .select("*")
+        .select(SAME_PRODUCT_SELECT)
         .ilike("product_family_key", `${familyPrefix}%`)
         .neq("id", offer.id)
         .order("valid_from", { ascending: false })
         .limit(candidateLimit);
-      if (!error) candidates.push(...asRows(data));
+      if (!error) addRows(data);
     }
 
-    // Historické řádky bez family key lze přibrat pouze přes přesně stejný
-    // normalizovaný název; následný filtr navíc vyžaduje stejné balení.
-    if (fallbackName) {
+    // Název je až poslední fallback pro legacy řádky bez family key.
+    if (fallbackName && candidates.size < 8) {
       const { data, error } = await supabase
         .from("offers_visible")
-        .select("*")
+        .select(SAME_PRODUCT_SELECT)
         .eq("normalized_name", fallbackName)
         .neq("id", offer.id)
         .order("valid_from", { ascending: false })
         .limit(candidateLimit);
-      if (!error) candidates.push(...asRows(data));
+      if (!error) addRows(data);
     }
   } catch {
     return [];
   }
 
   return enrichOffersWithCardImageUrls(
-    selectSameProductOffersForDetail(offer, candidates, todayYmd),
+    selectSameProductOffersForDetail(offer, [...candidates.values()], todayYmd),
   );
 }
