@@ -9,6 +9,10 @@ import {
   type PropsWithChildren,
 } from "react";
 import type { ProductCardData } from "@/components/prehled/types";
+import {
+  ACTIVE_LEAFLETS_API_PATH,
+  type ActiveLeaflet,
+} from "@/lib/activeLeaflet";
 import type { OfferRow } from "@/lib/offerDisplay";
 import {
   HOME_OFFERS_API_PATH,
@@ -48,6 +52,36 @@ function isHomeOffersApiResponse(value: unknown): value is HomeOffersApiResponse
   if (typeof value !== "object" || value == null) return false;
   const record = value as Record<string, unknown>;
   return Array.isArray(record.offers) && typeof record.unavailable === "boolean";
+}
+
+function isActiveLeafletDto(value: unknown): value is ActiveLeaflet {
+  if (typeof value !== "object" || value == null) return false;
+  const row = value as Record<string, unknown>;
+  return (
+    typeof row.id === "string" &&
+    typeof row.retailerId === "string" &&
+    typeof row.retailerName === "string" &&
+    typeof row.title === "string" &&
+    typeof row.validFrom === "string" &&
+    typeof row.validTo === "string" &&
+    typeof row.validLabel === "string" &&
+    typeof row.href === "string" &&
+    row.href.startsWith("/letaky/") &&
+    !row.href.includes("/nabidky/") &&
+    !row.href.includes("/obchody/")
+  );
+}
+
+function isLeafletsApiResponse(
+  value: unknown,
+): value is { leaflets: ActiveLeaflet[]; unavailable: boolean } {
+  if (typeof value !== "object" || value == null) return false;
+  const row = value as Record<string, unknown>;
+  return (
+    Array.isArray(row.leaflets) &&
+    row.leaflets.every(isActiveLeafletDto) &&
+    typeof row.unavailable === "boolean"
+  );
 }
 
 export function HomeLandingLiveProvider({
@@ -220,6 +254,53 @@ export function HomeShoppingListPanelLive() {
 }
 
 export function HomeLeafletsBlockLive() {
-  const { view } = useHomeOffersLive();
-  return <HomeLeafletsBlock offers={view.offers} />;
+  const [leaflets, setLeaflets] = useState<ActiveLeaflet[]>([]);
+  const [status, setStatus] = useState<FetchStatus>("pending");
+  const [unavailable, setUnavailable] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
+    async function loadLeaflets() {
+      try {
+        const response = await fetch(`${ACTIVE_LEAFLETS_API_PATH}?limit=8`, {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        const payload: unknown = await response.json().catch(() => null);
+        if (cancelled) return;
+        if (!isLeafletsApiResponse(payload)) {
+          throw new Error(
+            response.ok
+              ? "home_leaflets_invalid_payload"
+              : `home_leaflets_http_${response.status}`,
+          );
+        }
+        setLeaflets(payload.leaflets.slice(0, 8));
+        setUnavailable(payload.unavailable);
+        setStatus("ok");
+      } catch (error) {
+        if (cancelled || controller.signal.aborted) return;
+        void error;
+        setLeaflets([]);
+        setUnavailable(true);
+        setStatus("error");
+      }
+    }
+
+    void loadLeaflets();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, []);
+
+  return (
+    <HomeLeafletsBlock
+      leaflets={leaflets}
+      unavailable={unavailable || status === "error"}
+      loading={status === "pending"}
+    />
+  );
 }
