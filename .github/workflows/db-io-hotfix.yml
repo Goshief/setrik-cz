@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: db-io-hotfix-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
