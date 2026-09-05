@@ -14,14 +14,15 @@ describe("P02 public navigation contract", () => {
     expect(ids.has("alkohol")).toBe(false);
   });
 
-  it("exposes Letaky in primary nav while keeping categories and stores outside primary nav", () => {
+  it("exposes Letaky in primary nav while keeping integrated plan, categories and stores outside primary nav", () => {
     const nav = read("src/components/AppNav.tsx");
     expect(nav).toContain('{ href: "/", label: "Domů" }');
     expect(nav).toContain('{ href: "/akce", label: "Akce" }');
     expect(nav).toContain('{ href: "/letaky", label: "Letáky" }');
     expect(nav).toContain('{ href: "/muj-nakupni-seznam", label: "Nákupní seznam" }');
-    expect(nav).toContain('{ href: "/plan-nakupu", label: "Plán nákupu" }');
     expect(nav).toContain('{ href: "/zrnka", label: "Zrnka" }');
+    expect(nav).not.toContain('{ href: "/plan-nakupu", label: "Plán nákupu" }');
+    expect(nav).toContain('href !== "/plan-nakupu"');
     expect(nav).not.toContain('{ href: "/slevy", label: "Kategorie" }');
     expect(nav).not.toContain('{ href: "/obchody", label: "Obchody" }');
     expect(nav).toContain('href="/poloha"');
