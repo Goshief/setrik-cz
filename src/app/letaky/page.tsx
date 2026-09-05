@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { loadActiveLeaflets } from "@/lib/loadActiveLeaflets";
 
-export const revalidate = 900;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 export const metadata: Metadata = {
   title: "Aktuální akční letáky | Šetřík",
   description: "Aktuální celé letáky obchodů na jednom místě.",
@@ -37,8 +38,16 @@ export default async function LetakyPage({ searchParams }: Props) {
       <section aria-label="Aktuální letáky" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:14}}>
         {visible.map((leaflet) => (
           <Link key={leaflet.id} href={leaflet.href} style={{border:"1px solid #e2e8f0",borderRadius:16,overflow:"hidden",background:"#fff",color:"inherit",textDecoration:"none"}}>
-            <div style={{aspectRatio:"4/3",display:"grid",placeItems:"center",background:"#f1f5f9",overflow:"hidden"}}>{leaflet.coverHref ? <img src={leaflet.coverHref} alt={`${leaflet.retailerName} – ${leaflet.title}`} loading="lazy" style={{width:"100%",height:"100%",objectFit:"contain"}}/> : <strong>{leaflet.retailerName}</strong>}</div>
-            <div style={{display:"grid",gap:5,padding:12}}><strong>{leaflet.retailerName}</strong><span>{leaflet.title}</span><b>Platí {leaflet.validLabel}</b>{leaflet.pageCount ? <small>{leaflet.pageCount} stran</small> : null}</div>
+            <div style={{aspectRatio:"4/3",display:"grid",placeItems:"center",background:"#f1f5f9",overflow:"hidden"}}>
+              <strong style={{fontSize:"1.15rem"}}>{leaflet.retailerName}</strong>
+            </div>
+            <div style={{display:"grid",gap:5,padding:12}}>
+              <strong>{leaflet.retailerName}</strong>
+              <span>{leaflet.title}</span>
+              <b>Platí {leaflet.validLabel}</b>
+              {leaflet.pageCount ? <small>{leaflet.pageCount} stran</small> : null}
+              <small>{leaflet.hasStoredDocument ? "Celý dokument na Šetříku" : "Aktuální oficiální leták"}</small>
+            </div>
           </Link>
         ))}
       </section>
