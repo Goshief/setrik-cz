@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ActiveLeaflet } from "@/lib/activeLeaflet";
+import { leafletIsMarkedNew } from "@/lib/leafletNewness";
 import styles from "./LeafletCard.module.css";
 
 type LeafletCardVariant = "home" | "catalog";
@@ -16,6 +17,7 @@ export function LeafletCard({
   showPageCount = variant === "catalog",
 }: Props) {
   const className = `${styles.card} ${variant === "home" ? styles.home : styles.catalog}`;
+  const isNew = leafletIsMarkedNew(leaflet);
 
   return (
     <Link
@@ -24,8 +26,10 @@ export function LeafletCard({
       data-leaflet-card="true"
       data-leaflet-id={leaflet.id}
       data-leaflet-retailer={leaflet.retailerId}
+      data-leaflet-new={isNew ? "true" : "false"}
     >
       <div className={styles.coverWrap}>
+        {isNew ? <span className={styles.newBadge}>Nový</span> : null}
         {leaflet.coverHref ? (
           <img
             src={leaflet.coverHref}
