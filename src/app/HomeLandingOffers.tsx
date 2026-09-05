@@ -21,6 +21,7 @@ import {
 import { HomeCartStrip } from "./HomeCartStrip";
 import { HomeLeafletsBlock, HomeRecommendedProductsBlock } from "./HomeCenitoBlocks";
 import { HomeOfferCarousel } from "./HomeOfferCarousel";
+import { HomePriceDropsLive } from "./HomePriceDropsLive";
 import { HomeShoppingListPanel } from "./HomeShoppingListPanel";
 import { HOME_LANDING } from "./homeCopy";
 import landing from "./homeLanding.module.css";
@@ -172,6 +173,8 @@ export function HomeLandingOffers({
         unavailable={view.unavailable}
         loading={loading}
       />
+
+      {!loading && !view.unavailable ? <HomePriceDropsLive offers={view.offers} /> : null}
 
       <section className={styles.resultsBlock} aria-labelledby="home-results-heading">
         <h2 id="home-results-heading" className={styles.resultsHeading}>
