@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { leafletFileApiPath } from "@/lib/activeLeaflet";
 import { loadActiveLeaflets } from "@/lib/loadActiveLeaflets";
@@ -97,7 +98,7 @@ export default async function LetakyPage({ searchParams }: Props) {
   );
 }
 
-function filterStyle(active: boolean): React.CSSProperties {
+function filterStyle(active: boolean): CSSProperties {
   return {
     display:"inline-flex",alignItems:"center",gap:8,padding:"8px 11px 8px 8px",borderRadius:999,
     border: active ? "2px solid #166534" : "1px solid #dbe4ee",background: active ? "#f0fdf4" : "#fff",
@@ -105,6 +106,6 @@ function filterStyle(active: boolean): React.CSSProperties {
   };
 }
 
-const bubbleStyle: React.CSSProperties = {
+const bubbleStyle: CSSProperties = {
   width:32,height:32,borderRadius:"50%",display:"grid",placeItems:"center",background:"#ecfdf5",color:"#166534",fontWeight:900,fontSize:".78rem",
 };
