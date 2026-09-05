@@ -10,12 +10,15 @@ type Props = {
 
 export function OfferDetailShareActions({ title, canonicalPath }: Props) {
   const [status, setStatus] = useState<string | null>(null);
+  const publicUrl = new URL(canonicalPath, "https://setrik.cz").toString();
+  const encodedUrl = encodeURIComponent(publicUrl);
+  const encodedText = encodeURIComponent(`Podívej se na tuto nabídku na Šetříku: ${title}`);
 
-  const getUrl = () => new URL(canonicalPath, window.location.origin).toString();
+  const getCurrentUrl = () => new URL(canonicalPath, window.location.origin).toString();
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(getUrl());
+      await navigator.clipboard.writeText(getCurrentUrl());
       setStatus("Odkaz zkopírován.");
     } catch {
       setStatus("Odkaz se nepodařilo zkopírovat.");
@@ -28,16 +31,17 @@ export function OfferDetailShareActions({ title, canonicalPath }: Props) {
       return;
     }
     try {
-      await navigator.share({ title: `${title} | Šetřík`, text: `Podívej se na tuto nabídku na Šetříku: ${title}`, url: getUrl() });
+      await navigator.share({
+        title: `${title} | Šetřík`,
+        text: `Podívej se na tuto nabídku na Šetříku: ${title}`,
+        url: getCurrentUrl(),
+      });
       setStatus("Nabídka sdílena.");
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       setStatus("Sdílení se nepodařilo otevřít.");
     }
   };
-
-  const encodedUrl = typeof window === "undefined" ? "" : encodeURIComponent(getUrl());
-  const encodedText = encodeURIComponent(`Podívej se na tuto nabídku na Šetříku: ${title}`);
 
   return (
     <section className={styles.sharePanel} aria-labelledby="offer-share-title">
