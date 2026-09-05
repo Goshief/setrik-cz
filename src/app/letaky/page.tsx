@@ -15,11 +15,18 @@ export const metadata: Metadata = {
 type Props = { searchParams: Promise<{ retailer?: string }> };
 
 const SUPPORTED_RETAILERS = [
-  ["billa", "Billa"],
-  ["lidl", "Lidl"],
-  ["kaufland", "Kaufland"],
-  ["penny", "Penny"],
   ["albert", "Albert"],
+  ["billa", "Billa"],
+  ["dm", "Dm Drogerie"],
+  ["globus", "Globus"],
+  ["kaufland", "Kaufland"],
+  ["kosik", "Košík"],
+  ["lidl", "Lidl"],
+  ["penny", "Penny"],
+  ["rohlik", "Rohlík"],
+  ["rossmann", "Rossmann"],
+  ["tesco", "Tesco"],
+  ["teta", "Teta"],
 ] as const;
 
 export default async function LetakyPage({ searchParams }: Props) {
@@ -74,11 +81,11 @@ export default async function LetakyPage({ searchParams }: Props) {
       <section aria-label="Aktuální letáky" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:18}}>
         {visible.map((leaflet) => (
           <Link key={leaflet.id} href={leaflet.href} style={{border:"1px solid #e2e8f0",borderRadius:18,overflow:"hidden",background:"#fff",color:"inherit",textDecoration:"none",boxShadow:"0 8px 26px rgba(15,23,42,.06)"}}>
-            <div style={{aspectRatio:"3/4",display:"grid",placeItems:"center",background:"#f8fafc",overflow:"hidden",position:"relative"}}>
+            <div style={{aspectRatio:"3/4",display:"grid",placeItems:"center",background:"#fff",overflow:"hidden",position:"relative"}}>
               <iframe
-                src={`${leafletFileApiPath(leaflet.id)}#page=1&toolbar=0&navpanes=0&scrollbar=0`}
+                src={`${leafletFileApiPath(leaflet.id)}#page=1&zoom=page-fit&toolbar=0&navpanes=0&scrollbar=0`}
                 title={`Obálka letáku ${leaflet.retailerName}`}
-                loading="lazy"
+                loading="eager"
                 tabIndex={-1}
                 aria-hidden="true"
                 style={{width:"100%",height:"100%",border:0,pointerEvents:"none",background:"#fff"}}
