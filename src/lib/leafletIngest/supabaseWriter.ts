@@ -25,7 +25,7 @@ export function createSupabaseLeafletWriter(client: SupabaseClient): LeafletStor
       if (error && !/already exists|duplicate|resource already/i.test(error.message)) throw new Error(`storage upload failed: ${error.message}`);
     },
     async insertDocument(row: LeafletDocumentRow) {
-      const payload = { retailer_id: row.retailer_id, source_url: row.source_url, internal_leaflet_key: row.internal_leaflet_key, valid_from: row.valid_from, valid_to: row.valid_to, storage_bucket: row.storage_bucket ?? LEAFLET_STORAGE_BUCKET, storage_path: row.storage_path, page_count: row.page_count, filename: row.filename, processing_status: row.processing_status };
+      const payload = { retailer_id: row.retailer_id, source_url: row.source_url, internal_leaflet_key: row.internal_leaflet_key, region_key: row.region_key ?? null, valid_from: row.valid_from, valid_to: row.valid_to, storage_bucket: row.storage_bucket ?? LEAFLET_STORAGE_BUCKET, storage_path: row.storage_path, page_count: row.page_count, filename: row.filename, processing_status: row.processing_status };
       const inserted = await client.from("leaflet_documents").insert(payload).select("id").single();
       if (!inserted.error && inserted.data?.id) return { id: String(inserted.data.id) };
       const lookup = await client.from("leaflet_documents").select("id").eq("retailer_id", row.retailer_id).eq("internal_leaflet_key", row.internal_leaflet_key).limit(1).maybeSingle();
