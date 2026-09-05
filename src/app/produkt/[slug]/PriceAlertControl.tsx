@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "./page.module.css";
 
 type Props = {
@@ -21,18 +21,6 @@ function storageKey(productKey: string): string {
   return `${STORAGE_PREFIX}${productKey}`;
 }
 
-function readStoredTarget(productKey: string): number | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(storageKey(productKey));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as StoredAlert;
-    return Number.isFinite(parsed.targetPrice) && parsed.targetPrice > 0 ? parsed.targetPrice : null;
-  } catch {
-    return null;
-  }
-}
-
 function formatKc(value: number): string {
   return `${new Intl.NumberFormat("cs-CZ", {
     minimumFractionDigits: 2,
@@ -41,12 +29,31 @@ function formatKc(value: number): string {
 }
 
 export function PriceAlertControl({ productKey, productName, currentPrice }: Props) {
-  const initialSavedTarget = useMemo(() => readStoredTarget(productKey), [productKey]);
-  const [targetPrice, setTargetPrice] = useState<string>(() =>
-    initialSavedTarget == null ? "" : String(initialSavedTarget),
-  );
-  const [savedTarget, setSavedTarget] = useState<number | null>(initialSavedTarget);
+  const [targetPrice, setTargetPrice] = useState<string>("");
+  const [savedTarget, setSavedTarget] = useState<number | null>(null);
   const [status, setStatus] = useState<string>("");
+
+  useEffect(() => {
+    let parsedTarget: number | null = null;
+    try {
+      const raw = window.localStorage.getItem(storageKey(productKey));
+      if (raw) {
+        const parsed = JSON.parse(raw) as StoredAlert;
+        if (Number.isFinite(parsed.targetPrice) && parsed.targetPrice > 0) {
+          parsedTarget = parsed.targetPrice;
+        }
+      }
+    } catch {
+      // Ignore corrupted local data and let the user save a fresh alert.
+    }
+
+    const frame = window.requestAnimationFrame(() => {
+      setSavedTarget(parsedTarget);
+      setTargetPrice(parsedTarget == null ? "" : String(parsedTarget));
+      setStatus("");
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [productKey]);
 
   const reached = savedTarget != null && currentPrice != null && currentPrice <= savedTarget;
   const reachedStatus = reached && currentPrice != null
