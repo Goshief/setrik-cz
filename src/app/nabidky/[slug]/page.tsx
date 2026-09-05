@@ -5,16 +5,21 @@ import {
   type OfferDetailLoadResult,
   loadOfferDetailById,
 } from "@/lib/loadOfferDetail";
-import {
-  parseOfferIdFromSlugParam,
-} from "@/lib/offerSlug";
+import { parseOfferIdFromSlugParam } from "@/lib/offerSlug";
 import { buildOfferDetailContext } from "@/lib/offerDetailContext";
 import { fetchSameProductOffersForDetail } from "@/lib/fetchSameProductOffersForDetail";
+import { fetchProductAlternatives } from "@/lib/fetchProductAlternatives";
+import {
+  fetchOfferPriceHistoryBatch,
+  mergePriceHistorySnapshots,
+} from "@/lib/offerPriceHistory";
+import { buildOfferPriceInsight } from "@/lib/offerPriceInsight";
 import { buildOfferDetailMetadata } from "@/lib/offerDetailSeo";
 import { todayYmdInPrague } from "@/lib/pragueDate";
 import { PriceAlertControl } from "@/app/produkt/[slug]/PriceAlertControl";
 import { OfferDetailHero } from "./OfferDetailHero";
 import { OfferDetailSections } from "./OfferDetailSections";
+import { OfferDetailInsights } from "./OfferDetailInsights";
 import { OfferDetailStructuredData } from "./OfferDetailStructuredData";
 import styles from "./page.module.css";
 
@@ -40,9 +45,7 @@ function reportAndThrow(result: Extract<OfferDetailLoadResult, { kind: "error" }
   throw new Error(`OFFER_DETAIL_LOAD_FAILED:${result.error.code}`);
 }
 
-export async function generateMetadata({
-  params,
-}: PageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const offerId = parseOfferIdFromSlugParam(slug);
   if (!offerId) notFound();
@@ -52,9 +55,7 @@ export async function generateMetadata({
   if (result.kind === "not_found" || result.kind === "unavailable") notFound();
 
   const vm = result.viewModel;
-  if (slug !== vm.identity.canonicalSlug) {
-    redirect(vm.identity.canonicalPath);
-  }
+  if (slug !== vm.identity.canonicalSlug) redirect(vm.identity.canonicalPath);
   return buildOfferDetailMetadata(vm, result.kind === "expired");
 }
 
@@ -69,19 +70,29 @@ export default async function NabidkyDetailPage({ params }: PageProps) {
   if (result.kind === "not_found" || result.kind === "unavailable") notFound();
 
   const vm = result.viewModel;
-  if (slug !== vm.identity.canonicalSlug) {
-    redirect(vm.identity.canonicalPath);
-  }
+  if (slug !== vm.identity.canonicalSlug) redirect(vm.identity.canonicalPath);
 
   const expired = result.kind === "expired";
-  const comparableOffers = expired
-    ? []
-    : await fetchSameProductOffersForDetail(vm.shopping.offer, todayYmd);
-  const context = buildOfferDetailContext(
-    vm.shopping.offer,
-    comparableOffers,
-    todayYmd,
+  const [comparableOffers, alternatives] = expired
+    ? [[], []]
+    : await Promise.all([
+        fetchSameProductOffersForDetail(vm.shopping.offer, todayYmd),
+        fetchProductAlternatives(vm.shopping.offer, todayYmd),
+      ]);
+
+  const context = buildOfferDetailContext(vm.shopping.offer, comparableOffers, todayYmd);
+  const historyViews = expired
+    ? new Map()
+    : await fetchOfferPriceHistoryBatch([
+        vm.shopping.offer,
+        ...comparableOffers,
+      ]).catch(() => new Map());
+  const priceHistorySnapshots = mergePriceHistorySnapshots(historyViews.values());
+  const priceInsight = buildOfferPriceInsight(
+    priceHistorySnapshots,
+    vm.pricing.mainPriceKc,
   );
+
   const productKey = String(
     vm.shopping.offer.product_family_key ??
       vm.shopping.offer.comparable_group_key ??
@@ -106,10 +117,21 @@ export default async function NabidkyDetailPage({ params }: PageProps) {
           />
         ) : null}
         <OfferDetailSections viewModel={vm} context={context} />
+        {!expired ? (
+          <OfferDetailInsights
+            productName={vm.identity.name}
+            canonicalPath={vm.identity.canonicalPath}
+            currentPrice={vm.pricing.mainPriceKc}
+            validTo={vm.validity.validTo}
+            todayYmd={todayYmd}
+            priceInsight={priceInsight}
+            priceHistorySnapshots={priceHistorySnapshots}
+            alternatives={alternatives}
+          />
+        ) : null}
 
         <p className={styles.notice}>
-          Ceny a dostupnost se mohou lišit podle prodejny. Podrobnosti ověřte v
-          nabídce obchodu.
+          Ceny a dostupnost se mohou lišit podle prodejny. Podrobnosti ověřte v nabídce obchodu.
         </p>
       </main>
     </div>
