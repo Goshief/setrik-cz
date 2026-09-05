@@ -9,6 +9,10 @@ const prioritySql = readFileSync(
   new URL("../../sql/20260905_matching_identity_priority.sql", import.meta.url),
   "utf8",
 );
+const recheckSql = readFileSync(
+  new URL("../../sql/20260905_matching_source_identity_recheck.sql", import.meta.url),
+  "utf8",
+);
 
 describe("matching engine v2 migration", () => {
   it("adds validated GTIN/EAN and retailer identity before fuzzy matching", () => {
@@ -28,6 +32,14 @@ describe("matching engine v2 migration", () => {
     expect(prioritySql.indexOf("new.store_product_id:=null")).toBeLessThan(
       prioritySql.indexOf("sp.store_product_key=new.store_id||':'||new.product_family_key"),
     );
+  });
+
+  it("rechecks an existing family mapping when a stronger identity arrives later", () => {
+    expect(recheckSql).toContain("source_external_id=external_key");
+    expect(recheckSql).toContain(
+      "store_product_id=case when g is not null or external_key is not null then null else store_product_id end",
+    );
+    expect(recheckSql).toContain("return public.evaluate_offer_product_match(p_offer_id,true)");
   });
 
   it("uses full structured evidence including pack count", () => {
@@ -59,9 +71,8 @@ describe("matching engine v2 migration", () => {
   it("gives importers a service-role-only identity entrypoint", () => {
     expect(sql).toContain("create or replace function public.set_offer_source_identity");
     expect(sql).toContain("invalid GTIN/EAN");
-    expect(sql).toContain("return public.evaluate_offer_product_match(p_offer_id,true)");
-    expect(sql).toContain("revoke all on function public.set_offer_source_identity(bigint,text,text) from public,anon,authenticated");
-    expect(sql).toContain("grant execute on function public.set_offer_source_identity(bigint,text,text) to service_role");
+    expect(recheckSql).toContain("revoke all on function public.set_offer_source_identity(bigint,text,text) from public,anon,authenticated");
+    expect(recheckSql).toContain("grant execute on function public.set_offer_source_identity(bigint,text,text) to service_role");
   });
 
   it("never auto-applies review or no-match outcomes", () => {
