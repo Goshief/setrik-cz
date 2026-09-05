@@ -6,6 +6,7 @@ import {
   leafletRetailers,
   letakyCatalogPath,
   normalizeRetailerFilter,
+  resolveRetailerFilter,
 } from "./letakyCatalog";
 
 function leaflet(id: string, retailerId: string, retailerName: string): ActiveLeaflet {
@@ -38,11 +39,19 @@ describe("letaky catalog filter", () => {
     expect(normalizeRetailerFilter(" LIDL ")).toBe("lidl");
   });
 
-  it("derives unique retailer chips from real leaflet data", () => {
+  it("derives unique retailer chips with live leaflet counts", () => {
     expect(leafletRetailers(data)).toEqual([
-      { id: "billa", name: "Billa" },
-      { id: "lidl", name: "Lidl" },
+      { id: "billa", name: "Billa", count: 1 },
+      { id: "lidl", name: "Lidl", count: 2 },
     ]);
+  });
+
+  it("resolves unknown or dead retailer query params back to all", () => {
+    const retailers = leafletRetailers(data);
+    expect(resolveRetailerFilter(null, retailers)).toBe(ALL_RETAILERS);
+    expect(resolveRetailerFilter("LIDL", retailers)).toBe("lidl");
+    expect(resolveRetailerFilter("tesco", retailers)).toBe(ALL_RETAILERS);
+    expect(resolveRetailerFilter("not-a-retailer", retailers)).toBe(ALL_RETAILERS);
   });
 
   it("filters documents without converting them to store or offer links", () => {
