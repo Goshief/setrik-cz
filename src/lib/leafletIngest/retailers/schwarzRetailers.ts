@@ -22,7 +22,13 @@ export const kauflandAdapter: LeafletRetailerAdapter = {
   needsLiveSelector: "Kaufland overview is store-scoped; override extras.storeId for regional variants.",
   async discover(ctx) {
     const storeId = ctx.extras?.storeId || KAUFLAND_DEFAULT_STORE_ID;
-    return parseSchwarzOverviewJson("kaufland", await readJson(ctx, `${SCHWARZ_OVERVIEW_URL}?client_locale=kaufland/cs-CZ&store_id=${encodeURIComponent(storeId)}`));
+    const discovered = parseSchwarzOverviewJson("kaufland", await readJson(ctx, `${SCHWARZ_OVERVIEW_URL}?client_locale=kaufland/cs-CZ&store_id=${encodeURIComponent(storeId)}`));
+    return discovered.map((item) => ({
+      ...item,
+      regionKey: storeId,
+      internalLeafletKey: sanitizeInternalKey(`${storeId}-${item.internalLeafletKey}`),
+      notes: [...(item.notes ?? []), `kaufland-store=${storeId}`],
+    }));
   },
 };
 export function parseSchwarzOverviewHtml(retailerId: string, html: string, pageUrl: string): DiscoveredLeaflet[] {
