@@ -44,6 +44,7 @@ export function ProductDetailView({
   concreteOfferPath,
 }: Props) {
   const best = offers[0] ?? null;
+  const bestPrice = best?.mainPriceKc ?? null;
   const productKey = String(
     vm.shopping.offer.product_family_key ??
       vm.shopping.offer.comparable_group_key ??
@@ -95,7 +96,7 @@ export function ProductDetailView({
         <div className={styles.heading}>
           <div>
             <h2 id="product-prices-title">Ceny stejného produktu</h2>
-            <p>Jen shodná produktová identita a srovnatelné balení — bez falešných záměn.</p>
+            <p>Porovnáváme jen shodnou produktovou identitu a srovnatelné balení napříč obchody.</p>
           </div>
           <Link href={concreteOfferPath}>Detail výchozí nabídky</Link>
         </div>
@@ -109,19 +110,25 @@ export function ProductDetailView({
               <span role="columnheader">Jednotková cena</span>
               <span role="columnheader">Detail</span>
             </div>
-            {offers.map((offer, index) => (
-              <div className={styles.row} role="row" key={offer.offerId}>
-                <span role="cell"><strong>{offer.storeName}</strong>{index === 0 ? <small>Nejvýhodnější doložená nabídka</small> : null}</span>
-                <span role="cell" className={styles.price}>{kc(offer.mainPriceKc)}</span>
-                <span role="cell">
-                  {offer.referencePriceKc != null ? <small>Běžně {kc(offer.referencePriceKc)}</small> : null}
-                  {offer.loyaltyPriceKc != null ? <small>Klubově {kc(offer.loyaltyPriceKc)}</small> : null}
-                  {offer.referencePriceKc == null && offer.loyaltyPriceKc == null ? "—" : null}
-                </span>
-                <span role="cell">{unitPrice(offer)}</span>
-                <span role="cell"><Link href={offer.canonicalPath}>Zobrazit nabídku</Link></span>
-              </div>
-            ))}
+            {offers.map((offer, index) => {
+              const difference = bestPrice == null ? null : Math.max(0, offer.mainPriceKc - bestPrice);
+              return (
+                <div className={styles.row} role="row" key={offer.offerId}>
+                  <span role="cell"><strong>{offer.storeName}</strong>{index === 0 ? <small>Nejvýhodnější doložená nabídka</small> : null}</span>
+                  <span role="cell" className={styles.price}>
+                    {kc(offer.mainPriceKc)}
+                    {difference != null && difference > 0.009 ? <small>+{kc(difference)} proti nejlevnější</small> : index === 0 ? <small>Nejlevnější</small> : null}
+                  </span>
+                  <span role="cell">
+                    {offer.referencePriceKc != null ? <small>Běžně {kc(offer.referencePriceKc)}</small> : null}
+                    {offer.loyaltyPriceKc != null ? <small>Klubově {kc(offer.loyaltyPriceKc)}</small> : null}
+                    {offer.referencePriceKc == null && offer.loyaltyPriceKc == null ? "—" : null}
+                  </span>
+                  <span role="cell">{unitPrice(offer)}</span>
+                  <span role="cell"><Link href={offer.canonicalPath}>Zobrazit nabídku</Link></span>
+                </div>
+              );
+            })}
           </div>
         ) : <p className={styles.empty} data-testid="product-prices-empty">Pro tento produkt nyní nemáme žádnou bezpečně porovnatelnou aktivní nabídku.</p>}
       </section>
