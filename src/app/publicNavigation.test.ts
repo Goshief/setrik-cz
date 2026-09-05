@@ -14,12 +14,17 @@ describe("P02 public navigation contract", () => {
     expect(ids.has("alkohol")).toBe(false);
   });
 
-  it("exposes categories, stores, location, basket and global search", () => {
+  it("keeps Letaky in primary navigation and categories/stores outside the primary bar", () => {
     const nav = read("src/components/AppNav.tsx");
-    expect(nav).toContain('{ href: "/slevy", label: "Kategorie" }');
-    expect(nav).toContain('{ href: "/obchody", label: "Obchody" }');
+    expect(nav).toContain('{ href: "/", label: "Domů" }');
+    expect(nav).toContain('{ href: "/akce", label: "Akce" }');
+    expect(nav).toContain('{ href: "/letaky", label: "Letáky" }');
+    expect(nav).toContain('{ href: "/muj-nakupni-seznam", label: "Nákupní seznam" }');
+    expect(nav).toContain('{ href: "/plan-nakupu", label: "Plán nákupu" }');
+    expect(nav).toContain('{ href: "/zrnka", label: "Zrnka" }');
+    expect(nav).not.toContain('{ href: "/slevy", label: "Kategorie" }');
+    expect(nav).not.toContain('{ href: "/obchody", label: "Obchody" }');
     expect(nav).toContain('href="/poloha"');
-    expect(nav).toContain('href: "/muj-nakupni-seznam"');
     expect(nav).toContain('action="/akce"');
     expect(nav).toContain('name="q"');
   });
@@ -32,8 +37,10 @@ describe("P02 public navigation contract", () => {
     expect(css).toContain("white-space: nowrap");
   });
 
-  it("does not create a dead stores navigation link", () => {
+  it("keeps category and store routes available outside the primary navigation", () => {
+    const categoriesPage = read("src/app/slevy/page.tsx");
     const storesPage = read("src/app/obchody/page.tsx");
+    expect(categoriesPage.length).toBeGreaterThan(0);
     expect(storesPage).toContain('endpoint.searchParams.set("select", "store_id")');
     expect(storesPage).toContain('endpoint.searchParams.set("is_active_today", "eq.true")');
     expect(storesPage).toContain("isInternalTestStoreId(value)");
