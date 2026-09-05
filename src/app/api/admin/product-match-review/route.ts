@@ -28,6 +28,18 @@ type ProductRow = {
   quantity_unit: string | null;
 };
 
+const PG_BIGINT_MAX = "9223372036854775807";
+
+function normalizeOfferId(value: unknown): string | null {
+  const raw = String(value ?? "").trim();
+  if (!/^\d+$/.test(raw)) return null;
+  const normalized = raw.replace(/^0+(?=\d)/, "");
+  if (normalized === "0") return null;
+  if (normalized.length > PG_BIGINT_MAX.length) return null;
+  if (normalized.length === PG_BIGINT_MAX.length && normalized > PG_BIGINT_MAX) return null;
+  return normalized;
+}
+
 function candidateIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value
@@ -79,8 +91,8 @@ export async function GET(request: Request) {
 
   const queue = (queueData ?? []) as QueueRow[];
   const offerIds = queue
-    .map((row) => Number(row.entity_id))
-    .filter((id) => Number.isSafeInteger(id) && id > 0);
+    .map((row) => normalizeOfferId(row.entity_id))
+    .filter((id): id is string => id !== null);
   if (!offerIds.length) return NextResponse.json({ ok: true, items: [], total: 0 });
 
   const [{ data: offers, error: offersError }, { data: decisions, error: decisionsError }] = await Promise.all([
@@ -117,9 +129,11 @@ export async function GET(request: Request) {
   const productById = new Map(products.map((row) => [row.id, row]));
 
   const items = queue.flatMap((row) => {
-    const offer = offerById.get(row.entity_id);
+    const offerId = normalizeOfferId(row.entity_id);
+    if (!offerId) return [];
+    const offer = offerById.get(offerId);
     if (!offer) return [];
-    const decision = decisionById.get(row.entity_id);
+    const decision = decisionById.get(offerId);
     const ids = decision ? candidateIds(decision.candidates) : [];
     const candidates = ids.flatMap((id) => {
       const product = productById.get(id);
@@ -127,7 +141,7 @@ export async function GET(request: Request) {
       return [{ ...product, score: candidateScore(decision?.candidates, id) }];
     });
     return [{
-      offer,
+      offer: { ...offer, id: offerId },
       risk: row.risk,
       reason: row.reason,
       createdAt: row.created_at,
@@ -150,11 +164,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "invalid_json" }, { status: 400 });
   }
 
-  const offerId = Number(body.offerId);
+  const offerId = normalizeOfferId(body.offerId);
   const action = String(body.action ?? "").trim();
   const productId = body.productId == null ? null : String(body.productId).trim();
   const note = body.note == null ? null : String(body.note).trim();
-  if (!Number.isSafeInteger(offerId) || offerId <= 0) {
+  if (!offerId) {
     return NextResponse.json({ ok: false, error: "invalid_offer_id" }, { status: 400 });
   }
   if (!["approve_candidate", "select_product", "reject_match"].includes(action)) {
