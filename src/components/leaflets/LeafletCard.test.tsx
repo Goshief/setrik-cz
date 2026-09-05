@@ -62,6 +62,30 @@ describe("LeafletCard", () => {
     expect(old).not.toContain("Nový");
   });
 
+  it("zobrazí countdown platnosti z veřejného DTO na homepage i v katalogu", () => {
+    const endingToday = { ...leaflet, expiryLabel: "Končí dnes" } as ActiveLeaflet;
+    const endingSoon = { ...leaflet, expiryLabel: "Končí za 3 dny" } as ActiveLeaflet;
+
+    const home = renderToStaticMarkup(
+      createElement(LeafletCard, { leaflet: endingToday, variant: "home" }),
+    );
+    const catalog = renderToStaticMarkup(
+      createElement(LeafletCard, { leaflet: endingSoon, variant: "catalog" }),
+    );
+
+    expect(home).toContain("Končí dnes");
+    expect(home).toContain('data-leaflet-expiry="Končí dnes"');
+    expect(catalog).toContain("Končí za 3 dny");
+    expect(catalog).toContain('data-leaflet-expiry="Končí za 3 dny"');
+  });
+
+  it("bez expiryLabel nevyrábí falešný countdown", () => {
+    const html = renderToStaticMarkup(createElement(LeafletCard, { leaflet }));
+    expect(html).not.toContain("Končí dnes");
+    expect(html).not.toContain("Končí zítra");
+    expect(html).not.toContain("data-leaflet-expiry");
+  });
+
   it("catalog varianta může navíc ukázat počet stran bez změny core card contractu", () => {
     const catalog = renderToStaticMarkup(
       createElement(LeafletCard, { leaflet, variant: "catalog", showPageCount: true }),
