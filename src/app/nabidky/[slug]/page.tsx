@@ -12,6 +12,7 @@ import { buildOfferDetailContext } from "@/lib/offerDetailContext";
 import { fetchSameProductOffersForDetail } from "@/lib/fetchSameProductOffersForDetail";
 import { buildOfferDetailMetadata } from "@/lib/offerDetailSeo";
 import { todayYmdInPrague } from "@/lib/pragueDate";
+import { PriceAlertControl } from "@/app/produkt/[slug]/PriceAlertControl";
 import { OfferDetailHero } from "./OfferDetailHero";
 import { OfferDetailSections } from "./OfferDetailSections";
 import { OfferDetailStructuredData } from "./OfferDetailStructuredData";
@@ -81,6 +82,11 @@ export default async function NabidkyDetailPage({ params }: PageProps) {
     comparableOffers,
     todayYmd,
   );
+  const productKey = String(
+    vm.shopping.offer.product_family_key ??
+      vm.shopping.offer.comparable_group_key ??
+      vm.shopping.offer.id,
+  );
 
   return (
     <div className={styles.page}>
@@ -92,6 +98,13 @@ export default async function NabidkyDetailPage({ params }: PageProps) {
         data-list-key={vm.shopping.listKey}
       >
         <OfferDetailHero viewModel={vm} expired={expired} />
+        {!expired ? (
+          <PriceAlertControl
+            productKey={productKey}
+            productName={vm.identity.name}
+            currentPrice={vm.pricing.mainPriceKc}
+          />
+        ) : null}
         <OfferDetailSections viewModel={vm} context={context} />
 
         <p className={styles.notice}>
