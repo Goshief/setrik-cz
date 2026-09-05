@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { LeafletCard } from "@/components/leaflets/LeafletCard";
 import type { ActiveLeaflet } from "@/lib/activeLeaflet";
 import styles from "./HomeCenitoBlocks.module.css";
 
@@ -197,25 +197,7 @@ export function HomeLeafletCarousel({ leaflets }: { leaflets: ActiveLeaflet[] })
               aria-roledescription="slide"
               aria-label={`${index + 1} z ${leaflets.length}: ${leaflet.retailerName}`}
             >
-              <Link href={leaflet.href} className={styles.leafletCard}>
-                <div className={styles.leafletVisual}>
-                  {leaflet.coverHref ? (
-                    <img
-                      src={leaflet.coverHref}
-                      alt={`${leaflet.retailerName} – ${leaflet.title}`}
-                      className={styles.leafletImage}
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span className={styles.leafletFallback}>{leaflet.retailerName}</span>
-                  )}
-                </div>
-                <div className={styles.leafletBody}>
-                  <strong>{leaflet.retailerName}</strong>
-                  <span>{leaflet.title}</span>
-                  <b>{leaflet.validLabel}</b>
-                </div>
-              </Link>
+              <LeafletCard leaflet={leaflet} variant="home" showPageCount={false} />
             </div>
           ))}
         </div>
