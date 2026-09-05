@@ -20,7 +20,7 @@ const collectingInsight = {
   stockUpEligible: false,
   stockUpNote: "Do zásoby nenavrhujeme bez doložené trvanlivosti produktu.",
   setrikScore: null,
-  setrikScoreLabel: null,
+  setrikScoreLabel: "Zatím bez skóre",
   atHistoricalMinimum: false,
 } as const;
 
