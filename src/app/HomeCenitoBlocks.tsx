@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { OfferRow } from "@/lib/offerDisplay";
-import type { ActiveLeaflet } from "@/lib/activeLeaflet";
+import { leafletFileApiPath, type ActiveLeaflet } from "@/lib/activeLeaflet";
 import type { ProductCardData } from "@/components/prehled/types";
 import { HomeRecommendedProductsLive } from "./HomeRecommendedProductsLive";
 import styles from "./HomeCenitoBlocks.module.css";
@@ -40,7 +40,18 @@ export function HomeLeafletsBlock({ leaflets, unavailable = false, loading = fal
       <div className={styles.leafletGrid} data-home-leaflets-state={state}>
         {state === "live" ? visibleLeaflets.map((leaflet) => (
           <Link key={leaflet.id} href={leaflet.href} className={styles.leafletCard}>
-            <div className={styles.leafletVisual}>{leaflet.coverHref ? <img src={leaflet.coverHref} alt={`${leaflet.retailerName} – ${leaflet.title}`} className={styles.leafletImage} loading="lazy" /> : <span className={styles.leafletFallback}>{leaflet.retailerName}</span>}</div>
+            <div className={styles.leafletVisual}>
+              {leaflet.hasStoredDocument ? (
+                <iframe
+                  src={`${leafletFileApiPath(leaflet.id)}#page=1&toolbar=0&navpanes=0&scrollbar=0`}
+                  title={`Obálka letáku ${leaflet.retailerName}`}
+                  loading="lazy"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  style={{ width: "100%", height: "100%", border: 0, pointerEvents: "none", background: "#fff" }}
+                />
+              ) : <span className={styles.leafletFallback}>{leaflet.retailerName}</span>}
+            </div>
             <div className={styles.leafletBody}><strong>{leaflet.retailerName}</strong><span>{leaflet.title}</span><b>{leaflet.validLabel}</b></div>
           </Link>
         )) : null}
