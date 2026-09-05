@@ -5,6 +5,10 @@ const sql = readFileSync(
   new URL("../../sql/20260905_normalization_engine_v2.sql", import.meta.url),
   "utf8",
 );
+const fixSql = readFileSync(
+  new URL("../../sql/20260905_normalization_product_name_pack_fix.sql", import.meta.url),
+  "utf8",
+);
 
 describe("normalization engine v2 migration", () => {
   it("parses decimal-comma single packs and Nx multipacks", () => {
@@ -19,6 +23,8 @@ describe("normalization engine v2 migration", () => {
     expect(sql).toContain("create or replace function public.normalize_match_product_name");
     expect(sql).toContain("product_key text");
     expect(sql).toContain("pet|baleni|bal|pack");
+    expect(fixSql).toContain("replace(coalesce(p_text,''),'×',' x ')");
+    expect(fixSql).toContain("([0-9]+) x ([0-9]+(?:\\.[0-9]+)?)");
   });
 
   it("stores pack count, unit quantity and total quantity in both profiles", () => {
