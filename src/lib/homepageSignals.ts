@@ -314,7 +314,7 @@ export async function loadHomepageViewerSignals(): Promise<HomepageViewerSignals
   let cartQueries: string[] = [];
   let cartItemCreatedAts: string[] = [];
   let cartSignalFromCookie = false;
-  let plannerStoreAffinity: string[] = [];
+  const plannerStoreAffinity: string[] = [];
   let persona: HomepagePersona = "guest";
   let userId: string | null = null;
 
