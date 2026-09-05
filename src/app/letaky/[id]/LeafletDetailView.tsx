@@ -3,6 +3,7 @@ import type { ActiveLeaflet } from "@/lib/activeLeaflet";
 import { leafletFileApiPath } from "@/lib/activeLeaflet";
 import { leafletExpiryText } from "@/lib/leafletExpiry";
 import { leafletIsMarkedNew } from "@/lib/leafletNewness";
+import { LeafletPdfViewer } from "./LeafletPdfViewer";
 import styles from "./page.module.css";
 
 export function LeafletDetailView({ leaflet }: { leaflet: ActiveLeaflet }) {
@@ -45,17 +46,23 @@ export function LeafletDetailView({ leaflet }: { leaflet: ActiveLeaflet }) {
           </div>
         </div>
 
-        <div className={styles.viewerStage}>
-          {leaflet.coverHref ? (
+        {leaflet.mimeKind === "pdf" || leaflet.mimeKind === "unknown" ? (
+          <LeafletPdfViewer
+            fileHref={fileHref}
+            title={`${leaflet.retailerName} – ${leaflet.title}`}
+            fallbackCoverHref={leaflet.coverHref}
+          />
+        ) : leaflet.coverHref ? (
+          <div className={styles.viewerStage}>
             <img
               src={leaflet.coverHref}
-              alt={`První strana letáku ${leaflet.retailerName} – ${leaflet.title}`}
+              alt={`Leták ${leaflet.retailerName} – ${leaflet.title}`}
               className={styles.cover}
             />
-          ) : (
-            <div className={styles.coverFallback}>{leaflet.retailerName}</div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className={styles.coverFallback}>{leaflet.retailerName}</div>
+        )}
       </section>
     </main>
   );
