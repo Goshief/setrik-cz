@@ -1,27 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_AKCE_FILTERS } from "@/lib/akceOffersPage";
-import type { OfferRow } from "@/lib/offerDisplay";
-
-const loadAkceOffersPage = vi.fn();
-
-vi.mock("@/lib/akceOffersPage", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/akceOffersPage")>(
-    "@/lib/akceOffersPage",
-  );
-  return {
-    ...actual,
-    loadAkceOffersPage: (...args: unknown[]) => loadAkceOffersPage(...args),
-  };
-});
 
 import {
   buildLeafletOffersEndpoint,
   isLeafletOffer,
   loadLeafletAkceOffersPage,
-  shouldFallbackToPublicAkceCatalog,
 } from "@/lib/akceLeafletOnly";
 
 describe("leaflet-only /akce source contract", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("reads from the validated source-leaflet RPC", () => {
     const url = buildLeafletOffersEndpoint("https://example.supabase.co");
 
@@ -40,19 +30,7 @@ describe("leaflet-only /akce source contract", () => {
     expect(isLeafletOffer({ source_type: null })).toBe(false);
   });
 
-  it("falls back to the public catalog when no leaflet rows survive", () => {
-    expect(shouldFallbackToPublicAkceCatalog([])).toBe(true);
-    expect(
-      shouldFallbackToPublicAkceCatalog([
-        { id: "42", source_type: "leaflet" } as OfferRow,
-      ]),
-    ).toBe(false);
-  });
-});
-
-describe("leaflet-only /akce empty-catalog fallback", () => {
-  beforeEach(() => {
-    loadAkceOffersPage.mockReset();
+  it("returns an honest empty catalog when there are no active leaflet rows", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -60,45 +38,36 @@ describe("leaflet-only /akce empty-catalog fallback", () => {
         json: async () => [],
       }),
     );
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it("loads the public catalog instead of baking an empty /akce page", async () => {
-    loadAkceOffersPage.mockResolvedValue({
-      offers: [
-        {
-          id: "307",
-          extracted_name: "Banány 1 kg",
-          source_type: "test",
-        },
-      ],
-      total: 1,
-      page: 1,
-      totalPages: 1,
-      pageSize: 24,
-      dataAsOfYmd: "2026-09-04",
-      statusDateYmd: "2026-09-04",
-      facets: { stores: [], categories: [], promos: [] },
-      searchSuggestions: [],
-    });
 
     const result = await loadLeafletAkceOffersPage(
       DEFAULT_AKCE_FILTERS,
       "2026-09-04",
     );
 
-    const fetchMock = vi.mocked(globalThis.fetch);
-    expect(fetchMock).toHaveBeenCalled();
-    const leafletRequest = String(fetchMock.mock.calls[0]?.[0]);
-    expect(leafletRequest).toContain("/rest/v1/rpc/get_active_leaflet_offers");
-    expect(loadAkceOffersPage).toHaveBeenCalledWith(
+    expect(result.offers).toEqual([]);
+    expect(result.total).toBe(0);
+  });
+
+  it("never leaks non-leaflet rows even if the RPC payload is polluted", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => [
+          { id: 1, source_type: "test", extracted_name: "Synthetic" },
+          { id: 2, source_type: "regular", extracted_name: "Regular" },
+          { id: 3, source_type: "leaflet", extracted_name: "Leaflet", valid_to: "2026-09-10" },
+        ],
+      }),
+    );
+
+    const result = await loadLeafletAkceOffersPage(
       DEFAULT_AKCE_FILTERS,
       "2026-09-04",
     );
-    expect(result.offers).toHaveLength(1);
-    expect(result.offers[0]?.id).toBe("307");
+
+    expect(result.offers.every((offer) => offer.source_type === "leaflet")).toBe(true);
+    expect(result.offers.map((offer) => String(offer.id))).not.toContain("1");
+    expect(result.offers.map((offer) => String(offer.id))).not.toContain("2");
   });
 });
