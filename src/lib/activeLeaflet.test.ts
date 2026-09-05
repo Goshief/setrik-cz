@@ -49,6 +49,29 @@ describe("ActiveLeaflet data contract", () => {
     expect(JSON.stringify(pub)).not.toContain("/obchody/");
   });
 
+  it("accepts the safe RPC shape without exposing storage bucket/path", () => {
+    const doc = parseActiveLeafletDocument({
+      id: "aaaaaaaa-bbbb-4ccc-8ddd-000000000001",
+      retailer_id: "billa",
+      source_url: "https://www.billa.cz/akcni-letaky",
+      valid_from: "2026-09-01",
+      valid_to: "2026-09-07",
+      created_at: "2026-09-02T08:00:00Z",
+      page_count: 40,
+      filename: "billa-velky-letak.pdf",
+      has_stored_document: true,
+    });
+
+    expect(doc).not.toBeNull();
+    expect(doc?.storageBucket).toBeNull();
+    expect(doc?.storagePath).toBeNull();
+    const pub = toPublicActiveLeaflet(doc!);
+    expect(pub.hasStoredDocument).toBe(true);
+    expect(pub.coverHref).toBe(leafletCoverApiPath(pub.id));
+    expect(pub).not.toHaveProperty("storageBucket");
+    expect(pub).not.toHaveProperty("storagePath");
+  });
+
   it("requires a real document UUID, retailer and complete validity", () => {
     expect(parseActiveLeafletDocument(row({ id: "not-a-uuid" }))).toBeNull();
     expect(parseActiveLeafletDocument(row({ retailer_id: "" }))).toBeNull();
