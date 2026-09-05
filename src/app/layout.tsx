@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppNav } from "@/components/AppNav";
 import { SiteFooter } from "@/components/SiteFooter";
+import { PwaInstall } from "@/components/PwaInstall";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
 import { AuthProvider } from "@/components/AuthProvider";
 import { ShoppingListProvider } from "@/hooks/useShoppingList";
@@ -33,11 +34,21 @@ const geistMono = Geist_Mono({
  */
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin()),
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Šetřík",
+  },
   title: {
     default: HOME_SEO.title,
     template: "%s | Šetřík",
   },
   description: HOME_SEO.description,
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0f7b2a",
 };
 
 export default function RootLayout({
@@ -66,6 +77,7 @@ export default function RootLayout({
             <AppNav dbConfigured={dbConfigured} navItems={navItems} />
             <main className="flex min-h-0 flex-1 flex-col">{children}</main>
             <SiteFooter links={footerLinks} />
+            <PwaInstall />
           </ShoppingListProvider>
         </AuthProvider>
       </body>
