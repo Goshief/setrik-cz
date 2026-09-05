@@ -27,6 +27,7 @@ describe("loadActiveLeaflets", () => {
     const result = await loadActiveLeaflets({
       client,
       todayYmd: "2026-09-05",
+      nowMs: Date.parse("2026-09-05T12:00:00Z"),
       limit: 8,
     });
 
@@ -37,10 +38,36 @@ describe("loadActiveLeaflets", () => {
     expect(result.leaflets[0]?.coverHref).toBe(
       "/api/letaky/aaaaaaaa-bbbb-4ccc-8ddd-000000000001/cover",
     );
+    expect(result.leaflets[0]).toHaveProperty("isNew", true);
+    expect(result.leaflets[0]).not.toHaveProperty("createdAt");
     expect(result.leaflets[0]).not.toHaveProperty("storage_path");
     expect(result.leaflets[0]).not.toHaveProperty("storagePath");
     expect(result.leaflets[0]).not.toHaveProperty("storage_bucket");
     expect(result.leaflets[0]).not.toHaveProperty("internal_leaflet_key");
+  });
+
+  it("does not mark an older persisted document as new", async () => {
+    const client = fakeClient([
+      {
+        id: "aaaaaaaa-bbbb-4ccc-8ddd-000000000002",
+        retailer_id: "lidl",
+        source_url: "https://example.com/current.pdf",
+        valid_from: "2026-09-01",
+        valid_to: "2026-09-07",
+        created_at: "2026-09-01T08:00:00Z",
+        page_count: 20,
+        filename: "current.pdf",
+        has_stored_document: true,
+      },
+    ]);
+
+    const result = await loadActiveLeaflets({
+      client,
+      todayYmd: "2026-09-05",
+      nowMs: Date.parse("2026-09-05T12:00:00Z"),
+    });
+
+    expect(result.leaflets[0]).toHaveProperty("isNew", false);
   });
 
   it("returns unavailable instead of leaking/falling back to direct table reads when RPC fails", async () => {
