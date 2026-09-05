@@ -29,6 +29,7 @@
 }
 
 .coverWrap {
+  position: relative;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -41,6 +42,23 @@
 
 .catalog .coverWrap {
   aspect-ratio: 3 / 4;
+}
+
+.newBadge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 1;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
 }
 
 .cover {
