@@ -16,14 +16,8 @@ vi.mock("@/lib/supabaseClient", () => ({
 }));
 
 vi.mock("next/link", () => ({
-  default: ({
-    href,
-    children,
-    ...props
-  }: {
-    href: string;
-    children: ReactNode;
-  }) => createElement("a", { href, ...props }, children),
+  default: ({ href, children, ...props }: { href: string; children: ReactNode }) =>
+    createElement("a", { href, ...props }, children),
 }));
 
 const providerProps = {
@@ -71,10 +65,9 @@ describe("HomeLandingOffers", () => {
     expect(html).toContain('data-home-feed-state="loading"');
     expect(html).toContain("Načítáme nabídky…");
     expect(html).not.toContain("Aktuální produkty jsou dočasně nedostupné.");
-    expect(html).not.toContain("Načítáme aktuální produkty přímo z databáze nabídek.");
   });
 
-  it("hydrates recommended products, carousel, and leaflets from the same live view", () => {
+  it("server render keeps offers live while leaflets wait for their dedicated live API", () => {
     const baked = [offer("42", "Máslo 250 g")];
     const html = renderToStaticMarkup(
       createElement(
@@ -82,11 +75,7 @@ describe("HomeLandingOffers", () => {
         null,
         createElement(
           HomeLandingLiveProvider,
-          {
-            ...providerProps,
-            initialOffers: baked,
-            initialUnavailable: false,
-          },
+          { ...providerProps, initialOffers: baked, initialUnavailable: false },
           createElement("div", null,
             createElement(HomeCartStripLive),
             createElement(HomeLandingOffers, {
@@ -106,7 +95,8 @@ describe("HomeLandingOffers", () => {
     expect(html).toContain('data-home-feed-state="live"');
     expect(html).toContain("Můj nákupní seznam");
     expect(html).toContain("Akční letáky");
-    expect(html).toContain('data-home-leaflets-state="live"');
+    expect(html).toContain('data-home-leaflets-state="loading"');
+    expect(html).toContain("Načítáme aktuální letáky");
     expect(html).toContain('href="/nabidky/');
     expect(html).not.toContain('data-home-leaflets-state="fallback"');
     expect(html).not.toContain('href="/obchody/lidl"');
