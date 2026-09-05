@@ -103,3 +103,19 @@
   color: var(--muted-foreground, #64748b);
   font-size: 0.84rem;
 }
+
+.expiry {
+  width: fit-content;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+
+.card[data-leaflet-expiry="Končí dnes"] .expiry,
+.card[data-leaflet-expiry="Končí zítra"] .expiry {
+  background: rgba(180, 83, 9, 0.1);
+  color: #92400e;
+}
