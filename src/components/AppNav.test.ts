@@ -51,17 +51,21 @@ describe("AppNav active state", () => {
     expect(isAppNavItemActive("/akce", "/")).toBe(false);
   });
 
-  it("zobrazuje kanonický Plán nákupu a označí ho jako aktivní", () => {
-    navigation.pathname = "/plan-nakupu";
+  it("skrývá samostatný Plán nákupu i ze starého CMS nastavení", () => {
+    navigation.pathname = "/muj-nakupni-seznam";
     const html = renderToStaticMarkup(
-      createElement(AppNav, { dbConfigured: false }),
+      createElement(AppNav, {
+        dbConfigured: false,
+        navItems: [
+          { href: "/", label: "Domů" },
+          { href: "/muj-nakupni-seznam", label: "Nákupní seznam" },
+          { href: "/plan-nakupu", label: "Plán nákupu" },
+        ],
+      }),
     );
 
-    expect(html).toContain('href="/plan-nakupu"');
-    expect(html).toContain(">Plán nákupu</a>");
-    expect(html).toMatch(
-      /href="\/plan-nakupu" aria-current="page" class="[^"]*itemActive/,
-    );
-    expect(html).not.toContain('href="/moznosti-reseni"');
+    expect(html).toContain('href="/muj-nakupni-seznam"');
+    expect(html).not.toContain('href="/plan-nakupu"');
+    expect(html).not.toContain(">Plán nákupu</a>");
   });
 });
