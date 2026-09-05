@@ -39,6 +39,7 @@ describe("loadActiveLeaflets", () => {
       "/api/letaky/aaaaaaaa-bbbb-4ccc-8ddd-000000000001/cover",
     );
     expect(result.leaflets[0]).toHaveProperty("isNew", true);
+    expect(result.leaflets[0]).toHaveProperty("expiryLabel", "Končí za 2 dny");
     expect(result.leaflets[0]).not.toHaveProperty("createdAt");
     expect(result.leaflets[0]).not.toHaveProperty("storage_path");
     expect(result.leaflets[0]).not.toHaveProperty("storagePath");
@@ -68,6 +69,26 @@ describe("loadActiveLeaflets", () => {
     });
 
     expect(result.leaflets[0]).toHaveProperty("isNew", false);
+    expect(result.leaflets[0]).toHaveProperty("expiryLabel", "Končí za 2 dny");
+  });
+
+  it("uses urgent countdown wording when validity ends today", async () => {
+    const client = fakeClient([
+      {
+        id: "aaaaaaaa-bbbb-4ccc-8ddd-000000000003",
+        retailer_id: "kaufland",
+        source_url: "https://example.com/today.pdf",
+        valid_from: "2026-09-01",
+        valid_to: "2026-09-05",
+        created_at: "2026-09-04T08:00:00Z",
+        page_count: 16,
+        filename: "today.pdf",
+        has_stored_document: true,
+      },
+    ]);
+
+    const result = await loadActiveLeaflets({ client, todayYmd: "2026-09-05" });
+    expect(result.leaflets[0]).toHaveProperty("expiryLabel", "Končí dnes");
   });
 
   it("returns unavailable instead of leaking/falling back to direct table reads when RPC fails", async () => {
