@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { leafletFileApiPath } from "@/lib/activeLeaflet";
 import { loadActiveLeaflets } from "@/lib/loadActiveLeaflets";
 
 export const dynamic = "force-dynamic";
@@ -82,14 +81,15 @@ export default async function LetakyPage({ searchParams }: Props) {
         {visible.map((leaflet) => (
           <Link key={leaflet.id} href={leaflet.href} style={{border:"1px solid #e2e8f0",borderRadius:18,overflow:"hidden",background:"#fff",color:"inherit",textDecoration:"none",boxShadow:"0 8px 26px rgba(15,23,42,.06)"}}>
             <div style={{aspectRatio:"3/4",display:"grid",placeItems:"center",background:"#fff",overflow:"hidden",position:"relative"}}>
-              <iframe
-                src={`${leafletFileApiPath(leaflet.id)}#page=1&zoom=page-fit&toolbar=0&navpanes=0&scrollbar=0`}
-                title={`Obálka letáku ${leaflet.retailerName}`}
-                loading="eager"
-                tabIndex={-1}
-                aria-hidden="true"
-                style={{width:"100%",height:"100%",border:0,pointerEvents:"none",background:"#fff"}}
-              />
+              {leaflet.coverHref ? (
+                <img
+                  src={leaflet.coverHref}
+                  alt={`${leaflet.retailerName} – první strana letáku`}
+                  loading="lazy"
+                  decoding="async"
+                  style={{width:"100%",height:"100%",objectFit:"contain",background:"#fff"}}
+                />
+              ) : null}
               <span style={{position:"absolute",left:10,top:10,background:"rgba(255,255,255,.94)",border:"1px solid #e2e8f0",borderRadius:999,padding:"6px 9px",fontWeight:900,fontSize:".78rem"}}>{leaflet.retailerName}</span>
             </div>
             <div style={{display:"grid",gap:6,padding:14}}>
