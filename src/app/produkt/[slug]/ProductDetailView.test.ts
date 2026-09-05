@@ -71,6 +71,7 @@ describe("ProductDetailView", () => {
           imageRole: "representative",
         },
         priceInsight: collectingInsight,
+        priceHistorySnapshots: [],
         concreteOfferPath: "/nabidky/maslo-albert-1",
       }),
     );
@@ -99,6 +100,7 @@ describe("ProductDetailView", () => {
         alternatives: [],
         branches: [],
         priceInsight: collectingInsight,
+        priceHistorySnapshots: [],
         concreteOfferPath: "/nabidky/maslo-albert-1",
       }),
     );
