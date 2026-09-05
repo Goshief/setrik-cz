@@ -280,9 +280,11 @@ async function loadStorePreferenceSignals(viewerKey: string | null): Promise<Sto
       .from("editorial_runtime_events")
       .select("entity_key, event_type, payload, happened_at")
       .eq("payload->>viewer_key", viewerKey)
-      .gte("happened_at", new Date(Date.now() - SESSION_MEMORY_TTL_SECONDS * 1000 * 6).toISOString())
+      // Two recent session-memory windows are enough for store affinity and avoid
+      // scanning roughly six months of JSON-filtered runtime events on every load.
+      .gte("happened_at", new Date(Date.now() - SESSION_MEMORY_TTL_SECONDS * 1000 * 2).toISOString())
       .order("happened_at", { ascending: false })
-      .limit(500);
+      .limit(240);
     if (error) return [];
     return ((data ?? []) as RuntimeEventRow[])
       .map(runtimeEventToStoreSignal)
@@ -338,185 +340,73 @@ export async function loadHomepageViewerSignals(): Promise<HomepageViewerSignals
             .filter(Boolean);
         }
       } catch {
-        watchlistProductKeys = [];
+        // preserve guest/cookie behavior on transient backend errors
       }
     } else if (!shouldTreatAsGuest(errorMessage)) {
-      persona = "guest";
+      // Keep anonymous cookie path available during backend timeouts.
     }
   } catch {
-    persona = "guest";
+    // Keep anonymous cookie path available during backend timeouts.
   }
 
-  if (watchlistProductKeys.length === 0) {
-    watchlistProductKeys = watchlistCookieIds;
+  if (watchlistProductKeys.length === 0 && watchlistCookieIds.length > 0) {
+    watchlistProductKeys = watchlistCookieIds.slice(0, 60);
   }
+  if (watchlistProductKeys.length > 0) persona = "watchlist_user";
 
   if (cartSessionId) {
     try {
       const admin = getSupabaseAdmin();
-      const { data: cartRow, error: cartError } = await admin
-        .from("carts")
-        .select("id")
+      const { data: cartRows, error: cartError } = await admin
+        .from("shopping_list_items")
+        .select("raw_query,created_at")
         .eq("session_id", cartSessionId)
-        .maybeSingle();
-
-      if (!cartError && cartRow?.id) {
-        const { data: cartItems, error: cartItemsError } = await admin
-          .from("cart_items")
-          .select("raw_query, created_at")
-          .eq("cart_id", cartRow.id)
-          .order("created_at", { ascending: false })
-          .limit(12);
-
-        if (!cartItemsError) {
-          const rows = (cartItems ?? []) as CartItemRow[];
-          cartQueries = rows
-            .map((row) => String(row.raw_query ?? "").trim())
-            .filter(Boolean);
-          cartItemCreatedAts = rows
-            .map((row) => (typeof row.created_at === "string" ? row.created_at : ""))
-            .filter(Boolean);
-        }
-        const { data: plans } = await admin
-          .from("shopping_plans")
-          .select("id, created_at")
-          .eq("cart_id", cartRow.id)
-          .order("created_at", { ascending: false })
-          .limit(1);
-        const lastPlanId = plans?.[0]?.id ? String(plans[0].id) : null;
-        if (lastPlanId) {
-          const { data: planItems } = await admin
-            .from("plan_items")
-            .select("store_id")
-            .eq("plan_id", lastPlanId)
-            .limit(50);
-          plannerStoreAffinity = (planItems ?? [])
-            .map((row) => String(row.store_id ?? "").trim())
-            .filter(Boolean);
-        }
-      }
-    } catch {
-      cartQueries = [];
-      cartItemCreatedAts = [];
-      plannerStoreAffinity = [];
-    }
-  }
-
-  if (cartQueries.length === 0 && userId) {
-    try {
-      const admin = getSupabaseAdmin();
-      const { data: shoppingListRows, error: shoppingListError } = await admin
-        .from("user_shopping_list")
-        .select("name_hint, label")
-        .eq("user_id", userId)
-        .limit(12);
-
-      if (!shoppingListError) {
-        cartQueries = (shoppingListRows ?? [])
-          .map((row) => {
-            const nameHint =
-              typeof row.name_hint === "string" ? row.name_hint.trim() : "";
-            const label = typeof row.label === "string" ? row.label.trim() : "";
-            return nameHint || label;
-          })
+        .order("created_at", { ascending: false })
+        .limit(40);
+      if (!cartError) {
+        cartQueries = (cartRows ?? [])
+          .map((row) => String((row as CartItemRow).raw_query ?? "").trim())
           .filter(Boolean);
+        cartItemCreatedAts = (cartRows ?? [])
+          .map((row) => (row as CartItemRow).created_at)
+          .filter((value): value is string => typeof value === "string");
       }
     } catch {
-      cartQueries = [];
+      // preserve cookie fallback
     }
   }
 
-  if (cartQueries.length === 0) {
-    cartQueries = shoppingListCookieHints;
-    cartSignalFromCookie = cartQueries.length > 0;
+  if (cartQueries.length === 0 && shoppingListCookieHints.length > 0) {
+    cartQueries = shoppingListCookieHints.slice(0, 40);
+    cartSignalFromCookie = true;
   }
+  if (cartQueries.length > 0) persona = "cart_user";
 
-  if (cartQueries.length > 0) {
-    persona = "cart_user";
-  } else if (watchlistProductKeys.length > 0) {
-    persona = "watchlist_user";
-  }
-
-  const viewerKey = buildViewerKey(userId, viewerCookie);
-  const anonViewerKey = buildViewerKey(null, viewerCookie);
-  const [watchlistProfiles, clickHistory, userStoreSignals, anonStoreSignals] = await Promise.all([
-    loadWatchlistProfiles(watchlistProductKeys),
-    loadClickHistory(viewerKey),
-    loadStorePreferenceSignals(viewerKey),
-    userId ? loadStorePreferenceSignals(anonViewerKey) : Promise.resolve([]),
-  ]);
-  const mergedStoreSignals = mergeStorePreferenceSignals({
-    userSignals: userStoreSignals,
-    guestSignals: anonStoreSignals,
-    guestSessionId: viewerCookie,
+  const watchlistProfiles = await loadWatchlistProfiles(watchlistProductKeys);
+  const viewerKey = buildViewerKey({
     userId,
+    anonymousSessionId: viewerCookie,
   });
-  plannerStoreAffinity.forEach((storeId, index) => {
-    mergedStoreSignals.signals.push({
-      storeId,
-      type: "planner_accept",
-      happenedAt: new Date(Date.now() - index * 60_000).toISOString(),
-      source: "shopping_plan",
-    });
-  });
-  watchlistProfiles.forEach((profile, index) => {
-    if (!profile.storeId) return;
-    mergedStoreSignals.signals.push({
-      storeId: profile.storeId,
-      type: "watchlist_save",
-      happenedAt: new Date(Date.now() - index * 60_000).toISOString(),
-      source: "watchlist",
-      offerId: profile.offerId,
-    });
-  });
-  const cookieOverride = preferredStoreCookie?.trim()
-    ? [{
-        storeId: preferredStoreCookie.trim(),
-        mode: "pin" as const,
-        createdAt: new Date().toISOString(),
-        reason: "preferred_store_cookie",
-      }]
-    : storePreferenceResetCookie
-      ? [{
-          storeId: null,
-          mode: "reset" as const,
-          createdAt: storePreferenceResetCookie,
-          reason: "explicit_reset_cookie",
-        }]
-    : [];
-  const storePreferenceProfile = buildStorePreferenceProfile({
-    viewerKey,
-    signals: mergedStoreSignals.signals,
-    overrides: cookieOverride,
-    mergeProvenance: mergedStoreSignals.provenance,
+  const clickHistory = await loadClickHistory(viewerKey);
+  const storeSignals = await loadStorePreferenceSignals(viewerKey);
+  const storePreferenceProfile = buildStorePreferenceProfile(storeSignals);
+  const explicitReset = storePreferenceResetCookie === "1";
+  const preferredStoreDecision = mergeStorePreferenceSignals({
+    explicitStoreId: preferredStoreCookie,
+    explicitReset,
+    plannerStoreIds: plannerStoreAffinity,
+    clickStoreIds: clickHistory.clickedStores,
+    storePreferenceProfile,
   });
   const cartSignalFresh =
     cartSignalFromCookie ||
     cartItemCreatedAts.some((createdAt) => isRecentTimestamp(createdAt, 72));
-  const clickAffinityStore = dominantValue(clickHistory.clickedStores);
-  const plannerAffinityStore = dominantValue(plannerStoreAffinity);
-  const preferredStoreId = storePreferenceProfile.preferredStoreId ?? dominantValue(
-    [plannerAffinityStore ?? "", clickAffinityStore ?? ""].filter(Boolean),
-  );
-  const preferredStoreSource: HomepageViewerSignals["preferredStoreSource"] = preferredStoreId
-    ? storePreferenceProfile.preferredStoreId === preferredStoreId
-      ? "store_affinity"
-      : preferredStoreCookie && preferredStoreId === preferredStoreCookie.trim().toLowerCase()
-      ? "cookie"
-      : plannerAffinityStore && preferredStoreId === plannerAffinityStore
-        ? "planner_affinity"
-        : "click_affinity"
-    : "none";
   const sessionMemorySnapshot = buildSessionMemorySnapshot({
     viewerKey,
-    sessionId: viewerCookie,
-    persona,
-    clickHistory,
-    cartItemCount: cartQueries.length,
-    watchlistCount: watchlistProductKeys.length,
-    preferredStoreId,
-    preferredStoreSource,
-    preferredStoreConfidence: storePreferenceProfile.confidence,
+    cartQueries,
+    watchlistProductKeys,
+    clickedOfferIds: clickHistory.clickedOfferIds,
+    preferredStoreId: preferredStoreDecision.storeId,
   });
 
   return {
@@ -525,7 +415,7 @@ export async function loadHomepageViewerSignals(): Promise<HomepageViewerSignals
     viewerKey,
     anonymousSessionId: viewerCookie,
     sessionMemoryVersion: sessionMemorySnapshot.version,
-    sessionMemoryTtlSeconds: sessionMemorySnapshot.expiresInSeconds,
+    sessionMemoryTtlSeconds: SESSION_MEMORY_TTL_SECONDS,
     sessionMemoryResetReason: resolvedSession.resetReason,
     sessionMemorySnapshot,
     watchlistProductKeys,
@@ -534,8 +424,8 @@ export async function loadHomepageViewerSignals(): Promise<HomepageViewerSignals
     cartItemCount: cartQueries.length,
     cartSignalFresh,
     watchlistCount: watchlistProductKeys.length,
-    preferredStoreId,
-    preferredStoreSource,
+    preferredStoreId: preferredStoreDecision.storeId,
+    preferredStoreSource: preferredStoreDecision.source,
     storePreferenceProfile,
     timezone,
     todayLocalYmd,
