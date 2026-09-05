@@ -2,7 +2,8 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { OfferDetailContextCard } from "@/lib/offerDetailContext";
-import type { OfferDetailViewModel } from "@/lib/offerDetailViewModel";
+import type { OfferRow } from "@/lib/offerDisplay";
+import { buildOfferDetailViewModel } from "@/lib/offerDetailViewModel";
 import { ProductDetailView } from "./ProductDetailView";
 
 const collectingInsight = {
@@ -20,18 +21,44 @@ const collectingInsight = {
   stockUpEligible: false,
   stockUpNote: "Do zásoby nenavrhujeme bez doložené trvanlivosti produktu.",
   setrikScore: null,
-  setrikScoreLabel: "Zatím bez skóre",
+  setrikScoreLabel: "Čekáme na více dat",
   atHistoricalMinimum: false,
 } as const;
 
-const vm = {
-  identity: {
-    name: "Máslo",
-    packaging: "250 g",
-    brand: "Madeta",
-    category: "Mléčné výrobky",
-  },
-} as OfferDetailViewModel;
+const baseOffer: OfferRow = {
+  id: "101",
+  store_id: "albert",
+  extracted_name: "Máslo Madeta 250 g",
+  normalized_name: "maslo madeta 250 g",
+  product_family_key: "maslo-madeta",
+  comparable_group_key: "maslo",
+  price_total: 39.9,
+  price_standard: 59.9,
+  price_after_sale: 39.9,
+  price_with_loyalty_card: null,
+  has_loyalty_card_price: false,
+  price_public_blocked: false,
+  price_anomaly_flag: false,
+  promo_type: "flyer",
+  brand: "Madeta",
+  category: "Mléčné výrobky",
+  pack_qty: 1,
+  pack_unit: "g",
+  pack_unit_qty: 250,
+  unit_base: "g",
+  unit_base_qty: 250,
+  valid_from: "2026-09-01",
+  valid_to: "2026-09-10",
+  is_active_today: true,
+  is_future: false,
+  unit_price_value: 159.6,
+  unit_price_unit: "CZK/kg",
+  source_type: "leaflet",
+  review_status: "published",
+  review_reason: null,
+};
+
+const vm = buildOfferDetailViewModel(baseOffer, "active", "2026-09-05");
 
 function card(id: string, storeName: string, price: number): OfferDetailContextCard {
   return {
@@ -52,8 +79,8 @@ function card(id: string, storeName: string, price: number): OfferDetailContextC
     unitLabel: "Kč / kg",
     loyaltyPriceKc: null,
     promoLabel: "Letáková akce",
-    validFrom: "2026-08-20",
-    validTo: "2026-08-31",
+    validFrom: "2026-09-01",
+    validTo: "2026-09-10",
   };
 }
 
@@ -62,7 +89,7 @@ describe("ProductDetailView", () => {
     const html = renderToStaticMarkup(
       React.createElement(ProductDetailView, {
         viewModel: vm,
-        offers: [card("1", "Albert", 39.9), card("2", "Lidl", 44.9)],
+        offers: [card("101", "Albert", 39.9), card("102", "Lidl", 44.9)],
         alternatives: [],
         branches: [],
         canonicalImage: {
@@ -72,7 +99,7 @@ describe("ProductDetailView", () => {
         },
         priceInsight: collectingInsight,
         priceHistorySnapshots: [],
-        concreteOfferPath: "/nabidky/maslo-albert-1",
+        concreteOfferPath: "/nabidky/maslo-albert-101",
       }),
     );
     expect(html).toContain('data-testid="canonical-product-page"');
@@ -83,16 +110,18 @@ describe("ProductDetailView", () => {
     expect(html).toContain("Albert");
     expect(html).toContain("Lidl");
     expect(html).toContain("39,90");
-    expect(html).toContain("bez falešných záměn");
-    expect(html).toContain("/nabidky/maslo-2");
-    expect(html).toContain("Bezpečné alternativy");
-    expect(html).toContain("Nastavte přesnou polohu");
+    expect(html).toContain("/nabidky/maslo-102");
+    expect(html).toContain("Levnější alternativy");
     expect(html).toContain("Historie ceny");
+    expect(html).toContain('data-testid="setrik-score"');
     expect(html).toContain("Historie se teprve sbírá");
+    expect(html).toContain("Čekáme na více dat");
     expect(html).toContain("Do zásoby nenavrhujeme");
+    expect(html).not.toContain("Kup teď");
+    expect(html).not.toContain("Počkej");
   });
 
-  it("má pravdivý prázdný stav", () => {
+  it("má pravdivý prázdný stav a nefabrikuje cenové doporučení", () => {
     const html = renderToStaticMarkup(
       React.createElement(ProductDetailView, {
         viewModel: vm,
@@ -101,10 +130,13 @@ describe("ProductDetailView", () => {
         branches: [],
         priceInsight: collectingInsight,
         priceHistorySnapshots: [],
-        concreteOfferPath: "/nabidky/maslo-albert-1",
+        concreteOfferPath: "/nabidky/maslo-albert-101",
       }),
     );
     expect(html).toContain('data-testid="product-prices-empty"');
     expect(html).toContain("nemáme žádnou bezpečně porovnatelnou");
+    expect(html).toContain("Historie se teprve sbírá");
+    expect(html).not.toContain("Kup teď");
+    expect(html).not.toContain("Počkej");
   });
 });
