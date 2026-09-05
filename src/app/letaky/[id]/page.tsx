@@ -2,7 +2,7 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { isLeafletDocumentId } from "@/lib/activeLeaflet";
+import { isLeafletDocumentId, type ActiveLeaflet } from "@/lib/activeLeaflet";
 import { loadActiveLeafletDetail } from "@/lib/loadActiveLeafletDetail";
 import { todayYmdInPrague } from "@/lib/pragueDate";
 import { LeafletDetailView } from "./LeafletDetailView";
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-function DetailStructuredData({ leaflet }: { leaflet: Awaited<ReturnType<typeof loadActiveLeafletDetail>> extends { kind: "ok"; leaflet: infer T } ? T : never }) {
+function DetailStructuredData({ leaflet }: { leaflet: ActiveLeaflet }) {
   const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://setrik.cz").replace(/\/$/, "");
   const jsonLd = {
     "@context": "https://schema.org",
