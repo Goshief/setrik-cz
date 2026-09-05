@@ -28,6 +28,14 @@ const vm = {
     brand: "Madeta",
     category: "Mléčné výrobky",
   },
+  shopping: {
+    offer: {
+      id: "fixture-offer",
+      product_family_key: "butter",
+      comparable_group_key: "butter",
+    },
+    listKey: "fixture-offer",
+  },
 } as OfferDetailViewModel;
 
 function card(id: string, storeName: string, price: number): OfferDetailContextCard {
@@ -68,6 +76,7 @@ describe("ProductDetailView", () => {
           imageRole: "representative",
         },
         priceInsight: collectingInsight,
+        priceHistorySnapshots: [],
         concreteOfferPath: "/nabidky/maslo-albert-1",
       }),
     );
@@ -96,6 +105,7 @@ describe("ProductDetailView", () => {
         alternatives: [],
         branches: [],
         priceInsight: collectingInsight,
+        priceHistorySnapshots: [],
         concreteOfferPath: "/nabidky/maslo-albert-1",
       }),
     );
