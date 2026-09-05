@@ -34,28 +34,33 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
   const [status, setStatus] = useState<string>("");
 
   useEffect(() => {
+    let cancelled = false;
     try {
       const raw = window.localStorage.getItem(storageKey(productKey));
-      if (!raw) return;
+      if (!raw) return undefined;
       const parsed = JSON.parse(raw) as StoredAlert;
       if (Number.isFinite(parsed.targetPrice) && parsed.targetPrice > 0) {
-        setSavedTarget(parsed.targetPrice);
-        setTargetPrice(String(parsed.targetPrice));
+        queueMicrotask(() => {
+          if (cancelled) return;
+          setSavedTarget(parsed.targetPrice);
+          setTargetPrice(String(parsed.targetPrice));
+        });
       }
     } catch {
       // Ignore corrupted local data and let the user save a fresh alert.
     }
+    return () => {
+      cancelled = true;
+    };
   }, [productKey]);
 
   const reached = useMemo(
     () => savedTarget != null && currentPrice != null && currentPrice <= savedTarget,
     [savedTarget, currentPrice],
   );
-
-  useEffect(() => {
-    if (!reached || savedTarget == null || currentPrice == null) return;
-    setStatus(`Cílová cena dosažena: ${formatKc(currentPrice)}.`);
-  }, [reached, savedTarget, currentPrice]);
+  const displayStatus = reached && currentPrice != null
+    ? `Cílová cena dosažena: ${formatKc(currentPrice)}.`
+    : status;
 
   function saveAlert() {
     const parsed = Number(String(targetPrice).replace(",", "."));
@@ -133,7 +138,7 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
         <button type="button" className={styles.priceAlertLink} onClick={enableBrowserNotification}>Povolit oznámení v prohlížeči</button>
         <small>Bez účtu a bez placené služby. Hlídač je uložen jen v tomto prohlížeči.</small>
       </div>
-      {status ? <p className={styles.priceAlertStatus} role="status">{status}</p> : null}
+      {displayStatus ? <p className={styles.priceAlertStatus} role="status">{displayStatus}</p> : null}
     </section>
   );
 }
