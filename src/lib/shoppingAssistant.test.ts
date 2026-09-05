@@ -18,13 +18,21 @@ describe("shopping assistant live query", () => {
     });
   });
 
-  it("pozná požadavek na jednotkovou cenu", () => {
-    const result = parseShoppingAssistantLiveQuery("Najdi nejlevnější rýži za kg");
-    expect(result?.search).toContain("rýži");
-    expect(result?.sort).toBe("unit_price");
+  it("pozná požadavek na jednotkovou cenu a nepošle pomocná slova do hledání", () => {
+    expect(parseShoppingAssistantLiveQuery("Najdi nejlevnější rýži za kg")).toEqual({
+      search: "rýži",
+      maxPrice: null,
+      sort: "unit_price",
+    });
   });
 
   it("FAQ neposílá do databázového hledání", () => {
     expect(parseShoppingAssistantLiveQuery("Jak funguje hlídač ceny?")).toBeNull();
+  });
+
+  it("plán nákupu zůstane lokální funkcí", () => {
+    expect(
+      parseShoppingAssistantLiveQuery("Nejlevnější obchod pro nákupní seznam"),
+    ).toBeNull();
   });
 });
