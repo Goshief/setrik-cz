@@ -7,7 +7,7 @@ export type OfferPriceInsight = {
   confidence: PriceConfidence; currentPrice: number | null; minimumPrice: number | null;
   medianPrice: number | null; maximumPrice: number | null; snapshotCount: number;
   observationDays: number; historySpanDays: number; stockUpEligible: boolean; stockUpNote: string;
-  setrikScore: number | null; setrikScoreLabel: string;
+  setrikScore: number | null; setrikScoreLabel: string; atHistoricalMinimum: boolean;
 };
 const DAY_MS = 86_400_000;
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -70,11 +70,12 @@ export function buildOfferPriceInsight(
     observations.length>=5&&historySpanDays>=28?"medium":
     observations.length>=3&&historySpanDays>=14?"low":"none";
   const setrikScore = buildSetrikScore(current, minimumPrice, medianPrice, confidence);
+  const atHistoricalMinimum = confidence !== "none" && current != null && minimumPrice != null && current <= minimumPrice * 1.01;
   const eligible=options.stockUpEligible===true;
   const common={currentPrice:current,minimumPrice,medianPrice,maximumPrice,snapshotCount:unique.size,
     observationDays:observations.length,historySpanDays,confidence,stockUpEligible:eligible,
     stockUpNote:eligible?"Do zásoby jen pro doloženě trvanlivý produkt.":"Do zásoby nenavrhujeme bez doložené trvanlivosti produktu.",
-    setrikScore,setrikScoreLabel:scoreLabel(setrikScore)};
+    setrikScore,setrikScoreLabel:scoreLabel(setrikScore),atHistoricalMinimum};
   if(confidence==="none"||current==null||minimumPrice==null||medianPrice==null)
     return {...common,recommendation:"collecting",label:"Historie se teprve sbírá",
       explanation:"Pro doporučení potřebujeme nejméně tři různé dny a alespoň 14 dní historie."};
