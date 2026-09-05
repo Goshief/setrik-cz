@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import styles from "./page.module.css";
 
 type Props = {
@@ -21,6 +21,18 @@ function storageKey(productKey: string): string {
   return `${STORAGE_PREFIX}${productKey}`;
 }
 
+function readStoredTarget(productKey: string): number | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(storageKey(productKey));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredAlert;
+    return Number.isFinite(parsed.targetPrice) && parsed.targetPrice > 0 ? parsed.targetPrice : null;
+  } catch {
+    return null;
+  }
+}
+
 function formatKc(value: number): string {
   return `${new Intl.NumberFormat("cs-CZ", {
     minimumFractionDigits: 2,
@@ -29,33 +41,17 @@ function formatKc(value: number): string {
 }
 
 export function PriceAlertControl({ productKey, productName, currentPrice }: Props) {
-  const [targetPrice, setTargetPrice] = useState<string>("");
-  const [savedTarget, setSavedTarget] = useState<number | null>(null);
+  const initialSavedTarget = useMemo(() => readStoredTarget(productKey), [productKey]);
+  const [targetPrice, setTargetPrice] = useState<string>(() =>
+    initialSavedTarget == null ? "" : String(initialSavedTarget),
+  );
+  const [savedTarget, setSavedTarget] = useState<number | null>(initialSavedTarget);
   const [status, setStatus] = useState<string>("");
 
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(storageKey(productKey));
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as StoredAlert;
-      if (Number.isFinite(parsed.targetPrice) && parsed.targetPrice > 0) {
-        setSavedTarget(parsed.targetPrice);
-        setTargetPrice(String(parsed.targetPrice));
-      }
-    } catch {
-      // Ignore corrupted local data and let the user save a fresh alert.
-    }
-  }, [productKey]);
-
-  const reached = useMemo(
-    () => savedTarget != null && currentPrice != null && currentPrice <= savedTarget,
-    [savedTarget, currentPrice],
-  );
-
-  useEffect(() => {
-    if (!reached || savedTarget == null || currentPrice == null) return;
-    setStatus(`Cílová cena dosažena: ${formatKc(currentPrice)}.`);
-  }, [reached, savedTarget, currentPrice]);
+  const reached = savedTarget != null && currentPrice != null && currentPrice <= savedTarget;
+  const reachedStatus = reached && currentPrice != null
+    ? `Cílová cena dosažena: ${formatKc(currentPrice)}.`
+    : "";
 
   function saveAlert() {
     const parsed = Number(String(targetPrice).replace(",", "."));
@@ -133,7 +129,7 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
         <button type="button" className={styles.priceAlertLink} onClick={enableBrowserNotification}>Povolit oznámení v prohlížeči</button>
         <small>Bez účtu a bez placené služby. Hlídač je uložen jen v tomto prohlížeči.</small>
       </div>
-      {status ? <p className={styles.priceAlertStatus} role="status">{status}</p> : null}
+      {status || reachedStatus ? <p className={styles.priceAlertStatus} role="status">{status || reachedStatus}</p> : null}
     </section>
   );
 }
