@@ -5,6 +5,7 @@ import {
   resolveActiveLeaflets,
   toPublicActiveLeaflet,
 } from "@/lib/activeLeaflet";
+import { attachLeafletFreshness } from "@/lib/leafletNewness";
 import { todayYmdInPrague } from "@/lib/pragueDate";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 
@@ -27,6 +28,7 @@ export async function loadActiveLeaflets(
   options: {
     limit?: number;
     todayYmd?: string;
+    nowMs?: number;
     client?: SupabaseClient;
   } = {},
 ): Promise<ActiveLeafletsLoadResult> {
@@ -48,8 +50,11 @@ export async function loadActiveLeaflets(
 
     const todayYmd = options.todayYmd ?? todayYmdInPrague();
     const documents = resolveActiveLeaflets(data, todayYmd, limit);
+    const nowMs = options.nowMs ?? Date.now();
     return {
-      leaflets: documents.map(toPublicActiveLeaflet),
+      leaflets: documents.map((document) =>
+        attachLeafletFreshness(toPublicActiveLeaflet(document), document, nowMs),
+      ),
       unavailable: false,
     };
   } catch {
