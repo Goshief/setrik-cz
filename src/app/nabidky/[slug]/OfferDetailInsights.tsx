@@ -121,8 +121,8 @@ export function OfferDetailInsights({
 
       <section className={styles.panel} aria-labelledby="offer-plan-title">
         <h2 id="offer-plan-title">Naplánovat nejlevnější nákup</h2>
-        <p>Přidejte nabídku do seznamu a nechte Šetřík spočítat nejlevnější variantu pro 1 nebo 2 obchody.</p>
-        <Link className={styles.planLink} href="/plan-nakupu">Otevřít plán nákupu</Link>
+        <p>Přidejte nabídku do seznamu a nechte Šetřík spočítat nejlevnější variantu pro 1 nebo 2 obchody přímo v nákupním seznamu.</p>
+        <Link className={styles.planLink} href="/muj-nakupni-seznam#plan-nakupu">Otevřít nákupní seznam a plán</Link>
       </section>
 
       <OfferDetailShareActions title={productName} canonicalPath={canonicalPath} />
