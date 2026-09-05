@@ -160,11 +160,11 @@ export function HomeLeafletsBlockLive() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetch(`${ACTIVE_LEAFLETS_API_PATH}?limit=8`, { signal: controller.signal, cache: "no-store" })
+    void fetch(`${ACTIVE_LEAFLETS_API_PATH}?limit=200`, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         const payload = await response.json().catch(() => null) as { leaflets?: unknown; unavailable?: unknown } | null;
         if (!payload || !Array.isArray(payload.leaflets) || typeof payload.unavailable !== "boolean") throw new Error("invalid_leaflet_payload");
-        const safe = payload.leaflets.filter(isActiveLeafletDto).slice(0, 8);
+        const safe = payload.leaflets.filter(isActiveLeafletDto);
         setLeaflets(safe);
         setUnavailable(payload.unavailable);
         setStatus("ok");
