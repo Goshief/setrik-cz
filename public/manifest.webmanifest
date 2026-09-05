@@ -1,0 +1,21 @@
+{
+  "name": "Šetřík.cz",
+  "short_name": "Šetřík",
+  "description": "Porovnání cen, akční nabídky a chytrý nákupní seznam.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f7b2a",
+  "lang": "cs-CZ",
+  "orientation": "portrait-primary",
+  "categories": ["shopping", "utilities"],
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "any",
+      "type": "image/x-icon",
+      "purpose": "any"
+    }
+  ]
+}
