@@ -4,6 +4,7 @@ import { leafletFileApiPath } from "@/lib/activeLeaflet";
 import { leafletExpiryText } from "@/lib/leafletExpiry";
 import { leafletIsMarkedNew } from "@/lib/leafletNewness";
 import { LeafletPdfViewer } from "./LeafletPdfViewer";
+import { LeafletRegionButton } from "./LeafletRegionButton";
 import styles from "./page.module.css";
 
 export function LeafletDetailView({ leaflet }: { leaflet: ActiveLeaflet }) {
@@ -20,6 +21,7 @@ export function LeafletDetailView({ leaflet }: { leaflet: ActiveLeaflet }) {
         <div>
           <div className={styles.badges}>{isNew ? <span className={styles.newBadge}>Nový</span> : null}{expiryLabel ? <span className={styles.expiryBadge}>{expiryLabel}</span> : null}</div>
           <p className={styles.retailer}>{leaflet.retailerName}</p><h1>{leaflet.title}</h1><p className={styles.validity}>Platí {leaflet.validLabel}</p>{leaflet.pageCount ? <p className={styles.pages}>{leaflet.pageCount} stran</p> : null}
+          <LeafletRegionButton retailerId={leaflet.retailerId} currentLeafletId={leaflet.id}/>
         </div>
       </header>
       <section className={styles.viewerShell} aria-labelledby="leaflet-viewer-heading" data-leaflet-viewer-shell="true" data-leaflet-file-href={fileHref} data-leaflet-mime={leaflet.mimeKind}>
