@@ -161,6 +161,12 @@
   color: var(--muted-foreground, #64748b);
 }
 
+.leafletStatus {
+  margin: 10px 0 0;
+  color: var(--muted-foreground, #64748b);
+  font-size: 0.9rem;
+}
+
 .productGrid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
