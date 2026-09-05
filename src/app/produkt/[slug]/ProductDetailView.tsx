@@ -7,6 +7,7 @@ import type { OfferPriceInsight } from "@/lib/offerPriceInsight";
 import type { PriceHistorySnapshot } from "@/lib/offerPriceHistory";
 import { ProductNearbyBranches } from "./ProductNearbyBranches";
 import { PriceHistoryChart } from "./PriceHistoryChart";
+import { PriceAlertControl } from "./PriceAlertControl";
 import styles from "./page.module.css";
 
 type Props = {
@@ -43,6 +44,11 @@ export function ProductDetailView({
   concreteOfferPath,
 }: Props) {
   const best = offers[0] ?? null;
+  const productKey = String(
+    vm.shopping.offer.product_family_key ??
+      vm.shopping.offer.comparable_group_key ??
+      vm.shopping.offer.id,
+  );
   return (
     <main className={styles.page} data-testid="canonical-product-page">
       <nav className={styles.breadcrumb} aria-label="Drobečková navigace">
@@ -119,6 +125,12 @@ export function ProductDetailView({
           </div>
         ) : <p className={styles.empty} data-testid="product-prices-empty">Pro tento produkt nyní nemáme žádnou bezpečně porovnatelnou aktivní nabídku.</p>}
       </section>
+
+      <PriceAlertControl
+        productKey={productKey}
+        productName={vm.identity.name}
+        currentPrice={best?.mainPriceKc ?? null}
+      />
 
       <section className={styles.panel} aria-labelledby="price-history-title" data-testid="price-history">
         <div className={styles.heading}><div><h2 id="price-history-title">Historie ceny</h2><p>Doporučení vychází jen z uložených cenových snapshotů, ne z marketingového odhadu.</p></div><strong className={styles.recommendation} data-state={priceInsight.recommendation}>{priceInsight.label}</strong></div>
