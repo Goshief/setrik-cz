@@ -32,7 +32,7 @@ describe("matching engine v2 migration", () => {
     expect(sql).toContain("new.method='human_review'");
     expect(sql).toContain("new.status='accepted'");
     expect(sql).toContain("normalized_signature");
-    expect(sql).toContain("status='conflicted'").or.toContain("'conflicted'");
+    expect(sql).toContain("'conflicted'");
     expect(sql).toContain("No fuzzy self-training");
   });
 
