@@ -51,18 +51,18 @@ export function parseShoppingAssistantLiveQuery(
   if (!asksForLiveData) return null;
 
   const maxMatch = normalized.match(
-    /(?:\bdo\b|\bpod\b|\bmax(?:imalne)?\b|\bnejvyse\b)\s*(\d+(?:[.,]\d+)?)\s*(?:kc|kč)?/i,
+    /(?:do|pod|max(?:imalne)?|nejvyse)\s*(\d+(?:[.,]\d+)?)\s*(?:kc)?/i,
   );
   const maxPrice = maxMatch
     ? Number(maxMatch[1]!.replace(",", "."))
     : null;
 
   let search = raw
-    .replace(/\b(?:najdi mi|najdi|uka[zž] mi|kde koupit|kolik stoj[ií])\b/gi, " ")
-    .replace(/\b(?:nejlevn[eě]j[sš][ií]|nejlep[sš][ií]|aktu[aá]ln[ií])\b/gi, " ")
-    .replace(/\b(?:akce|sleva)\s+na\b/gi, " ")
-    .replace(/\b(?:do|pod|max(?:im[aá]ln[eě])?|nejv[yý][sš]e)\s*\d+(?:[.,]\d+)?\s*(?:k[cč])?\b/gi, " ")
-    .replace(/\b(?:za\s+kg|za\s+litr|podle\s+jednotkov[eé]\s+ceny)\b/gi, " ")
+    .replace(/(?:najdi mi|najdi|uka[zž] mi|kde koupit|kolik stoj[ií])/gi, " ")
+    .replace(/(?:nejlevn[eě]j[sš][ií]|nejlep[sš][ií]|aktu[aá]ln[ií])/gi, " ")
+    .replace(/(?:akce|sleva)\s+na/gi, " ")
+    .replace(/(?:do|pod|max(?:im[aá]ln[eě])?|nejv[yý][sš]e)\s*\d+(?:[.,]\d+)?\s*(?:k[cč])?/gi, " ")
+    .replace(/(?:za\s+kg|za\s+litr|podle\s+jednotkov[eé]\s+ceny)/gi, " ")
     .replace(/[?!,:;]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
