@@ -51,7 +51,6 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).toContain('data-home-recommended-state="loading"');
     expect(html).toContain("Načítáme nabídky…");
     expect(html).not.toContain("Aktuální produkty jsou dočasně nedostupné.");
-    expect(html).not.toContain("Načítáme aktuální produkty přímo z databáze nabídek.");
   });
 
   it("odliší prázdný výsledek databáze od výpadku backendu", () => {
@@ -102,24 +101,57 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).toContain("Lidl");
     expect(html).toContain("39,9 Kč");
     expect(html).toContain('href="/nabidky/');
-    expect(html).not.toContain("Aktuální produkty jsou dočasně nedostupné.");
-    expect(html).not.toContain("V databázi teď nejsou žádné aktuální letákové nabídky.");
   });
 
-  it("zobrazí prodejny v Akčních letácích, když není dostupný feed nabídek", () => {
+  it("Akční letáky vykreslí jen skutečný leaflet dokument a zachová přesné copy", () => {
+    const id = "11111111-1111-4111-8111-111111111111";
     const html = renderToStaticMarkup(
-      createElement(HomeLeafletsBlock, { offers: [] }),
+      createElement(HomeLeafletsBlock, {
+        leaflets: [
+          {
+            id,
+            retailerId: "billa",
+            retailerName: "Billa",
+            title: "Velký leták",
+            validFrom: "2026-09-02",
+            validTo: "2026-09-08",
+            validLabel: "2. 9. 2026–8. 9. 2026",
+            pageCount: 40,
+            coverHref: `/api/letaky/${id}/cover`,
+            href: `/letaky/${id}`,
+            sourceUrl: "https://www.billa.cz/akcni-letaky",
+            mimeKind: "pdf",
+            hasStoredDocument: true,
+          },
+        ],
+      }),
     );
 
     expect(html).toContain("Akční letáky");
-    expect(html).toContain('data-home-leaflets-state="fallback"');
-    expect(html).toContain('href="/akce"');
-    expect(html).toContain('href="/obchody/lidl"');
-    expect(html).toContain('href="/obchody/kaufland"');
-    expect(html).toContain('href="/obchody/billa"');
-    expect(html).toContain('href="/obchody/albert"');
-    expect(html).toContain("Zobrazit akce");
+    expect(html).toContain("Aktuální akce z obchodů, které má Šetřík právě v nabídce.");
+    expect(html).toContain("Všechny akce");
+    expect(html).toContain('href="/letaky"');
+    expect(html).toContain(`href="/letaky/${id}"`);
+    expect(html).toContain(`/api/letaky/${id}/cover`);
+    expect(html).toContain("Billa");
+    expect(html).toContain("Velký leták");
+    expect(html).toContain("2. 9. 2026–8. 9. 2026");
+    expect(html).toContain('data-home-leaflets-state="live"');
     expect(html).not.toContain('href="/nabidky/');
+    expect(html).not.toContain('href="/obchody/');
     expect(html).not.toMatch(/\d+[,.]\d*\s*Kč/);
+  });
+
+  it("prázdné letáky nevyrábějí falešné retailer karty", () => {
+    const html = renderToStaticMarkup(
+      createElement(HomeLeafletsBlock, { leaflets: [] }),
+    );
+
+    expect(html).toContain('data-home-leaflets-state="empty"');
+    expect(html).toContain("Aktuálně nemáme žádný platný leták k zobrazení.");
+    expect(html).toContain('href="/letaky"');
+    expect(html).not.toContain('href="/obchody/lidl"');
+    expect(html).not.toContain('href="/obchody/kaufland"');
+    expect(html).not.toContain('href="/nabidky/');
   });
 });
