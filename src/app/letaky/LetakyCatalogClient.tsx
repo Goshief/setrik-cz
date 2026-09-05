@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { LeafletCard } from "@/components/leaflets/LeafletCard";
 import type { ActiveLeaflet } from "@/lib/activeLeaflet";
 import { ACTIVE_LEAFLETS_API_PATH, isLeafletDocumentId } from "@/lib/activeLeaflet";
 import {
@@ -163,29 +163,8 @@ export function LetakyCatalogClient({ initialLeaflets, initialUnavailable = fals
       {visibleLeaflets.length > 0 ? (
         <section className={styles.grid} aria-label="Aktuální letáky">
           {visibleLeaflets.map((leaflet) => (
-            <article className={styles.card} key={leaflet.id}>
-              <Link href={leaflet.href} className={styles.cardLink}>
-                <div className={styles.coverWrap}>
-                  {leaflet.coverHref ? (
-                    <img
-                      src={leaflet.coverHref}
-                      alt={`${leaflet.retailerName} – ${leaflet.title}`}
-                      className={styles.cover}
-                      loading="lazy"
-                    />
-                  ) : (
-                    <span className={styles.coverFallback}>{leaflet.retailerName}</span>
-                  )}
-                </div>
-                <div className={styles.body}>
-                  <strong className={styles.retailer}>{leaflet.retailerName}</strong>
-                  <span className={styles.title}>{leaflet.title}</span>
-                  <span className={styles.validity}>Platí {leaflet.validLabel}</span>
-                  {leaflet.pageCount ? (
-                    <span className={styles.pages}>{leaflet.pageCount} stran</span>
-                  ) : null}
-                </div>
-              </Link>
+            <article className={styles.cardSlot} key={leaflet.id}>
+              <LeafletCard leaflet={leaflet} variant="catalog" showPageCount />
             </article>
           ))}
         </section>
