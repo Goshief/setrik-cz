@@ -45,6 +45,6 @@ describe("P02 public navigation contract", () => {
     expect(storesPage).toContain("isInternalTestStoreId(value)");
     expect(storesPage).toContain("/obchody/${encodeURIComponent(store.value)}");
     expect(storesPage).toContain("/akce?store=");
-    expect(storesPage).toContain("publikovatelnou aktivní nabídku");
+    expect(storesPage).toContain("publikovatelné aktivní nabídky");
   });
 });
