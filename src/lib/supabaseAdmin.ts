@@ -14,12 +14,27 @@ function adminFetchTimeoutMs(): number {
   return Math.min(20_000, Math.max(1_500, Math.trunc(configured)));
 }
 
+function shouldShedViewerHistoryRead(input: RequestInfo | URL, init?: RequestInit): boolean {
+  if (process.env.SUPABASE_SHED_VIEWER_HISTORY === "0") return false;
+  const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+  if (method !== "GET") return false;
+  const rawUrl = input instanceof Request ? input.url : String(input);
+  if (!rawUrl.includes("/rest/v1/editorial_runtime_events")) return false;
+  let decoded = rawUrl;
+  try {
+    decoded = decodeURIComponent(rawUrl);
+  } catch {
+    // malformed encoding: keep the raw URL for conservative matching
+  }
+  return decoded.includes("payload->>viewer_key");
+}
+
 /** Decode JWT payload (no signature verification) — used only to reject anon/publishable keys. */
 function decodeJwtPayload(key: string): { role?: string } | null {
   const parts = key.trim().split(".");
   if (parts.length !== 3) return null;
   try {
-    const b64 = parts[1]?.replace(/-/g, "+").replace(/_/g, "/") ?? "";
+    const b64 = parts[1]?.replace(/-/g, "+")?.replace(/_/g, "/") ?? "";
     const padded = b64.padEnd(Math.ceil(b64.length / 4) * 4, "=");
     const json = Buffer.from(padded, "base64").toString("utf8");
     return JSON.parse(json) as { role?: string };
@@ -67,6 +82,7 @@ export function getSupabaseAdmin(): SupabaseClient {
   assertSupabaseServiceRoleJwt(serviceRoleKey);
 
   if (!adminClient) {
+    const resilientFetch = createResilientFetch(adminFetchTimeoutMs());
     adminClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: {
         autoRefreshToken: false,
@@ -74,11 +90,23 @@ export function getSupabaseAdmin(): SupabaseClient {
         detectSessionInUrl: false,
       },
       global: {
-        fetch: (input, init) =>
-          createResilientFetch(adminFetchTimeoutMs())(input, {
+        fetch: (input, init) => {
+          if (shouldShedViewerHistoryRead(input, init)) {
+            return Promise.resolve(
+              new Response("[]", {
+                status: 200,
+                headers: {
+                  "content-type": "application/json; charset=utf-8",
+                  "content-range": "0-0/0",
+                },
+              }),
+            );
+          }
+          return resilientFetch(input, {
             ...init,
             cache: "no-store",
-          }),
+          });
+        },
       },
     });
   }
