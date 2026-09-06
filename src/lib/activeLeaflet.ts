@@ -2,7 +2,9 @@ import { formatDateCs, parseOfferDateYmd } from "@/lib/offerDisplay";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 
 export const ACTIVE_LEAFLET_HOME_LIMIT = 8;
-export const ACTIVE_LEAFLET_READ_LIMIT = 200;
+// Active weekly leaflets should stay well below this; the smaller cap bounds
+// direct fallback reads while the database is in recovery mode.
+export const ACTIVE_LEAFLET_READ_LIMIT = 50;
 export const ACTIVE_LEAFLETS_API_PATH = "/api/letaky";
 export const LEAFLET_CATALOG_PATH = "/letaky";
 
