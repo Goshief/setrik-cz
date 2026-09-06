@@ -18,6 +18,15 @@ export async function GET() {
     return guard.response;
   }
 
+  if (process.env.SUPABASE_SHED_RECOVERY_READS !== "0") {
+    return NextResponse.json({
+      ok: true,
+      recoveryMode: true,
+      databaseQuerySkipped: true,
+      message: "DB metrics are intentionally disabled during database recovery",
+    });
+  }
+
   const started = Date.now();
 
   if (!isSupabaseConfigured()) {
@@ -82,4 +91,3 @@ export async function GET() {
     );
   }
 }
- 
