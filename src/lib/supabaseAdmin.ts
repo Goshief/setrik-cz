@@ -14,19 +14,12 @@ function adminFetchTimeoutMs(): number {
   return Math.min(20_000, Math.max(1_500, Math.trunc(configured)));
 }
 
-function shouldShedViewerHistoryRead(input: RequestInfo | URL, init?: RequestInit): boolean {
+function shouldShedRuntimeEventRead(input: RequestInfo | URL, init?: RequestInit): boolean {
   if (process.env.SUPABASE_SHED_VIEWER_HISTORY === "0") return false;
   const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
-  if (method !== "GET") return false;
+  if (method !== "GET" && method !== "HEAD") return false;
   const rawUrl = input instanceof Request ? input.url : String(input);
-  if (!rawUrl.includes("/rest/v1/editorial_runtime_events")) return false;
-  let decoded = rawUrl;
-  try {
-    decoded = decodeURIComponent(rawUrl);
-  } catch {
-    // malformed encoding: keep the raw URL for conservative matching
-  }
-  return decoded.includes("payload->>viewer_key");
+  return rawUrl.includes("/rest/v1/editorial_runtime_events");
 }
 
 /** Decode JWT payload (no signature verification) — used only to reject anon/publishable keys. */
@@ -91,7 +84,7 @@ export function getSupabaseAdmin(): SupabaseClient {
       },
       global: {
         fetch: (input, init) => {
-          if (shouldShedViewerHistoryRead(input, init)) {
+          if (shouldShedRuntimeEventRead(input, init)) {
             return Promise.resolve(
               new Response("[]", {
                 status: 200,
