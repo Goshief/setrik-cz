@@ -14,12 +14,31 @@ function adminFetchTimeoutMs(): number {
   return Math.min(20_000, Math.max(1_500, Math.trunc(configured)));
 }
 
-function shouldShedRuntimeEventRead(input: RequestInfo | URL, init?: RequestInit): boolean {
-  if (process.env.SUPABASE_SHED_VIEWER_HISTORY === "0") return false;
+const RECOVERY_READ_PATHS = [
+  "/rest/v1/editorial_runtime_events",
+  "/rest/v1/content_entries",
+  "/rest/v1/leaflet_documents",
+] as const;
+
+function shouldShedRecoveryRead(input: RequestInfo | URL, init?: RequestInit): boolean {
   const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
   if (method !== "GET" && method !== "HEAD") return false;
+
   const rawUrl = input instanceof Request ? input.url : String(input);
-  return rawUrl.includes("/rest/v1/editorial_runtime_events");
+
+  // Runtime history remains shed by default because it was the dominant DB hotspot.
+  if (
+    rawUrl.includes("/rest/v1/editorial_runtime_events") &&
+    process.env.SUPABASE_SHED_VIEWER_HISTORY !== "0"
+  ) {
+    return true;
+  }
+
+  // During recovery, skip other nonessential read-heavy tables so a restarted host
+  // is not immediately pushed back into disk-I/O exhaustion. Set to 0 only after
+  // production DB health and query plans have been verified.
+  if (process.env.SUPABASE_SHED_RECOVERY_READS === "0") return false;
+  return RECOVERY_READ_PATHS.slice(1).some((path) => rawUrl.includes(path));
 }
 
 /** Decode JWT payload (no signature verification) — used only to reject anon/publishable keys. */
@@ -84,7 +103,7 @@ export function getSupabaseAdmin(): SupabaseClient {
       },
       global: {
         fetch: (input, init) => {
-          if (shouldShedRuntimeEventRead(input, init)) {
+          if (shouldShedRecoveryRead(input, init)) {
             return Promise.resolve(
               new Response("[]", {
                 status: 200,
