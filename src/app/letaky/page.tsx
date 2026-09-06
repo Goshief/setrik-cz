@@ -3,8 +3,9 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { loadActiveLeaflets } from "@/lib/loadActiveLeaflets";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Active leaflet metadata changes far less often than page traffic. Cache the
+// catalog briefly so every visitor does not trigger another Supabase RPC.
+export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Aktuální akční letáky | Šetřík",
   description: "Aktuální celé letáky obchodů na jednom místě.",
