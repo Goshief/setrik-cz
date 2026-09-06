@@ -87,11 +87,14 @@ async function fetchOffersForUserFeedInternal(
   );
   const deduplicated = preferLoyaltyRowWhenFlyerPairExists(bundle.offers);
 
-  // During DB recovery the public feed must be a single bounded offers read.
+  // During production DB recovery the public feed must be a single bounded offers read.
   // The editorial layer fans out into several additional Supabase tables and can
   // multiply I/O further when transient failures trigger retries. Keep the base
   // feed available and restore editorial reads only after DB health is verified.
-  if (process.env.SUPABASE_SHED_RECOVERY_READS !== "0") {
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.SUPABASE_SHED_RECOVERY_READS !== "0"
+  ) {
     return {
       offers: enrichOffersWithCardImageUrls(deduplicated),
       metrics: {
