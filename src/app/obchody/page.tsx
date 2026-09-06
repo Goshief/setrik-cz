@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { isInternalTestStoreId } from "@/lib/offerInternalTestFilter";
+import { RETAILER_BRANDING } from "@/lib/retailerBranding";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 import {
   getSupabaseAnonOrPublishableKeyFromEnv,
@@ -17,10 +18,24 @@ export const metadata: Metadata = {
 
 type StoreFacet = { value: string; label: string };
 
-async function loadStoreFacets(): Promise<StoreFacet[] | null> {
+function fallbackStoreFacets(): StoreFacet[] {
+  return Object.values(RETAILER_BRANDING)
+    .map((retailer) => ({ value: retailer.retailerId, label: retailer.label }))
+    .filter((store) => store.value && !isInternalTestStoreId(store.value))
+    .sort((a, b) => a.label.localeCompare(b.label, "cs"));
+}
+
+async function loadStoreFacets(): Promise<StoreFacet[]> {
+  const fallback = fallbackStoreFacets();
+
+  // Keep public navigation usable while the database is recovering. This mirrors
+  // the existing Supabase read-shedding policy: reads are restored explicitly by
+  // setting SUPABASE_SHED_RECOVERY_READS=0 after DB health is stable.
+  if (process.env.SUPABASE_SHED_RECOVERY_READS !== "0") return fallback;
+
   const supabaseUrl = getSupabaseUrlFromEnv();
   const publishableKey = getSupabaseAnonOrPublishableKeyFromEnv();
-  if (!supabaseUrl || !publishableKey) return null;
+  if (!supabaseUrl || !publishableKey) return fallback;
 
   const endpoint = new URL("/rest/v1/offers_visible", supabaseUrl);
   endpoint.searchParams.set("select", "store_id");
@@ -37,7 +52,7 @@ async function loadStoreFacets(): Promise<StoreFacet[] | null> {
     });
     if (!response.ok) {
       console.error("[obchody] store facets HTTP", response.status);
-      return null;
+      return fallback;
     }
     const rows = (await response.json()) as Array<{ store_id?: unknown }>;
     const stores = new Map<string, string>();
@@ -46,12 +61,13 @@ async function loadStoreFacets(): Promise<StoreFacet[] | null> {
       if (!value || isInternalTestStoreId(value)) continue;
       stores.set(value, formatStoreDisplayName(value));
     }
-    return [...stores.entries()]
+    const activeStores = [...stores.entries()]
       .map(([value, label]) => ({ value, label }))
       .sort((a, b) => a.label.localeCompare(b.label, "cs"));
+    return activeStores.length ? activeStores : fallback;
   } catch (error) {
     console.error("[obchody] store facets load failed", error);
-    return null;
+    return fallback;
   } finally {
     clearTimeout(timeout);
   }
@@ -60,22 +76,12 @@ async function loadStoreFacets(): Promise<StoreFacet[] | null> {
 export default async function ObchodyPage() {
   const stores = await loadStoreFacets();
 
-  if (!stores) {
-    return (
-      <main style={{ maxWidth: 760, margin: "0 auto", padding: "48px 16px" }}>
-        <h1>Obchody teď nelze načíst</h1>
-        <p>Zkuste to prosím znovu. Nabídky můžete dál otevřít na stránce Akce.</p>
-        <Link href="/akce">Přejít na Akce</Link>
-      </main>
-    );
-  }
-
   return (
     <main style={{ maxWidth: 1180, margin: "0 auto", padding: "32px 16px 64px" }}>
       <header style={{ marginBottom: 28 }}>
-        <p style={{ margin: 0, opacity: 0.65 }}>Aktuální veřejná data</p>
+        <p style={{ margin: 0, opacity: 0.65 }}>Obchody podporované Šetříkem</p>
         <h1 style={{ margin: "6px 0 10px" }}>Obchody v nabídkách Šetříku</h1>
-        <p>Ukazujeme pouze řetězce, které mají právě publikovatelnou aktivní nabídku.</p>
+        <p>Po obnovení plného databázového provozu se seznam automaticky zpřesní na řetězce s právě aktivní nabídkou.</p>
       </header>
       {stores.length ? (
         <section aria-label="Obchody" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 14 }}>
@@ -100,7 +106,7 @@ export default async function ObchodyPage() {
           ))}
         </section>
       ) : (
-        <p>Teď nemáme žádný řetězec s publikovatelnou aktivní nabídkou.</p>
+        <p>Teď nemáme žádný podporovaný řetězec.</p>
       )}
     </main>
   );
