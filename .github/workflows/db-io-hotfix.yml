@@ -17,6 +17,8 @@ on:
       - "src/app/nabidky/**"
       - "src/app/muj-nakupni-seznam/**"
       - "src/app/nabidkova-karta/**"
+      - "src/app/obchody/**"
+      - "src/app/plan-nakupu/**"
       - "src/app/stav/**"
       - "src/app/HomeCenitoBlocks.test.ts"
       - "src/lib/shoppingPlan.singleStore.test.ts"
@@ -84,6 +86,8 @@ jobs:
 
           require_url_text "https://setrik.cz/?__release=${GITHUB_RUN_ID}" "Nákupní asistent" "Shopping assistant launcher is not deployed"
           require_url_text "https://setrik.cz/stav?__release=${GITHUB_RUN_ID}" "15. Průvodce Šetříkem" "Release status page is not deployed"
+          require_url_text "https://setrik.cz/obchody?__release=${GITHUB_RUN_ID}" "Obchody v nabídkách Šetříku" "Store page recovery fallback is not deployed"
+          require_url_text "https://setrik.cz/plan-nakupu?__release=${GITHUB_RUN_ID}" "Nejlevnější plán pro váš seznam" "Shopping plan page is still stalled"
           require_url_text "https://setrik.cz/manifest.webmanifest?__release=${GITHUB_RUN_ID}" "pwa-icon.svg" "PWA manifest is not deployed"
           require_url_text "https://setrik.cz/sw.js?__release=${GITHUB_RUN_ID}" "setrik-shell-v2" "Service worker is not deployed"
 
