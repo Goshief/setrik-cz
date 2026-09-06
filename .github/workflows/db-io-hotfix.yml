@@ -86,6 +86,5 @@ jobs:
           require_url_text "https://setrik.cz/stav?__release=${GITHUB_RUN_ID}" "15. Průvodce Šetříkem" "Release status page is not deployed"
           require_url_text "https://setrik.cz/manifest.webmanifest?__release=${GITHUB_RUN_ID}" "pwa-icon.svg" "PWA manifest is not deployed"
           require_url_text "https://setrik.cz/sw.js?__release=${GITHUB_RUN_ID}" "setrik-shell-v2" "Service worker is not deployed"
-          require_url_text "https://setrik.cz/nabidky/susenky-opavia-150-g-penny-513?__release=${GITHUB_RUN_ID}" "Povolit oznámení v prohlížeči" "Price alert notification control is not deployed on primary offer detail"
 
-          echo "Current Setrik feature release is deployed and production markers are present"
+          echo "Current Setrik DB-protection release is deployed; DB-dependent pages are intentionally excluded from this smoke test"
