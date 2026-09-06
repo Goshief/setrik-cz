@@ -120,10 +120,10 @@ async function fetchOffersForUserFeedInternal(
 }
 
 /**
- * Homepage/admin feed. Veřejná homepage nepotřebuje skenovat 5000 historických
+ * Homepage/admin feed. Veřejná homepage nepotřebuje skenovat tisíce historických
  * nabídek: aktivní filtr se proto posílá přímo do PostgREST/PostgreSQL a limit
- * je omezený na 1000. Tím se výrazně snižuje diskové I/O i objem následných
- * editorial dotazů.
+ * je během recovery omezený na 250. Tím se dál snižuje diskové I/O i objem
+ * následných editorial dotazů.
  */
 export async function fetchAllOffersForUserFeed(
   search?: string,
@@ -136,8 +136,8 @@ export async function fetchAllOffersForUserFeed(
 ): Promise<UserFeedBundle> {
   const requestedLimit = Number(_options.rowLimit);
   const rowLimit = Number.isFinite(requestedLimit)
-    ? Math.min(Math.max(1, Math.trunc(requestedLimit)), 1000)
-    : 1000;
+    ? Math.min(Math.max(1, Math.trunc(requestedLimit)), 250)
+    : 250;
   const activeOnly = _options.activeOnly !== false;
 
   return fetchOffersForUserFeedInternal(
