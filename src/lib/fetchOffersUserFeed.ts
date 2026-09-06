@@ -86,6 +86,22 @@ async function fetchOffersForUserFeedInternal(
     getOfferPipelineMode(),
   );
   const deduplicated = preferLoyaltyRowWhenFlyerPairExists(bundle.offers);
+
+  // During DB recovery the public feed must be a single bounded offers read.
+  // The editorial layer fans out into several additional Supabase tables and can
+  // multiply I/O further when transient failures trigger retries. Keep the base
+  // feed available and restore editorial reads only after DB health is verified.
+  if (process.env.SUPABASE_SHED_RECOVERY_READS !== "0") {
+    return {
+      offers: enrichOffersWithCardImageUrls(deduplicated),
+      metrics: {
+        ...bundle.metrics,
+        outputCount: deduplicated.length,
+      },
+      dataAsOfYmd: bundle.dataAsOfYmd,
+    };
+  }
+
   // Publikační vrstvu aplikujeme až po validaci a deduplikaci. Editovaný název
   // tak nemůže změnit identitu řádku během pipeline, ale na veřejné kartě se projeví.
   let offers = deduplicated;
