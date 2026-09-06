@@ -104,6 +104,14 @@ const OFFER_LOAD_TIMEOUT_MS = 8_000;
 // Do not amplify a database outage: one bounded attempt per server render.
 const OFFER_LOAD_ATTEMPTS = 1;
 const OFFER_RETRY_DELAY_MS = 250;
+const RECOVERY_HOME_CACHE_TTL_MS = 30_000;
+
+type RecoveryHomeCacheEntry = {
+  expiresAt: number;
+  promise: Promise<HomeOffersFeedResult>;
+};
+
+const recoveryHomeCache = new Map<string, RecoveryHomeCacheEntry>();
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -203,8 +211,43 @@ export async function loadHomeOffersFeedUncached(
   return { offers, feedMetrics, errorMessage, errorDetail, unavailable };
 }
 
+async function loadHomeOffersFeedWithRecoveryCache(
+  search: string,
+  feedSort: FeedSortMode,
+  page: "home" | "hledani" = "home",
+): Promise<HomeOffersFeedResult> {
+  const recoveryMode = process.env.SUPABASE_SHED_RECOVERY_READS !== "0";
+  const isDefaultHomepage = page === "home" && search.trim() === "";
+
+  if (!recoveryMode || !isDefaultHomepage) {
+    return loadHomeOffersFeedUncached(search, feedSort, page);
+  }
+
+  const key = `home:${feedSort}`;
+  const now = Date.now();
+  const cached = recoveryHomeCache.get(key);
+  if (cached && cached.expiresAt > now) {
+    return cached.promise;
+  }
+
+  const promise = loadHomeOffersFeedUncached(search, feedSort, page);
+  recoveryHomeCache.set(key, {
+    expiresAt: now + RECOVERY_HOME_CACHE_TTL_MS,
+    promise,
+  });
+
+  // Keep the in-isolate cache bounded even if more sort modes are added later.
+  if (recoveryHomeCache.size > 16) {
+    const oldestKey = recoveryHomeCache.keys().next().value;
+    if (oldestKey) recoveryHomeCache.delete(oldestKey);
+  }
+
+  return promise;
+}
+
 /**
- * React `cache` sdílí stejný Promise pouze uvnitř jednoho serverového renderu.
- * Není to globální ani časově neomezená cache.
+ * React `cache` sdílí stejný Promise uvnitř jednoho serverového renderu.
+ * Recovery cache navíc po 30 s sdílí defaultní homepage load napříč requesty
+ * v rámci stejného Worker isolate, aby souběžné návštěvy nezvyšovaly DB I/O.
  */
-export const loadHomeOffersFeed = cache(loadHomeOffersFeedUncached);
+export const loadHomeOffersFeed = cache(loadHomeOffersFeedWithRecoveryCache);
