@@ -21,11 +21,12 @@ describe("Plán nákupu routes", () => {
     expect(config).toContain("permanent: true");
   });
 
-  it("/plan-nakupu přesměruje na integrovaný plán v nákupním seznamu", () => {
+  it("/plan-nakupu přímo vykreslí integrovaný nákupní seznam a plán", () => {
     const page = source("./plan-nakupu/page.tsx");
-    expect(page).toContain('import { redirect } from "next/navigation"');
     expect(page).toContain('export const dynamic = "force-dynamic"');
-    expect(page).toContain('redirect("/muj-nakupni-seznam#plan-nakupu")');
+    expect(page).toContain('<ShoppingListClient offers={[]} />');
+    expect(page).toContain("<ShoppingPlanInline />");
+    expect(page).not.toContain('redirect("/muj-nakupni-seznam#plan-nakupu")');
     expect(page).not.toContain("<PlanNakupuClient");
   });
 
