@@ -6,11 +6,6 @@ type Props = { params: Promise<{ id: string }> };
 
 export const dynamic = "force-dynamic";
 
-function shortPdfHash(value: unknown): string | null {
-  const match = String(value ?? "").match(/__([a-f0-9]{16})\.pdf$/i);
-  return match?.[1]?.toLowerCase() ?? null;
-}
-
 export async function GET(_request: Request, { params }: Props) {
   const { id } = await params;
   if (!isLeafletDocumentId(id)) {
@@ -21,7 +16,7 @@ export async function GET(_request: Request, { params }: Props) {
     const admin = getSupabaseAdmin();
     const { data: row, error } = await admin
       .from("leaflet_documents")
-      .select("retailer_id,storage_bucket,storage_path,filename,cover_storage_path,valid_from,valid_to")
+      .select("storage_bucket,cover_storage_path,valid_from,valid_to")
       .eq("id", id)
       .maybeSingle();
 
@@ -40,45 +35,18 @@ export async function GET(_request: Request, { params }: Props) {
       return NextResponse.json({ error: "leaflet_not_current" }, { status: 404 });
     }
 
-    let coverPath = typeof row.cover_storage_path === "string" && row.cover_storage_path.trim()
+    const coverPath = typeof row.cover_storage_path === "string" && row.cover_storage_path.trim()
       ? row.cover_storage_path.trim()
       : null;
 
-    if (!coverPath && row.retailer_id) {
-      const hash = shortPdfHash(row.storage_path) ?? shortPdfHash(row.filename);
-      if (hash) {
-        const { data: intakes } = await admin
-          .from("leaflet_pdf_intake")
-          .select("batch_id,pdf_sha256")
-          .eq("store_id", row.retailer_id)
-          .order("created_at", { ascending: false })
-          .limit(50);
-        const intake = (intakes ?? []).find((item: { batch_id?: string | null; pdf_sha256?: string | null }) =>
-          Boolean(item?.batch_id) && String(item.pdf_sha256 ?? "").toLowerCase().startsWith(hash),
-        );
-
-        if (intake?.batch_id) {
-          const { data: page } = await admin
-            .from("leaflet_pdf_pages")
-            .select("image_storage_path")
-            .eq("batch_id", intake.batch_id)
-            .eq("page_no", 1)
-            .maybeSingle();
-          if (page?.image_storage_path) {
-            coverPath = page.image_storage_path;
-            await admin.from("leaflet_documents").update({ cover_storage_path: coverPath }).eq("id", id);
-          }
-        }
-      }
-    }
-
+    // Never repair missing cover metadata on a user-facing GET. The old fallback
+    // scanned leaflet_pdf_intake, queried leaflet_pdf_pages and wrote back to the
+    // database, multiplying I/O for every missing cover. Cover generation belongs
+    // in ingestion/admin jobs, not in public traffic.
     if (!coverPath) {
       return NextResponse.json({ error: "leaflet_cover_not_found" }, { status: 404 });
     }
 
-    // Keep leaflet covers same-origin. Redirecting the browser to a signed
-    // Supabase URL can be blocked by the site's image/CSP policy and produces
-    // a broken image even when the object exists. Proxy the stored bytes here.
     const { data: blob, error: downloadError } = await admin.storage
       .from(row.storage_bucket)
       .download(coverPath);
@@ -91,7 +59,7 @@ export async function GET(_request: Request, { params }: Props) {
       status: 200,
       headers: {
         "Content-Type": blob.type || "image/png",
-        "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+        "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
         "Content-Disposition": "inline",
       },
     });
