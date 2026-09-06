@@ -8,6 +8,7 @@ export const LEAFLET_CATALOG_PATH = "/letaky";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const GENERATED_PDF_RE = /^[a-z0-9-]+-\d{4}-\d{2}-\d{2}__[a-f0-9]{16}\.pdf$/i;
 
 export type LeafletMimeKind = "pdf" | "image" | "unknown";
 export type ActiveLeaflet = { id:string; retailerId:string; retailerName:string; title:string; validFrom:string; validTo:string; validLabel:string; pageCount:number|null; coverHref:string|null; href:string; sourceUrl:string|null; mimeKind:LeafletMimeKind; hasStoredDocument:boolean };
@@ -30,9 +31,35 @@ function mimeKind(filename:string|null, sourceUrl:string|null):LeafletMimeKind {
   if (/\.(png|jpe?g|webp|gif|avif)(?:\b|[?#])/.test(v)) return "image";
   return "unknown";
 }
-function buildTitle(retailerName:string, filename:string|null, validFrom:string, validTo:string):string {
-  const raw = (filename ?? "").replace(/\.[a-z0-9]+$/i,"").replace(/[_-]+/g," ").trim();
-  return raw || `${retailerName}: akční leták ${formatDateCs(validFrom)}–${formatDateCs(validTo)}`;
+function cleanLeafletName(value:string):string {
+  return value
+    .replace(/\.pdf$/i, "")
+    .replace(/^BILLA\.cz\s*-\s*/i, "BILLA ")
+    .replace(/[_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function sourceFileName(sourceUrl:string|null):string|null {
+  if (!sourceUrl) return null;
+  try {
+    const url = new URL(sourceUrl);
+    const disposition = url.searchParams.get("response-content-disposition");
+    if (disposition) {
+      const match = disposition.match(/filename\*?=(?:UTF-8''|\")?([^\";]+)/i);
+      if (match?.[1]) return cleanLeafletName(decodeURIComponent(match[1].replace(/^['"]|['"]$/g, "")));
+    }
+    const part = url.pathname.split("/").filter(Boolean).pop();
+    return part ? cleanLeafletName(decodeURIComponent(part)) : null;
+  } catch {
+    return null;
+  }
+}
+function buildTitle(retailerName:string, filename:string|null, sourceUrl:string|null, validFrom:string, validTo:string):string {
+  const storedName = filename && !GENERATED_PDF_RE.test(filename) ? cleanLeafletName(filename) : "";
+  if (storedName) return storedName;
+  const sourceName = sourceFileName(sourceUrl);
+  if (sourceName && !/^(original|download|document|pdf\d*[-_ ]merged)/i.test(sourceName)) return sourceName;
+  return `${retailerName}: akční leták ${formatDateCs(validFrom)}–${formatDateCs(validTo)}`;
 }
 
 export function parseActiveLeaflet(raw:unknown, todayYmd:string):ActiveLeafletDocument|null {
@@ -48,7 +75,7 @@ export function parseActiveLeaflet(raw:unknown, todayYmd:string):ActiveLeafletDo
   const hasStoredDocument = row.has_stored_document === true;
   const retailerName = formatStoreDisplayName(retailerId);
   const pageCount = Number.isFinite(Number(row.page_count)) && Number(row.page_count)>0 ? Math.trunc(Number(row.page_count)) : null;
-  return { id, retailerId, retailerName, title:buildTitle(retailerName,filename,validFrom,validTo), validFrom, validTo, validLabel:`${formatDateCs(validFrom)}–${formatDateCs(validTo)}`, pageCount, coverHref:hasStoredDocument?leafletCoverApiPath(id):null, href:leafletDetailPath(id), sourceUrl, mimeKind:mimeKind(filename,sourceUrl), hasStoredDocument, createdAt:typeof row.created_at === "string" ? row.created_at : null };
+  return { id, retailerId, retailerName, title:buildTitle(retailerName,filename,sourceUrl,validFrom,validTo), validFrom, validTo, validLabel:`${formatDateCs(validFrom)}–${formatDateCs(validTo)}`, pageCount, coverHref:hasStoredDocument?leafletCoverApiPath(id):null, href:leafletDetailPath(id), sourceUrl, mimeKind:mimeKind(filename,sourceUrl), hasStoredDocument, createdAt:typeof row.created_at === "string" ? row.created_at : null };
 }
 
 export function resolveActiveLeaflets(rows:unknown[], todayYmd:string, limit=ACTIVE_LEAFLET_READ_LIMIT):ActiveLeaflet[] {
