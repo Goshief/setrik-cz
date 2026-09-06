@@ -13,6 +13,7 @@ on:
       - "src/components/SetrikAssistant.tsx"
       - "src/components/SetrikAssistant.module.css"
       - "src/app/api/assistant/**"
+      - "src/app/api/health/metrics/route.ts"
       - "src/app/produkt/**"
       - "src/app/nabidky/**"
       - "src/app/muj-nakupni-seznam/**"
