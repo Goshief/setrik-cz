@@ -1,9 +1,37 @@
 /**
- * Bounded fetch for Supabase admin/e2e calls — avoids hung requests and surfaces
- * transport failures as retryable errors without unbounded internal retries.
+ * Bounded fetch for Supabase calls. In addition to a hard timeout, repeated
+ * read failures open a short circuit so an unhealthy database is not hammered
+ * by a thundering herd of identical GET/HEAD requests.
+ *
+ * Writes are never short-circuited here: they still get the bounded timeout so
+ * callers can decide whether and how to retry them safely.
  */
 export function createResilientFetch(timeoutMs = 25_000): typeof fetch {
+  const FAILURE_THRESHOLD = 3;
+  const CIRCUIT_COOLDOWN_MS = 15_000;
+  let consecutiveReadFailures = 0;
+  let circuitOpenUntil = 0;
+
   return async (input, init) => {
+    const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+    const isRead = method === "GET" || method === "HEAD";
+
+    if (isRead && Date.now() < circuitOpenUntil) {
+      return new Response(
+        JSON.stringify({
+          message: "Supabase read circuit open",
+          code: "SUPABASE_READ_CIRCUIT_OPEN",
+        }),
+        {
+          status: 503,
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "retry-after": "15",
+          },
+        },
+      );
+    }
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -19,10 +47,32 @@ export function createResilientFetch(timeoutMs = 25_000): typeof fetch {
     }
 
     try {
-      return await fetch(input, {
+      const response = await fetch(input, {
         ...init,
         signal: controller.signal,
       });
+
+      if (isRead) {
+        if (response.status >= 500) {
+          consecutiveReadFailures += 1;
+          if (consecutiveReadFailures >= FAILURE_THRESHOLD) {
+            circuitOpenUntil = Date.now() + CIRCUIT_COOLDOWN_MS;
+          }
+        } else {
+          consecutiveReadFailures = 0;
+          circuitOpenUntil = 0;
+        }
+      }
+
+      return response;
+    } catch (error) {
+      if (isRead) {
+        consecutiveReadFailures += 1;
+        if (consecutiveReadFailures >= FAILURE_THRESHOLD) {
+          circuitOpenUntil = Date.now() + CIRCUIT_COOLDOWN_MS;
+        }
+      }
+      throw error;
     } finally {
       clearTimeout(timeout);
       if (upstream) {
