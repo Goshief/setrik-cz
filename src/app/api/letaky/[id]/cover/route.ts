@@ -76,18 +76,23 @@ export async function GET(_request: Request, { params }: Props) {
       return NextResponse.json({ error: "leaflet_cover_not_found" }, { status: 404 });
     }
 
-    const { data: signed, error: signedError } = await admin.storage
+    // Keep leaflet covers same-origin. Redirecting the browser to a signed
+    // Supabase URL can be blocked by the site's image/CSP policy and produces
+    // a broken image even when the object exists. Proxy the stored bytes here.
+    const { data: blob, error: downloadError } = await admin.storage
       .from(row.storage_bucket)
-      .createSignedUrl(coverPath, 3600);
+      .download(coverPath);
 
-    if (signedError || !signed?.signedUrl) {
+    if (downloadError || !blob) {
       return NextResponse.json({ error: "leaflet_cover_unavailable" }, { status: 503 });
     }
 
-    return NextResponse.redirect(signed.signedUrl, {
-      status: 302,
+    return new NextResponse(await blob.arrayBuffer(), {
+      status: 200,
       headers: {
+        "Content-Type": blob.type || "image/png",
         "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+        "Content-Disposition": "inline",
       },
     });
   } catch {
