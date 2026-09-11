@@ -199,7 +199,7 @@ async function loadClickHistory(viewerKey: string | null): Promise<HomepageClick
       .from("editorial_runtime_events")
       .select("entity_key, event_type, payload")
       .in("event_type", ["click", "cta_click"])
-      .eq("payload->>viewer_key", viewerKey)
+      .eq("viewer_key", viewerKey)
       .gte("happened_at", new Date(Date.now() - SESSION_MEMORY_TTL_SECONDS * 1000).toISOString())
       .order("happened_at", { ascending: false })
       .limit(240);
@@ -263,7 +263,7 @@ async function loadStorePreferenceSignals(viewerKey: string | null): Promise<Sto
     const { data, error } = await admin
       .from("editorial_runtime_events")
       .select("entity_key, event_type, payload, happened_at")
-      .eq("payload->>viewer_key", viewerKey)
+      .eq("viewer_key", viewerKey)
       .gte("happened_at", new Date(Date.now() - SESSION_MEMORY_TTL_SECONDS * 1000 * 2).toISOString())
       .order("happened_at", { ascending: false })
       .limit(240);
