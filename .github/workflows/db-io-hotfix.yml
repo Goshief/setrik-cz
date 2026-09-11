@@ -8,6 +8,8 @@ on:
       - "src/lib/loadHomeOffersFeed.ts"
       - "src/lib/homepageSignals.ts"
       - "src/lib/businessAudit.ts"
+      - "src/app/api/import/**"
+      - "src/lib/promoBadgeEvents.ts"
       - "src/lib/offerEditorial.ts"
       - "src/app/api/admin/store-preference-analytics/route.ts"
       - "src/lib/activeLeaflet.ts"
