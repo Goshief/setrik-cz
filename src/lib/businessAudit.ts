@@ -235,8 +235,17 @@ function fromDbRow(row: Record<string, unknown>): BusinessAuditEvent {
   };
 }
 
+function shouldPersistBusinessAuditEvent(event: BusinessAuditEvent): boolean {
+  if (event.eventType !== "export.generation") return true;
+
+  // Normal export completion is high-volume telemetry, not an exceptional audit event.
+  // Persist only exports carrying an additional reason code (for example fallback activation).
+  return event.reasonCodes.some((reasonCode) => reasonCode !== "EXPORT_GENERATED");
+}
+
 export async function emitBusinessAuditEvent(input: BusinessAuditEventInput): Promise<BusinessAuditEvent> {
   const event = createBusinessAuditEvent(input);
+  if (!shouldPersistBusinessAuditEvent(event)) return event;
   try {
     const { error } = await getSupabaseAdmin()
       .from("business_audit_events")
