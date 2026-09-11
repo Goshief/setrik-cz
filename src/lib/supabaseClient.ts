@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createResilientFetch } from "./supabase/resilientFetch";
 import {
   getSupabaseAnonOrPublishableKeyFromEnv,
   getSupabaseUrlFromEnv,
@@ -28,7 +29,11 @@ export function getSupabase(): SupabaseClient {
     );
   }
   if (!client) {
-    client = createClient(supabaseUrl, supabaseAnonKey);
+    client = createClient(supabaseUrl, supabaseAnonKey, {
+      global: {
+        fetch: createResilientFetch(4_000),
+      },
+    });
     const safeHost = (() => {
       try {
         return new URL(supabaseUrl).host;
