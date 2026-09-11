@@ -45,7 +45,7 @@ export async function GET(request: Request) {
   const { data, error } = await guard.supabase
     .from("editorial_runtime_events")
     .select("event_type, happened_at, payload")
-    .not("payload->>viewer_key", "is", null)
+    .not("viewer_key", "is", null)
     .not("payload->>store_id", "is", null)
     .order("happened_at", { ascending: false })
     .limit(limit);
