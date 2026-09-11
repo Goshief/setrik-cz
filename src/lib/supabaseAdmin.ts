@@ -20,6 +20,20 @@ const RECOVERY_READ_PATHS = [
   "/rest/v1/leaflet_documents",
 ] as const;
 
+const RECOVERY_WRITE_PATHS = [
+  "/rest/v1/editorial_runtime_events",
+  "/rest/v1/promo_badge_events",
+  "/rest/v1/business_audit_events",
+] as const;
+
+function shouldShedRecoveryWrite(input: RequestInfo | URL, init?: RequestInit): boolean {
+  if (process.env.SUPABASE_SHED_TELEMETRY_WRITES === "0") return false;
+  const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+  if (method === "GET" || method === "HEAD") return false;
+  const rawUrl = input instanceof Request ? input.url : String(input);
+  return RECOVERY_WRITE_PATHS.some((path) => rawUrl.includes(path));
+}
+
 function shouldShedRecoveryRead(input: RequestInfo | URL, init?: RequestInit): boolean {
   const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
   if (method !== "GET" && method !== "HEAD") return false;
@@ -103,6 +117,17 @@ export function getSupabaseAdmin(): SupabaseClient {
       },
       global: {
         fetch: (input, init) => {
+          if (shouldShedRecoveryWrite(input, init)) {
+            return Promise.resolve(
+              new Response("[]", {
+                status: 200,
+                headers: {
+                  "content-type": "application/json; charset=utf-8",
+                  "content-range": "0-0/0",
+                },
+              }),
+            );
+          }
           if (shouldShedRecoveryRead(input, init)) {
             return Promise.resolve(
               new Response("[]", {
