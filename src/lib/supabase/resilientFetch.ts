@@ -7,8 +7,8 @@
  * callers can decide whether and how to retry them safely.
  */
 export function createResilientFetch(timeoutMs = 25_000): typeof fetch {
-  const FAILURE_THRESHOLD = 3;
-  const CIRCUIT_COOLDOWN_MS = 15_000;
+  const FAILURE_THRESHOLD = 1;
+  const CIRCUIT_COOLDOWN_MS = 60_000;
   let consecutiveReadFailures = 0;
   let circuitOpenUntil = 0;
 
@@ -26,7 +26,7 @@ export function createResilientFetch(timeoutMs = 25_000): typeof fetch {
           status: 503,
           headers: {
             "content-type": "application/json; charset=utf-8",
-            "retry-after": "15",
+            "retry-after": "60",
           },
         },
       );
