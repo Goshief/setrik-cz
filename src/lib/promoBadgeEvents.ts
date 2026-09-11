@@ -90,6 +90,9 @@ function toPromoBadgeEventRow(event: PromoBadgeEventInput) {
 }
 
 export async function recordPromoBadgeEvent(event: PromoBadgeEventInput): Promise<void> {
+  // Badge analytics are nonessential telemetry. Do not write on public request paths
+  // while the production DB is IO constrained. Explicitly opt in only after recovery.
+  if (process.env.SUPABASE_SHED_PROMO_BADGE_WRITES !== "0") return;
   const supabase = getSupabaseAdmin();
   const row = toPromoBadgeEventRow(event);
   const { error } = await supabase.from("promo_badge_events").insert(row);
@@ -100,6 +103,7 @@ export async function recordPromoBadgeEvent(event: PromoBadgeEventInput): Promis
 
 export async function recordPromoBadgeEvents(events: PromoBadgeEventInput[]): Promise<void> {
   if (events.length === 0) return;
+  if (process.env.SUPABASE_SHED_PROMO_BADGE_WRITES !== "0") return;
   const supabase = getSupabaseAdmin();
   const rows = events.map(toPromoBadgeEventRow);
   const { error } = await supabase.from("promo_badge_events").insert(rows);
