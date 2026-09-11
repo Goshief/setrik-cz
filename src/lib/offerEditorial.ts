@@ -1777,6 +1777,11 @@ export async function recordEditorialRuntimeEvent(params: {
   payload?: Record<string, unknown>;
   idempotencyKey?: string | null;
 }): Promise<void> {
+  // Runtime analytics are nonessential. Keep writes shed by default while the
+  // production database is IO-constrained; set SUPABASE_SHED_RUNTIME_WRITES=0
+  // only after sustained DB health is verified.
+  if (process.env.SUPABASE_SHED_RUNTIME_WRITES !== "0") return;
+
   const supabase = getSupabaseAdmin();
   const payload = params.payload ?? {};
   const idempotencyKey =
