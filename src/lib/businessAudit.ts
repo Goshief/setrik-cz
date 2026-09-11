@@ -236,10 +236,23 @@ function fromDbRow(row: Record<string, unknown>): BusinessAuditEvent {
 }
 
 function shouldPersistBusinessAuditEvent(event: BusinessAuditEvent): boolean {
+  // During DB recovery, shed nonessential telemetry writes from request paths.
+  // Keep state-changing/business-critical audit events.
+  if (process.env.SUPABASE_SHED_AUDIT_WRITES !== "0") {
+    const shedTypes: BusinessAuditEventType[] = [
+      "export.generation",
+      "runtime.event",
+      "ranking.decision",
+      "pricing.claim",
+      "compare.claim",
+      "fallback.activation",
+    ];
+    if (shedTypes.includes(event.eventType)) return false;
+  }
+
   if (event.eventType !== "export.generation") return true;
 
-  // Normal export completion is high-volume telemetry, not an exceptional audit event.
-  // Persist only exports carrying an additional reason code (for example fallback activation).
+  // Outside recovery, persist only exceptional export outcomes.
   return event.reasonCodes.some((reasonCode) => reasonCode !== "EXPORT_GENERATED");
 }
 
