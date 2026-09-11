@@ -61,6 +61,15 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  // Imports are the heaviest write path. Keep them disabled by default while the
+  // production database is recovering from disk-I/O exhaustion.
+  if (process.env.SUPABASE_SHED_IMPORT_WRITES !== "0") {
+    return NextResponse.json(
+      { error: "Import temporarily disabled during database recovery" },
+      { status: 503 },
+    );
+  }
+
   const secret = process.env.IMPORT_SECRET;
   if (!secret) {
     return NextResponse.json(
