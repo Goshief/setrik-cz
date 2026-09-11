@@ -7,6 +7,8 @@ on:
       - "src/lib/fetchOffersUserFeed.ts"
       - "src/lib/loadHomeOffersFeed.ts"
       - "src/lib/homepageSignals.ts"
+      - "src/lib/businessAudit.ts"
+      - "src/app/api/admin/store-preference-analytics/route.ts"
       - "src/lib/activeLeaflet.ts"
       - "src/lib/loadActiveLeaflets.ts"
       - "src/lib/supabaseAdmin.ts"
