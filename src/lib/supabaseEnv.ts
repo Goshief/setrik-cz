@@ -7,8 +7,14 @@
  * Server-only service role key fallback NEMÁ a nikdy nesmí být v klientském kódu.
  */
 
-const DEFAULT_PUBLIC_SUPABASE_URL = "https://qeemacnpokbklmmyidet.supabase.co";
-const DEFAULT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_d392UrVAYOMnDM62ZAU9jw_APyU3OJj";
+import {
+  RECOVERED_SUPABASE_PUBLISHABLE_KEY,
+  RECOVERED_SUPABASE_URL,
+} from "@/lib/recoveredProject";
+
+const DEFAULT_PUBLIC_SUPABASE_URL = RECOVERED_SUPABASE_URL;
+const DEFAULT_PUBLIC_SUPABASE_PUBLISHABLE_KEY =
+  RECOVERED_SUPABASE_PUBLISHABLE_KEY;
 
 function trimEnv(v: string | undefined): string | undefined {
   if (v == null || v === "") return undefined;
