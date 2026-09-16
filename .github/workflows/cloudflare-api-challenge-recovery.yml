@@ -1,0 +1,43 @@
+name: Cloudflare API challenge recovery
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cloudflare-api-challenge-recovery.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keep-server-apis-out-of-browser-challenge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ZONE_ID: 28f256ac3f3bcd55ec17a996e5ac9f2c
+      CLOUDFLARE_RULE_ID: 7b140e5148d8450c982f8ed99487ff35
+    steps:
+      - name: Exclude server APIs from browser challenge
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="https://api.cloudflare.com/client/v4"
+          auth=(-H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json")
+
+          entrypoint="$(curl --fail --silent --show-error "${auth[@]}"             "${api}/zones/${CLOUDFLARE_ZONE_ID}/rulesets/phases/http_request_firewall_custom/entrypoint")"
+          ruleset_id="$(jq -er '.result.id' <<<"${entrypoint}")"
+
+          expression='(ip.src.country in {"US" "FR" "NL"} and not cf.client.bot and not starts_with(http.request.uri.path, "/api/") and not starts_with(http.request.uri.path, "/cdn-cgi/"))'
+          body="$(jq -n --arg expression "${expression}" '{
+            action: "managed_challenge",
+            expression: $expression,
+            description: "Challenge suspicious foreign browser traffic",
+            enabled: true
+          }')"
+
+          response="$(curl --fail --silent --show-error -X PATCH "${auth[@]}"             --data "${body}"             "${api}/zones/${CLOUDFLARE_ZONE_ID}/rulesets/${ruleset_id}/rules/${CLOUDFLARE_RULE_ID}")"
+          jq -e '.success == true' <<<"${response}" >/dev/null
+          echo "Cloudflare challenge remains active for browser traffic; /api and /cdn-cgi are excluded."
