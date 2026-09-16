@@ -71,13 +71,30 @@ jobs:
       - name: Cloudflare build
         run: npm run cf:build
       - name: Deploy to Cloudflare
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        run: npx wrangler deploy --keep-vars
-      - name: Verify production feature release
+        id: cf_deploy
         if: env.CLOUDFLARE_API_TOKEN != ''
         shell: bash
         run: |
           set -euo pipefail
+          # Custom-domain setrik.cz is behind a Cloudflare managed challenge for
+          # GitHub-hosted runners. Wrangler already prints the workers.dev origin;
+          # capture it for the post-deploy static checks (see docs/deployment-runbook.md).
+          npx wrangler deploy --keep-vars 2>&1 | tee /tmp/wrangler-deploy.log
+          origin="$(grep -Eo 'https://[a-z0-9.-]+\.workers\.dev' /tmp/wrangler-deploy.log | head -n 1 || true)"
+          if [[ -z "$origin" ]]; then
+            echo "::error::wrangler deploy did not print a workers.dev origin"
+            exit 1
+          fi
+          echo "origin=$origin" >> "$GITHUB_OUTPUT"
+          echo "Worker origin: $origin"
+      - name: Verify production feature release
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        env:
+          WORKER_ORIGIN: ${{ steps.cf_deploy.outputs.origin }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          origin="${WORKER_ORIGIN:?wrangler workers.dev origin missing}"
           require_url_text() {
             local url="$1" pattern="$2" label="$3" file="/tmp/setrik-smoke"
             local code=""
@@ -95,12 +112,12 @@ jobs:
             exit 1
           }
 
-          require_url_text "https://setrik.cz/?__release=${GITHUB_RUN_ID}" "Nákupní asistent" "Shopping assistant launcher is not deployed"
-          require_url_text "https://setrik.cz/stav?__release=${GITHUB_RUN_ID}" "15. Průvodce Šetříkem" "Release status page is not deployed"
-          require_url_text "https://setrik.cz/obchody?__release=${GITHUB_RUN_ID}" "Obchody v nabídkách Šetříku" "Store page recovery fallback is not deployed"
-          require_url_text "https://setrik.cz/plan-nakupu?__release=${GITHUB_RUN_ID}" "Nejlevnější plán pro váš seznam" "Shopping plan page is still stalled"
-          require_url_text "https://setrik.cz/letaky?__release=${GITHUB_RUN_ID}" "Co je tento týden v akci?" "Leaflet catalog IO protection is not deployed"
-          require_url_text "https://setrik.cz/manifest.webmanifest?__release=${GITHUB_RUN_ID}" "pwa-icon.svg" "PWA manifest is not deployed"
-          require_url_text "https://setrik.cz/sw.js?__release=${GITHUB_RUN_ID}" "setrik-shell-v2" "Service worker is not deployed"
+          require_url_text "${origin}/?__release=${GITHUB_RUN_ID}" "Nákupní asistent" "Shopping assistant launcher is not deployed"
+          require_url_text "${origin}/stav?__release=${GITHUB_RUN_ID}" "15. Průvodce Šetříkem" "Release status page is not deployed"
+          require_url_text "${origin}/obchody?__release=${GITHUB_RUN_ID}" "Obchody v nabídkách Šetříku" "Store page recovery fallback is not deployed"
+          require_url_text "${origin}/plan-nakupu?__release=${GITHUB_RUN_ID}" "Nejlevnější plán pro váš seznam" "Shopping plan page is still stalled"
+          require_url_text "${origin}/letaky?__release=${GITHUB_RUN_ID}" "Co je tento týden v akci?" "Leaflet catalog IO protection is not deployed"
+          require_url_text "${origin}/manifest.webmanifest?__release=${GITHUB_RUN_ID}" "pwa-icon.svg" "PWA manifest is not deployed"
+          require_url_text "${origin}/sw.js?__release=${GITHUB_RUN_ID}" "setrik-shell-v2" "Service worker is not deployed"
 
-          echo "Current Setrik DB-protection release is deployed; DB-dependent pages are intentionally excluded from this smoke test"
+          echo "Current Setrik DB-protection release is deployed on ${origin}; DB-dependent pages are intentionally excluded from this smoke test"
