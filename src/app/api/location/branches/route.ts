@@ -128,8 +128,10 @@ function dedupeBranches(branches: StoreBranch[]) {
 
 async function loadSupabaseBranches(latitude: number, longitude: number, radiusKm: number): Promise<SupabaseBranchLoad> {
   const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
+  // This endpoint reads an RLS-protected public table. Prefer the scoped
+  // publishable key so a stale service-role secret cannot take the API down
+  // after a disaster-recovery project switch.
   const supabaseKey = (
-    process.env.SUPABASE_SERVICE_ROLE_KEY ??
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ??
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
     ""
