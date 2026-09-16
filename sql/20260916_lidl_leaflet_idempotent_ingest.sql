@@ -35,10 +35,10 @@ create table public.source_items (
   source_payload jsonb not null default '{}'::jsonb check (jsonb_typeof(source_payload) = 'object'),
   created_at timestamptz not null default now(),
   constraint source_items_import_fingerprint_key unique (import_id, fingerprint),
-  constraint source_items_lidl_leaflet_identity_check check (
+  constraint source_items_lidl_leaflet_external_id_check check (
     retailer_id <> 'lidl'
     or source_type <> 'leaflet'
-    or (external_id is null and gtin is null)
+    or external_id is null
   )
 );
 
@@ -47,7 +47,6 @@ create index source_items_retailer_id_idx on public.source_items (retailer_id);
 create table public.offers (
   id uuid primary key default gen_random_uuid(),
   source_item_id uuid not null references public.source_items(id) on delete cascade,
-  import_id uuid not null references public.imports(id) on delete cascade,
   retailer_id text not null,
   source_type text not null check (source_type in ('leaflet', 'website')),
   sales_channel text not null check (sales_channel in ('store', 'online', 'both', 'unknown')),
@@ -58,11 +57,9 @@ create table public.offers (
   valid_from date,
   valid_to date,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
   constraint offers_source_item_id_key unique (source_item_id)
 );
 
-create index offers_import_id_idx on public.offers (import_id);
 create index offers_retailer_id_idx on public.offers (retailer_id);
 
 alter table public.source_items enable row level security;
@@ -236,7 +233,6 @@ begin
     v_offer_id := null;
     insert into public.offers (
       source_item_id,
-      import_id,
       retailer_id,
       source_type,
       sales_channel,
@@ -248,7 +244,6 @@ begin
       valid_to
     ) values (
       v_source_item_id,
-      v_import_id,
       'lidl',
       'leaflet',
       'store',
