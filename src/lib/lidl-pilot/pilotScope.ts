@@ -71,7 +71,7 @@ export function classifyPilotScope(input: ScopeInput): {
   }
 
   if (
-    /\b(drugstore|drogerie|hygiena|cistici prostredky|domacnost)\b/.test(path) ||
+    /\b(drugstore|drogerie|hygiena|cistici prostredky)\b/.test(path) ||
     DRUGSTORE_HINTS.test(text)
   ) {
     return { category: "drugstore", in_scope: true };

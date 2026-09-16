@@ -80,6 +80,15 @@ describe("Lidl pilot scope", () => {
   ])("drops out-of-scope item %s", (rawName) => {
     expect(classifyPilotScope({ rawName }).in_scope).toBe(false);
   });
+
+  it("does not treat generic domácnost kitchenware as drugstore", () => {
+    expect(
+      classifyPilotScope({
+        rawName: "Litinový hrnec",
+        wonCategoryPrimary: "Světy potřeb/Kuchyně a domácnost/Nádobí",
+      }).in_scope,
+    ).toBe(false);
+  });
 });
 
 describe("leaflet adapter", () => {
@@ -139,6 +148,9 @@ describe("leaflet adapter", () => {
     );
     expect(leafletFingerprint(base)).not.toBe(
       leafletFingerprint({ ...base, pageNumber: 2 }),
+    );
+    expect(leafletFingerprint({ ...base, unit: null })).toBe(
+      leafletFingerprint({ ...base, unit: "   " }),
     );
   });
 

@@ -89,11 +89,12 @@ export function leafletFingerprint(input: {
   boundingBox: BoundingBox | null;
 }): string {
   const box = normalizeBoundingBox(input.boundingBox);
+  const unit = input.unit ? canonicalText(input.unit) : "";
   const serialized = JSON.stringify([
     input.pageNumber,
     canonicalText(input.rawName),
     canonicalNumber(input.quantity, QUANTITY_DECIMALS),
-    input.unit ? canonicalText(input.unit) : null,
+    unit.length ? unit : null,
     canonicalNumber(input.price, PRICE_DECIMALS),
     box
       ? [
