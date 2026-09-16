@@ -38,16 +38,13 @@ function pragueYmd(unixSeconds: number | null | undefined): string | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(ymd) ? ymd : null;
 }
 
-/**
- * Long-lived Lidl product identity from URL / p-id.
- * Accepts 10044513, p10044513, or /p/milkpol-maslo/p10044513.
- */
+/** Long-lived Lidl retailer identity, including the leading `p`. */
 export function lidlExternalId(productId: number | string, canonicalUrl?: string | null): string {
-  const fromUrl = text(canonicalUrl)?.match(/\/p(\d+)\/?$/i)?.[1];
-  const raw = fromUrl ?? String(productId).trim();
-  const digits = raw.replace(/^p/i, "").replace(/\D/g, "");
+  const fromUrl = text(canonicalUrl)?.match(/\/p(\d+)(?:[/?#]|$)/i)?.[1];
+  const fromProduct = String(productId).trim().match(/^p?(\d+)$/i)?.[1];
+  const digits = fromUrl ?? fromProduct;
   if (!digits) {
-    throw new Error("Lidl website product is missing a stable numeric id.");
+    throw new Error("Lidl website product is missing a valid p-prefixed numeric id.");
   }
   return `p${digits}`;
 }
@@ -59,18 +56,11 @@ function productUrl(canonicalUrl: string | null | undefined, externalId: string)
   return `${LIDL_ORIGIN}/p/${externalId}`;
 }
 
-function quantityFromBasePrice(basePriceText: string | null): {
-  quantity: number | null;
-  unit: string | null;
-  unitPrice: number | null;
-  unitBasis: string | null;
-} {
+function quantityFromBasePrice(basePriceText: string | null) {
   const raw = text(basePriceText);
   if (!raw) return { quantity: null, unit: null, unitPrice: null, unitBasis: null };
-
   const pack = raw.match(/^(\d+(?:[.,]\d+)?)\s*(g|kg|ml|l|ks)\b/i);
   const unitPrice = raw.match(/(1\s*kg|100\s*g|1\s*l|100\s*ml|1\s*ks)\s*=\s*(\d+(?:[.,]\d+)?)/i);
-
   return {
     quantity: pack ? Number(pack[1]!.replace(",", ".")) : null,
     unit: pack ? pack[2]!.toLowerCase() : null,
@@ -81,15 +71,14 @@ function quantityFromBasePrice(basePriceText: string | null): {
 
 function salesChannel(product: LidlWebsiteProduct): SalesChannel {
   const online = product.online === true || product.onlineAvailable === true;
-  const storeOnly =
+  const store =
     product.availabilityType === "IN_STORE_FROM_FUTURE_DATE_RANGE" ||
     /pouze v prodejn/i.test(product.availabilityBadge ?? "") ||
     product.online === false ||
     product.onlineAvailable === false;
-
-  if (online && !storeOnly) return "online";
-  if (online && storeOnly) return "both";
-  if (storeOnly || product.online === false) return "store";
+  if (online && store) return "both";
+  if (online) return "online";
+  if (store) return "store";
   return "unknown";
 }
 
@@ -100,27 +89,36 @@ function priceType(product: LidlWebsiteProduct): PriceType {
   if (oldPrice != null && price != null && oldPrice > price) return "promo";
   if (product.availabilityType === "IN_STORE_FROM_FUTURE_DATE_RANGE") return "promo";
   if (/pouze v prodejn/i.test(product.availabilityBadge ?? "")) return "promo";
-  if (price != null) return "regular";
-  return "unknown";
+  return price != null ? "regular" : "unknown";
+}
+
+export function normalizeGtin(value: unknown): string | null {
+  const digits = text(value)?.replace(/\s+/g, "") ?? null;
+  if (!digits || !/^(?:\d{8}|\d{12}|\d{13}|\d{14})$/.test(digits)) return null;
+  const payload = digits.slice(0, -1);
+  let sum = 0;
+  for (let index = payload.length - 1, position = 0; index >= 0; index--, position++) {
+    sum += Number(payload[index]) * (position % 2 === 0 ? 3 : 1);
+  }
+  const expected = (10 - (sum % 10)) % 10;
+  return expected === Number(digits.at(-1)) ? digits : null;
 }
 
 function gtinOf(product: LidlWebsiteProduct): string | null {
-  const direct = text(product.gtin);
-  if (direct) return direct.replace(/\s+/g, "");
-  const first = product.eans?.find((value) => text(value));
-  return first ? first.replace(/\s+/g, "") : null;
+  const direct = normalizeGtin(product.gtin);
+  if (direct) return direct;
+  for (const candidate of product.eans ?? []) {
+    const valid = normalizeGtin(candidate);
+    if (valid) return valid;
+  }
+  return null;
 }
 
-/**
- * Map Lidl website facts to a source_item draft.
- * Empty GTIN is kept as null and must never block ingest.
- */
+/** Map Lidl SSR/Nuxt product facts to a source-item draft. */
 export function websiteProductToSourceItem(product: LidlWebsiteProduct): SourceItemDraft {
   const externalId = lidlExternalId(product.productId, product.canonicalUrl);
   const rawName = text(product.fullTitle) ?? text(product.title);
-  if (!rawName) {
-    throw new Error(`Lidl website product ${externalId} is missing a name.`);
-  }
+  if (!rawName) throw new Error(`Lidl website product ${externalId} is missing a name.`);
 
   const pack = quantityFromBasePrice(product.basePriceText ?? null);
   const scope = classifyPilotScope({
@@ -131,7 +129,6 @@ export function websiteProductToSourceItem(product: LidlWebsiteProduct): SourceI
   });
   const channel = salesChannel(product);
   const type = priceType(product);
-  const gtin = gtinOf(product);
 
   return {
     retailer_id: LIDL_RETAILER_ID,
@@ -150,8 +147,7 @@ export function websiteProductToSourceItem(product: LidlWebsiteProduct): SourceI
     unit_price_basis: text(product.unitPriceBasis) ?? pack.unitBasis,
     image_url: text(product.imageUrl),
     image_source: text(product.imageUrl) ? "retailer" : null,
-    valid_from:
-      pragueYmd(product.validFrom) ?? pragueYmd(product.storeStartDate),
+    valid_from: pragueYmd(product.validFrom) ?? pragueYmd(product.storeStartDate),
     valid_to: pragueYmd(product.validUntil) ?? pragueYmd(product.storeEndDate),
     availability: text(product.availabilityBadge) ?? (channel === "store" ? "store" : channel),
     loyalty:
@@ -162,9 +158,9 @@ export function websiteProductToSourceItem(product: LidlWebsiteProduct): SourceI
     bounding_box: null,
     category: scope.category,
     in_scope: scope.in_scope,
-    gtin,
+    gtin: gtinOf(product),
     fingerprint: createHash("sha256")
-      .update(`${LIDL_RETAILER_ID}:${externalId}`)
+      .update(`${LIDL_RETAILER_ID}:website:${externalId}`)
       .digest("hex"),
   };
 }

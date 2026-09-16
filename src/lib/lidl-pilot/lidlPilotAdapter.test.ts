@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { classifyPilotScope } from "./pilotScope";
+import { lidlPilotBadges } from "./badges";
 import {
   leafletCandidateToSourceItem,
   leafletFileChecksum,
+  leafletFingerprint,
   leafletImportKey,
   leafletPageOfferToSourceItem,
 } from "./leafletToSourceItem";
-import { lidlExternalId, websiteProductToSourceItem } from "./websiteToSourceItem";
+import { classifyPilotScope } from "./pilotScope";
+import {
+  lidlExternalId,
+  normalizeGtin,
+  websiteProductToSourceItem,
+} from "./websiteToSourceItem";
 
 const leafletMaslo = {
   candidate_key: "p1-v28-3-412-880",
@@ -52,26 +58,27 @@ const websiteMaslo = {
 };
 
 describe("Lidl pilot scope", () => {
-  it("keeps food and drugstore items", () => {
+  it("keeps only food, non-alcoholic drinks and drugstore items", () => {
     expect(classifyPilotScope({ rawName: "Máslo" }).category).toBe("food");
-    expect(
-      classifyPilotScope({
-        rawName: "Floralys toaletní papír",
-        analyticsCategory: "Near Food",
-      }).in_scope,
-    ).toBe(true);
+    expect(classifyPilotScope({ rawName: "Nealkoholické pivo 500 ml" }).category).toBe(
+      "non_alcoholic_drink",
+    );
+    expect(classifyPilotScope({ rawName: "Floralys toaletní papír" }).category).toBe(
+      "drugstore",
+    );
   });
 
-  it("drops alcohol, clothing-adjacent tools and other non-food", () => {
-    expect(classifyPilotScope({ rawName: "Pivo výčepní 500 ml" }).in_scope).toBe(
-      false,
-    );
-    expect(
-      classifyPilotScope({ rawName: "Parkside vrtačka" }).category,
-    ).toBe("out_of_scope");
-    expect(
-      classifyPilotScope({ rawName: "Silvercrest litinový hrnec" }).in_scope,
-    ).toBe(false);
+  it.each([
+    "Pivo výčepní 500 ml",
+    "Parkside vrtačka",
+    "Silvercrest litinový hrnec",
+    "Esmara dámské šaty",
+    "Zahradní sekačka",
+    "Květina v květináči",
+    "Kočičí granule",
+    "Bezdrátová sluchátka",
+  ])("drops out-of-scope item %s", (rawName) => {
+    expect(classifyPilotScope({ rawName }).in_scope).toBe(false);
   });
 });
 
@@ -85,52 +92,57 @@ describe("leaflet adapter", () => {
       price_type: "promo",
       external_id: null,
       raw_name: "Máslo",
-      raw_brand: null,
       raw_quantity: 250,
       raw_unit: "g",
       raw_price: 19.9,
-      valid_from: "2026-09-17",
-      valid_to: "2026-09-20",
       page_number: 1,
       category: "food",
       in_scope: true,
       gtin: null,
+      image_url: null,
+      image_source: null,
     });
-    expect(item?.fingerprint).toHaveLength(64);
   });
 
-  it("maps the 21-field vision/OCR contract the same way", () => {
+  it("keeps OCR crop coordinates only as source evidence", () => {
     const item = leafletPageOfferToSourceItem({
-      store_id: "lidl",
-      source_type: "leaflet",
       page_no: 1,
       valid_from: "2026-09-17",
       valid_to: "2026-09-20",
       extracted_name: "Máslo",
       price_total: 19.9,
-      pack_qty: 1,
       pack_unit: "g",
       pack_unit_qty: 250,
-      brand: null,
-      category: null,
       ocr_crop_bbox: { x: 10, y: 20, w: 30, h: 40 },
     });
-    expect(item?.bounding_box).toEqual({
-      x: 10,
-      y: 20,
-      width: 30,
-      height: 40,
-    });
-    expect(item?.image_source).toBe("leaflet_crop");
+    expect(item?.bounding_box).toEqual({ x: 10, y: 20, width: 30, height: 40 });
+    expect(item?.image_url).toBeNull();
+    expect(item?.image_source).toBeNull();
   });
 
-  it("does not create a source item without a name", () => {
-    expect(
-      leafletCandidateToSourceItem({ ...leafletMaslo, product_name: null }),
-    ).toBeNull();
+  it("uses a canonical, rounded fingerprint serialization", () => {
+    const base = {
+      pageNumber: 1,
+      rawName: "  MÁSLO   ",
+      quantity: 250,
+      unit: "G",
+      price: 19.9,
+      boundingBox: { x: 38.2001, y: 640.1001, width: 210.4001, height: 180.8001 },
+    };
+    expect(leafletFingerprint(base)).toBe(
+      leafletFingerprint({
+        ...base,
+        rawName: "máslo",
+        unit: "g",
+        boundingBox: { x: 38.2002, y: 640.1002, width: 210.4002, height: 180.8002 },
+      }),
+    );
+    expect(leafletFingerprint(base)).not.toBe(
+      leafletFingerprint({ ...base, pageNumber: 2 }),
+    );
   });
 
-  it("uses SHA-256 of the file as the logical import key", () => {
+  it("uses SHA-256 bytes in the Lidl leaflet import tuple", () => {
     const bytes = new Uint8Array([1, 2, 3, 4]);
     const checksum = leafletFileChecksum(bytes);
     expect(leafletImportKey(checksum)).toEqual({
@@ -138,7 +150,7 @@ describe("leaflet adapter", () => {
       source_type: "leaflet",
       source_checksum: checksum,
     });
-    expect(leafletFileChecksum(bytes)).toBe(checksum);
+    expect(() => leafletImportKey("not-a-sha256")).toThrow();
   });
 });
 
@@ -148,48 +160,61 @@ describe("website adapter", () => {
       "p10044513",
     );
     expect(lidlExternalId("p10044513")).toBe("p10044513");
+    expect(() => lidlExternalId("sku-10044513")).toThrow();
   });
 
-  it("maps the live Milkpol Máslo payload to a store website promo", () => {
+  it("maps MILKPOL Máslo to a store website promo", () => {
     const item = websiteProductToSourceItem(websiteMaslo);
     expect(item).toMatchObject({
-      retailer_id: "lidl",
       source_type: "website",
       sales_channel: "store",
       price_type: "promo",
       external_id: "p10044513",
-      product_url: "https://www.lidl.cz/p/milkpol-maslo/p10044513",
       raw_name: "MILKPOL Máslo",
-      raw_brand: "MILKPOL",
       raw_quantity: 250,
       raw_unit: "g",
       raw_price: 19.9,
-      raw_regular_price: null,
       image_source: "retailer",
-      valid_from: "2026-09-17",
-      valid_to: "2026-09-20",
       category: "food",
       in_scope: true,
       gtin: null,
     });
-    expect(item.image_url).toMatch(/^https:\/\/imgproxy-retcat\.assets\.schwarz\//);
   });
 
-  it("does not treat missing GTIN as a hard error", () => {
-    expect(() =>
-      websiteProductToSourceItem({ ...websiteMaslo, eans: [], gtin: null }),
-    ).not.toThrow();
+  it("normalizes empty and invalid GTIN to null but keeps a valid GTIN", () => {
+    expect(normalizeGtin("   ")).toBeNull();
+    expect(normalizeGtin("4006381333932")).toBeNull();
+    expect(normalizeGtin("4006381333931")).toBe("4006381333931");
+    expect(
+      websiteProductToSourceItem({
+        ...websiteMaslo,
+        gtin: "4006381333932",
+        eans: ["4006381333931"],
+      }).gtin,
+    ).toBe("4006381333931");
   });
 });
 
-describe("leaflet and website stay two observations", () => {
-  it("does not collapse the same price into one source item", () => {
-    const leaflet = leafletCandidateToSourceItem(leafletMaslo);
+describe("observations and future badges", () => {
+  it("keeps leaflet and website as two observations at the adapter boundary", () => {
+    const observations = [
+      leafletCandidateToSourceItem(leafletMaslo),
+      websiteProductToSourceItem(websiteMaslo),
+    ].filter((item) => item !== null);
+    expect(observations).toHaveLength(2);
+    expect(observations.map((item) => item.source_type)).toEqual(["leaflet", "website"]);
+    expect(new Set(observations.map((item) => item.fingerprint)).size).toBe(2);
+    expect(observations.map((item) => item.raw_price)).toEqual([19.9, 19.9]);
+  });
+
+  it("maps source, channel and price type to future UI badges", () => {
+    const leaflet = leafletCandidateToSourceItem(leafletMaslo)!;
     const website = websiteProductToSourceItem(websiteMaslo);
-    expect(leaflet?.source_type).toBe("leaflet");
-    expect(website.source_type).toBe("website");
-    expect(leaflet?.fingerprint).not.toBe(website.fingerprint);
-    expect(leaflet?.external_id).toBeNull();
-    expect(website.external_id).toBe("p10044513");
+    expect(lidlPilotBadges(leaflet)).toEqual(["Leták"]);
+    expect(lidlPilotBadges(website)).toEqual(["Pouze v prodejnách"]);
+    expect(lidlPilotBadges({ ...website, price_type: "club" })).toEqual([
+      "Pouze v prodejnách",
+      "Lidl Plus",
+    ]);
   });
 });

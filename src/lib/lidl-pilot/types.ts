@@ -9,7 +9,7 @@ export type LidlRetailerId = typeof LIDL_RETAILER_ID;
 export type SourceType = "leaflet" | "website";
 export type SalesChannel = "store" | "online" | "both" | "unknown";
 export type PriceType = "regular" | "promo" | "club" | "unknown";
-export type ImageSource = "retailer" | "leaflet_crop";
+export type ImageSource = "retailer";
 export type PilotCategory =
   | "food"
   | "non_alcoholic_drink"
@@ -50,6 +50,7 @@ export type SourceItemDraft = {
   availability: string | null;
   loyalty: LoyaltyFact | null;
   page_number: number | null;
+  /** Source evidence location. It is not a canonical product image. */
   bounding_box: BoundingBox | null;
   category: PilotCategory;
   in_scope: boolean;

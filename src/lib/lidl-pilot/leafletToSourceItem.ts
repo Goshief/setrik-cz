@@ -10,6 +10,10 @@ import {
   type SourceItemDraft,
 } from "./types";
 
+const BBOX_DECIMALS = 3;
+const QUANTITY_DECIMALS = 6;
+const PRICE_DECIMALS = 4;
+
 function text(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.replace(/\s+/g, " ").trim();
@@ -27,12 +31,33 @@ function finite(value: unknown): number | null {
 
 function isoDate(value: unknown): string | null {
   const raw = text(value);
-  if (!raw) return null;
-  return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
+  return raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : null;
 }
 
 function sha256(value: string): string {
   return createHash("sha256").update(value).digest("hex");
+}
+
+function canonicalText(value: string): string {
+  return value.normalize("NFKC").replace(/\s+/g, " ").trim().toLocaleLowerCase("cs-CZ");
+}
+
+function canonicalNumber(value: number | null, decimals: number): string | null {
+  if (value == null || !Number.isFinite(value)) return null;
+  const rounded = Number(value.toFixed(decimals));
+  return Object.is(rounded, -0) ? "0" : String(rounded);
+}
+
+function normalizeBoundingBox(value: BoundingBox | null | undefined): BoundingBox | null {
+  if (!value) return null;
+  const x = finite(value.x);
+  const y = finite(value.y);
+  const width = finite(value.width);
+  const height = finite(value.height);
+  if (x == null || y == null || width == null || height == null || width <= 0 || height <= 0) {
+    return null;
+  }
+  return { x, y, width, height };
 }
 
 export function leafletFileChecksum(bytes: Uint8Array): string {
@@ -40,25 +65,22 @@ export function leafletFileChecksum(bytes: Uint8Array): string {
 }
 
 export function leafletImportKey(checksum: string): LeafletImportKey {
+  if (!/^[a-f0-9]{64}$/i.test(checksum)) {
+    throw new Error("Leaflet checksum must be a SHA-256 hex digest.");
+  }
   return {
     retailer_id: LIDL_RETAILER_ID,
     source_type: "leaflet",
-    source_checksum: checksum,
+    source_checksum: checksum.toLowerCase(),
   };
 }
 
 function fromOcrCrop(crop: LeafletPageOffer["ocr_crop_bbox"]): BoundingBox | null {
   if (!crop) return null;
-  const x = finite(crop.x);
-  const y = finite(crop.y);
-  const width = finite(crop.w);
-  const height = finite(crop.h);
-  if (x == null || y == null || width == null || height == null) return null;
-  if (width <= 0 || height <= 0) return null;
-  return { x, y, width, height };
+  return normalizeBoundingBox({ x: crop.x, y: crop.y, width: crop.w, height: crop.h });
 }
 
-function leafletFingerprint(input: {
+export function leafletFingerprint(input: {
   pageNumber: number | null;
   rawName: string;
   quantity: number | null;
@@ -66,29 +88,30 @@ function leafletFingerprint(input: {
   price: number | null;
   boundingBox: BoundingBox | null;
 }): string {
-  return sha256(
-    JSON.stringify({
-      retailer: LIDL_RETAILER_ID,
-      source_type: "leaflet",
-      page_number: input.pageNumber,
-      normalized_name: input.rawName.toLocaleLowerCase("cs"),
-      quantity: input.quantity,
-      unit: input.unit,
-      price: input.price,
-      bounding_box: input.boundingBox,
-    }),
-  );
+  const box = normalizeBoundingBox(input.boundingBox);
+  const serialized = JSON.stringify([
+    input.pageNumber,
+    canonicalText(input.rawName),
+    canonicalNumber(input.quantity, QUANTITY_DECIMALS),
+    input.unit ? canonicalText(input.unit) : null,
+    canonicalNumber(input.price, PRICE_DECIMALS),
+    box
+      ? [
+          canonicalNumber(box.x, BBOX_DECIMALS),
+          canonicalNumber(box.y, BBOX_DECIMALS),
+          canonicalNumber(box.width, BBOX_DECIMALS),
+          canonicalNumber(box.height, BBOX_DECIMALS),
+        ]
+      : null,
+  ]);
+  return sha256(serialized);
 }
 
 function priceType(loyaltyPrice: number | null, loyaltyRequired: boolean | null): PriceType {
-  if (loyaltyRequired === true || loyaltyPrice != null) return "club";
-  return "promo";
+  return loyaltyRequired === true || loyaltyPrice != null ? "club" : "promo";
 }
 
-/**
- * Map leaflet-review-app facts to a source_item draft.
- * Does not assign canonical product identity. GTIN is always null here.
- */
+/** Map parser facts to a source-item draft without assigning product identity. */
 export function leafletCandidateToSourceItem(
   candidate: LeafletLayoutCandidate,
 ): SourceItemDraft | null {
@@ -97,7 +120,7 @@ export function leafletCandidateToSourceItem(
 
   const rawPrice = finite(candidate.price_sale);
   const loyaltyPrice = finite(candidate.price_loyalty);
-  const boundingBox = candidate.source_bbox ?? null;
+  const boundingBox = normalizeBoundingBox(candidate.source_bbox);
   const scope = classifyPilotScope({
     rawName,
     brand: candidate.brand,
@@ -127,7 +150,7 @@ export function leafletCandidateToSourceItem(
     unit_price: finite(candidate.price_per_unit),
     unit_price_basis: text(candidate.price_per_unit_unit),
     image_url: null,
-    image_source: boundingBox ? "leaflet_crop" : null,
+    image_source: null,
     valid_from: isoDate(candidate.item_valid_from) ?? isoDate(candidate.leaflet_valid_from),
     valid_to: isoDate(candidate.item_valid_to) ?? isoDate(candidate.leaflet_valid_to),
     availability: "store",
@@ -152,10 +175,9 @@ export function leafletCandidateToSourceItem(
 }
 
 export function leafletPageOfferToSourceItem(offer: LeafletPageOffer): SourceItemDraft | null {
-  const crop = fromOcrCrop(offer.ocr_crop_bbox);
   return leafletCandidateToSourceItem({
     page_no: offer.page_no,
-    source_bbox: crop,
+    source_bbox: fromOcrCrop(offer.ocr_crop_bbox),
     source_text: offer.raw_text_block,
     product_name: offer.extracted_name,
     brand: offer.brand,
