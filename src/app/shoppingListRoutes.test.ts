@@ -37,7 +37,7 @@ describe("shopping list routes", () => {
     expect(client).toContain("useShoppingListOffers");
     expect(hook).toContain("SHOPPING_LIST_OFFERS_API_PATH");
     expect(ci).toContain("fetch_until_text");
-    expect(ci).toContain('"https://setrik.cz/muj-nakupni-seznam"');
+    expect(ci).toContain('"${WORKER_ORIGIN}/muj-nakupni-seznam"');
     expect(ci).toContain('"bezpečná pravidla alternativ"');
     expect(ci).toContain("Shopping list lost substitution controls");
   });

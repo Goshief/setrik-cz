@@ -39,7 +39,7 @@ describe("Plán nákupu routes", () => {
     expect(loading).toContain("Košík podle počtu obchodů");
     expect(loading).toContain("Jak chceš nakoupit?");
     expect(ci).toContain("cold_stream_request");
-    expect(ci).toContain('"https://setrik.cz/plan-nakupu"');
+    expect(ci).toContain('"${WORKER_ORIGIN}/plan-nakupu"');
     expect(ci).toContain('"Košík podle počtu obchodů"');
     expect(ci).toContain("Cold /plan-nakupu regression");
   });
