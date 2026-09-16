@@ -49,4 +49,17 @@ describe("POST /api/admin/recovery-bootstrap", () => {
     expect(response.status).toBe(200);
     expect((await response.json()).status).toBe("already_populated");
   });
+
+  it("keeps the Worker catalog available when the admin seed cannot write", async () => {
+    getSupabaseAdmin.mockImplementation(() => {
+      throw new Error("");
+    });
+    const { POST } = await import("./route");
+    const response = await POST();
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.status).toBe("bundled_fallback");
+    expect(body.offers).toBe(24);
+    expect(String(body.error)).toMatch(/empty_message|Error/);
+  });
 });

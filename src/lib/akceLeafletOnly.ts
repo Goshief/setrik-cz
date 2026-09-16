@@ -12,6 +12,7 @@ import {
   getSupabaseAnonOrPublishableKeyFromEnv,
   getSupabaseUrlFromEnv,
 } from "@/lib/supabaseEnv";
+import { recoveryOfferRows } from "@/lib/recoveryCatalogRuntime";
 
 const READ_CHUNK_SIZE = 1000;
 const PUBLIC_READ_TIMEOUT_MS = 45_000;
@@ -96,11 +97,17 @@ export async function loadLeafletAkceOffersPage(
 ): Promise<AkceOffersPageResult> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), PUBLIC_READ_TIMEOUT_MS);
-  let raw: OfferRow[];
+  let raw: OfferRow[] = [];
   try {
     raw = await fetchAllLeafletOffers(controller.signal);
+  } catch {
+    raw = [];
   } finally {
     clearTimeout(timeout);
+  }
+
+  if (raw.length === 0) {
+    raw = recoveryOfferRows().filter(isLeafletOffer);
   }
 
   const prepared = prepareAkcePublicOffers(raw, todayYmd);

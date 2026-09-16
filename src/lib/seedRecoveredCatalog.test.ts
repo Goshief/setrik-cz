@@ -11,6 +11,9 @@ import { seedRecoveredCatalog } from "@/lib/seedRecoveredCatalog";
 describe("recovery catalog", () => {
   it("covers the live recovery week with leaflet-only grocery offers", () => {
     expect(RECOVERY_BRANCHES).toHaveLength(4);
+    expect(RECOVERY_BRANCHES.every((row) => row.id.startsWith("c0ffeeee-b00"))).toBe(
+      true,
+    );
     expect(new Set(RECOVERY_BRANCHES.map((row) => row.retailer_id))).toEqual(
       new Set(["lidl", "kaufland", "albert"]),
     );

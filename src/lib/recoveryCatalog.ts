@@ -20,7 +20,10 @@ const PUBLIC_IMAGE = {
   other: `${WORKER_DEV_ORIGIN}/placeholder.png`,
 } as const;
 
+export const RECOVERY_OFFER_ID_BASE = 900001;
+
 export type RecoveryBranch = {
+  id: string;
   retailer_id: string;
   external_id: string;
   branch_name: string;
@@ -85,6 +88,7 @@ export const RECOVERY_LEAFLETS: RecoveryLeaflet[] = [
 
 export const RECOVERY_BRANCHES: RecoveryBranch[] = [
   {
+    id: "c0ffeeee-b001-4000-8000-000000000001",
     retailer_id: "lidl",
     external_id: "lidl-vyskov-brnenska-471-11",
     branch_name: "Lidl Vyškov",
@@ -96,6 +100,7 @@ export const RECOVERY_BRANCHES: RecoveryBranch[] = [
     is_active: true,
   },
   {
+    id: "c0ffeeee-b002-4000-8000-000000000002",
     retailer_id: "kaufland",
     external_id: "kaufland-vyskov-5210",
     branch_name: "Kaufland Vyškov",
@@ -107,6 +112,7 @@ export const RECOVERY_BRANCHES: RecoveryBranch[] = [
     is_active: true,
   },
   {
+    id: "c0ffeeee-b003-4000-8000-000000000003",
     retailer_id: "albert",
     external_id: "albert-vyskov-u-jandovky",
     branch_name: "Albert Hypermarket Vyškov, U Jandovky",
@@ -118,6 +124,7 @@ export const RECOVERY_BRANCHES: RecoveryBranch[] = [
     is_active: true,
   },
   {
+    id: "c0ffeeee-b004-4000-8000-000000000004",
     retailer_id: "albert",
     external_id: "albert-vyskov-na-hranickach",
     branch_name: "Albert Supermarket Vyškov, Na Hraničkách",

@@ -12,6 +12,7 @@ import {
   type OfferDetailViewModel,
 } from "@/lib/offerDetailViewModel";
 import { todayYmdInPrague } from "@/lib/pragueDate";
+import { findRecoveryOfferRowById } from "@/lib/recoveryCatalogRuntime";
 
 export const OFFER_DETAIL_SELECT = [
   "id",
@@ -115,6 +116,75 @@ function unsafeResolvedPrice(offer: OfferRow, todayYmd: string): boolean {
   );
 }
 
+function viewModelFromOfferRow(
+  normalized: OfferRow,
+  offerId: string,
+  todayYmd: string,
+): OfferDetailLoadResult {
+  if (
+    isOfferHiddenFromPublicSearch(
+      normalized as unknown as Record<string, unknown>,
+    )
+  ) {
+    return { kind: "unavailable", offerId, reason: "internal" };
+  }
+
+  const guard = guardUserFacingOffer(
+    normalized,
+    todayYmd,
+    getOfferPipelineMode(),
+  );
+  const [offer] = enrichOffersWithCardImageUrls([normalized]);
+  if (!offer) {
+    return {
+      kind: "error",
+      offerId,
+      error: {
+        code: "OFFER_DETAIL_NORMALIZATION_FAILED",
+        message: "Offer image normalization returned no row",
+        details: null,
+        hint: null,
+      },
+    };
+  }
+
+  if (!guard.ok) {
+    if (guard.reason === "expired") {
+      return {
+        kind: "expired",
+        viewModel: buildOfferDetailViewModel(
+          offer,
+          "expired",
+          todayYmd,
+        ),
+      };
+    }
+    return {
+      kind: "unavailable",
+      offerId,
+      reason: guard.reason,
+    };
+  }
+
+  if (unsafeResolvedPrice(offer, todayYmd)) {
+    return { kind: "unavailable", offerId, reason: "unsafe_price" };
+  }
+
+  return {
+    kind: "found",
+    viewModel: buildOfferDetailViewModel(offer, "active", todayYmd),
+  };
+}
+
+function loadBundledRecoveryDetail(
+  offerId: string,
+  todayYmd: string,
+): OfferDetailLoadResult | null {
+  const bundled = findRecoveryOfferRowById(offerId);
+  if (!bundled) return null;
+  return viewModelFromOfferRow(bundled, offerId, todayYmd);
+}
+
 /**
  * Samostatný read konkrétní veřejné nabídky. `offers_raw` se záměrně nepoužívá:
  * runtime schéma negarantuje, že raw řádek prošel stejnými public/lifecycle
@@ -131,17 +201,21 @@ export async function loadOfferDetailById(
     return { kind: "not_found", offerId: id };
   }
 
+  const bundled = loadBundledRecoveryDetail(offerId, todayYmd);
+
   if (!isSupabaseEnvComplete()) {
-    return {
-      kind: "error",
-      offerId,
-      error: {
-        code: "OFFER_DETAIL_CONFIG_MISSING",
-        message: "Supabase configuration is incomplete",
-        details: null,
-        hint: null,
-      },
-    };
+    return (
+      bundled ?? {
+        kind: "error",
+        offerId,
+        error: {
+          code: "OFFER_DETAIL_CONFIG_MISSING",
+          message: "Supabase configuration is incomplete",
+          details: null,
+          hint: null,
+        },
+      }
+    );
   }
 
   try {
@@ -153,13 +227,16 @@ export async function loadOfferDetailById(
       .maybeSingle();
 
     if (error) {
+      if (bundled) return bundled;
       return {
         kind: "error",
         offerId,
         error: errorFields(error, "OFFER_DETAIL_QUERY_FAILED"),
       };
     }
-    if (!data) return { kind: "not_found", offerId };
+    if (!data) {
+      return bundled ?? { kind: "not_found", offerId };
+    }
 
     const databaseRow = data as unknown as Record<string, unknown>;
     const normalized = {
@@ -167,60 +244,9 @@ export async function loadOfferDetailById(
       id: normalizeDatabaseOfferId(databaseRow.id),
     } as unknown as OfferRow;
 
-    if (
-      isOfferHiddenFromPublicSearch(
-        normalized as unknown as Record<string, unknown>,
-      )
-    ) {
-      return { kind: "unavailable", offerId, reason: "internal" };
-    }
-
-    const guard = guardUserFacingOffer(
-      normalized,
-      todayYmd,
-      getOfferPipelineMode(),
-    );
-    const [offer] = enrichOffersWithCardImageUrls([normalized]);
-    if (!offer) {
-      return {
-        kind: "error",
-        offerId,
-        error: {
-          code: "OFFER_DETAIL_NORMALIZATION_FAILED",
-          message: "Offer image normalization returned no row",
-          details: null,
-          hint: null,
-        },
-      };
-    }
-
-    if (!guard.ok) {
-      if (guard.reason === "expired") {
-        return {
-          kind: "expired",
-          viewModel: buildOfferDetailViewModel(
-            offer,
-            "expired",
-            todayYmd,
-          ),
-        };
-      }
-      return {
-        kind: "unavailable",
-        offerId,
-        reason: guard.reason,
-      };
-    }
-
-    if (unsafeResolvedPrice(offer, todayYmd)) {
-      return { kind: "unavailable", offerId, reason: "unsafe_price" };
-    }
-
-    return {
-      kind: "found",
-      viewModel: buildOfferDetailViewModel(offer, "active", todayYmd),
-    };
+    return viewModelFromOfferRow(normalized, offerId, todayYmd);
   } catch (error) {
+    if (bundled) return bundled;
     return {
       kind: "error",
       offerId,
