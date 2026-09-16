@@ -3,7 +3,6 @@ import { normalizeDatabaseOfferId } from "@/lib/offerId";
 import { enrichOffersWithCardImageUrls } from "@/lib/mapOfferToProductCard";
 import {
   filterAndPaginateAkceOffers,
-  loadAkceOffersPage,
   prepareAkcePublicOffers,
   type AkceFilters,
   type AkceOffersPageResult,
@@ -34,18 +33,6 @@ const AKCE_VISIBLE_SELECT = [
 
 export function isLeafletOffer(row: Pick<OfferRow, "source_type">): boolean {
   return String(row.source_type ?? "").trim().toLowerCase() === "leaflet";
-}
-
-/**
- * Production still labels the public grocery catalog as source_type=test
- * (canonical leaflet rows are currently 0). Prefer leaflet when it exists,
- * otherwise keep /akce populated from the public visible catalog so the
- * prerendered page is not baked empty.
- */
-export function shouldFallbackToPublicAkceCatalog(
-  leafletPublicOffers: OfferRow[],
-): boolean {
-  return leafletPublicOffers.length === 0;
 }
 
 export function buildLeafletOffersEndpoint(supabaseUrl: string): URL {
@@ -104,10 +91,6 @@ export async function loadLeafletAkceOffersPage(
   }
 
   const prepared = prepareAkcePublicOffers(raw, todayYmd);
-  if (shouldFallbackToPublicAkceCatalog(prepared.offers)) {
-    return loadAkceOffersPage(filters, todayYmd);
-  }
-
   const result = filterAndPaginateAkceOffers(
     prepared.offers,
     filters,
