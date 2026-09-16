@@ -167,7 +167,8 @@ jobs:
           curl --silent --show-error --location "${WORKER_ORIGIN}/" -o /tmp/home-body
           ! grep -Eq "DB nepřipojena|Chybí připojení k databázi" /tmp/home-body || fail "Homepage lost Supabase connection"
           require_text /tmp/home-body "Nastavit polohu" "Homepage is missing location CTA"
-          require_text /tmp/home-body "Kategorie" "Homepage is missing categories"
+          require_text /tmp/home-body "Procházejte kategorie" "Homepage is missing categories"
+          require_text /tmp/home-body "Nákupní seznam" "Homepage is missing shopping list nav"
 
           home_api_code=""
           for attempt in 1 2 3 4 5 6; do
@@ -184,6 +185,8 @@ jobs:
           [[ "$home_api_code" == "200" ]] || { cat /tmp/home-api || true; fail "Live /api/home/offers did not recover"; }
           jq -e '.unavailable == false and (.offers | length > 0)' /tmp/home-api >/dev/null || \
             { cat /tmp/home-api; fail "Homepage live feed is empty after recovery seed"; }
+          jq -e '.offers | any(.source_type == "leaflet")' /tmp/home-api >/dev/null || \
+            { cat /tmp/home-api; fail "Homepage live feed has no leaflet recovery offers"; }
 
           for viewport in desktop mobile; do
             if [[ "$viewport" == "mobile" ]]; then
@@ -192,8 +195,8 @@ jobs:
               ua="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/127 Safari/537.36"
             fi
             curl --silent --show-error --location --user-agent "$ua" "${WORKER_ORIGIN}/" -o "/tmp/nav-${viewport}"
-            require_text "/tmp/nav-${viewport}" "Kategorie" "${viewport} navigation lost categories"
-            require_text "/tmp/nav-${viewport}" "Obchody" "${viewport} navigation lost stores"
+            require_text "/tmp/nav-${viewport}" "Procházejte kategorie" "${viewport} homepage lost categories"
+            require_text "/tmp/nav-${viewport}" "Akce" "${viewport} navigation lost deals"
             require_text "/tmp/nav-${viewport}" "Nákupní seznam" "${viewport} navigation lost basket"
             require_text "/tmp/nav-${viewport}" "Nastavit polohu" "${viewport} navigation lost location"
           done
