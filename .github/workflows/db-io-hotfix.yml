@@ -23,6 +23,7 @@ on:
       - "src/app/api/assistant/**"
       - "src/app/api/health/metrics/route.ts"
       - "src/app/api/letaky/**"
+      - "src/app/api/location/**"
       - "src/app/letaky/**"
       - "src/app/produkt/**"
       - "src/app/nabidky/**"
