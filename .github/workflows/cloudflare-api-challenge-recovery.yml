@@ -1,10 +1,6 @@
-name: Cloudflare API challenge recovery
+name: Cloudflare API challenge recovery (manual, requires Zone WAF edit)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/cloudflare-api-challenge-recovery.yml"
   workflow_dispatch:
 
 permissions:
