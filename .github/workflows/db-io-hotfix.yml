@@ -50,8 +50,8 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: a3ade7c4621e226f23fe0d3dae611ef6
-      NEXT_PUBLIC_SUPABASE_URL: https://qeemacnpokbklmmyidet.supabase.co
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: sb_publishable_d392UrVAYOMnDM62ZAU9jw_APyU3OJj
+      NEXT_PUBLIC_SUPABASE_URL: https://hghbllmoecgjltzyfljk.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: sb_publishable_NSO9rkzMxI_phsHtMTf7jg_pdkui9LL
       HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD: "1"
     steps:
       - uses: actions/checkout@v4
