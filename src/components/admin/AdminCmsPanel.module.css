@@ -29,7 +29,7 @@
 .brand strong { font-size: 1.15rem; }
 .brand small, .account small { color: #aac1b7; }
 .sidebar nav { display: grid; gap: 4px; overflow: auto; }
-.navItem, .navActive { border: 0; border-radius: 9px; padding: 10px 12px; display: grid; text-align: left; color: #d8e6df; background: transparent; cursor: pointer; }
+.navItem, .navActive { border: 0; border-radius: 9px; padding: 10px 12px; display: grid; text-align: left; color: #d8e6df; background: transparent; cursor: pointer; text-decoration: none; }
 .navItem:hover { background: #1b3b2e; }
 .navActive { background: #fff; color: #153429; }
 .navItem small, .navActive small { display: none; }
@@ -65,7 +65,7 @@
 .field textarea { resize: vertical; }
 .metaLine { align-self: center; line-height: 1.55; font-size: .86rem; }
 .actions, .quickActions, .segmented { display: flex; flex-wrap: wrap; gap: 9px; }
-.actions button, .quickActions button, .workspace > button, .segmented button { border: 1px solid #bdccc4; border-radius: 9px; padding: 9px 13px; color: #21352c; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.actions button, .quickActions button, .quickActions a, .workspace > button, .segmented button { border: 1px solid #bdccc4; border-radius: 9px; padding: 9px 13px; color: #21352c; background: #fff; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
 .actions button:disabled, .workspace > button:disabled { opacity: .55; cursor: wait; }
 .primary { border-color: var(--green) !important; color: #fff !important; background: var(--green) !important; }
 .primary:hover { background: var(--green-dark) !important; }

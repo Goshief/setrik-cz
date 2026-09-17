@@ -1,10 +1,7 @@
 "use client";
 
-import {
-  getBrowserNavigator,
-  isBrowser,
-  postAnalyticsJson,
-} from "@/lib/analytics/browserEnv";
+import { isBrowser } from "@/lib/analytics/browserEnv";
+import { trackAnalyticsEvent } from "@/lib/analytics/client";
 
 export type RuntimeEventPayload = {
   offerId: string;
@@ -40,23 +37,23 @@ function sendRuntimeEvents(events: RuntimeEventPayload[]): void {
     return;
   }
 
-  const body = JSON.stringify(events.length === 1 ? events[0] : events);
-  const shouldPreferFetch = getBrowserNavigator()?.webdriver === true;
-
-  if (!shouldPreferFetch) {
-    postAnalyticsJson("/api/runtime-events", body);
-    return;
+  for (const event of events) {
+    trackAnalyticsEvent(event.eventType, {
+      offerId: event.offerId,
+      category: event.category,
+      subcategory: event.subcategory,
+      brand: event.brand,
+      storeId: event.storeId,
+      name: event.name,
+      source: event.source,
+      badgeType: event.badgeType,
+      badgeSource: event.badgeSource,
+      confidence: event.confidence,
+      reasonCodes: event.reasonCodes,
+      position: event.position,
+      sponsored: event.sponsored,
+    });
   }
-
-  void fetch("/api/runtime-events", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body,
-    keepalive: true,
-    credentials: "same-origin",
-  });
 }
 
 function flushRuntimeEvents(): void {
