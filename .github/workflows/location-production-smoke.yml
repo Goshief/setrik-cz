@@ -10,6 +10,8 @@ permissions:
 
 jobs:
   verify-location-api:
+    # Skip live probes while production traffic is stopped for Supabase recovery.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

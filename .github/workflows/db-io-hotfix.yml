@@ -73,7 +73,7 @@ jobs:
         run: npm run cf:build
       - name: Deploy to Cloudflare
         id: cf_deploy
-        if: env.CLOUDFLARE_API_TOKEN != ''
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.SETRIK_ALLOW_PRODUCTION_DEPLOY == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -89,7 +89,7 @@ jobs:
           echo "origin=$origin" >> "$GITHUB_OUTPUT"
           echo "Worker origin: $origin"
       - name: Verify production feature release
-        if: env.CLOUDFLARE_API_TOKEN != ''
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.SETRIK_ALLOW_PRODUCTION_DEPLOY == 'true'
         env:
           WORKER_ORIGIN: ${{ steps.cf_deploy.outputs.origin }}
         shell: bash

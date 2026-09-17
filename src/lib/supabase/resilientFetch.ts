@@ -1,3 +1,27 @@
+import { isStoppedSupabaseUrl } from "@/lib/productionTrafficStop";
+
+function requestUrl(input: RequestInfo | URL): string {
+  if (typeof input === "string") return input;
+  if (input instanceof URL) return input.toString();
+  return input.url;
+}
+
+function stoppedProjectResponse(): Response {
+  return new Response(
+    JSON.stringify({
+      message: "Traffic to the exhausted Supabase project is stopped",
+      code: "SUPABASE_PROJECT_TRAFFIC_STOPPED",
+    }),
+    {
+      status: 503,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "retry-after": "3600",
+      },
+    },
+  );
+}
+
 /**
  * Bounded fetch for Supabase calls. In addition to a hard timeout, repeated
  * read failures open a short circuit so an unhealthy database is not hammered
@@ -13,6 +37,10 @@ export function createResilientFetch(timeoutMs = 25_000): typeof fetch {
   let circuitOpenUntil = 0;
 
   return async (input, init) => {
+    if (isStoppedSupabaseUrl(requestUrl(input))) {
+      return stoppedProjectResponse();
+    }
+
     const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
     const isRead = method === "GET" || method === "HEAD";
 

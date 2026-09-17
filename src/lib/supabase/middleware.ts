@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isStoppedSupabaseUrl } from "@/lib/productionTrafficStop";
 
 /**
  * Obnoví auth session z cookies (Supabase + Next.js).
@@ -14,7 +15,7 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY;
 
-  if (!url || !key) {
+  if (!url || !key || isStoppedSupabaseUrl(url)) {
     return supabaseResponse;
   }
 

@@ -2,13 +2,11 @@
  * Jednotné čtení Supabase proměnných.
  *
  * Veřejná project URL a publishable key nejsou tajemství; Supabase je navrhuje
- * pro použití ve frontend bundle. Proto má produkce bezpečný fallback, aby
- * statický prerender na Cloudflare nikdy nespadl jen kvůli chybějícímu CI env.
- * Server-only service role key fallback NEMÁ a nikdy nesmí být v klientském kódu.
+ * pro použití ve frontend bundle. Žádný hardcoded fallback na vyčerpaný projekt
+ * qeemacnpokbklmmyidet — ten projekt nesmí dostávat aplikační provoz.
  */
 
-const DEFAULT_PUBLIC_SUPABASE_URL = "https://qeemacnpokbklmmyidet.supabase.co";
-const DEFAULT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_d392UrVAYOMnDM62ZAU9jw_APyU3OJj";
+import { isStoppedSupabaseUrl } from "@/lib/productionTrafficStop";
 
 function trimEnv(v: string | undefined): string | undefined {
   if (v == null || v === "") return undefined;
@@ -16,29 +14,36 @@ function trimEnv(v: string | undefined): string | undefined {
   return t === "" ? undefined : t;
 }
 
+function usableUrl(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  if (isStoppedSupabaseUrl(url)) return undefined;
+  return url;
+}
+
 /** Project URL z Settings → API (Project URL). */
 export function getSupabaseUrlFromEnv(): string | undefined {
-  return (
+  return usableUrl(
     trimEnv(process.env.NEXT_PUBLIC_SUPABASE_URL) ??
-    trimEnv(process.env.SUPABASE_URL) ??
-    DEFAULT_PUBLIC_SUPABASE_URL
+      trimEnv(process.env.SUPABASE_URL),
   );
 }
 
 /**
- * Anon JWT nebo publishable klíč. Preferuje env, jinak veřejný produkční
- * publishable fallback. Service-role key se zde nikdy nepoužívá.
+ * Anon JWT nebo publishable klíč. Preferuje env. Service-role key se zde
+ * nikdy nepoužívá. Klíč bez použitelné URL se nevrací, aby nevznikl klient
+ * proti zastavenému projektu.
  */
 export function getSupabaseAnonOrPublishableKeyFromEnv(): string | undefined {
+  if (!getSupabaseUrlFromEnv()) return undefined;
   return (
     trimEnv(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) ??
-    trimEnv(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY) ??
-    DEFAULT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    trimEnv(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY)
   );
 }
 
 /** Server-only klíč pro chráněné administrační operace. Nikdy se neexportuje do klienta. */
 export function getSupabaseServiceRoleKeyFromEnv(): string | undefined {
+  if (!getSupabaseUrlFromEnv()) return undefined;
   return trimEnv(process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 

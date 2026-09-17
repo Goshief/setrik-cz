@@ -37,11 +37,11 @@ jobs:
       - run: npm run cf:build
 
       - name: Deploy to Cloudflare
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != ''
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != '' && env.SETRIK_ALLOW_PRODUCTION_DEPLOY == 'true'
         run: npx wrangler deploy --keep-vars
 
       - name: Smoke test production routes and data reality
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != ''
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != '' && env.SETRIK_ALLOW_PRODUCTION_DEPLOY == 'true'
         shell: bash
         run: |
           set -euo pipefail
