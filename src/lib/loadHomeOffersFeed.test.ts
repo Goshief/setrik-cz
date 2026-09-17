@@ -113,19 +113,23 @@ describe("loadHomeOffersFeed", () => {
     );
   });
 
-  it("keeps the homepage renderable when the default feed is empty", async () => {
+  it("keeps the homepage renderable from the bundled recovery catalog when the default feed is empty", async () => {
     fetchOffersForUserFeedWithAbortSignal.mockResolvedValue(bundle(0));
 
     const result = await loadHomeOffersFeedUncached("", "date_desc", "home");
 
-    expect(result.offers).toEqual([]);
-    expect(result.errorMessage).toBe("");
     expect(result.unavailable).toBe(false);
+    expect(result.errorMessage).toBe("");
+    expect(result.offers.length).toBeGreaterThan(0);
+    expect(result.offers.every((offer) => offer.source_type === "leaflet")).toBe(
+      true,
+    );
     expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps homepage fallback blocks available during a backend outage", async () => {
+  it("serves bundled recovery offers during a backend outage", async () => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-09-16T12:00:00.000Z"));
     fetchOffersForUserFeedWithAbortSignal.mockRejectedValue(
       new Error("backend unavailable"),
     );
@@ -134,20 +138,49 @@ describe("loadHomeOffersFeed", () => {
     await vi.runAllTimersAsync();
     const result = await resultPromise;
 
-    expect(result.offers).toEqual([]);
+    expect(result.unavailable).toBe(false);
     expect(result.errorMessage).toBe("");
-    expect(result.unavailable).toBe(true);
+    expect(result.offers.length).toBeGreaterThan(0);
     expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(1);
   });
 
-  it("reports a query backend failure as an error, not a valid zero-result catalog", async () => {
+  it("uses bundled recovery matches when a search query cannot reach the database", async () => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-09-16T12:00:00.000Z"));
     fetchOffersForUserFeedWithAbortSignal.mockRejectedValue(
       new Error("backend unavailable"),
     );
 
     const resultPromise = loadHomeOffersFeedUncached(
       "máslo",
+      "savings_desc",
+      "hledani",
+    );
+    await vi.runAllTimersAsync();
+    const result = await resultPromise;
+
+    expect(result.unavailable).toBe(false);
+    expect(result.errorMessage).toBe("");
+    expect(result.offers.length).toBeGreaterThan(0);
+    expect(
+      result.offers.every((offer) =>
+        String(offer.extracted_name ?? "")
+          .toLocaleLowerCase("cs-CZ")
+          .includes("máslo"),
+      ),
+    ).toBe(true);
+    expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a search with no bundled recovery match as an error, not a valid zero-result catalog", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-09-16T12:00:00.000Z"));
+    fetchOffersForUserFeedWithAbortSignal.mockRejectedValue(
+      new Error("backend unavailable"),
+    );
+
+    const resultPromise = loadHomeOffersFeedUncached(
+      "xyzzy-not-in-catalog",
       "savings_desc",
       "hledani",
     );

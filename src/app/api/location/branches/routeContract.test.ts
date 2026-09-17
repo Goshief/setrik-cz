@@ -12,9 +12,9 @@ describe("/api/location/branches contract", () => {
 
     expect(route).toContain("const SUPABASE_TIMEOUT_MS = 8000");
     expect(route).toContain("const supabase = await loadSupabaseBranches");
-    expect(route).toContain("if (!supabase.ok)");
+    expect(route).toContain("if (!supabase.ok && persisted.length === 0)");
     expect(route).toContain('error: "branches_primary_source_unavailable"');
-    expect(route).toContain("const persisted = supabase.rows");
+    expect(route).toContain("recoveryBranchesInBoundingBox(area)");
     expect(route).toContain("persisted.length === 0");
     expect(route).toContain("const fallbackUsed = persisted.length === 0 && currentPoi.length > 0");
     expect(route).toContain('rest.searchParams.set("limit", "5000")');

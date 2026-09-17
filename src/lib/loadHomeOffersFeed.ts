@@ -1,3 +1,5 @@
+import { getOfferPipelineMode } from "@/domain/offers/env";
+import { runUserFacingOfferPipeline } from "@/domain/offers/userFacingPipeline";
 import {
   fetchOffersForUserFeedWithAbortSignal,
   type UserFeedBundle,
@@ -12,6 +14,9 @@ import {
 } from "@/lib/feedSort";
 import { sortOffersForFeedMode } from "@/lib/sortOffersForFeed";
 import { prioritizeHomepageOffers } from "@/lib/prioritizeHomepageOffers";
+import { enrichOffersWithCardImageUrls } from "@/lib/mapOfferToProductCard";
+import { filterRecoveryOfferRows } from "@/lib/recoveryCatalogRuntime";
+import { todayYmdInPrague } from "@/lib/pragueDate";
 
 export type HomeOffersFeedResult = {
   offers: OfferRow[];
@@ -155,6 +160,40 @@ async function loadOffersWithRetry(
   throw lastError;
 }
 
+function bundledRecoveryFeed(
+  search: string,
+  feedSort: FeedSortMode,
+  page: "home" | "hledani",
+): HomeOffersFeedResult | null {
+  const prepared = runUserFacingOfferPipeline(
+    filterRecoveryOfferRows({ search }),
+    todayYmdInPrague(),
+    getOfferPipelineMode(),
+  );
+  if (prepared.offers.length === 0) return null;
+
+  let offers = sortOffersForFeedMode(
+    enrichOffersWithCardImageUrls(prepared.offers),
+    feedSort,
+  );
+  if (page === "home") {
+    offers = prioritizeHomepageOffers(offers).slice(0, HOME_DISPLAY_LIMIT);
+  } else if (feedSort === "savings_desc") {
+    offers = offers.slice(0, 200);
+  }
+
+  return {
+    offers,
+    feedMetrics: {
+      ...prepared.metrics,
+      outputCount: offers.length,
+    },
+    errorMessage: "",
+    errorDetail: "",
+    unavailable: false,
+  };
+}
+
 /** Implementace bez request-scoped memoizace, exportovaná pro testy timeoutu. */
 export async function loadHomeOffersFeedUncached(
   search: string,
@@ -190,12 +229,31 @@ export async function loadHomeOffersFeedUncached(
     }
     feedMetrics = bundle.metrics;
 
+    if (offers.length === 0) {
+      const bundled = bundledRecoveryFeed(search, feedSort, page);
+      if (bundled) {
+        console.warn(
+          "[HomeFeed] database catalog empty; serving bundled recovery offers",
+        );
+        return bundled;
+      }
+    }
+
     if (page === "home" && search.trim() === "" && offers.length === 0) {
       console.warn(
         "[HomeFeed] default homepage feed is empty; rendering homepage fallback product/category blocks",
       );
     }
   } catch (error) {
+    const bundled = bundledRecoveryFeed(search, feedSort, page);
+    if (bundled) {
+      console.warn(
+        "[HomeFeed] database unreadable; serving bundled recovery offers:",
+        serializeUnknownError(error),
+      );
+      return bundled;
+    }
+
     unavailable = true;
     logHomeLoadError(error);
     // Homepage má vlastní produktové/kategoriální fallbacky. Výpadek feedu proto

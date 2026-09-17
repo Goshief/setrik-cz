@@ -220,4 +220,13 @@ describe("loadOfferDetailById", () => {
     expect(db.eq).toHaveBeenNthCalledWith(1, "id", "107");
     expect(db.eq).toHaveBeenNthCalledWith(2, "id", "307");
   });
+
+  it("serves a bundled recovery offer when the database row is missing", async () => {
+    const result = await loadOfferDetailById("900001", "2026-09-16");
+    expect(result.kind).toBe("found");
+    if (result.kind !== "found") throw new Error("expected found");
+    expect(result.viewModel.identity.offerId).toBe("900001");
+    expect(result.viewModel.identity.storeId).toBe("lidl");
+    expect(result.viewModel.shopping.offer.extracted_name).toBe("Máslo 250 g");
+  });
 });

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recoveryBranchesInBoundingBox } from "@/lib/recoveryCatalogRuntime";
 
 type StoreBranch = {
   id: string | number;
@@ -251,7 +252,12 @@ export async function GET(request: Request) {
   }
 
   const supabase = await loadSupabaseBranches(latitude, longitude, radiusKm);
-  if (!supabase.ok) {
+  const area = bbox(latitude, longitude, radiusKm);
+  const persisted =
+    supabase.ok && supabase.rows.length > 0
+      ? supabase.rows
+      : recoveryBranchesInBoundingBox(area);
+  if (!supabase.ok && persisted.length === 0) {
     return NextResponse.json(
       {
         error: "branches_primary_source_unavailable",
@@ -262,8 +268,6 @@ export async function GET(request: Request) {
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
-
-  const persisted = supabase.rows;
   const currentPoi = persisted.length === 0
     ? await loadMapyBranches(latitude, longitude, radiusKm)
     : [];

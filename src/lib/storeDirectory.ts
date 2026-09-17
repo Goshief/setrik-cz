@@ -3,6 +3,10 @@ import {
   getSupabaseAnonOrPublishableKeyFromEnv,
   getSupabaseUrlFromEnv,
 } from "@/lib/supabaseEnv";
+import {
+  findRecoveryStoreBranch,
+  recoveryStoreBranches,
+} from "@/lib/recoveryCatalogRuntime";
 
 const STORE_BRANCH_SELECT =
   "id,retailer_id,branch_name,address_line,city,postal_code,latitude,longitude,is_active";
@@ -42,7 +46,8 @@ async function fetchPublicStoreBranches(
         `Pobočky nelze načíst (HTTP ${response.status})${detail ? `: ${detail.slice(0, 240)}` : ""}`,
       );
     }
-    return (await response.json()) as StoreBranchRow[];
+    const rows = (await response.json()) as StoreBranchRow[];
+    return Array.isArray(rows) ? rows : [];
   } finally {
     clearTimeout(timeout);
   }
@@ -51,20 +56,37 @@ async function fetchPublicStoreBranches(
 export async function loadActiveStoreBranches(
   retailerId?: string,
 ): Promise<StoreBranchRow[]> {
-  return fetchPublicStoreBranches((endpoint) => {
-    endpoint.searchParams.set("order", "city.asc,branch_name.asc");
-    if (retailerId) endpoint.searchParams.set("retailer_id", `eq.${retailerId}`);
-  });
+  try {
+    const rows = await fetchPublicStoreBranches((endpoint) => {
+      endpoint.searchParams.set("order", "city.asc,branch_name.asc");
+      if (retailerId) endpoint.searchParams.set("retailer_id", `eq.${retailerId}`);
+    });
+    if (rows.length > 0) return rows;
+  } catch (error) {
+    console.warn(
+      "[storeDirectory] public store_branches unreadable; using bundled recovery branches",
+      error instanceof Error ? error.message : error,
+    );
+  }
+  return recoveryStoreBranches(retailerId);
 }
 
 export async function loadActiveStoreBranch(
   retailerId: string,
   branchId: string,
 ): Promise<StoreBranchRow | null> {
-  const rows = await fetchPublicStoreBranches((endpoint) => {
-    endpoint.searchParams.set("retailer_id", `eq.${retailerId}`);
-    endpoint.searchParams.set("id", `eq.${branchId}`);
-    endpoint.searchParams.set("limit", "1");
-  });
-  return rows[0] ?? null;
+  try {
+    const rows = await fetchPublicStoreBranches((endpoint) => {
+      endpoint.searchParams.set("retailer_id", `eq.${retailerId}`);
+      endpoint.searchParams.set("id", `eq.${branchId}`);
+      endpoint.searchParams.set("limit", "1");
+    });
+    if (rows[0]) return rows[0];
+  } catch (error) {
+    console.warn(
+      "[storeDirectory] public store_branch unreadable; using bundled recovery branch",
+      error instanceof Error ? error.message : error,
+    );
+  }
+  return findRecoveryStoreBranch(retailerId, branchId);
 }

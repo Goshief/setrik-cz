@@ -18,6 +18,8 @@ describe("P03 retailer and branch routes", () => {
     expect(source).toContain('new URL("/rest/v1/store_branches", supabaseUrl)');
     expect(source).toContain('endpoint.searchParams.set("is_active", "eq.true")');
     expect(source).toContain('endpoint.searchParams.set("retailer_id", `eq.${retailerId}`)');
+    expect(source).toContain("recoveryStoreBranches(retailerId)");
+    expect(source).toContain("findRecoveryStoreBranch(retailerId, branchId)");
     expect(source).toContain('cache: "no-store"');
     expect(source).toContain("signal: controller.signal");
   });

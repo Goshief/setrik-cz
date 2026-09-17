@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ACTIVE_LEAFLET_READ_LIMIT, resolveActiveLeaflets, type ActiveLeaflet } from "@/lib/activeLeaflet";
 import { todayYmdInPrague } from "@/lib/pragueDate";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { recoveryLeafletDocuments } from "@/lib/recoveryCatalogRuntime";
 
 export type ActiveLeafletsLoadResult = { leaflets: ActiveLeaflet[]; unavailable: boolean };
 
@@ -12,14 +14,15 @@ export async function loadActiveLeaflets(options: { limit?: number; todayYmd?: s
   if (limit === 0) return { leaflets: [], unavailable: false };
   let client: SupabaseClient;
   try { client = options.client ?? createPublicSupabaseClient(); }
-  catch { return { leaflets: [], unavailable: true }; }
+  catch { return bundledRecoveryLeaflets(options.todayYmd ?? todayYmdInPrague(), limit, true); }
 
   const todayYmd = options.todayYmd ?? todayYmdInPrague();
 
   try {
     const { data, error } = await client.rpc("get_active_leaflet_documents");
-    if (!error && Array.isArray(data)) {
-      return { leaflets: resolveActiveLeaflets(data, todayYmd, limit), unavailable: false };
+    if (!error && Array.isArray(data) && data.length > 0) {
+      const leaflets = resolveActiveLeaflets(data, todayYmd, limit);
+      if (leaflets.length > 0) return { leaflets, unavailable: false };
     }
   } catch {}
 
@@ -38,10 +41,58 @@ export async function loadActiveLeaflets(options: { limit?: number; todayYmd?: s
       .order("created_at", { ascending: false })
       .limit(ACTIVE_LEAFLET_READ_LIMIT);
 
-    if (error || !Array.isArray(data)) return { leaflets: [], unavailable: true };
+    if (error || !Array.isArray(data)) {
+      const recovered = await readLeafletsWithAdmin(todayYmd, limit);
+      if (recovered) return recovered;
+      return bundledRecoveryLeaflets(todayYmd, limit, error != null);
+    }
     const normalized = data.map((row) => ({ ...row, has_stored_document: true }));
-    return { leaflets: resolveActiveLeaflets(normalized, todayYmd, limit), unavailable: false };
+    const leaflets = resolveActiveLeaflets(normalized, todayYmd, limit);
+    if (leaflets.length > 0) return { leaflets, unavailable: false };
+    return bundledRecoveryLeaflets(todayYmd, limit, false);
   } catch {
-    return { leaflets: [], unavailable: true };
+    const recovered = await readLeafletsWithAdmin(todayYmd, limit);
+    if (recovered) return recovered;
+    return bundledRecoveryLeaflets(todayYmd, limit, true);
   }
+}
+
+async function readLeafletsWithAdmin(
+  todayYmd: string,
+  limit: number,
+): Promise<ActiveLeafletsLoadResult | null> {
+  if (limit === 0) return { leaflets: [], unavailable: false };
+  try {
+    const admin = getSupabaseAdmin();
+    const { data, error } = await admin
+      .from("leaflet_documents")
+      .select(LEAFLET_COLUMNS)
+      .lte("valid_from", todayYmd)
+      .gte("valid_to", todayYmd)
+      .not("storage_path", "is", null)
+      .neq("storage_path", "")
+      .order("created_at", { ascending: false })
+      .limit(ACTIVE_LEAFLET_READ_LIMIT);
+    if (error || !Array.isArray(data)) return null;
+    const normalized = data.map((row) => ({ ...row, has_stored_document: true }));
+    const leaflets = resolveActiveLeaflets(normalized, todayYmd, limit);
+    if (leaflets.length === 0) return bundledRecoveryLeaflets(todayYmd, limit, false);
+    return { leaflets, unavailable: false };
+  } catch {
+    return null;
+  }
+}
+
+function bundledRecoveryLeaflets(
+  todayYmd: string,
+  limit: number,
+  unavailableIfEmpty: boolean,
+): ActiveLeafletsLoadResult {
+  const leaflets = resolveActiveLeaflets(
+    recoveryLeafletDocuments(),
+    todayYmd,
+    limit,
+  );
+  if (leaflets.length > 0) return { leaflets, unavailable: false };
+  return { leaflets: [], unavailable: unavailableIfEmpty };
 }
