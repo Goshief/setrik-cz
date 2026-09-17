@@ -6,6 +6,7 @@ import { PwaInstall } from "@/components/PwaInstall";
 import { SetrikAssistant } from "@/components/SetrikAssistant";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
 import { AuthProvider } from "@/components/AuthProvider";
+import { AnalyticsProvider } from "@/components/analytics/AnalyticsProvider";
 import { ShoppingListProvider } from "@/hooks/useShoppingList";
 import { HOME_SEO } from "./homeCopy";
 import {
@@ -75,11 +76,13 @@ export default function RootLayout({
       >
         <AuthProvider>
           <ShoppingListProvider>
-            <AppNav dbConfigured={dbConfigured} navItems={navItems} />
-            <main className="flex min-h-0 flex-1 flex-col">{children}</main>
-            <SiteFooter links={footerLinks} />
-            <PwaInstall />
-            <SetrikAssistant />
+            <AnalyticsProvider>
+              <AppNav dbConfigured={dbConfigured} navItems={navItems} />
+              <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+              <SiteFooter links={footerLinks} />
+              <PwaInstall />
+              <SetrikAssistant />
+            </AnalyticsProvider>
           </ShoppingListProvider>
         </AuthProvider>
       </body>
