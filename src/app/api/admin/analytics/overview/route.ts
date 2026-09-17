@@ -115,20 +115,8 @@ export async function GET(request: Request) {
     );
   } catch {
     return NextResponse.json(
-      {
-        ok: true,
-        data: {
-          configured: false,
-          days,
-          pageViews: 0,
-          sessions: 0,
-          visitors: 0,
-          returningVisitors: 0,
-          events: [],
-          topPaths: [],
-        },
-      },
-      { status: 200, headers: NO_STORE },
+      { ok: false, error: { code: "QUERY_FAILED", message: "Analytics query failed." } },
+      { status: 503, headers: NO_STORE },
     );
   }
 }

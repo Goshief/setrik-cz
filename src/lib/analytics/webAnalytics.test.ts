@@ -7,6 +7,7 @@ import {
   resetRuntimeEventsBudgetForTests,
   runtimeEventsNetworkRateKey,
 } from "@/lib/analytics/rateLimit";
+import { analyticsOverviewErrorMessage } from "@/lib/analytics/overviewError";
 import {
   sanitizeProperties,
   sanitizeReferrer,
@@ -225,5 +226,18 @@ describe("first-party web analytics", () => {
         }),
       ),
     ).toBe(false);
+  });
+
+  it("reads the API error message instead of rendering [object Object]", () => {
+    expect(
+      analyticsOverviewErrorMessage({ code: "QUERY_FAILED", message: "Analytics query failed." }),
+    ).toBe("Analytics query failed.");
+    expect(analyticsOverviewErrorMessage("[object Object]")).toBe("[object Object]");
+    expect(analyticsOverviewErrorMessage({ code: "QUERY_FAILED" })).toBe(
+      "Přehled analytiky se nepodařilo načíst.",
+    );
+    expect(source("src/components/admin/WebAnalyticsPanel.tsx")).toContain(
+      "analyticsOverviewErrorMessage",
+    );
   });
 });

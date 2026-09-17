@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { analyticsOverviewErrorMessage } from "@/lib/analytics/overviewError";
 import styles from "@/components/admin/AdminCmsPanel.module.css";
 
 type Overview = {
@@ -23,9 +24,13 @@ export function WebAnalyticsPanel({ adminEmail }: { adminEmail: string }) {
     let cancelled = false;
     void fetch("/api/admin/analytics/overview?days=30", { credentials: "same-origin" })
       .then(async (response) => {
-        const json = (await response.json()) as { ok?: boolean; data?: Overview; error?: string };
-        if (!response.ok || !json.data) {
-          throw new Error(json.error ?? "Přehled analytiky se nepodařilo načíst.");
+        const json = (await response.json()) as {
+          ok?: boolean;
+          data?: Overview;
+          error?: unknown;
+        };
+        if (!response.ok || json.ok === false || !json.data) {
+          throw new Error(analyticsOverviewErrorMessage(json.error));
         }
         if (!cancelled) setData(json.data);
       })
