@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getSupabaseAdmin = vi.fn();
-const seedRecoveredCatalog = vi.fn();
 const countRecoveredOffers = vi.fn();
 
 vi.mock("@/lib/supabaseAdmin", () => ({
@@ -9,57 +8,55 @@ vi.mock("@/lib/supabaseAdmin", () => ({
 }));
 
 vi.mock("@/lib/seedRecoveredCatalog", () => ({
-  seedRecoveredCatalog: (...args: unknown[]) => seedRecoveredCatalog(...args),
   countRecoveredOffers: (...args: unknown[]) => countRecoveredOffers(...args),
 }));
 
-describe("POST /api/admin/recovery-bootstrap", () => {
+describe("/api/admin/recovery-bootstrap", () => {
   beforeEach(() => {
     getSupabaseAdmin.mockReset();
-    seedRecoveredCatalog.mockReset();
     countRecoveredOffers.mockReset();
   });
 
-  it("seeds an empty recovered project", async () => {
+  it("keeps GET read-only and reports the database count", async () => {
     getSupabaseAdmin.mockReturnValue({ from: vi.fn() });
-    seedRecoveredCatalog.mockResolvedValue({
-      status: "seeded",
-      offers: 24,
-      branches: 4,
-      leaflets: 6,
-    });
-    const { POST } = await import("./route");
-    const response = await POST();
-    const body = await response.json();
-    expect(response.status).toBe(201);
-    expect(body.status).toBe("seeded");
-    expect(body.offers).toBe(24);
-  });
+    countRecoveredOffers.mockResolvedValue(1);
 
-  it("is a no-op when the catalog is already populated", async () => {
-    getSupabaseAdmin.mockReturnValue({ from: vi.fn() });
-    seedRecoveredCatalog.mockResolvedValue({
-      status: "already_populated",
-      offers: 24,
-      branches: 4,
-      leaflets: 6,
-    });
-    const { POST } = await import("./route");
-    const response = await POST();
+    const { GET } = await import("./route");
+    const response = await GET();
+
     expect(response.status).toBe(200);
-    expect((await response.json()).status).toBe("already_populated");
+    expect(await response.json()).toMatchObject({
+      ok: true,
+      populated: true,
+      offers: 1,
+      source: "database",
+    });
   });
 
-  it("keeps the Worker catalog available when the admin seed cannot write", async () => {
+  it("reports an unavailable database honestly", async () => {
     getSupabaseAdmin.mockImplementation(() => {
-      throw new Error("");
+      throw new Error("database unavailable");
     });
+
+    const { GET } = await import("./route");
+    const response = await GET();
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      ok: false,
+      source: "unavailable",
+    });
+  });
+
+  it("never writes the bundled demo catalog", async () => {
     const { POST } = await import("./route");
     const response = await POST();
-    const body = await response.json();
-    expect(response.status).toBe(200);
-    expect(body.status).toBe("bundled_fallback");
-    expect(body.offers).toBe(24);
-    expect(String(body.error)).toMatch(/empty_message|Error/);
+
+    expect(response.status).toBe(410);
+    expect(await response.json()).toEqual({
+      status: "disabled",
+      message: "Bundled recovery catalog seeding is disabled.",
+    });
+    expect(getSupabaseAdmin).not.toHaveBeenCalled();
   });
 });
