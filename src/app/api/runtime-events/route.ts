@@ -9,7 +9,7 @@ import {
 import { persistRuntimeEvents } from "@/lib/analytics/ingest";
 import {
   consumeRuntimeEventsBudget,
-  runtimeEventsRateKey,
+  runtimeEventsNetworkRateKey,
 } from "@/lib/analytics/rateLimit";
 import { isAllowedIngestRequest } from "@/lib/analytics/ingestOrigin";
 
@@ -72,9 +72,8 @@ export async function POST(request: Request) {
       return fail(status, parsed.code, parsed.message);
     }
 
-    const anonymousId = parsed.events[0]?.anonymousId ?? null;
     const budget = consumeRuntimeEventsBudget(
-      runtimeEventsRateKey(request, anonymousId),
+      runtimeEventsNetworkRateKey(request),
       parsed.events.length,
     );
     if (!budget.allowed) {

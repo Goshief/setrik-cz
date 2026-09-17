@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resetRuntimeEventsBudgetForTests } from "@/lib/analytics/rateLimit";
 
 const persistRuntimeEvents = vi.fn();
 
@@ -26,6 +27,7 @@ const validBody = {
 describe("POST /api/runtime-events", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetRuntimeEventsBudgetForTests();
     persistRuntimeEvents.mockResolvedValue({ accepted: 1, configured: true });
   });
 
@@ -152,5 +154,42 @@ describe("POST /api/runtime-events", () => {
       properties: { result_count: 2, nested: {} },
     });
     expect(JSON.stringify(input)).not.toContain("secret");
+  });
+
+  it("rate-limits the same IP even when anonymous_id rotates", async () => {
+    const { POST } = await import("./route");
+    const post = (anonymousId: string) =>
+      POST(
+        new Request("https://setrik.cz/api/runtime-events", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            origin: "https://setrik.cz",
+            "sec-fetch-site": "same-origin",
+            "cf-connecting-ip": "203.0.113.77",
+          },
+          body: JSON.stringify({
+            events: Array.from({ length: 25 }, (_, index) => ({
+              event_name: "page_view",
+              event_id: `${anonymousId}-${index}`,
+              anonymous_id: anonymousId,
+              session_id: `session-${anonymousId}`,
+              pathname: "/",
+            })),
+          }),
+        }),
+      );
+
+    for (let i = 0; i < 4; i += 1) {
+      const allowed = await post(`anon-${i}`);
+      expect(allowed.status).toBe(200);
+    }
+    const limited = await post("anon-rotated");
+    expect(limited.status).toBe(429);
+    await expect(limited.json()).resolves.toMatchObject({
+      ok: false,
+      error: { code: "RATE_LIMITED" },
+    });
+    expect(persistRuntimeEvents).toHaveBeenCalledTimes(4);
   });
 });

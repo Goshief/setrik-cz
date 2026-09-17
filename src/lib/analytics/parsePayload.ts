@@ -7,7 +7,9 @@ import {
 import {
   clipId,
   clipText,
+  dropSearchPropertyKeys,
   sanitizeProperties,
+  sanitizeReferrer,
   sanitizeSearchText,
   type SanitizedProperties,
 } from "@/lib/analytics/sanitize";
@@ -123,7 +125,8 @@ function fromProductRecord(
   if (!eventId) return { reject: "missing_event_id" };
 
   const propertiesSource = record.properties ?? record.catalogPayload ?? {};
-  const properties = sanitizeProperties(propertiesSource);
+  const propertyRecord = asRecord(propertiesSource) ?? {};
+  const properties = dropSearchPropertyKeys(sanitizeProperties(propertiesSource));
 
   const offerId =
     clipId(record.offer_id ?? record.offerId ?? properties.offerId ?? properties.offer_id) ??
@@ -133,7 +136,11 @@ function fromProductRecord(
     null;
   const category = clipText(record.category ?? properties.category, 80) ?? null;
   const searchQuery = sanitizeSearchText(
-    record.search_query ?? record.searchQuery ?? properties.query ?? properties.search_query,
+    record.search_query ??
+      record.searchQuery ??
+      propertyRecord.query ??
+      propertyRecord.search_query ??
+      propertyRecord.searchQuery,
   );
   const pathname = clipText(
     record.pathname ?? record.path ?? properties.pathname ?? properties.path,
@@ -159,7 +166,7 @@ function fromProductRecord(
     anonymousId,
     sessionId,
     pathname,
-    referrer: clipText(record.referrer ?? properties.referrer, 400),
+    referrer: sanitizeReferrer(record.referrer ?? properties.referrer),
     utmSource: pickUtm(record, "utm_source"),
     utmMedium: pickUtm(record, "utm_medium"),
     utmCampaign: pickUtm(record, "utm_campaign"),
@@ -207,7 +214,7 @@ function sessionFromRecord(record: Record<string, unknown> | null): IncomingSess
   return {
     startedAt: isoOrNull(record.started_at ?? record.startedAt),
     landingPathname: clipText(record.landing_pathname ?? record.landingPathname, 300),
-    initialReferrer: clipText(record.initial_referrer ?? record.initialReferrer, 400),
+    initialReferrer: sanitizeReferrer(record.initial_referrer ?? record.initialReferrer),
     isReturning: record.is_returning === true || record.isReturning === true,
     utmSource: pickUtm(record, "utm_source"),
     utmMedium: pickUtm(record, "utm_medium"),

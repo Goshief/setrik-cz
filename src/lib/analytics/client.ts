@@ -12,8 +12,14 @@ import {
   toCanonicalEventName,
   type CanonicalEventName,
 } from "@/lib/analytics/taxonomy";
-import { clipId, clipText, sanitizeProperties } from "@/lib/analytics/sanitize";
-import { normalizeSearchQuery } from "@/lib/analytics/taxonomy";
+import {
+  clipId,
+  clipText,
+  dropSearchPropertyKeys,
+  sanitizeProperties,
+  sanitizeReferrer,
+  sanitizeSearchText,
+} from "@/lib/analytics/sanitize";
 
 const AID_KEY = "setrik_analytics_aid";
 const SESSION_KEY = "setrik_analytics_session";
@@ -170,7 +176,7 @@ export function ensureAnalyticsSession(): { session: SessionState; started: bool
     startedAt: new Date(now).toISOString(),
     lastActivityAt: new Date(now).toISOString(),
     landingPathname: clipText(win?.location.pathname, 300) ?? "/",
-    initialReferrer: clipText(win?.document?.referrer, 400) ?? "",
+    initialReferrer: sanitizeReferrer(win?.document?.referrer) ?? "",
     isReturning: seen,
     ...utm,
   };
@@ -242,12 +248,14 @@ function enqueue(
     enqueue("session_started", { landing: session.landingPathname });
   }
   const win = getBrowserWindow();
-  const properties = sanitizeProperties(payload);
+  const properties = dropSearchPropertyKeys(sanitizeProperties(payload));
   const pathname = clipText(
     extras?.pathname ?? payload.pathname ?? payload.path ?? win?.location.pathname,
     300,
   );
-  const searchQuery = clipText(payload.search_query ?? payload.searchQuery ?? payload.query, 200);
+  const searchQuery = sanitizeSearchText(
+    payload.search_query ?? payload.searchQuery ?? payload.query,
+  );
   queue.push({
     event_id: randomId(),
     event_name: eventName,
@@ -255,7 +263,7 @@ function enqueue(
     anonymous_id: session.anonymousId,
     session_id: session.sessionId,
     pathname,
-    referrer: clipText(win?.document?.referrer, 400),
+    referrer: sanitizeReferrer(win?.document?.referrer),
     utm_source: session.utmSource,
     utm_medium: session.utmMedium,
     utm_campaign: session.utmCampaign,
@@ -267,10 +275,7 @@ function enqueue(
     store_id: clipId(payload.storeId ?? payload.store_id),
     category: clipText(payload.category, 80),
     search_query: searchQuery,
-    properties: {
-      ...properties,
-      search_query_normalized: normalizeSearchQuery(searchQuery),
-    },
+    properties,
     schema_version: ANALYTICS_SCHEMA_VERSION,
   });
   if (queue.length >= MAX_BATCH) {

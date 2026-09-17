@@ -26,15 +26,19 @@ function fnv1a(input: string): string {
 }
 
 /**
- * In-memory rate limit. The raw IP is hashed and never persisted.
+ * In-memory rate limit keyed by hashed client IP only.
+ * The raw IP is never persisted. anonymous_id is client-controlled
+ * and must not be part of the budget key.
  */
-export function runtimeEventsRateKey(request: Request, anonymousId: string | null): string {
+export function runtimeEventsNetworkRateKey(request: Request): string {
   const forwarded =
     request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "";
   const first = forwarded.split(",")[0]?.trim() || "unknown";
-  const networkHash = fnv1a(first);
-  const aid = anonymousId && anonymousId.length >= 8 ? fnv1a(anonymousId) : "missing";
-  return `h:${networkHash}:a:${aid}`;
+  return `h:${fnv1a(first)}`;
+}
+
+export function resetRuntimeEventsBudgetForTests(): void {
+  buckets.clear();
 }
 
 export function consumeRuntimeEventsBudget(

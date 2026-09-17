@@ -13,6 +13,27 @@ function clipString(value: string): string {
   return value.length > MAX_STRING ? value.slice(0, MAX_STRING) : value;
 }
 
+const SEARCH_PROPERTY_KEYS = new Set([
+  "query",
+  "search_query",
+  "searchquery",
+  "search_query_normalized",
+]);
+
+function isSearchPropertyKey(key: string): boolean {
+  return SEARCH_PROPERTY_KEYS.has(key.toLowerCase());
+}
+
+function isReferrerPropertyKey(key: string): boolean {
+  const lower = key.toLowerCase();
+  return (
+    lower === "referrer" ||
+    lower === "referer" ||
+    lower === "initial_referrer" ||
+    lower === "initialreferrer"
+  );
+}
+
 function keyLooksSensitive(key: string): boolean {
   const trimmed = key.trim();
   if (!trimmed) return true;
@@ -53,7 +74,14 @@ export function sanitizeProperties(
   for (const [rawKey, rawValue] of Object.entries(input)) {
     if (keys >= MAX_KEYS) break;
     const key = rawKey.trim().slice(0, 64);
-    if (!key || keyLooksSensitive(key)) continue;
+    if (!key || keyLooksSensitive(key) || isSearchPropertyKey(key)) continue;
+    if (isReferrerPropertyKey(key)) {
+      const referrer = sanitizeReferrer(rawValue);
+      if (!referrer) continue;
+      out[key] = referrer;
+      keys += 1;
+      continue;
+    }
     const sanitized = sanitizeValue(rawValue, depth);
     if (sanitized === undefined) continue;
     out[key] = sanitized;
@@ -80,4 +108,28 @@ export function sanitizeSearchText(value: unknown): string | null {
   return clipped
     .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email]")
     .replace(/(?:\+?\d[\s().-]*){9,}/g, "[phone]");
+}
+
+/** Persist origin + path only. Query strings and fragments can carry share/auth tokens. */
+export function sanitizeReferrer(value: unknown): string | null {
+  const clipped = clipText(value, 400);
+  if (!clipped) return null;
+  try {
+    if (/^https?:\/\//i.test(clipped)) {
+      const url = new URL(clipped);
+      return `${url.origin}${url.pathname}`.slice(0, 400);
+    }
+  } catch {
+    /* fall through */
+  }
+  return clipText(clipped.split("#")[0]?.split("?")[0], 400);
+}
+
+export function dropSearchPropertyKeys(properties: SanitizedProperties): SanitizedProperties {
+  const out: SanitizedProperties = {};
+  for (const [key, value] of Object.entries(properties)) {
+    if (isSearchPropertyKey(key)) continue;
+    out[key] = value;
+  }
+  return out;
 }
