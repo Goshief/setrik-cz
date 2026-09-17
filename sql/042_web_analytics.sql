@@ -2,7 +2,7 @@
 -- 042_web_analytics.sql
 -- First-party web analytics for setrik.cz (Cloudflare).
 -- Replaces Vercel Web Analytics, which cannot collect events off Vercel.
--- PREPARE ONLY — do not apply to production without a reviewed rollout.
+-- Applied to Setrik Clean (hghbllmoecgjltzyfljk) as migration web_analytics.
 -- Access model: no anon/authenticated SELECT or INSERT of the event store.
 -- Inserts and admin reads go through server endpoints using service_role.
 -- Retention intent: raw events ~90 days; no automatic delete in this phase.
