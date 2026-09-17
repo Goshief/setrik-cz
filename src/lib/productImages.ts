@@ -2,6 +2,7 @@ import {
   getSupabaseAnonOrPublishableKeyFromEnv,
   getSupabaseUrlFromEnv,
 } from "@/lib/supabaseEnv";
+import { createResilientFetch } from "@/lib/supabase/resilientFetch";
 
 export type CanonicalProductImage = {
   imageUrl: string;
@@ -28,7 +29,7 @@ export async function fetchPrimaryProductImageForOffer(
   const publishableKey = getSupabaseAnonOrPublishableKeyFromEnv();
   if (!supabaseUrl || !publishableKey) return null;
 
-  const response = await fetch(
+  const response = await createResilientFetch(8_000)(
     buildPrimaryProductImageEndpoint(supabaseUrl, offerId),
     {
       method: "GET",

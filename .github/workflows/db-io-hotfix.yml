@@ -16,12 +16,22 @@ on:
       - "src/lib/loadActiveLeaflets.ts"
       - "src/lib/supabaseAdmin.ts"
       - "src/lib/supabase/resilientFetch.ts"
+      - "src/lib/supabase/server.ts"
+      - "src/lib/supabase/browser.ts"
+      - "src/lib/supabase/middleware.ts"
+      - "src/lib/fetchOffersVisible.ts"
+      - "src/lib/publicCategoryOffers.ts"
+      - "src/lib/productionTrafficStop.ts"
+      - "src/lib/akceOffersPage.ts"
+      - "src/lib/akceLeafletOnly.ts"
       - "src/lib/shoppingAssistant.ts"
       - "src/lib/shoppingAssistant.test.ts"
       - "src/components/SetrikAssistant.tsx"
       - "src/components/SetrikAssistant.module.css"
       - "src/app/api/assistant/**"
       - "src/app/api/health/metrics/route.ts"
+      - "src/app/api/health/route.ts"
+      - "src/app/api/health/readiness/route.ts"
       - "src/app/api/letaky/**"
       - "src/app/api/location/**"
       - "src/app/letaky/**"
@@ -64,7 +74,7 @@ jobs:
       - name: Lint
         run: npm run lint
       - name: Test release-critical logic
-        run: npx vitest run src/lib/fetchOffersUserFeed.test.ts src/lib/fetchOffersVisible.test.ts src/lib/loadHomeOffersFeed.test.ts src/lib/setrikAssistant.test.ts src/lib/shoppingAssistant.test.ts src/lib/shoppingListExchange.test.ts src/app/nabidky/[slug]/OfferDetailShoppingControls.test.ts src/app/HomeCenitoBlocks.test.ts
+        run: npx vitest run src/lib/fetchOffersUserFeed.test.ts src/lib/fetchOffersVisible.test.ts src/lib/publicCategoryOffers.test.ts src/lib/productionTrafficStop.test.ts src/lib/supabase/resilientFetch.test.ts src/lib/loadHomeOffersFeed.test.ts src/lib/setrikAssistant.test.ts src/lib/shoppingAssistant.test.ts src/lib/shoppingListExchange.test.ts src/app/nabidky/[slug]/OfferDetailShoppingControls.test.ts src/app/HomeCenitoBlocks.test.ts
       - name: Typecheck
         run: npm run typecheck
       - name: Build

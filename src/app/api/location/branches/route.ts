@@ -1,4 +1,10 @@
 import { NextResponse } from "next/server";
+import { createResilientFetch } from "@/lib/supabase/resilientFetch";
+import { isProductionTrafficStopped } from "@/lib/productionTrafficStop";
+import {
+  getSupabaseAnonOrPublishableKeyFromEnv,
+  getSupabaseUrlFromEnv,
+} from "@/lib/supabaseEnv";
 
 type StoreBranch = {
   id: string | number;
@@ -127,15 +133,10 @@ function dedupeBranches(branches: StoreBranch[]) {
 }
 
 async function loadSupabaseBranches(latitude: number, longitude: number, radiusKm: number): Promise<SupabaseBranchLoad> {
-  const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
-  // This endpoint reads an RLS-protected public table. Prefer the scoped
-  // publishable key so a stale service-role secret cannot take the API down
-  // after a disaster-recovery project switch.
-  const supabaseKey = (
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
-    ""
-  ).trim();
+  if (isProductionTrafficStopped()) return { ok: false, rows: [] };
+
+  const supabaseUrl = getSupabaseUrlFromEnv();
+  const supabaseKey = getSupabaseAnonOrPublishableKeyFromEnv();
   if (!supabaseUrl || !supabaseKey) return { ok: false, rows: [] };
 
   const area = bbox(latitude, longitude, radiusKm);
@@ -146,10 +147,10 @@ async function loadSupabaseBranches(latitude: number, longitude: number, radiusK
   rest.searchParams.append("latitude", `lte.${area.maxLat}`);
   rest.searchParams.set("longitude", `gte.${area.minLon}`);
   rest.searchParams.append("longitude", `lte.${area.maxLon}`);
-  rest.searchParams.set("limit", "5000");
+  rest.searchParams.set("limit", "400");
 
   try {
-    const response = await fetch(rest, {
+    const response = await createResilientFetch(SUPABASE_TIMEOUT_MS)(rest, {
       headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
       cache: "no-store",
       signal: AbortSignal.timeout(SUPABASE_TIMEOUT_MS),

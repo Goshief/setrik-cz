@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isStoppedSupabaseUrl } from "@/lib/productionTrafficStop";
+import { createResilientFetch } from "@/lib/supabase/resilientFetch";
 
 /**
  * Obnoví auth session z cookies (Supabase + Next.js).
@@ -20,6 +21,9 @@ export async function updateSession(request: NextRequest) {
   }
 
   const supabase = createServerClient(url, key, {
+    global: {
+      fetch: createResilientFetch(1_500),
+    },
     cookies: {
       getAll() {
         return request.cookies.getAll();

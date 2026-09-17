@@ -7,6 +7,7 @@ import {
   getSupabaseAnonOrPublishableKeyFromEnv,
   getSupabaseUrlFromEnv,
 } from "@/lib/supabaseEnv";
+import { createResilientFetch } from "@/lib/supabase/resilientFetch";
 
 export const revalidate = 3600;
 
@@ -45,7 +46,7 @@ async function loadStoreFacets(): Promise<StoreFacet[]> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3_000);
   try {
-    const response = await fetch(endpoint, {
+    const response = await createResilientFetch(3_000)(endpoint, {
       headers: { accept: "application/json", apikey: publishableKey },
       next: { revalidate: 3600 },
       signal: controller.signal,

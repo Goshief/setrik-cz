@@ -83,6 +83,16 @@ describe("fetchOffersForHome search query", () => {
     expect(calls).not.toContain("select:*");
   });
 
+  it("caps oversized public feeds before they become a full-view scan", async () => {
+    const calls: string[] = [];
+    const client = fakeClient([dbRow("1")], [], calls);
+
+    await fetchOffersForHome("", "", "", "date_desc", "", 5000, client);
+
+    expect(calls).toContain("limit:400");
+    expect(calls).not.toContain("limit:5000");
+  });
+
   it("uses a case-insensitive partial match and preserves Czech diacritics", async () => {
     const calls: string[] = [];
     const client = fakeClient([dbRow("1")], [], calls);
@@ -94,16 +104,15 @@ describe("fetchOffersForHome search query", () => {
     );
   });
 
-  it("uses the same normalized search expression on the raw fallback", async () => {
+  it("does not scan offers_raw when the visible view is empty", async () => {
     const calls: string[] = [];
     const client = fakeClient([], [dbRow("2")], calls);
 
     const rows = await fetchOffersForHome("  máslo  ", "", "", "date_desc", "", 200, client);
 
-    const expression =
-      'or:extracted_name.ilike."%máslo%",normalized_name.ilike."%máslo%"';
-    expect(calls.filter((call) => call === expression)).toHaveLength(2);
-    expect(rows.map((row) => row.id)).toEqual(["2"]);
+    expect(calls).not.toContain("from:offers_raw");
+    expect(calls).not.toContain("select:*");
+    expect(rows).toEqual([]);
   });
 
   it("returns an empty result when neither source contains a match", async () => {
@@ -140,6 +149,7 @@ describe("fetchOffersForHome search query", () => {
 
     expect(calls).toContain("eq:is_active_today:true");
     expect(calls).toContain("limit:2");
+    expect(calls).not.toContain("from:offers_raw");
     expect(rows.map((row) => row.id)).toEqual(["1001", "1002"]);
   });
 });

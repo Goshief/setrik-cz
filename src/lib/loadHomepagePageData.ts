@@ -19,6 +19,7 @@ import {
   type HomepageExplanationDecision,
 } from "@/lib/homepageExplanationLayer";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { isProductionTrafficStopped } from "@/lib/productionTrafficStop";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { applyOfferEditorial } from "@/lib/offerEditorial";
 import { enrichOffersWithGenerationImageState } from "@/lib/enrichOffersWithGenerationImageState";
@@ -476,6 +477,7 @@ function buildDebugEntries(
 async function loadSelfRankingEvents(offerIds: string[]): Promise<SelfRankingEvent[]> {
   if (offerIds.length === 0) return [];
   if (process.env.NODE_ENV === "test" || process.env.VITEST) return [];
+  if (isProductionTrafficStopped()) return [];
   try {
     const fromIso = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString();
     const { data, error } = await getSupabaseAdmin()
@@ -483,7 +485,7 @@ async function loadSelfRankingEvents(offerIds: string[]): Promise<SelfRankingEve
       .select("entity_key, section_key, event_type, happened_at, payload")
       .in("entity_key", offerIds.slice(0, 180))
       .gte("happened_at", fromIso)
-      .limit(5000);
+      .limit(240);
     if (error) return [];
     const events = ((data ?? []) as Array<{
       entity_key: string | null;
@@ -536,6 +538,8 @@ async function loadSelfRankingEvents(offerIds: string[]): Promise<SelfRankingEve
 }
 
 async function fetchRawVisibleProbeRows(query: HomepagePageQuery): Promise<OfferRow[]> {
+  if (isProductionTrafficStopped()) return [];
+  if (process.env.SUPABASE_SHED_RECOVERY_READS !== "0") return [];
   try {
     const rawRows = await fetchAllOffersForHome(
       query.q,
@@ -543,7 +547,7 @@ async function fetchRawVisibleProbeRows(query: HomepagePageQuery): Promise<Offer
       "",
       "date_desc",
       "",
-      { activeOnly: false, enforcePublicImages: false },
+      { activeOnly: true, enforcePublicImages: false, rowLimit: 40 },
     );
     console.info("[fetchAllOffersForHome] probe", {
       supabaseUrlHost: supabaseUrlHostSafe(),

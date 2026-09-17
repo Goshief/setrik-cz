@@ -20,7 +20,7 @@ describe("/akce page contract", () => {
     expect(page).toContain("LETÁKOVÁ AKCE");
     expect(catalog).toContain('HomeOfferCarousel } from "@/app/HomeOfferCarousel"');
     const loader = source("../../lib/akceLeafletOnly.ts");
-    expect(loader).toContain("const READ_CHUNK_SIZE = 1000");
+    expect(loader).toContain("const READ_CHUNK_SIZE = 250");
     expect(loader).toContain("new AbortController()");
     expect(loader).toContain("signal,");
     expect(loader).toContain('new URL("/rest/v1/rpc/get_active_leaflet_offers", supabaseUrl)');

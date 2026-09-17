@@ -3,6 +3,7 @@ import {
   getSupabaseAnonOrPublishableKeyFromEnv,
   getSupabaseUrlFromEnv,
 } from "@/lib/supabaseEnv";
+import { createResilientFetch } from "@/lib/supabase/resilientFetch";
 
 const STORE_BRANCH_SELECT =
   "id,retailer_id,branch_name,address_line,city,postal_code,latitude,longitude,is_active";
@@ -31,7 +32,7 @@ async function fetchPublicStoreBranches(
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12_000);
   try {
-    const response = await fetch(endpoint, {
+    const response = await createResilientFetch(12_000)(endpoint, {
       headers: { accept: "application/json", apikey: publishableKey },
       cache: "no-store",
       signal: controller.signal,

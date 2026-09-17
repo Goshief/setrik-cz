@@ -27,7 +27,7 @@ describe("leaflet-only /akce source contract", () => {
 
     expect(url.pathname).toBe("/rest/v1/rpc/get_active_leaflet_offers");
     expect(url.searchParams.get("select")).toBeTruthy();
-    expect(url.searchParams.get("limit")).toBe("1000");
+    expect(url.searchParams.get("limit")).toBe("250");
   });
 
   it("keeps only canonical leaflet rows as an application-level guard", () => {
