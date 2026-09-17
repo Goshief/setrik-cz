@@ -113,79 +113,40 @@ describe("loadHomeOffersFeed", () => {
     );
   });
 
-  it("keeps the homepage renderable from the bundled recovery catalog when the default feed is empty", async () => {
+  it("keeps an honest empty homepage feed when the database is empty", async () => {
     fetchOffersForUserFeedWithAbortSignal.mockResolvedValue(bundle(0));
 
     const result = await loadHomeOffersFeedUncached("", "date_desc", "home");
 
+    expect(result.offers).toEqual([]);
     expect(result.unavailable).toBe(false);
     expect(result.errorMessage).toBe("");
-    expect(result.offers.length).toBeGreaterThan(0);
-    expect(result.offers.every((offer) => offer.source_type === "leaflet")).toBe(
-      true,
-    );
     expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(1);
   });
 
-  it("serves bundled recovery offers during a backend outage", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-09-16T12:00:00.000Z"));
+  it("reports a backend outage without substituting demo offers", async () => {
     fetchOffersForUserFeedWithAbortSignal.mockRejectedValue(
       new Error("backend unavailable"),
     );
 
-    const resultPromise = loadHomeOffersFeedUncached("", "date_desc", "home");
-    await vi.runAllTimersAsync();
-    const result = await resultPromise;
+    const result = await loadHomeOffersFeedUncached("", "date_desc", "home");
 
-    expect(result.unavailable).toBe(false);
+    expect(result.offers).toEqual([]);
+    expect(result.unavailable).toBe(true);
     expect(result.errorMessage).toBe("");
-    expect(result.offers.length).toBeGreaterThan(0);
     expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(1);
   });
 
-  it("uses bundled recovery matches when a search query cannot reach the database", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-09-16T12:00:00.000Z"));
+  it("reports a search backend outage instead of returning demo matches", async () => {
     fetchOffersForUserFeedWithAbortSignal.mockRejectedValue(
       new Error("backend unavailable"),
     );
 
-    const resultPromise = loadHomeOffersFeedUncached(
+    const result = await loadHomeOffersFeedUncached(
       "máslo",
       "savings_desc",
       "hledani",
     );
-    await vi.runAllTimersAsync();
-    const result = await resultPromise;
-
-    expect(result.unavailable).toBe(false);
-    expect(result.errorMessage).toBe("");
-    expect(result.offers.length).toBeGreaterThan(0);
-    expect(
-      result.offers.every((offer) =>
-        String(offer.extracted_name ?? "")
-          .toLocaleLowerCase("cs-CZ")
-          .includes("máslo"),
-      ),
-    ).toBe(true);
-    expect(fetchOffersForUserFeedWithAbortSignal).toHaveBeenCalledTimes(1);
-  });
-
-  it("reports a search with no bundled recovery match as an error, not a valid zero-result catalog", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-09-16T12:00:00.000Z"));
-    fetchOffersForUserFeedWithAbortSignal.mockRejectedValue(
-      new Error("backend unavailable"),
-    );
-
-    const resultPromise = loadHomeOffersFeedUncached(
-      "xyzzy-not-in-catalog",
-      "savings_desc",
-      "hledani",
-    );
-    await vi.runAllTimersAsync();
-    const result = await resultPromise;
 
     expect(result.offers).toEqual([]);
     expect(result.errorMessage).toBe(
