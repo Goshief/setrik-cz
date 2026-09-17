@@ -10,14 +10,17 @@ Původní projekt: **Setrik** (`qeemacnpokbklmmyidet`), region `eu-west-1`, Post
 
 Kompletní fyzická 1:1 kopie (`pg_dump` včetně WAL/storage objektů) **nejde** z MCP udělat: chybí databázové heslo z Dashboardu a `create_branch` data z produkce nekopíruje. Nový placený projekt se bez potvrzení ceny nevytváří.
 
-Co je zkopírované (lokálně, gitignored `.tmp-setrik-original-db-copy/`):
+Offline archiv ke stažení (není v Gitu):
 
-- kompaktní katalog `offers_raw` (530 řádků)
-- definice 50 funkcí (`public` + `private`)
-- velikosti relací (`pg_class`)
-- inventura 1525 sloupců ve `public`
+- `setrik_original_db_offline_copy_2026-09-17.tar.gz` (~7.1 MiB, SHA-256 `71d3e9dc8c9290ee54b749a127384b8bea59d0c0b7529cfea7272206d00e6047`)
+- JSON snapshot 99 public tabulek + schéma; rozbalené ~89 MiB
+- kompaktní eventy: `promo_badge_events` 219087, `business_audit_events` 40889, `editorial_runtime_events` 21249
+- katalog `offers_raw` 530, `leaflet_item_candidates` 9046, `store_branches` 2654
+- seznam storage objektů (jméno/velikost), ne PDF/obrázky
 
-Co do Gitu **nesmí** (a není): `*.dump`, storage PDF, event payloady, `.env*`.
+Co do Gitu **nesmí** (a není): `*.dump`, `*.tar.gz` dump, storage PDF, event payloady, `.env*`, nákupní seznamy.
+
+Lokální pracovní kopie je gitignored `.tmp-setrik-original-db-copy/`. Archiv je ke stažení z artifactů tohoto běhu a později ho lze nahrát na Drive/S3. `pg_restore` to nenačte.
 
 Oficiální 1:1 dump z Dashboardu (Settings → Database → connection string, session mode):
 
