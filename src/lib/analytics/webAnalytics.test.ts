@@ -5,6 +5,7 @@ import { parseRuntimeEventsPayload } from "@/lib/analytics/parsePayload";
 import { sanitizeProperties, sanitizeSearchText } from "@/lib/analytics/sanitize";
 import { toCanonicalEventName } from "@/lib/analytics/taxonomy";
 import { parseBrowserFamily, parseDeviceCategory } from "@/lib/analytics/uaHints";
+import { isAllowedIngestRequest } from "@/lib/analytics/ingestOrigin";
 
 const root = process.cwd();
 
@@ -106,5 +107,26 @@ describe("first-party web analytics", () => {
     );
     expect(parseBrowserFamily("Mozilla/5.0 Chrome/128.0.0.0 Safari/537.36")).toBe("chrome");
     expect(source("src/lib/analytics/ingest.ts")).not.toContain("user_agent:");
+  });
+
+  it("allows loopback Host/Origin aliases and rejects cross-site origins", () => {
+    expect(
+      isAllowedIngestRequest(
+        new Request("http://[::1]:3000/api/runtime-events", {
+          headers: {
+            origin: "http://127.0.0.1:3000",
+            host: "127.0.0.1:3000",
+            "sec-fetch-site": "same-origin",
+          },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      isAllowedIngestRequest(
+        new Request("https://setrik.cz/api/runtime-events", {
+          headers: { origin: "https://evil.example", "sec-fetch-site": "cross-site" },
+        }),
+      ),
+    ).toBe(false);
   });
 });

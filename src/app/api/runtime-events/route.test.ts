@@ -87,6 +87,24 @@ describe("POST /api/runtime-events", () => {
     expect(persistRuntimeEvents).not.toHaveBeenCalled();
   });
 
+  it("accepts loopback aliases when Host matches the browser origin", async () => {
+    const { POST } = await import("./route");
+    const response = await POST(
+      new Request("http://[::1]:3000/api/runtime-events", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://127.0.0.1:3000",
+          host: "127.0.0.1:3000",
+          "sec-fetch-site": "same-origin",
+        },
+        body: JSON.stringify(validBody),
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(persistRuntimeEvents).toHaveBeenCalledOnce();
+  });
+
   it("rejects oversized payloads before persistence", async () => {
     const { POST } = await import("./route");
     const response = await POST(

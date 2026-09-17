@@ -11,6 +11,7 @@ import {
   consumeRuntimeEventsBudget,
   runtimeEventsRateKey,
 } from "@/lib/analytics/rateLimit";
+import { isAllowedIngestRequest } from "@/lib/analytics/ingestOrigin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,13 +40,7 @@ async function optionalAuthenticatedUserId(request: Request): Promise<string | n
 
 export async function POST(request: Request) {
   try {
-    const requestUrl = new URL(request.url);
-    const origin = request.headers.get("origin");
-    const fetchSite = request.headers.get("sec-fetch-site");
-    if (
-      (origin && origin !== requestUrl.origin) ||
-      (fetchSite && fetchSite !== "same-origin" && fetchSite !== "same-site")
-    ) {
+    if (!isAllowedIngestRequest(request)) {
       return fail(403, "FORBIDDEN", "Cross-site event ingest is not allowed.");
     }
     const contentType = request.headers.get("content-type") ?? "";
