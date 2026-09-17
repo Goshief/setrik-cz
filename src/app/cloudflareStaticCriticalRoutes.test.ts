@@ -32,8 +32,11 @@ describe("Cloudflare critical-route CPU guard", () => {
     expect(read("src/app/api/akce/offers/route.ts")).toContain(
       'export const dynamic = "force-dynamic"',
     );
-    expect(publisher).toContain('"api", "health"');
-    expect(publisher).toContain('supabase: "not_checked"');
+    expect(publisher).not.toContain('"api", "health"');
+    expect(publisher).not.toContain('supabase: "not_checked"');
+    expect(read("src/app/api/health/route.ts")).toContain(
+      '.from("offers_visible")',
+    );
     expect(assetHeaders).toContain("X-Content-Type-Options: nosniff");
     expect(assetHeaders).toContain("X-Frame-Options: DENY");
     expect(assetHeaders).toContain("/api/health");
