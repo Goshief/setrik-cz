@@ -1,0 +1,61 @@
+name: Emergency production traffic stop
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/emergency-stop.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: emergency-production-stop
+  cancel-in-progress: true
+
+jobs:
+  stop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: a3ade7c4621e226f23fe0d3dae611ef6
+    steps:
+      - name: Create zero-backend maintenance worker
+        shell: bash
+        run: |
+          cat > emergency-stop-worker.mjs <<'EOF'
+          export default {
+            async fetch() {
+              return new Response(
+                '<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Šetřík – údržba</title><body><main><h1>Probíhá údržba</h1><p>Služba je dočasně nedostupná.</p></main></body></html>',
+                {
+                  status: 503,
+                  headers: {
+                    'content-type': 'text/html; charset=utf-8',
+                    'cache-control': 'no-store, max-age=0',
+                    'retry-after': '3600'
+                  }
+                }
+              );
+            }
+          };
+          EOF
+          cat > wrangler-emergency.jsonc <<'EOF'
+          {
+            "name": "setrik-cz",
+            "main": "emergency-stop-worker.mjs",
+            "compatibility_date": "2026-08-16",
+            "workers_dev": true,
+            "routes": [
+              {
+                "pattern": "setrik.cz/*",
+                "zone_name": "setrik.cz"
+              }
+            ]
+          }
+          EOF
+      - name: Deploy emergency worker
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx --yes wrangler@latest deploy --config wrangler-emergency.jsonc
