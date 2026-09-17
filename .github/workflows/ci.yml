@@ -41,28 +41,6 @@ jobs:
         if: env.CLOUDFLARE_API_TOKEN != '' && (github.ref == 'refs/heads/main' || contains(github.ref, 'rebuild-setrik-database') || startsWith(github.head_ref, 'cursor/rebuild-setrik-database'))
         run: npx wrangler deploy --keep-vars
 
-      - name: Seed recovered Setrik Clean catalog
-        if: env.CLOUDFLARE_API_TOKEN != '' && (github.ref == 'refs/heads/main' || contains(github.ref, 'rebuild-setrik-database') || startsWith(github.head_ref, 'cursor/rebuild-setrik-database'))
-        shell: bash
-        run: |
-          set -euo pipefail
-          for attempt in 1 2 3 4 5 6; do
-            code=$(curl --silent --show-error --location --max-time 60 \
-              --request POST --output /tmp/recovery-seed --write-out '%{http_code}' \
-              "${WORKER_ORIGIN}/api/admin/recovery-bootstrap") || true
-            if [[ "$code" == "200" || "$code" == "201" ]]; then
-              cat /tmp/recovery-seed
-              if jq -e '.status == "bundled_fallback"' /tmp/recovery-seed >/dev/null 2>&1; then
-                echo "::warning::Recovery bootstrap could not write to Setrik Clean; Worker bundled catalog is active"
-              fi
-              exit 0
-            fi
-            sleep 4
-          done
-          cat /tmp/recovery-seed || true
-          echo "::error::Recovery bootstrap failed (HTTP ${code:-none})"
-          exit 1
-
       - name: Skip Cloudflare browser challenge on /api
         if: env.CLOUDFLARE_API_TOKEN != '' && (github.ref == 'refs/heads/main' || contains(github.ref, 'rebuild-setrik-database') || startsWith(github.head_ref, 'cursor/rebuild-setrik-database'))
         continue-on-error: true
@@ -133,6 +111,11 @@ jobs:
             fail "Non-leaflet row leaked into live /akce API"
           fi
 
+          if jq -e '.result.offers | any((.id | tostring) | test("^900[0-9]{3}$"))' /tmp/akce-api >/dev/null; then
+            cat /tmp/akce-api
+            fail "Bundled demo offer leaked into live /akce API"
+          fi
+
           cold_offer_path=$(grep -Eo 'href="/nabidky/[^"]+"' /tmp/cold-akce-body | head -n 1 | cut -d'"' -f2 || true)
           if [[ -n "$cold_offer_path" ]]; then
             cold_stream_request "${WORKER_ORIGIN}${cold_offer_path}" /tmp/cold-offer-detail-body \
@@ -164,6 +147,14 @@ jobs:
             ! grep -qi "Internal Error" /tmp/smoke-body || fail "Internal Error marker found for $url"
           done
 
+          health_code=$(curl --silent --show-error --location --max-time 30 \
+            --header "Cache-Control: no-cache, no-store" \
+            --output /tmp/health --write-out '%{http_code}' \
+            "${WORKER_ORIGIN}/api/health?__smoke=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}")
+          [[ "$health_code" == "200" ]] || { cat /tmp/health || true; fail "Live health check returned HTTP $health_code"; }
+          jq -e '.ok == true and .supabase == "ok"' /tmp/health >/dev/null || \
+            { cat /tmp/health; fail "Health check did not verify Supabase"; }
+
           curl --silent --show-error --location "${WORKER_ORIGIN}/" -o /tmp/home-body
           ! grep -Eq "DB nepřipojena|Chybí připojení k databázi" /tmp/home-body || fail "Homepage lost Supabase connection"
           require_text /tmp/home-body "Nastavit polohu" "Homepage is missing location CTA"
@@ -177,16 +168,18 @@ jobs:
               --output /tmp/home-api --write-out '%{http_code}' \
               "${WORKER_ORIGIN}/api/home/offers?__smoke=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${attempt}") || true
             if [[ "$home_api_code" == "200" ]] && \
-               jq -e '.unavailable == false and (.offers | length > 0)' /tmp/home-api >/dev/null 2>&1; then
+               jq -e '.unavailable == false and (.offers | type == "array")' /tmp/home-api >/dev/null 2>&1; then
               break
             fi
             sleep 3
           done
           [[ "$home_api_code" == "200" ]] || { cat /tmp/home-api || true; fail "Live /api/home/offers did not recover"; }
-          jq -e '.unavailable == false and (.offers | length > 0)' /tmp/home-api >/dev/null || \
-            { cat /tmp/home-api; fail "Homepage live feed is empty after recovery seed"; }
-          jq -e '.offers | any(.source_type == "leaflet")' /tmp/home-api >/dev/null || \
-            { cat /tmp/home-api; fail "Homepage live feed has no leaflet recovery offers"; }
+          jq -e '.unavailable == false and (.offers | type == "array")' /tmp/home-api >/dev/null || \
+            { cat /tmp/home-api; fail "Homepage live feed is unavailable"; }
+          if jq -e '.offers | any((.id | tostring) | test("^900[0-9]{3}$"))' /tmp/home-api >/dev/null; then
+            cat /tmp/home-api
+            fail "Bundled demo offer leaked into live homepage API"
+          fi
 
           for viewport in desktop mobile; do
             if [[ "$viewport" == "mobile" ]]; then

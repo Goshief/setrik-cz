@@ -27,11 +27,3 @@ for (const [source, destination] of mappings) {
   process.stdout.write(`Published Static Asset ${path.relative(root, destination)}\n`);
 }
 
-const healthDestination = path.join(root, ".open-next", "assets", "api", "health");
-fs.mkdirSync(path.dirname(healthDestination), { recursive: true });
-fs.writeFileSync(
-  healthDestination,
-  JSON.stringify({ ok: true, service: "setrik", edge: "ok", supabase: "not_checked" }),
-  "utf8",
-);
-process.stdout.write(`Published Static Asset ${path.relative(root, healthDestination)}\n`);

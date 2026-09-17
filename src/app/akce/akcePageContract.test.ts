@@ -26,8 +26,12 @@ describe("/akce page contract", () => {
     expect(loader).toContain('new URL("/rest/v1/rpc/get_active_leaflet_offers", supabaseUrl)');
     expect(loader).toContain('endpoint.searchParams.set("select", AKCE_VISIBLE_SELECT)');
     expect(loader).toContain(".filter(isLeafletOffer)");
-    expect(loader).toContain("shouldFallbackToPublicAkceCatalog(prepared.offers)");
-    expect(loader).toContain("return loadAkceOffersPage(filters, todayYmd)");
+    expect(loader).toContain("const raw = await fetchAllLeafletOffers(controller.signal)");
+    expect(loader).toContain("prepareAkcePublicOffers(raw, todayYmd)");
+    expect(loader).toContain("filterAndPaginateAkceOffers(");
+    expect(loader).not.toContain("recoveryOfferRows");
+    expect(loader).not.toContain("loadAkceOffersPage(");
+    expect(loader).not.toContain("shouldFallbackToPublicAkceCatalog");
     expect(loader).toContain('cache: "no-store"');
     expect(loader).not.toContain('.select("*")');
     expect(loader).toContain("clearTimeout(timeout)");

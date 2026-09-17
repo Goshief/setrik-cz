@@ -12,7 +12,6 @@ import {
   type OfferDetailViewModel,
 } from "@/lib/offerDetailViewModel";
 import { todayYmdInPrague } from "@/lib/pragueDate";
-import { findRecoveryOfferRowById } from "@/lib/recoveryCatalogRuntime";
 
 export const OFFER_DETAIL_SELECT = [
   "id",
@@ -176,15 +175,6 @@ function viewModelFromOfferRow(
   };
 }
 
-function loadBundledRecoveryDetail(
-  offerId: string,
-  todayYmd: string,
-): OfferDetailLoadResult | null {
-  const bundled = findRecoveryOfferRowById(offerId);
-  if (!bundled) return null;
-  return viewModelFromOfferRow(bundled, offerId, todayYmd);
-}
-
 /**
  * Samostatný read konkrétní veřejné nabídky. `offers_raw` se záměrně nepoužívá:
  * runtime schéma negarantuje, že raw řádek prošel stejnými public/lifecycle
@@ -201,21 +191,17 @@ export async function loadOfferDetailById(
     return { kind: "not_found", offerId: id };
   }
 
-  const bundled = loadBundledRecoveryDetail(offerId, todayYmd);
-
   if (!isSupabaseEnvComplete()) {
-    return (
-      bundled ?? {
-        kind: "error",
-        offerId,
-        error: {
-          code: "OFFER_DETAIL_CONFIG_MISSING",
-          message: "Supabase configuration is incomplete",
-          details: null,
-          hint: null,
-        },
-      }
-    );
+    return {
+      kind: "error",
+      offerId,
+      error: {
+        code: "OFFER_DETAIL_CONFIG_MISSING",
+        message: "Supabase configuration is incomplete",
+        details: null,
+        hint: null,
+      },
+    };
   }
 
   try {
@@ -227,7 +213,6 @@ export async function loadOfferDetailById(
       .maybeSingle();
 
     if (error) {
-      if (bundled) return bundled;
       return {
         kind: "error",
         offerId,
@@ -235,7 +220,7 @@ export async function loadOfferDetailById(
       };
     }
     if (!data) {
-      return bundled ?? { kind: "not_found", offerId };
+      return { kind: "not_found", offerId };
     }
 
     const databaseRow = data as unknown as Record<string, unknown>;
@@ -246,7 +231,6 @@ export async function loadOfferDetailById(
 
     return viewModelFromOfferRow(normalized, offerId, todayYmd);
   } catch (error) {
-    if (bundled) return bundled;
     return {
       kind: "error",
       offerId,

@@ -1,23 +1,9 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
-import {
-  countRecoveredOffers,
-  seedRecoveredCatalog,
-} from "@/lib/seedRecoveredCatalog";
-import {
-  RECOVERY_BRANCHES,
-  RECOVERY_LEAFLETS,
-  RECOVERY_OFFERS,
-} from "@/lib/recoveryCatalog";
+import { countRecoveredOffers } from "@/lib/seedRecoveredCatalog";
 import { formatSupabaseError } from "@/lib/formatSupabaseError";
 
 export const dynamic = "force-dynamic";
-
-const CATALOG = {
-  offers: RECOVERY_OFFERS.length,
-  branches: RECOVERY_BRANCHES.length,
-  leaflets: RECOVERY_LEAFLETS.length,
-};
 
 function describeBootstrapError(error: unknown): string {
   const formatted = formatSupabaseError(error).trim();
@@ -39,52 +25,41 @@ function describeBootstrapError(error: unknown): string {
   return "supabase_admin_query_failed";
 }
 
-/**
- * Empty-only recovery seed for Setrik Clean. Public catalog data is not a
- * secret; once offers exist the handler becomes a no-op. When the Worker
- * cannot write through a stale service-role key, the bundled catalog still
- * keeps the public site usable.
- */
+/** Read-only legacy recovery status. This endpoint never seeds production. */
 export async function GET() {
   try {
     const admin = getSupabaseAdmin();
     const offers = await countRecoveredOffers(admin);
-    return NextResponse.json({
-      ok: true,
-      populated: offers > 0,
-      offers,
-      source: offers > 0 ? "database" : "bundled",
-      catalog: CATALOG,
-    });
-  } catch (error) {
-    return NextResponse.json({
-      ok: true,
-      populated: false,
-      offers: 0,
-      source: "bundled",
-      error: describeBootstrapError(error),
-      catalog: CATALOG,
-    });
-  }
-}
-
-export async function POST() {
-  try {
-    const admin = getSupabaseAdmin();
-    const result = await seedRecoveredCatalog(admin);
-    return NextResponse.json(result, {
-      status: result.status === "seeded" ? 201 : 200,
-    });
+    return NextResponse.json(
+      {
+        ok: true,
+        populated: offers > 0,
+        offers,
+        source: offers > 0 ? "database" : "empty",
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     return NextResponse.json(
       {
-        status: "bundled_fallback",
+        ok: false,
+        populated: false,
+        offers: 0,
+        source: "unavailable",
         error: describeBootstrapError(error),
-        offers: RECOVERY_OFFERS.length,
-        branches: RECOVERY_BRANCHES.length,
-        leaflets: RECOVERY_LEAFLETS.length,
       },
-      { status: 200 },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
+}
+
+/** Recovery demo seeding is intentionally disabled in every environment. */
+export async function POST() {
+  return NextResponse.json(
+    {
+      status: "disabled",
+      message: "Bundled recovery catalog seeding is disabled.",
+    },
+    { status: 410, headers: { "Cache-Control": "no-store" } },
+  );
 }
