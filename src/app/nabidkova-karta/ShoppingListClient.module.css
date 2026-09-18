@@ -2159,3 +2159,248 @@
     min-width: 0;
   }
 }
+
+
+/* === Functional HTML parity layer === */
+.page {
+  width: min(1580px, calc(100% - 40px));
+  max-width: none;
+  margin: 0 auto;
+  padding: 26px 0 92px;
+  background: transparent;
+}
+
+.mockTitlebar {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.mockTitleCopy { min-width: 0; }
+.mockTitleLine { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.mockTitleLine h1 { margin:0 0 8px; font-size:36px; line-height:1; letter-spacing:-1.2px; color:#0f172a; }
+.mockTitleCopy p { margin:0; color:#667085; }
+.mockCountPill { background:#e9f8ef; color:#0f7a3f; border-radius:999px; padding:8px 12px; font-weight:800; font-size:13px; }
+.mockTitleActions { margin-left:auto; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.mockTitleActions button,
+.mockTitleActions a {
+  min-height:44px; border:1px solid #d8e0e9; background:#fff; border-radius:10px;
+  padding:0 14px; color:#344054; display:inline-flex; align-items:center; justify-content:center;
+  text-decoration:none; font-size:14px; font-weight:650;
+}
+.mockActionPrimary { border-color:#bfdbfe !important; color:#2563eb !important; background:#f8fbff !important; }
+.mockDanger { border-color:#fecaca !important; color:#dc2626 !important; }
+.mockTotalCard {
+  margin-left:8px; min-width:240px; min-height:68px; border:1px solid #ccebd8;
+  background:linear-gradient(135deg,#effcf4,#e7f8ee); border-radius:14px; padding:12px 16px;
+  display:flex; align-items:center; gap:12px;
+}
+.mockTotalIcon { width:38px; height:38px; border-radius:12px; background:#d6f4df; display:grid; place-items:center; }
+.mockTotalCard small { display:block; color:#475467; }
+.mockTotalCard strong { display:block; font-size:21px; margin-top:2px; }
+
+.mockToolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+.mockFilter,.mockShareAction {
+  border:1px solid #dbe2ea; background:#fff; color:#344054; border-radius:10px; min-height:40px; padding:0 12px; font-weight:700;
+}
+.mockFilterOn { border-color:#86efac; background:#ecfdf5; color:#166534; }
+.mockToolbar span { color:#0f7a3f; font-size:13px; font-weight:700; }
+
+.mockTableHead {
+  display:grid; grid-template-columns:minmax(360px,1.45fr) 190px minmax(460px,1.55fr) 150px 130px 56px;
+  padding:0 14px 10px; color:#667085; font-size:13px;
+}
+.mockRows { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+.mockRows .itemCard {
+  display:grid;
+  grid-template-columns:minmax(360px,1.45fr) 190px minmax(460px,1.55fr) 150px 130px 56px;
+  grid-template-rows:auto auto;
+  gap:0;
+  align-items:center;
+  min-height:112px;
+  padding:0;
+  overflow:visible;
+  border:1px solid #e2e8f0;
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 2px 8px rgba(15,23,42,.025);
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+  transform-origin:center;
+}
+.mockRows .itemCard:hover {
+  transform:translateY(-3px) scale(1.012);
+  box-shadow:0 16px 34px rgba(15,23,42,.12);
+  border-color:#cbd5e1;
+  z-index:3;
+}
+.mockRows .itemCardTop {
+  grid-column:1; grid-row:1; display:flex; align-items:center; gap:16px; min-width:0;
+  padding:14px 16px; border-right:1px solid #edf0f3;
+}
+.mockRows .checkOff { display:none; }
+.mockRows .itemImage,.mockRows .itemImageFallback { width:118px; height:82px; object-fit:contain; border-radius:10px; background:#fff; flex:0 0 auto; }
+.mockRows .itemCardHead { min-width:0; }
+.mockRows .itemCardTitle { margin:0 0 5px; font-size:17px; line-height:1.25; }
+.mockRows .itemPackaging { color:#667085; font-size:13px; margin:0 0 8px; }
+.mockRows .badge {
+  display:inline-flex; background:#f1f5f9; color:#475569; border-radius:6px; padding:5px 8px;
+  font-size:12px; font-weight:600; text-transform:none; letter-spacing:0; margin-top:4px;
+}
+.mockRows .offerFacts { display:contents; }
+.mockRows .retailerLine {
+  grid-column:2; grid-row:1; min-height:112px; padding:14px 16px; border-right:1px solid #edf0f3;
+  display:flex; align-items:center; align-content:center; gap:10px;
+}
+.mockRows .retailerLogo { width:46px; height:46px; border-radius:10px; object-fit:contain; }
+.mockRows .mapLink { display:block; width:100%; margin:2px 0 0 56px; font-size:12px; }
+.mockRows .validityLine {
+  grid-column:3; grid-row:1; z-index:2; align-self:start; margin:14px 16px 0; color:#64748b; font-size:12px;
+  pointer-events:none;
+}
+.mockRows .promoPriceBlock {
+  grid-column:3; grid-row:1; min-height:112px; padding:34px 16px 14px; border-right:1px solid #edf0f3;
+  display:grid; grid-template-columns:1fr 1fr 145px; gap:5px 16px; align-content:center; align-items:center; margin:0;
+}
+.mockRows .promoLabel { grid-column:1; display:inline-flex; width:max-content; color:#ef4444; border:1px solid #fda4af; background:#fff6f7; border-radius:7px; padding:4px 7px; font-size:12px; font-weight:800; text-transform:none; letter-spacing:0; }
+.mockRows .promoPrice { grid-column:1; color:#ef123e; font-size:27px; line-height:1.05; font-weight:900; letter-spacing:-.5px; }
+.mockRows .regularPrice { grid-column:2; grid-row:1; align-self:end; font-size:12px; color:#64748b; }
+.mockRows .savingsLine { grid-column:2; grid-row:2; margin:0; color:#08783c; font-size:13px; font-weight:800; }
+.mockRows .unitPriceLine { grid-column:2; grid-row:3; color:#52707c; font-size:12px; }
+.mockRows .discountNote {
+  grid-column:3; grid-row:1 / span 3; background:#eaf9f0; border-radius:10px; padding:11px 12px; color:#096c3b; font-size:13px; line-height:1.35;
+}
+.mockRows .itemQuantityRow { display:contents; }
+.mockRows .quantityControl { grid-column:4; grid-row:1; justify-self:center; display:flex; }
+.mockRows .quantityButton,.mockRows .quantityInput { height:38px; min-width:42px; border:1px solid #dbe2ea; background:#fff; text-align:center; }
+.mockRows .quantityButton:first-child { border-radius:10px 0 0 10px; }
+.mockRows .quantityButton:last-child { border-radius:0 10px 10px 0; }
+.mockRows .quantityInput { width:46px; border-left:0; border-right:0; font-weight:900; border-radius:0; }
+.mockRows .itemRowTotal {
+  grid-column:5; grid-row:1; margin:0; padding:14px 10px; text-align:center; font-weight:900; color:#0f172a;
+  border-left:1px solid #edf0f3; min-height:112px; display:flex; align-items:center; justify-content:center;
+}
+.mockRows .itemRowTotal { font-size:0; }
+.mockRows .itemRowTotal::first-line { font-size:0; }
+.mockRows .itemStatus,.mockRows .itemStore,.mockRows .noMatch { display:none; }
+.mockRows .itemActions {
+  grid-column:6; grid-row:1; margin:0; padding:0; border:0; min-height:112px; display:flex; align-items:center; justify-content:center;
+  border-left:1px solid #edf0f3;
+}
+.mockRows .itemActions .itemLinkDetail { display:none; }
+.mockRows .itemBtnRemove {
+  width:38px; height:38px; border:1px solid #fecaca; border-radius:10px; background:#fff; color:#ef4444;
+  display:grid; place-items:center; padding:0; font-size:17px;
+}
+.mockRows .matchPolicy {
+  grid-column:1 / -1; grid-row:2; margin:0; border:0; border-top:1px solid #edf0f3; border-radius:0; background:#fbfcfe; padding:8px 16px;
+}
+.mockRows .matchPolicy summary { font-size:12px; color:#64748b; }
+
+.mockSummary {
+  margin-top:10px; display:grid; grid-template-columns:1fr auto auto; align-items:center; background:#fff;
+  border:1px solid #e1e7ee; border-radius:14px; padding:12px 16px; box-shadow:0 10px 30px rgba(15,23,42,.06);
+}
+.mockSummary>div:first-child { display:flex; gap:24px; align-items:center; }
+.mockSummary>div:first-child span { color:#667085; }
+.mockSaving { margin-right:26px; background:#eaf8ef; color:#08783c; padding:12px 16px; border-radius:10px; font-weight:800; }
+.mockSummaryTotal { font-size:14px; color:#475467; }
+.mockSummaryTotal strong { font-size:20px; color:#0f172a; margin-left:8px; }
+
+.mockAddPanel {
+  margin-top:16px; background:#fff; border:1px dashed #d4dce6; border-radius:14px; padding:14px;
+  display:grid; grid-template-columns:1.2fr .8fr auto; gap:10px;
+}
+.mockAddPanel input { border:1px solid #d9e1e9; border-radius:10px; padding:11px 12px; min-width:0; }
+.mockAddPanel button { border:0; background:#2563eb; color:#fff; border-radius:10px; padding:0 18px; font-weight:800; }
+.mockAddPanel .formError { grid-column:1/-1; margin:0; }
+
+.mockInsights { margin-top:18px; background:#fff; border:1px solid #e1e7ee; border-radius:16px; padding:14px; box-shadow:0 10px 30px rgba(15,23,42,.06); }
+.mockInsightHeader { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:12px; }
+.mockInsightHeader h2 { font-size:17px; margin:0; }
+.mockInsightHeader p { font-size:12px; color:#667085; margin:3px 0 0; }
+.mockMetrics { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:10px; }
+.mockMetrics article { border:1px solid #dfe6ee; border-radius:12px; padding:12px 14px; background:#fff; min-height:88px; }
+.mockMetrics article:nth-child(1){border-color:#bfdbfe}.mockMetrics article:nth-child(2){border-color:#bbf7d0}.mockMetrics article:nth-child(3){border-color:#fed7aa}.mockMetrics article:nth-child(4){border-color:#ddd6fe}
+.mockMetrics small { display:block; font-size:11px; font-weight:800; margin-bottom:5px; }
+.mockMetrics strong { display:block; font-size:22px; }
+.mockMetrics span { display:block; color:#667085; font-size:11px; margin-top:4px; }
+.mockSmartDetails { border:1px solid #e3e8ef; border-radius:14px; overflow:hidden; background:#fbfcfe; }
+.mockSmartDetails>summary { list-style:none; cursor:pointer; padding:13px 15px; display:flex; align-items:center; gap:10px; font-weight:800; color:#263548; }
+.mockSmartDetails>summary::-webkit-details-marker{display:none}
+.mockSmartDetails>summary::before { content:"✦"; width:26px; height:26px; border-radius:8px; background:#eaf8ef; color:#0c8243; display:grid; place-items:center; font-size:12px; }
+.mockSmartDetails>summary::after { content:"Zobrazit plán  +"; margin-left:auto; color:#667085; font-size:12px; font-weight:700; }
+.mockSmartDetails[open]>summary::after { content:"Skrýt plán  −"; }
+.mockSmartBody { padding:0 12px 12px; border-top:1px solid #e9edf2; }
+.mockScenarios { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding-top:14px; }
+.mockScenarios article { border:1px solid #dfe6ee; border-radius:12px; padding:12px; display:grid; gap:5px; }
+.mockScenarios small { color:#667085; font-size:10px; font-weight:800; text-transform:uppercase; }
+.mockScenarios strong { font-size:20px; }
+.mockScenarios span { color:#475467; font-size:12px; }
+.mockRecommended { border-color:#f6c344 !important; background:#fffdf6; }
+.mockEsterka,.mockPremium { margin-top:10px; border-radius:12px; padding:12px 14px; display:flex; align-items:center; gap:14px; }
+.mockEsterka { border:1px solid #bae6fd; background:#f0f9ff; }
+.mockPremium { border:1px solid #fde68a; background:#fffbeb; }
+.mockEsterka div,.mockPremium div { flex:1; }
+.mockEsterka b,.mockPremium b { display:block; margin-bottom:4px; }
+.mockEsterka p,.mockPremium p { margin:0; color:#334155; font-size:13px; }
+.mockEsterka a { background:#2563eb; color:#fff; border-radius:10px; padding:10px 14px; font-weight:800; text-decoration:none; }
+.mockPremium a { background:#facc15; color:#111827; border-radius:999px; padding:10px 16px; font-weight:900; text-decoration:none; }
+.mockDone { margin-top:14px; border:1px solid #e1e7ee; border-radius:14px; background:#fff; padding:12px 14px; }
+.mockDone summary { cursor:pointer; font-weight:800; }
+.mockDone ul { list-style:none; padding:10px 0 0; margin:0; display:grid; gap:8px; }
+.mockDone li { display:grid; grid-template-columns:auto 1fr auto; gap:8px; align-items:center; }
+.mockFineprint { margin:16px 2px 0; color:#7b8798; font-size:11px; line-height:1.45; }
+.mockEmpty { padding:50px; text-align:center; color:#667085; background:#fff; border:1px dashed #d4dce6; border-radius:14px; }
+
+@media (max-width:1250px) {
+  .mockTitlebar { flex-wrap:wrap; }
+  .mockTitleActions { margin-left:0; }
+  .mockTotalCard { margin-left:auto; }
+  .mockTableHead,.mockRows .itemCard { grid-template-columns:minmax(320px,1.3fr) 170px minmax(380px,1.4fr) 130px 110px 54px; }
+  .mockRows .promoPriceBlock { grid-template-columns:1fr 1fr; }
+  .mockRows .discountNote { grid-column:1/3; grid-row:4; }
+}
+@media (max-width:900px) {
+  .mockTableHead { display:none; }
+  .mockRows .itemCard { grid-template-columns:1fr 150px; }
+  .mockRows .itemCardTop { grid-column:1; border-right:0; }
+  .mockRows .retailerLine { grid-column:2; border-left:1px solid #edf0f3; border-right:0; }
+  .mockRows .validityLine { grid-column:1/3; grid-row:2; margin-top:12px; }
+  .mockRows .promoPriceBlock { grid-column:1/3; grid-row:2; padding-top:34px; border-top:1px solid #edf0f3; border-right:0; }
+  .mockRows .quantityControl { grid-column:1; grid-row:3; justify-self:start; margin:12px 16px; }
+  .mockRows .itemRowTotal { grid-column:2; grid-row:3; min-height:62px; }
+  .mockRows .itemActions { grid-column:1/3; grid-row:4; min-height:56px; border-left:0; border-top:1px solid #edf0f3; justify-content:flex-end; padding-right:14px; }
+  .mockRows .matchPolicy { grid-row:5; }
+  .mockSummary { grid-template-columns:1fr; gap:10px; }
+  .mockSaving { margin:0; }
+  .mockAddPanel { grid-template-columns:1fr; }
+  .mockAddPanel button { min-height:42px; }
+  .mockMetrics,.mockScenarios { grid-template-columns:1fr 1fr; }
+}
+@media (max-width:620px) {
+  .page { width:100%; padding:18px 10px 96px; }
+  .mockTitleLine h1 { font-size:30px; }
+  .mockTitleActions { width:100%; }
+  .mockTitleActions button,.mockTitleActions a { flex:1 1 46%; }
+  .mockTotalCard { width:100%; margin-left:0; }
+  .mockRows .itemCard { grid-template-columns:1fr; }
+  .mockRows .itemCardTop,.mockRows .retailerLine,.mockRows .validityLine,.mockRows .promoPriceBlock,.mockRows .quantityControl,.mockRows .itemRowTotal,.mockRows .itemActions,.mockRows .matchPolicy {
+    grid-column:1;
+  }
+  .mockRows .itemCardTop { grid-row:1; }
+  .mockRows .retailerLine { grid-row:2; min-height:72px; border-left:0; border-top:1px solid #edf0f3; }
+  .mockRows .validityLine { grid-row:3; }
+  .mockRows .promoPriceBlock { grid-row:3; padding-top:34px; }
+  .mockRows .quantityControl { grid-row:4; }
+  .mockRows .itemRowTotal { grid-row:5; min-height:52px; border-left:0; border-top:1px solid #edf0f3; }
+  .mockRows .itemActions { grid-row:6; }
+  .mockRows .matchPolicy { grid-row:7; }
+  .mockRows .itemImage,.mockRows .itemImageFallback { width:92px; height:70px; }
+  .mockMetrics,.mockScenarios { grid-template-columns:1fr; }
+  .mockEsterka,.mockPremium { align-items:flex-start; flex-direction:column; }
+}
+
+.mockRows .itemRowTotal { flex-direction:column; gap:3px; font-size:13px; }
+.mockRows .itemRowTotal::first-line { font-size:13px; }
+.mockRows .itemRowTotal strong { font-size:14px; color:#0f172a; }
+.mockRows .itemUnitMini { font-size:11px; color:#667085; font-weight:600; }

@@ -7,7 +7,6 @@ import {
   entryIsBuyNow,
   getOffersForShoppingEntry,
   groupLabelCategory,
-  groupLabelStore,
 } from "@/lib/shoppingListResolveOffers";
 import {
   bestOfferForShoppingEntry,
@@ -36,10 +35,7 @@ import {
   getOfferPackagingPresentation,
 } from "@/lib/offerPackaging";
 import { bestPayableOfferKc } from "@/lib/shoppingListOfferBestPrice";
-import { NABIDKOVA_KOSIK_PAGE as K } from "../homeCopy";
 import styles from "./ShoppingListClient.module.css";
-import { NabidkovaKartaPageGoal } from "./NabidkovaKartaPageGoal";
-import { CartPageRedBar } from "./CartPageRedBar";
 import {
   encodeSharedShoppingList,
   shoppingListCsv,
@@ -72,8 +68,6 @@ function formatKcDetailed(n: number): string {
   );
 }
 
-type ViewMode = "categories" | "stores";
-
 export function sumEntryQuantity(entries: ShoppingListEntry[]): number {
   return entries.reduce((sum, entry) => sum + entry.quantity, 0);
 }
@@ -95,7 +89,6 @@ export function ShoppingListClient({
     setQuantity,
     setMatchPolicy,
   } = useShoppingList();
-  const [viewMode, setViewMode] = useState<ViewMode>("categories");
   const [buyOnly, setBuyOnly] = useState(false);
   const [checked, setChecked] = useState<Set<string>>(loadCheckedListKeys);
   const [manualName, setManualName] = useState("");
@@ -116,9 +109,7 @@ export function ShoppingListClient({
       setChecked((prev) => {
         const valid = new Set(entries.map((e) => e.listKey));
         const next = new Set([...prev].filter((k) => valid.has(k)));
-        if (next.size === prev.size && [...prev].every((k) => next.has(k))) {
-          return prev;
-        }
+        if (next.size === prev.size && [...prev].every((k) => next.has(k))) return prev;
         saveCheckedListKeys(next);
         return next;
       });
@@ -128,76 +119,30 @@ export function ShoppingListClient({
 
   const toggleChecked = useCallback((listKey: string) => {
     setChecked((prev) => {
-      const n = new Set(prev);
-      if (n.has(listKey)) n.delete(listKey);
-      else n.add(listKey);
-      saveCheckedListKeys(n);
-      return n;
+      const next = new Set(prev);
+      if (next.has(listKey)) next.delete(listKey);
+      else next.add(listKey);
+      saveCheckedListKeys(next);
+      return next;
     });
   }, []);
 
   const uncheckedEntries = useMemo(
-    () => entries.filter((e) => !checked.has(e.listKey)),
+    () => entries.filter((entry) => !checked.has(entry.listKey)),
     [entries, checked],
   );
-
   const visibleEntries = useMemo(() => {
     if (!buyOnly) return uncheckedEntries;
-    return uncheckedEntries.filter((e) => entryIsBuyNow(e, offers));
+    return uncheckedEntries.filter((entry) => entryIsBuyNow(entry, offers));
   }, [uncheckedEntries, buyOnly, offers]);
-
   const checkedEntries = useMemo(
-    () => entries.filter((e) => checked.has(e.listKey)),
+    () => entries.filter((entry) => checked.has(entry.listKey)),
     [entries, checked],
   );
-
   const cartScenarios = useMemo(
     () => computeCartScenarios(uncheckedEntries, offers),
     [uncheckedEntries, offers],
   );
-
-  const kpiKind = useMemo(
-    () => aggregateKpiKind(uncheckedEntries, offers),
-    [uncheckedEntries, offers],
-  );
-
-  const groupsCategory = useMemo(() => {
-    const map = new Map<string, typeof entries>();
-    for (const e of visibleEntries) {
-      const k = groupLabelCategory(e, offers);
-      if (!map.has(k)) map.set(k, []);
-      map.get(k)!.push(e);
-    }
-    return [...map.entries()].sort((a, b) =>
-      a[0].localeCompare(b[0], "cs"),
-    );
-  }, [visibleEntries, offers]);
-
-  const groupsStore = useMemo(() => {
-    const map = new Map<string, typeof entries>();
-    for (const e of visibleEntries) {
-      const k = groupLabelStore(e, offers);
-      if (!map.has(k)) map.set(k, []);
-      map.get(k)!.push(e);
-    }
-    return [...map.entries()].sort((a, b) =>
-      a[0].localeCompare(b[0], "cs"),
-    );
-  }, [visibleEntries, offers]);
-
-  const copyRichList = useCallback(() => {
-    const lines = visibleEntries.map((e) => {
-      const best = bestOfferForShoppingEntry(e, offers);
-      const title = best ? formatOfferNameWithPackaging(best) : e.label;
-      const pay = best ? bestPayableOfferKc(best) : null;
-      if (pay == null) return `${e.quantity}× ${title}`;
-      if (e.quantity === 1) {
-        return `1× ${title} — ${formatKcDetailed(pay)}`;
-      }
-      return `${e.quantity}× ${title} — ${formatKcDetailed(pay)}/ks — ${formatKcDetailed(pay * e.quantity)}`;
-    });
-    void navigator.clipboard.writeText(lines.join("\n"));
-  }, [visibleEntries, offers]);
 
   const submitManual = useCallback(
     (event: React.FormEvent) => {
@@ -221,17 +166,33 @@ export function ShoppingListClient({
     [removeEntry],
   );
 
+  const copyRichList = useCallback(() => {
+    const lines = uncheckedEntries.map((entry) => {
+      const best = bestOfferForShoppingEntry(entry, offers);
+      const title = best ? formatOfferNameWithPackaging(best) : entry.label;
+      const pay = best ? bestPayableOfferKc(best) : null;
+      return pay == null
+        ? `${entry.quantity}× ${title}`
+        : `${entry.quantity}× ${title} — ${formatKcDetailed(pay)} / ks`;
+    });
+    void navigator.clipboard.writeText(lines.join("\n"));
+    setShareStatus("Seznam zkopírován");
+  }, [uncheckedEntries, offers]);
+
   const exportCsv = useCallback(() => {
     const csv = shoppingListCsv(entries, offers, todayYmdInPrague());
-    const url = URL.createObjectURL(
-      new Blob([csv], { type: "text/csv;charset=utf-8" }),
-    );
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = "setrik-nakupni-seznam.csv";
     link.click();
     URL.revokeObjectURL(url);
   }, [entries, offers]);
+
+  const clearAll = useCallback(() => {
+    if (!window.confirm("Opravdu smazat celý nákupní seznam?")) return;
+    entries.forEach((entry) => removeEntry(entry.listKey));
+  }, [entries, removeEntry]);
 
   const shareList = useCallback(async () => {
     const payload = encodeSharedShoppingList(entries);
@@ -240,245 +201,57 @@ export function ShoppingListClient({
     setShareStatus("Odkaz zkopírován");
   }, [entries]);
 
-  const showBuyOnlyEmpty =
-    buyOnly && uncheckedEntries.length > 0 && visibleEntries.length === 0;
-
-  const nActive = uncheckedEntries.length;
-  const kpiStatusLine =
-    nActive === 0
-      ? K.kpiStatusMix
-      : kpiKind === "wait"
-        ? K.kpiStatusWait
-        : kpiKind === "buy"
-          ? K.kpiStatusBuy
-          : K.kpiStatusMix;
-
-  const esterkaQuote =
-    kpiKind === "wait"
-      ? K.esterkaQuoteWait
-      : kpiKind === "buy"
-        ? K.esterkaQuoteBuy
-        : K.esterkaQuoteMix;
-
-  const scenarioItemsLine = K.scenarioItemsLine(nActive);
-
-  const scenarioCLabel =
-    cartScenarios.splitStoreLabels.length >= 2
-      ? cartScenarios.splitStoreLabels.join(" + ")
-      : K.scenarioCStoresFallback;
-
   const matchedCount = uncheckedEntries.filter(
     (entry) => bestOfferForShoppingEntry(entry, offers) != null,
   ).length;
-  const coverage = nActive > 0 ? Math.round((matchedCount / nActive) * 100) : 0;
+  const coverage = uncheckedEntries.length
+    ? Math.round((matchedCount / uncheckedEntries.length) * 100)
+    : 0;
   const totalQuantity = sumEntryQuantity(uncheckedEntries);
-  const topStore = groupsStore
-    .map(([label, items]) => ({ label, quantity: sumEntryQuantity(items) }))
-    .sort((a, b) => b.quantity - a.quantity || a.label.localeCompare(b.label, "cs"))[0];
+  const stores = new Map<string, number>();
+  let totalPay = 0;
+  for (const entry of uncheckedEntries) {
+    const best = bestOfferForShoppingEntry(entry, offers);
+    const pay = best ? bestPayableOfferKc(best) : null;
+    if (pay != null) totalPay += pay * entry.quantity;
+    const label = best ? mapOfferRowToProductCard(best, 0).store : entry.storeName || "Bez obchodu";
+    stores.set(label, (stores.get(label) ?? 0) + entry.quantity);
+  }
+  const topStore = [...stores.entries()].sort((a, b) => b[1] - a[1])[0];
 
   return (
     <div className={styles.page}>
-      <CartPageRedBar />
-
-      <div className={styles.layoutShell}>
-        <main className={`${styles.layoutPanel} ${styles.mainColumn}`}>
-
-      <p className={styles.shortIntro}>
-        Plán nákupu z <Link href="/">domů</Link> a{" "}
-        <Link href="/hledani">přehledu</Link>. Po přihlášení se synchronizuje.
-        U každé konkrétní položky můžete nastavit bezpečná pravidla alternativ.
-      </p>
-
-      <section className={styles.summaryCards} aria-labelledby="cart-kpi-title">
-        <h2 id="cart-kpi-title" className={styles.visuallyHidden}>
-          Souhrn košíku
-        </h2>
-        <article className={`${styles.summaryCard} ${styles.summaryBlue}`}>
-          <p>Položky v seznamu</p>
-          <strong aria-live="polite">{totalQuantity}</strong>
-          <span>{nActive > 0 ? `${nActive} různých nabídek` : "Seznam je zatím prázdný"}</span>
-        </article>
-        <article className={`${styles.summaryCard} ${styles.summaryGreen}`}>
-          <p>Pokrytí seznamu</p>
-          <strong>{nActive > 0 ? `${coverage} %` : "—"}</strong>
-          <span>{matchedCount} nalezeno v aktuálních letácích</span>
-        </article>
-        <article className={`${styles.summaryCard} ${styles.summaryOrange}`}>
-          <p>Doložený rozdíl</p>
-          <strong>{cartScenarios.scenarioSavings > 0 ? formatKc(cartScenarios.scenarioSavings) : "—"}</strong>
-          <span>{kpiStatusLine}</span>
-        </article>
-        <article className={`${styles.summaryCard} ${styles.summaryPurple}`}>
-          <p>Nejvíc kusů v obchodě</p>
-          <strong>{topStore?.label ?? "—"}</strong>
-          <span>{topStore ? `${topStore.quantity} ks` : "Po přidání položek"}</span>
-        </article>
+      <section className={styles.mockTitlebar}>
+        <div className={styles.mockTitleCopy}>
+          <div className={styles.mockTitleLine}>
+            <h1>Nákupní seznam</h1>
+            <span className={styles.mockCountPill}>{uncheckedEntries.length} položek</span>
+          </div>
+          <p>Vše na jednom místě. Snadněji, výhodněji, chytře.</p>
+        </div>
+        <div className={styles.mockTitleActions}>
+          <Link href="/hledani" className={styles.mockActionPrimary}>＋ Přidat položku</Link>
+          <button type="button" onClick={copyRichList}>▣ Kopírovat seznam</button>
+          <button type="button" onClick={exportCsv}>⇩ Exportovat (CSV)</button>
+          <button type="button" className={styles.mockDanger} onClick={clearAll}>Smazat vše</button>
+        </div>
+        <div className={styles.mockTotalCard}>
+          <span className={styles.mockTotalIcon}>🛒</span>
+          <span><small>Celkem (odhad)</small><strong>{formatKcDetailed(totalPay)}</strong></span>
+        </div>
       </section>
 
-      {nActive > 0 ? (
-        <section
-          className={styles.scenarioV4Section}
-          aria-labelledby="cart-scenarios-title"
-        >
-          <h2 id="cart-scenarios-title" className={styles.scenarioV4Title}>
-            {K.scenariosTitle}
-          </h2>
-          <div className={styles.scenarioV4Grid}>
-            <article className={styles.scenarioV4Card}>
-              <p className={styles.scenarioV4Tag}>{K.scenarioATag}</p>
-              <h3 className={styles.scenarioV4Name}>{K.scenarioATitle}</h3>
-              <p className={styles.scenarioV4Meta}>{scenarioItemsLine}</p>
-              <p className={styles.scenarioV4Total}>
-                {formatKc(cartScenarios.todayListTotal)}
-              </p>
-              <p className={styles.scenarioV4Status}>{K.scenarioAStatus}</p>
-            </article>
-            <article
-              className={`${styles.scenarioV4Card} ${styles.scenarioV4CardFeatured}`}
-            >
-              <p className={styles.scenarioV4Tag}>{K.scenarioBTag}</p>
-              <h3 className={styles.scenarioV4Name}>{K.scenarioBTitle}</h3>
-              <p className={styles.scenarioV4Meta}>{scenarioItemsLine}</p>
-              <p className={styles.scenarioV4Total}>
-                {formatKc(cartScenarios.bestPayTotal)}
-              </p>
-              {cartScenarios.scenarioSavings > 0 ? (
-                <p className={styles.scenarioV4Highlight}>
-                  {K.scenarioBHighlight(formatKc(cartScenarios.scenarioSavings))}
-                </p>
-              ) : null}
-              <p className={styles.scenarioV4Status}>{K.scenarioBStatus}</p>
-            </article>
-            <article className={styles.scenarioV4Card}>
-              <p className={styles.scenarioV4Tag}>{K.scenarioCTag}</p>
-              <h3 className={styles.scenarioV4Name}>{K.scenarioCTitle}</h3>
-              <p className={styles.scenarioV4Meta}>
-                {cartScenarios.splitTotal != null
-                  ? scenarioCLabel
-                  : K.scenarioSplitUnavailable}
-              </p>
-              <p className={styles.scenarioV4Total}>
-                {cartScenarios.splitTotal != null
-                  ? formatKc(cartScenarios.splitTotal)
-                  : "—"}
-              </p>
-              <p className={styles.scenarioV4Status}>{K.scenarioCStatus}</p>
-            </article>
-          </div>
-        </section>
-      ) : null}
-
-      {nActive > 0 ? (
-        <section className={styles.cartEsterkaReco} aria-labelledby="cart-esterka-reco">
-          <h2 id="cart-esterka-reco" className={styles.cartEsterkaRecoTitle}>
-            {K.esterkaLead}
-          </h2>
-          <p className={styles.cartEsterkaRecoQuote}>{esterkaQuote}</p>
-          <Link href="/zrnka" className={styles.cartEsterkaRecoCta}>
-            {K.esterkaCta}
-          </Link>
-          <p className={styles.cartEsterkaRecoMicro}>{K.esterkaMicro}</p>
-        </section>
-      ) : null}
-
-        </main>
-
-        <aside
-          className={`${styles.layoutPanel} ${styles.shoppingColumn}`}
-          aria-label="Nákupní seznam"
-        >
-          <header className={styles.shoppingHeader}>
-            <div>
-              <p className={styles.shoppingEyebrow}>Můj nákup</p>
-              <h1 className={styles.shoppingTitle}>Nákupní seznam</h1>
-              <p className={styles.shoppingLead}>
-                Přehledně na jednom místě: konkrétní produkt, obchod, platnost akce,
-                běžná i akční cena, úspora a množství.
-              </p>
-            </div>
-            <div className={styles.shoppingHeaderActions}>
-              <Link href="/hledani" className={styles.shoppingHeaderLink}>+ Přidat z nabídek</Link>
-              <Link href="/poloha" className={styles.shoppingHeaderLinkSecondary}>Upravit polohu</Link>
-            </div>
-          </header>
-
-      <form className={styles.manualForm} onSubmit={submitManual} noValidate>
-        <label>
-          <span>Vlastní položka</span>
-          <input
-            value={manualName}
-            onChange={(event) => setManualName(event.target.value)}
-            placeholder="Například Mléko"
-            aria-invalid={manualError ? true : undefined}
-          />
-        </label>
-        <label>
-          <span>Kategorie (volitelné)</span>
-          <input
-            value={manualCategory}
-            onChange={(event) => setManualCategory(event.target.value)}
-            placeholder="Například Mléčné"
-          />
-        </label>
-        <button type="submit" className={styles.addBtn}>
-          Přidat položku
-        </button>
-        {manualError ? (
-          <p className={styles.formError} role="alert">
-            {manualError}
-          </p>
-        ) : null}
-      </form>
-
       {entries.length > 0 ? (
-        <div className={styles.controls}>
-          <div className={styles.toggleRow}>
-            <button
-              type="button"
-              className={
-                buyOnly ? `${styles.pill} ${styles.pillOn}` : styles.pill
-              }
-              onClick={() => setBuyOnly((v) => !v)}
-              aria-pressed={buyOnly}
-            >
-              Jen „dává smysl řešit“
-            </button>
-            <div className={styles.segment} role="group" aria-label="Způsob seskupení">
-              <button
-                type="button"
-                className={
-                  viewMode === "categories"
-                    ? `${styles.segBtn} ${styles.segBtnActive}`
-                    : styles.segBtn
-                }
-                onClick={() => setViewMode("categories")}
-                aria-pressed={viewMode === "categories"}
-              >
-                Kategorie
-              </button>
-              <button
-                type="button"
-                className={
-                  viewMode === "stores"
-                    ? `${styles.segBtn} ${styles.segBtnActive}`
-                    : styles.segBtn
-                }
-                onClick={() => setViewMode("stores")}
-                aria-pressed={viewMode === "stores"}
-              >
-                Obchod
-              </button>
-            </div>
-          </div>
-          <button type="button" className={styles.copyBtn} onClick={copyRichList}>
-            Kopírovat seznam
+        <div className={styles.mockToolbar}>
+          <button
+            type="button"
+            className={buyOnly ? `${styles.mockFilter} ${styles.mockFilterOn}` : styles.mockFilter}
+            onClick={() => setBuyOnly((value) => !value)}
+            aria-pressed={buyOnly}
+          >
+            Jen „dává smysl řešit“
           </button>
-          <button type="button" className={styles.copyBtn} onClick={exportCsv}>
-            Export CSV
-          </button>
-          <button type="button" className={styles.copyBtn} onClick={shareList}>
-            Sdílet
-          </button>
+          <button type="button" className={styles.mockShareAction} onClick={shareList}>Sdílet seznam</button>
           {shareStatus ? <span role="status">{shareStatus}</span> : null}
         </div>
       ) : null}
@@ -486,220 +259,96 @@ export function ShoppingListClient({
       {lastRemoved ? (
         <div className={styles.undoBar} role="status">
           Položka „{lastRemoved.label}“ byla odstraněna.
-          <button
-            type="button"
-            onClick={() => {
-              restoreEntry(lastRemoved);
-              setLastRemoved(null);
-            }}
-          >
+          <button type="button" onClick={() => { restoreEntry(lastRemoved); setLastRemoved(null); }}>
             Vrátit zpět
           </button>
         </div>
       ) : null}
 
-      {buyOnly && entries.length > 0 ? (
-        <p className={styles.modeHint}>
-          Zobrazuji jen položky ve stavu „dává smysl řešit“ podle databáze.
-        </p>
-      ) : null}
+      <div className={styles.mockTableHead} aria-hidden="true">
+        <span>Produkt</span><span>Obchod</span><span>Akční nabídka</span>
+        <span>Množství</span><span>Celkem</span><span />
+      </div>
 
       {entries.length === 0 ? (
-        <p className={styles.empty}>
-          Zatím tu nejsou žádné nabídky — přidej je z{" "}
-          <Link href="/">domů</Link> nebo z{" "}
-          <Link href="/hledani">přehledu</Link>.
-        </p>
-      ) : showBuyOnlyEmpty ? (
-        <div className={styles.emptyState}>
-          <p className={styles.emptyTitle}>Žádná položka v tomto stavu</p>
-          <p className={styles.emptySub}>
-            V aktuálních letácích nemá žádná položka stav „dává smysl řešit“ —
-            zkus vypnout filtr.
-          </p>
-          <button
-            type="button"
-            className={styles.addBtn}
-            onClick={() => setBuyOnly(false)}
-          >
-            Zobrazit vše
-          </button>
+        <div className={styles.mockEmpty}>
+          Seznam je prázdný. Přidejte první položku z nabídek nebo ručně níže.
         </div>
-      ) : visibleEntries.length === 0 && checkedEntries.length === entries.length ? (
-        <p className={styles.empty}>Všechny položky jsou hotové — níže je sekce Dokončeno.</p>
+      ) : visibleEntries.length === 0 ? (
+        <div className={styles.mockEmpty}>V tomto filtru nejsou žádné položky.</div>
       ) : (
-        <>
-          <h2 className={styles.itemsSectionTitle}>{K.itemsSectionTitle}</h2>
-          {viewMode === "categories" ? (
-            <div className={styles.groups}>
-              {groupsCategory.map(([title, items]) => (
-                <details key={title} className={styles.group} open>
-                  <summary className={styles.groupSummary}>
-                    <span className={styles.groupTitle}>{title}</span>
-                    <span className={styles.groupCount}>{sumEntryQuantity(items)} ks</span>
-                  </summary>
-                  <ul className={styles.groupList}>
-                    {items.map((e) => (
-                      <ListEntryRow
-                        key={`${e.listKey}:${e.quantity}`}
-                        entry={e}
-                        offers={offers}
-                        onToggle={() => toggleChecked(e.listKey)}
-                        onRemove={() => removeWithUndo(e)}
-                        onIncrement={() => incrementQuantity(e.listKey)}
-                        onDecrement={() => decrementQuantity(e.listKey)}
-                        onSetQuantity={(quantity) =>
-                          setQuantity(e.listKey, quantity)
-                        }
-                        onRename={(label) =>
-                          renameManualEntry(e.listKey, label)
-                        }
-                        onMatchPolicyChange={(policy) =>
-                          setMatchPolicy(e.listKey, policy)
-                        }
-                      />
-                    ))}
-                  </ul>
-                </details>
-              ))}
-            </div>
-          ) : (
-            <div className={styles.groups}>
-              {groupsStore.map(([title, items]) => (
-                <details key={title} className={styles.group} open>
-                  <summary className={styles.groupSummary}>
-                    <span className={styles.groupTitle}>{title}</span>
-                    <span className={styles.groupCount}>{sumEntryQuantity(items)} ks</span>
-                  </summary>
-                  <ul className={styles.groupList}>
-                    {items.map((e) => (
-                      <ListEntryRow
-                        key={`${e.listKey}:${e.quantity}`}
-                        entry={e}
-                        offers={offers}
-                        onToggle={() => toggleChecked(e.listKey)}
-                        onRemove={() => removeWithUndo(e)}
-                        onIncrement={() => incrementQuantity(e.listKey)}
-                        onDecrement={() => decrementQuantity(e.listKey)}
-                        onSetQuantity={(quantity) =>
-                          setQuantity(e.listKey, quantity)
-                        }
-                        onRename={(label) =>
-                          renameManualEntry(e.listKey, label)
-                        }
-                        onMatchPolicyChange={(policy) =>
-                          setMatchPolicy(e.listKey, policy)
-                        }
-                      />
-                    ))}
-                  </ul>
-                </details>
-              ))}
-            </div>
-          )}
-        </>
-      )}
-
-      {visibleEntries.length > 0 ? (
-        <div className={styles.cartMainCtaRow}>
-          <button type="button" className={styles.cartBtnGreen} onClick={copyRichList}>
-            {K.ctaCopyAll}
-          </button>
-          <Link href="/zrnka" className={styles.cartBtnGhostLink}>
-            {K.ctaWatchEsterka}
-          </Link>
-        </div>
-      ) : null}
-
-      <section className={styles.bigPremium} aria-labelledby="cart-big-premium">
-        <h2 id="cart-big-premium" className={styles.bigPremiumTitle}>
-          {K.premiumTitle}
-        </h2>
-        <ul className={styles.bigPremiumList}>
-          {K.premiumBullets.map((b) => (
-            <li key={b}>{b}</li>
+        <ul className={styles.mockRows}>
+          {visibleEntries.map((entry) => (
+            <ListEntryRow
+              key={`${entry.listKey}:${entry.quantity}`}
+              entry={entry}
+              offers={offers}
+              onToggle={() => toggleChecked(entry.listKey)}
+              onRemove={() => removeWithUndo(entry)}
+              onIncrement={() => incrementQuantity(entry.listKey)}
+              onDecrement={() => decrementQuantity(entry.listKey)}
+              onSetQuantity={(quantity) => setQuantity(entry.listKey, quantity)}
+              onRename={(label) => renameManualEntry(entry.listKey, label)}
+              onMatchPolicyChange={(policy) => setMatchPolicy(entry.listKey, policy)}
+            />
           ))}
         </ul>
-        <Link href="/zrnka" className={styles.bigPremiumCta}>
-          {K.premiumCta}
-        </Link>
+      )}
+
+      <section className={styles.mockSummary}>
+        <div><strong>{uncheckedEntries.length} položek</strong><span>Celkem kusů: {totalQuantity}</span></div>
+        <div className={styles.mockSaving}>Vaše úspora celkem: {formatKcDetailed(cartScenarios.scenarioSavings)}</div>
+        <div className={styles.mockSummaryTotal}>Celková cena (odhad): <strong>{formatKcDetailed(totalPay)}</strong></div>
+      </section>
+
+      <form className={styles.mockAddPanel} onSubmit={submitManual} noValidate>
+        <input value={manualName} onChange={(e) => setManualName(e.target.value)} placeholder="Vlastní položka, např. Mléko" />
+        <input value={manualCategory} onChange={(e) => setManualCategory(e.target.value)} placeholder="Kategorie (volitelné)" />
+        <button type="submit">Přidat položku</button>
+        {manualError ? <p className={styles.formError} role="alert">{manualError}</p> : null}
+      </form>
+
+      <section className={styles.mockInsights}>
+        <div className={styles.mockInsightHeader}>
+          <div><h2>Přehled nákupu</h2><p>Nejdůležitější čísla vidíte hned. Detailní scénáře jsou schované, aby stránka zůstala čistá.</p></div>
+        </div>
+        <div className={styles.mockMetrics}>
+          <article><small>Položky v seznamu</small><strong>{uncheckedEntries.length}</strong><span>{matchedCount} různých nabídek</span></article>
+          <article><small>Pokrytí seznamu</small><strong>{coverage} %</strong><span>nabídky nalezené v aktuálních letácích</span></article>
+          <article><small>Doložená úspora</small><strong>{formatKcDetailed(cartScenarios.scenarioSavings)}</strong><span>oproti běžným cenám v letáku</span></article>
+          <article><small>Nejvíc kusů v obchodě</small><strong>{topStore?.[0] ?? "—"}</strong><span>{topStore ? `${topStore[1]} ks` : "—"}</span></article>
+        </div>
+        <details className={styles.mockSmartDetails}>
+          <summary>Jak nakoupit nejvýhodněji</summary>
+          <div className={styles.mockSmartBody}>
+            <div className={styles.mockScenarios}>
+              <article><small>Scénář A — dnes</small><b>Nakoupit dnes</b><strong>{formatKc(cartScenarios.todayListTotal)}</strong><span>Rychlé řešení</span></article>
+              <article className={styles.mockRecommended}><small>Scénář B — počkat</small><b>Počkat 3–7 dní</b><strong>{formatKc(cartScenarios.bestPayTotal)}</strong><span>Nejvýhodnější</span></article>
+              <article><small>Scénář C — rozdělit</small><b>Nakoupit ve 2 obchodech</b><strong>{cartScenarios.splitTotal != null ? formatKc(cartScenarios.splitTotal) : "—"}</strong><span>Kompromis</span></article>
+            </div>
+            <div className={styles.mockEsterka}><div><b>Esterka doporučuje</b><p>Porovnejte dnešní nabídky a nejlevnější variantu. Doporučení vychází jen z aktuálně dostupných dat Šetříku.</p></div><Link href="/zrnka">Optimalizovat s Esterkou</Link></div>
+            <div className={styles.mockPremium}><div><b>Esterka vám ušetří víc na celém nákupu</b><p>Hlídání cen, lepší nabídky a doporučený čas nákupu.</p></div><Link href="/zrnka">Vyzkoušet Premium</Link></div>
+          </div>
+        </details>
       </section>
 
       {checkedEntries.length > 0 ? (
-        <section className={styles.doneSection}>
-          <h2 className={styles.doneTitle}>
-            Dokončeno ({checkedEntries.length})
-          </h2>
-          <ul className={styles.doneList}>
-            {checkedEntries.map((e) => {
-              const best = bestOfferForShoppingEntry(e, offers);
-              const presentation = best
-                ? getOfferPackagingPresentation(best)
-                : { name: e.label, packaging: null };
-              return (
-                <li key={e.listKey} className={styles.doneItem}>
-                  <button
-                    type="button"
-                    className={styles.checkOn}
-                    onClick={() => toggleChecked(e.listKey)}
-                    aria-label="Vrátit do rozpracovaných"
-                  >
-                    ✓
-                  </button>
-                  <span className={styles.doneLabel}>
-                    <span>
-                      {e.quantity}× {presentation.name}
-                    </span>
-                    {presentation.packaging ? (
-                      <span className={styles.donePackaging}>
-                        {presentation.packaging}
-                      </span>
-                    ) : null}
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.remove}
-                    onClick={() => removeWithUndo(e)}
-                    aria-label="Odebrat"
-                  >
-                    ×
-                  </button>
-                </li>
-              );
-            })}
+        <details className={styles.mockDone}>
+          <summary>Dokončeno ({checkedEntries.length})</summary>
+          <ul>
+            {checkedEntries.map((entry) => (
+              <li key={entry.listKey}>
+                <button type="button" onClick={() => toggleChecked(entry.listKey)}>✓</button>
+                <span>{entry.quantity}× {entry.label}</span>
+                <button type="button" onClick={() => removeWithUndo(entry)}>Odebrat</button>
+              </li>
+            ))}
           </ul>
-        </section>
+        </details>
       ) : null}
 
-        </aside>
-
-        <aside className={`${styles.layoutPanel} ${styles.heroColumn}`}>
-          <span className={styles.heroBenefit}>Chytrý nákupní plán</span>
-          <h1 className={styles.heroTitle}>Nakup s přehledem</h1>
-          <p className={styles.heroDescription}>
-            Porovnej dostupné nabídky, připrav si seznam a měj množství vždy
-            po ruce.
-          </p>
-          <div className={styles.heroActions}>
-            <Link href="/hledani" className={styles.heroPrimaryCta}>
-              Procházet nabídky
-            </Link>
-            <Link href="/jak-pocitame-usporu" className={styles.heroSecondaryCta}>
-              Jak počítáme úsporu
-            </Link>
-          </div>
-        </aside>
-      </div>
-
-      <p className={styles.kosikDisclaimer}>{K.kosikDisclaimer}</p>
-
-      <details className={styles.goalDetails}>
-        <summary>{K.goalDetailsSummary}</summary>
-        <NabidkovaKartaPageGoal />
-      </details>
-
-      <p className={styles.footer}>
-        <Link href="/">← Nabídky</Link>
+      <p className={styles.mockFineprint}>
+        Údaje vycházejí z dostupných letákových dat a podmínek akcí. Mohou se lišit podle konkrétní prodejny, času nákupu, věrnostních programů a dostupnosti. U konkrétních položek zůstávají bezpečná pravidla alternativ.
       </p>
     </div>
   );
@@ -802,7 +451,7 @@ export function ListEntryRow({
           </span>
         )}
         <div className={styles.itemCardHead}>
-          <span className={styles.badge}>Položka</span>
+          <span className={styles.badge}>{entry.category || groupLabelCategory(entry, offers)}</span>
           {editing && entry.type === "manual" ? (
             <div>
               <input
@@ -909,10 +558,11 @@ export function ListEntryRow({
         ) : null}
         {pay != null ? (
           <p className={styles.itemRowTotal}>
-            {formatKcDetailed(pay)} / ks · {formatKcDetailed(pay * entry.quantity)} celkem
+            <span className={styles.itemUnitMini}>{formatKcDetailed(pay)} / ks</span>
+            <strong>{formatKcDetailed(pay * entry.quantity)} celkem</strong>
           </p>
         ) : (
-          <p className={styles.itemRowTotal}>{entry.quantity} ks</p>
+          <p className={styles.itemRowTotal}><strong>{entry.quantity} ks</strong></p>
         )}
       </div>
       <p className={`${styles.itemStatus} ${statusClass(status)}`}>
@@ -1024,7 +674,7 @@ export function ListEntryRow({
           onClick={onRemove}
           aria-label={`Odebrat: ${titleLine}`}
         >
-          Odebrat
+          🗑
         </button>
       </div>
     </li>

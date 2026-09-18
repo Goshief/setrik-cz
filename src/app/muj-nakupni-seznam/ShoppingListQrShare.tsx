@@ -59,8 +59,8 @@ export function ShoppingListQrShare() {
   if (entries.length === 0) return null;
 
   return (
-    <section className="mx-auto mt-4 w-full max-w-5xl px-4 pb-6" aria-labelledby="shopping-list-qr-title">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="w-full" aria-labelledby="shopping-list-qr-title">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="mb-1 text-sm font-semibold uppercase tracking-wide text-emerald-700">Sdílení seznamu</p>

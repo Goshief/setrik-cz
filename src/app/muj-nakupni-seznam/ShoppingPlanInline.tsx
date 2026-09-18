@@ -38,10 +38,10 @@ export function ShoppingPlanInline() {
   return (
     <section
       id="plan-nakupu"
-      className="mx-auto mt-6 w-full max-w-6xl scroll-mt-28 px-4 pb-8"
+      className="w-full scroll-mt-28"
       aria-labelledby="shopping-plan-inline-title"
     >
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">
           Optimalizace nákupu
         </p>
