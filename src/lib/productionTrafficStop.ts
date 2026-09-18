@@ -1,7 +1,4 @@
-export const STOPPED_SUPABASE_HOSTS = [
-  "qeemacnpokbklmmyidet.supabase.co",
-  "db.qeemacnpokbklmmyidet.supabase.co",
-] as const;
+export const STOPPED_SUPABASE_HOSTS = [] as const;
 
 const STOPPED_HOST_SET = new Set<string>(STOPPED_SUPABASE_HOSTS);
 
@@ -23,7 +20,7 @@ export function isStoppedSupabaseUrl(url: string | undefined | null): boolean {
   try {
     return STOPPED_HOST_SET.has(new URL(url).host.toLowerCase());
   } catch {
-    return url.toLowerCase().includes("qeemacnpokbklmmyidet");
+    return false;
   }
 }
 

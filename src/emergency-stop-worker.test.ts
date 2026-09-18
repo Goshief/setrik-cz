@@ -14,17 +14,15 @@ describe("emergency stop worker", () => {
     expect(source).toContain("/sw.js");
   });
 
-  it("is the worker deployed by the emergency workflow", () => {
+  it("is available only as a manually confirmed workflow", () => {
     const workflow = fs.readFileSync(
       path.join(process.cwd(), ".github/workflows/emergency-stop.yml"),
       "utf8",
     );
     expect(workflow).toContain("emergency-stop-worker.mjs");
-    expect(workflow).toContain("workflow_run");
-    const ci = fs.readFileSync(
-      path.join(process.cwd(), ".github/workflows/ci.yml"),
-      "utf8",
-    );
-    expect(ci).toContain("SETRIK_ALLOW_PRODUCTION_DEPLOY");
+    expect(workflow).toContain("workflow_dispatch");
+    expect(workflow).toContain("confirm_emergency_stop");
+    expect(workflow).not.toContain("workflow_run:");
+    expect(workflow).not.toMatch(/\npush:/);
   });
 });

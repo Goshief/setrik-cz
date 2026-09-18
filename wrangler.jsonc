@@ -24,10 +24,10 @@
   },
   "vars": {
     "NEXT_PUBLIC_SITE_URL": "https://setrik.cz",
-    "NEXT_PUBLIC_SUPABASE_URL": "https://hghbllmoecgjltzyfljk.supabase.co",
-    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY": "sb_publishable_NSO9rkzMxI_phsHtMTf7jg_pdkui9LL",
+    "NEXT_PUBLIC_SUPABASE_URL": "https://qeemacnpokbklmmyidet.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY": "sb_publishable_d392UrVAYOMnDM62ZAU9jw_APyU3OJj",
     "ALLOW_DEV_ADMIN_BYPASS": "false",
-    "SETRIK_PRODUCTION_TRAFFIC_STOPPED": "true"
+    "SETRIK_PRODUCTION_TRAFFIC_STOPPED": "false"
   },
   "workers_dev": true,
   "routes": [

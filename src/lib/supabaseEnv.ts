@@ -2,8 +2,8 @@
  * Jednotné čtení Supabase proměnných.
  *
  * Veřejná project URL a publishable key nejsou tajemství; Supabase je navrhuje
- * pro použití ve frontend bundle. Žádný hardcoded fallback na vyčerpaný projekt
- * qeemacnpokbklmmyidet — ten projekt nesmí dostávat aplikační provoz.
+ * pro použití ve frontend bundle. Server-only service role key fallback nemá
+ * a nikdy nesmí být v klientském kódu.
  */
 
 import { isStoppedSupabaseUrl } from "@/lib/productionTrafficStop";
@@ -30,8 +30,7 @@ export function getSupabaseUrlFromEnv(): string | undefined {
 
 /**
  * Anon JWT nebo publishable klíč. Preferuje env. Service-role key se zde
- * nikdy nepoužívá. Klíč bez použitelné URL se nevrací, aby nevznikl klient
- * proti zastavenému projektu.
+ * nikdy nepoužívá. Klíč bez použitelné URL se nevrací.
  */
 export function getSupabaseAnonOrPublishableKeyFromEnv(): string | undefined {
   if (!getSupabaseUrlFromEnv()) return undefined;

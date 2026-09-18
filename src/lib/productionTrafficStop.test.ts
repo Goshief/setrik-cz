@@ -5,18 +5,16 @@ import {
 } from "@/lib/productionTrafficStop";
 
 describe("production traffic stop", () => {
-  it("treats the exhausted original project as stopped", () => {
+  it("allows the recovered active Setrik project", () => {
     expect(
       isStoppedSupabaseUrl("https://qeemacnpokbklmmyidet.supabase.co"),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       isStoppedSupabaseUrl(
         "https://qeemacnpokbklmmyidet.supabase.co/rest/v1/offers_visible",
       ),
-    ).toBe(true);
-    expect(
-      isStoppedSupabaseUrl("https://hghbllmoecgjltzyfljk.supabase.co"),
     ).toBe(false);
+    expect(isStoppedSupabaseUrl("not-a-url")).toBe(false);
   });
 
   it("reads the operational stop flag", () => {

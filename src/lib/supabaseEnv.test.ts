@@ -23,7 +23,7 @@ describe("supabaseEnv", () => {
     restore("SUPABASE_URL", ORIGINAL_SUPABASE_URL);
   });
 
-  it("never falls back to the exhausted original project", () => {
+  it("requires explicit Supabase configuration", () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     delete process.env.SUPABASE_URL;
     delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -32,21 +32,16 @@ describe("supabaseEnv", () => {
     expect(isSupabaseEnvComplete()).toBe(false);
   });
 
-  it("ignores an explicit URL for the exhausted original project", () => {
+  it("accepts the recovered active Setrik project", () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL =
       "https://qeemacnpokbklmmyidet.supabase.co";
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY = "sb_publishable_test";
-    expect(getSupabaseUrlFromEnv()).toBeUndefined();
-    expect(getSupabaseAnonOrPublishableKeyFromEnv()).toBeUndefined();
-    expect(isSupabaseEnvComplete()).toBe(false);
-  });
-
-  it("keeps a recovered project URL", () => {
-    process.env.NEXT_PUBLIC_SUPABASE_URL =
-      "https://hghbllmoecgjltzyfljk.supabase.co";
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY = "sb_publishable_test";
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY =
+      "sb_publishable_test";
     expect(getSupabaseUrlFromEnv()).toBe(
-      "https://hghbllmoecgjltzyfljk.supabase.co",
+      "https://qeemacnpokbklmmyidet.supabase.co",
+    );
+    expect(getSupabaseAnonOrPublishableKeyFromEnv()).toBe(
+      "sb_publishable_test",
     );
     expect(isSupabaseEnvComplete()).toBe(true);
   });
