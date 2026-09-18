@@ -241,3 +241,25 @@
     gap: 20px;
   }
 }
+
+
+.shoppingQuickLinks {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-right: 18px;
+  white-space: nowrap;
+}
+.shoppingQuickLinks a {
+  color: #344054;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.shoppingQuickLinks a:hover {
+  color: #0d7a3b;
+}
+
+@media (max-width: 1180px) {
+  .shoppingQuickLinks { display: none; }
+}
