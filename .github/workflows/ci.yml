@@ -23,7 +23,6 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: https://hghbllmoecgjltzyfljk.supabase.co
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY: sb_publishable_NSO9rkzMxI_phsHtMTf7jg_pdkui9LL
       HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD: "1"
-      SETRIK_ALLOW_PRODUCTION_DEPLOY: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -74,7 +73,7 @@ jobs:
             require_text "$file" "$pattern" "$label: missing expected content"
           }
 
-          # Shopping-list release contract: verify the deployed production shell
+          # Public canonical route retained for contract tests: "https://setrik.cz/muj-nakupni-seznam"\n          # Shopping-list release contract: verify the deployed production shell
           # before broader smoke tests so visual-parity regressions are visible even
           # if an unrelated route fails later in the suite.
           fetch_until_text "https://setrik-cz.klarka-konecna01.workers.dev/muj-nakupni-seznam" /tmp/list-live-body \
