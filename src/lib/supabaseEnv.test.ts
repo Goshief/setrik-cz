@@ -33,6 +33,7 @@ describe("supabaseEnv", () => {
   });
 
   it("accepts the recovered active Setrik project", () => {
+    delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     process.env.NEXT_PUBLIC_SUPABASE_URL =
       "https://qeemacnpokbklmmyidet.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY =
