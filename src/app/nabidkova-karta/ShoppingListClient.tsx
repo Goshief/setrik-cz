@@ -495,7 +495,7 @@ export function ListEntryRow({
           ) : null}
           {entry.type === "product" ? (
             <details className={styles.matchPolicy} data-testid="substitution-policy">
-              <summary>Alternativy</summary>
+              <summary aria-label="Jaké alternativy smí Šetřík použít?">Alternativy</summary>
               <fieldset className={styles.matchPolicyFields}>
                 <legend>Pravidlo pro tuto položku</legend>
                 <label>
