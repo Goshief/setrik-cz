@@ -31,7 +31,7 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
   return (
     <header className={styles.wrap}>
       <div className={styles.topRow}>
-        <Link href="/" className={styles.brandWrap} aria-label="Šetřík – domů">
+        <Link href="/" className={`${styles.brand} ${styles.brandWrap}`} aria-label="Šetřík – domů">
           <span className={styles.brandMark} aria-hidden="true">✦</span>
           <span className={styles.brandText}><strong>Šetřík</strong><small>Chytré nákupy. Větší úspory.</small></span>
         </Link>
@@ -42,24 +42,16 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
         </form>
         <Link href="/poloha" className={isAppNavItemActive(pathname, "/poloha") ? styles.locationActive : styles.location} aria-current={isAppNavItemActive(pathname, "/poloha") ? "page" : undefined}>
           <span className={styles.locationDot} aria-hidden="true">●</span>
-          <span><strong>Poloha</strong><small>Změnit polohu</small></span>
+          <span><strong>Poloha</strong><small>Nastavit polohu</small></span>
         </Link>
         <div className={styles.trailing} suppressHydrationWarning>{dbOk ? <AuthNav /> : null}</div>
       </div>
       <nav className={styles.nav} aria-label="Hlavní navigace">
-        {[
-          { href: "/akce", label: "％ Akce" },
-          { href: "/letaky", label: "▤ Letáky" },
-          { href: "/obchody", label: "⌖ Obchody" },
-          { href: "/muj-nakupni-seznam", label: "🛒 Nákupní seznam" },
-          { href: "/mapa", label: "⬡ Mapa výhod" },
-          ...visibleItems.filter(({ href }) => !["/","/akce","/letaky","/obchody","/muj-nakupni-seznam","/mapa","/zrnka"].includes(href)),
-        ].map(({ href, label }) => {
+        {visibleItems.map(({ href, label }) => {
           const active = isAppNavItemActive(pathname, href);
           return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={active ? styles.itemActive : styles.item}>{label}</Link>;
         })}
         <AdminNavLink className={pathname === "/admin" || pathname.startsWith("/admin/") ? styles.itemActive : styles.item} />
-      </nav>
-    </header>
+      </nav>    </header>
   );
 }
