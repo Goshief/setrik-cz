@@ -30,7 +30,7 @@ export default async function MujNakupniSeznamPage({ searchParams }: PageProps) 
         offers={[]}
         sharedEntries={decodeSharedShoppingList(share)}
       />
-      <div className="mx-auto mt-4 grid w-[calc(100%-56px)] max-w-none grid-cols-[1.2fr_.8fr] items-start gap-4 max-[900px]:w-[calc(100%-20px)] max-[900px]:grid-cols-1">
+      <div className="mx-auto mt-4 grid w-[calc(100%_-_56px)] max-w-none grid-cols-[1.2fr_.8fr] items-start gap-4 max-[900px]:w-[calc(100%_-_20px)] max-[900px]:grid-cols-1">
         <ShoppingPlanInline />
         <ShoppingListQrShare />
       </div>
