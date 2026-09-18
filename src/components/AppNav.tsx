@@ -26,7 +26,17 @@ export function isAppNavItemActive(pathname: string, href: string): boolean {
 export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
   const pathname = usePathname();
   const dbOk = dbConfigured === true;
-  const visibleItems = navItems.filter(({ href }) => href !== "/plan-nakupu");
+  const shoppingPage = pathname === "/muj-nakupni-seznam" || pathname.startsWith("/muj-nakupni-seznam/");
+  const visibleItems = shoppingPage
+    ? [
+        { href: "/akce", label: "％ Akce" },
+        { href: "/letaky", label: "▤ Letáky" },
+        { href: "/obchody", label: "⌖ Obchody" },
+        { href: "/akce", label: "▦ Kategorie" },
+        { href: "/muj-nakupni-seznam", label: "🛒 Nákupní seznam" },
+        { href: "/mapa", label: "⬡ Mapa výhod" },
+      ]
+    : navItems.filter(({ href }) => href !== "/plan-nakupu");
 
   return (
     <header className={styles.wrap}>
@@ -44,7 +54,15 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
           <span className={styles.locationDot} aria-hidden="true">●</span>
           <span><strong>Poloha</strong><small>Nastavit polohu</small></span>
         </Link>
-        <div className={styles.trailing} suppressHydrationWarning>{dbOk ? <AuthNav /> : null}</div>
+        <div className={styles.trailing} suppressHydrationWarning>
+          {shoppingPage ? (
+            <div className={styles.shoppingQuickLinks} aria-label="Rychlé odkazy">
+              <Link href="/zrnka">♡ Oblíbené</Link>
+              <Link href="/muj-nakupni-seznam">☷ Seznamy</Link>
+            </div>
+          ) : null}
+          {dbOk ? <AuthNav /> : null}
+        </div>
       </div>
       <nav className={styles.nav} aria-label="Hlavní navigace">
         {visibleItems.map(({ href, label }) => {
