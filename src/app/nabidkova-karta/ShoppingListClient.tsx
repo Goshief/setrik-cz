@@ -475,46 +475,56 @@ export function ListEntryRow({
           ) : null}
         </div>
       </div>
-      {best && card ? (
-        <div className={styles.offerFacts}>
-          <div className={styles.retailerLine}>
-            {retailerLogoPath(best, card) ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={retailerLogoPath(best, card) ?? undefined}
-                alt=""
-                className={styles.retailerLogo}
-                aria-hidden="true"
-              />
-            ) : null}
-            <strong>{card.store}</strong>
-            <Link href="/poloha" className={styles.mapLink}>Zobrazit na mapě</Link>
-          </div>
-          <p className={styles.validityLine}>
-            Platí {formatDateCs(best.valid_from)}–{formatDateCs(best.valid_to)}
-          </p>
-          <div className={styles.promoPriceBlock}>
-            <span className={styles.promoLabel}>Akční cena</span>
-            <strong className={styles.promoPrice}>{pay != null ? formatKcDetailed(pay) : "—"}</strong>
-            {shelf != null && pay != null && shelf > pay ? (
-              <span className={styles.regularPrice}>Běžně <s>{formatKcDetailed(shelf)}</s></span>
-            ) : null}
-            {diff != null && diff > 0 && shelf != null ? (
-              <strong className={styles.savingsLine}>
-                Ušetříte {formatKcDetailed(diff)} ({Math.round((diff / shelf) * 100)} %)
-              </strong>
-            ) : null}
-            {unitPriceText(best) ? (
-              <span className={styles.unitPriceLine}>{unitPriceText(best)}</span>
-            ) : null}
-            {diff != null && diff > 0 && shelf != null ? (
-              <span className={styles.discountNote}>
-                Sleva {Math.round((diff / shelf) * 100)} % proti běžné ceně v letáku
-              </span>
-            ) : null}
-          </div>
+      <div className={styles.offerFacts}>
+        <div className={styles.retailerLine}>
+          {best && card && retailerLogoPath(best, card) ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={retailerLogoPath(best, card) ?? undefined}
+              alt=""
+              className={styles.retailerLogo}
+              aria-hidden="true"
+            />
+          ) : (
+            <span className={styles.retailerLogoFallback} aria-hidden="true">—</span>
+          )}
+          <strong>{best && card ? card.store : entry.storeName || "Bez přiřazené nabídky"}</strong>
+          <Link href="/poloha" className={styles.mapLink}>Zobrazit na mapě</Link>
         </div>
-      ) : null}
+        <p className={styles.validityLine}>
+          {best ? `Platí ${formatDateCs(best.valid_from)}–${formatDateCs(best.valid_to)}` : "V aktuálních datech není doložená nabídka"}
+        </p>
+        <div className={best && card ? styles.promoPriceBlock : `${styles.promoPriceBlock} ${styles.promoPriceEmpty}`}>
+          {best && card ? (
+            <>
+              <span className={styles.promoLabel}>Akční cena</span>
+              <strong className={styles.promoPrice}>{pay != null ? formatKcDetailed(pay) : "—"}</strong>
+              {shelf != null && pay != null && shelf > pay ? (
+                <span className={styles.regularPrice}>Běžně <s>{formatKcDetailed(shelf)}</s></span>
+              ) : null}
+              {diff != null && diff > 0 && shelf != null ? (
+                <strong className={styles.savingsLine}>
+                  Ušetříte {formatKcDetailed(diff)} ({Math.round((diff / shelf) * 100)} %)
+                </strong>
+              ) : null}
+              {unitPriceText(best) ? (
+                <span className={styles.unitPriceLine}>{unitPriceText(best)}</span>
+              ) : null}
+              {diff != null && diff > 0 && shelf != null ? (
+                <span className={styles.discountNote}>
+                  Sleva {Math.round((diff / shelf) * 100)} % proti běžné ceně v letáku
+                </span>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <span className={styles.promoLabelMuted}>Bez aktivní akce</span>
+              <strong className={styles.promoPriceMuted}>—</strong>
+              <span className={styles.offerEmptyNote}>Šetřík zatím nenašel bezpečně odpovídající aktivní nabídku.</span>
+            </>
+          )}
+        </div>
+      </div>
       <div className={styles.itemQuantityRow}>
         <div
           className={styles.quantityControl}
@@ -568,14 +578,6 @@ export function ListEntryRow({
       <p className={`${styles.itemStatus} ${statusClass(status)}`}>
         {shortStatus}
       </p>
-      {best && card ? (
-        <p className={styles.itemStore}>
-          <span>Obchod</span>
-          <strong>{storeLocalityLine(best, card)}</strong>
-        </p>
-      ) : (
-        <p className={styles.noMatch}>V aktuálních datech žádná shoda</p>
-      )}
       {entry.type === "product" ? (
         <details className={styles.matchPolicy} data-testid="substitution-policy">
           <summary>Jaké alternativy smí Šetřík použít?</summary>
