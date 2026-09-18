@@ -38,7 +38,8 @@ describe("shopping list approved HTML parity", () => {
     const client = appSource("./ShoppingListClient.tsx");
     const css = appSource("./ShoppingListClient.module.css");
 
-    expect(client).toContain("<summary>Alternativy</summary>");
+    expect(client).toContain('aria-label="Jaké alternativy smí Šetřík použít?"');
+    expect(client).toContain(">Alternativy</summary>");
     expect(client).toContain('data-testid="substitution-policy"');
     expect(css).toContain(".mockRows .matchPolicy[open]");
     expect(css).toContain("position: absolute");
