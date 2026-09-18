@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useShoppingList } from "@/hooks/useShoppingList";
 import {
-  entryIsBuyNow,
   getOffersForShoppingEntry,
   groupLabelCategory,
 } from "@/lib/shoppingListResolveOffers";
@@ -89,7 +88,6 @@ export function ShoppingListClient({
     setQuantity,
     setMatchPolicy,
   } = useShoppingList();
-  const [buyOnly, setBuyOnly] = useState(false);
   const [checked, setChecked] = useState<Set<string>>(loadCheckedListKeys);
   const [manualName, setManualName] = useState("");
   const [manualCategory, setManualCategory] = useState("");
@@ -97,6 +95,7 @@ export function ShoppingListClient({
   const [lastRemoved, setLastRemoved] = useState<ShoppingListEntry | null>(null);
   const [shareStatus, setShareStatus] = useState("");
   const importedShare = useRef(false);
+  const manualNameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (importedShare.current || sharedEntries.length === 0) return;
@@ -131,10 +130,7 @@ export function ShoppingListClient({
     () => entries.filter((entry) => !checked.has(entry.listKey)),
     [entries, checked],
   );
-  const visibleEntries = useMemo(() => {
-    if (!buyOnly) return uncheckedEntries;
-    return uncheckedEntries.filter((entry) => entryIsBuyNow(entry, offers));
-  }, [uncheckedEntries, buyOnly, offers]);
+  const visibleEntries = uncheckedEntries;
   const checkedEntries = useMemo(
     () => entries.filter((entry) => checked.has(entry.listKey)),
     [entries, checked],
@@ -166,7 +162,15 @@ export function ShoppingListClient({
     [removeEntry],
   );
 
-  const copyRichList = useCallback(() => {
+  const focusManualAdd = useCallback(() => {
+    document.getElementById("shopping-list-add")?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+    window.setTimeout(() => manualNameRef.current?.focus(), 250);
+  }, []);
+
+  const copyRichList = useCallback(async () => {
     const lines = uncheckedEntries.map((entry) => {
       const best = bestOfferForShoppingEntry(entry, offers);
       const title = best ? formatOfferNameWithPackaging(best) : entry.label;
@@ -175,8 +179,12 @@ export function ShoppingListClient({
         ? `${entry.quantity}× ${title}`
         : `${entry.quantity}× ${title} — ${formatKcDetailed(pay)} / ks`;
     });
-    void navigator.clipboard.writeText(lines.join("\n"));
-    setShareStatus("Seznam zkopírován");
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setShareStatus("Seznam zkopírován");
+    } catch {
+      setShareStatus("Kopírování není v tomto prohlížeči dostupné.");
+    }
   }, [uncheckedEntries, offers]);
 
   const exportCsv = useCallback(() => {
@@ -258,31 +266,17 @@ export function ShoppingListClient({
           <p>Vše na jednom místě. Snadněji, výhodněji, chytře.</p>
         </div>
         <div className={styles.mockTitleActions}>
-          <Link href="/hledani" className={styles.mockActionPrimary}>＋ Přidat položku</Link>
+          <button type="button" className={styles.mockActionPrimary} onClick={focusManualAdd}>＋ Přidat položku</button>
           <button type="button" onClick={copyRichList}>▣ Kopírovat seznam</button>
           <button type="button" onClick={exportCsv}>⇩ Exportovat (CSV)</button>
           <button type="button" className={styles.mockDanger} onClick={clearAll}>Smazat vše</button>
         </div>
+        {shareStatus ? <span className={styles.mockInlineStatus} role="status">{shareStatus}</span> : null}
         <div className={styles.mockTotalCard}>
           <span className={styles.mockTotalIcon}>🛒</span>
           <span><small>Celkem (odhad)</small><strong>{formatKcDetailed(totalPay)}</strong></span>
         </div>
       </section>
-
-      {entries.length > 0 ? (
-        <div className={styles.mockToolbar}>
-          <button
-            type="button"
-            className={buyOnly ? `${styles.mockFilter} ${styles.mockFilterOn}` : styles.mockFilter}
-            onClick={() => setBuyOnly((value) => !value)}
-            aria-pressed={buyOnly}
-          >
-            Jen „dává smysl řešit“
-          </button>
-          <button type="button" className={styles.mockShareAction} onClick={shareList}>Sdílet seznam</button>
-          {shareStatus ? <span role="status">{shareStatus}</span> : null}
-        </div>
-      ) : null}
 
       {lastRemoved ? (
         <div className={styles.undoBar} role="status">
@@ -329,8 +323,8 @@ export function ShoppingListClient({
         <div className={styles.mockSummaryTotal}>Celková cena (odhad): <strong>{formatKcDetailed(totalPay)}</strong></div>
       </section>
 
-      <form className={styles.mockAddPanel} onSubmit={submitManual} noValidate>
-        <input value={manualName} onChange={(e) => setManualName(e.target.value)} placeholder="Vlastní položka, např. Mléko" />
+      <form id="shopping-list-add" className={styles.mockAddPanel} onSubmit={submitManual} noValidate>
+        <input ref={manualNameRef} value={manualName} onChange={(e) => setManualName(e.target.value)} placeholder="Vlastní položka, např. Mléko" />
         <input value={manualCategory} onChange={(e) => setManualCategory(e.target.value)} placeholder="Kategorie (volitelné)" />
         <button type="submit">Přidat položku</button>
         {manualError ? <p className={styles.formError} role="alert">{manualError}</p> : null}
@@ -506,6 +500,37 @@ export function ListEntryRow({
           {presentation.packaging ? (
             <p className={styles.itemPackaging}>{presentation.packaging}</p>
           ) : null}
+          {entry.type === "product" ? (
+            <details className={styles.matchPolicy} data-testid="substitution-policy">
+              <summary>Alternativy</summary>
+              <fieldset className={styles.matchPolicyFields}>
+                <legend>Pravidlo pro tuto položku</legend>
+                <label>
+                  <input type="radio" name={`match-mode-${entry.listKey}`} value="exact" checked={matchPolicy.mode === "exact"} onChange={() => changeMatchMode("exact")} />
+                  Pouze přesně tento produkt
+                </label>
+                <label>
+                  <input type="radio" name={`match-mode-${entry.listKey}`} value="comparable" checked={matchPolicy.mode === "comparable"} onChange={() => changeMatchMode("comparable")} />
+                  Stejný produkt v jiném obchodě
+                </label>
+                <label>
+                  <input type="radio" name={`match-mode-${entry.listKey}`} value="substitute" checked={matchPolicy.mode === "substitute"} onChange={() => changeMatchMode("substitute")} />
+                  Povolit bezpečnou alternativu
+                </label>
+                <div className={styles.matchPolicyOptions}>
+                  <label>
+                    <input type="checkbox" checked={matchPolicy.allowDifferentBrand} disabled={matchPolicy.mode !== "substitute"} onChange={(event) => onMatchPolicyChange({ ...matchPolicy, mode: "substitute", allowDifferentBrand: event.target.checked })} />
+                    Může být jiná značka
+                  </label>
+                  <label>
+                    <input type="checkbox" checked={matchPolicy.allowDifferentPackage} disabled={matchPolicy.mode !== "substitute"} onChange={(event) => onMatchPolicyChange({ ...matchPolicy, mode: "substitute", allowDifferentPackage: event.target.checked })} />
+                    Může být jiné balení
+                  </label>
+                </div>
+              </fieldset>
+              <p className={styles.matchPolicyHint}>Výchozí pravidlo značku ani balení nemění.</p>
+            </details>
+          ) : null}
         </div>
       </div>
       <div className={styles.offerFacts}>
@@ -521,8 +546,12 @@ export function ListEntryRow({
           ) : (
             <span className={styles.retailerLogoFallback} aria-hidden="true">—</span>
           )}
-          <strong>{best && card ? card.store : entry.storeName || "Bez přiřazené nabídky"}</strong>
-          <Link href="/poloha" className={styles.mapLink}>Zobrazit na mapě</Link>
+          <strong>{best && card ? card.store : entry.storeName || "Nabídka nenalezena"}</strong>
+          {best && card ? (
+            <Link href="/poloha" className={styles.mapLink}>Zobrazit na mapě</Link>
+          ) : (
+            <Link href={`/hledani?q=${encodeURIComponent(entry.label)}`} className={styles.mapLink}>Najít nabídku</Link>
+          )}
         </div>
         <p className={styles.validityLine}>
           {best ? `Platí ${formatDateCs(best.valid_from)}–${formatDateCs(best.valid_to)}` : "V aktuálních datech není doložená nabídka"}
@@ -611,80 +640,6 @@ export function ListEntryRow({
       <p className={`${styles.itemStatus} ${statusClass(status)}`}>
         {shortStatus}
       </p>
-      {entry.type === "product" ? (
-        <details className={styles.matchPolicy} data-testid="substitution-policy">
-          <summary>Jaké alternativy smí Šetřík použít?</summary>
-          <fieldset className={styles.matchPolicyFields}>
-            <legend>Pravidlo pro tuto položku</legend>
-            <label>
-              <input
-                type="radio"
-                name={`match-mode-${entry.listKey}`}
-                value="exact"
-                checked={matchPolicy.mode === "exact"}
-                onChange={() => changeMatchMode("exact")}
-              />
-              Pouze přesně tento produkt
-            </label>
-            <label>
-              <input
-                type="radio"
-                name={`match-mode-${entry.listKey}`}
-                value="comparable"
-                checked={matchPolicy.mode === "comparable"}
-                onChange={() => changeMatchMode("comparable")}
-              />
-              Stejný produkt v jiném obchodě
-            </label>
-            <label>
-              <input
-                type="radio"
-                name={`match-mode-${entry.listKey}`}
-                value="substitute"
-                checked={matchPolicy.mode === "substitute"}
-                onChange={() => changeMatchMode("substitute")}
-              />
-              Povolit bezpečnou alternativu
-            </label>
-            <div className={styles.matchPolicyOptions}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={matchPolicy.allowDifferentBrand}
-                  disabled={matchPolicy.mode !== "substitute"}
-                  onChange={(event) =>
-                    onMatchPolicyChange({
-                      ...matchPolicy,
-                      mode: "substitute",
-                      allowDifferentBrand: event.target.checked,
-                    })
-                  }
-                />
-                Může být jiná značka
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={matchPolicy.allowDifferentPackage}
-                  disabled={matchPolicy.mode !== "substitute"}
-                  onChange={(event) =>
-                    onMatchPolicyChange({
-                      ...matchPolicy,
-                      mode: "substitute",
-                      allowDifferentPackage: event.target.checked,
-                    })
-                  }
-                />
-                Může být jiné balení
-              </label>
-            </div>
-          </fieldset>
-          <p className={styles.matchPolicyHint}>
-            Výchozí pravidlo značku ani balení nemění. Každou změnu přihlášeného
-            uživatele ukládáme a auditujeme.
-          </p>
-        </details>
-      ) : null}
       <div className={styles.itemActions}>
         {entry.type === "manual" ? (
           <button
