@@ -220,8 +220,8 @@ export function ShoppingListClient({
   const topStore = [...stores.entries()].sort((a, b) => b[1] - a[1])[0];
 
   return (
-    <div className={`${styles.page} ${styles.shoppingPageExact}`}>
-      <header className={styles.exactTopbar}>
+    <div className={`${styles.page} ${styles.shoppingPageExact}`} data-testid="shopping-list-exact-shell">
+      <header className={styles.exactTopbar} data-testid="shopping-list-topbar">
         <Link href="/" className={styles.exactBrand} aria-label="Šetřík – domů">
           <span className={styles.exactBrandMark}>✦</span>
           <span><strong>Šetřík</strong><small>Chytré nákupy. Větší úspory.</small></span>
@@ -240,7 +240,7 @@ export function ShoppingListClient({
           <Link href="/prihlaseni">◯ Můj účet⌄</Link>
         </div>
       </header>
-      <nav className={styles.exactNav} aria-label="Nákupní navigace">
+      <nav className={styles.exactNav} aria-label="Nákupní navigace" data-testid="shopping-list-nav">
         <Link href="/akce">％ Akce</Link>
         <Link href="/letaky">▤ Letáky</Link>
         <Link href="/obchody">⌖ Obchody</Link>
@@ -293,7 +293,7 @@ export function ShoppingListClient({
         </div>
       ) : null}
 
-      <div className={styles.mockTableHead} aria-hidden="true">
+      <div className={styles.mockTableHead} aria-hidden="true" data-testid="shopping-list-columns">
         <span>Produkt</span><span>Obchod</span><span>Akční nabídka</span>
         <span>Množství</span><span>Celkem</span><span />
       </div>
