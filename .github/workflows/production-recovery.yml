@@ -6,6 +6,7 @@ on:
     paths:
       - "wrangler.jsonc"
       - "src/lib/productionTrafficStop.ts"
+      - "src/app/api/health/**"
       - "src/lib/productionTrafficStop.test.ts"
       - "src/lib/supabaseEnv.ts"
       - "src/lib/supabaseEnv.test.ts"
