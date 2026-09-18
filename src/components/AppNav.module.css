@@ -15,6 +15,11 @@
   padding: calc(10px + env(safe-area-inset-top, 0)) 34px 10px;
 }
 
+.brand {
+  color: #0f172a;
+  text-decoration: none;
+}
+
 .brandWrap {
   flex: 0 0 auto;
   min-width: 272px;
@@ -212,4 +217,27 @@
 
 @media (prefers-color-scheme: dark) {
   .wrap { background:#fff; }
+}
+
+
+@media (max-width: 520px) {
+  .topRow {
+    gap: .5rem;
+    padding-inline: 12px;
+  }
+  .brandWrap {
+    min-width: 0;
+  }
+  .brandText strong {
+    font-size: 20px;
+  }
+  .search {
+    order: 4;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .nav {
+    padding-inline: 12px;
+    gap: 20px;
+  }
 }
