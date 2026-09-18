@@ -27,7 +27,7 @@ export async function GET() {
   try {
     const { error } = await getSupabase()
       .from("offers_visible")
-      .select("id", { head: true, count: "exact" })
+      .select("id")
       .limit(1);
 
     if (error) {
