@@ -40,8 +40,8 @@ describe("leaflet-only /akce source contract", () => {
     expect(isLeafletOffer({ source_type: null })).toBe(false);
   });
 
-  it("falls back to the public catalog when no leaflet rows survive", () => {
-    expect(shouldFallbackToPublicAkceCatalog([])).toBe(true);
+  it("never falls back to test or general catalog rows", () => {
+    expect(shouldFallbackToPublicAkceCatalog([])).toBe(false);
     expect(
       shouldFallbackToPublicAkceCatalog([
         { id: "42", source_type: "leaflet" } as OfferRow,
@@ -50,7 +50,7 @@ describe("leaflet-only /akce source contract", () => {
   });
 });
 
-describe("leaflet-only /akce empty-catalog fallback", () => {
+describe("leaflet-only /akce empty catalog", () => {
   beforeEach(() => {
     loadAkceOffersPage.mockReset();
     vi.stubGlobal(
@@ -66,7 +66,7 @@ describe("leaflet-only /akce empty-catalog fallback", () => {
     vi.unstubAllGlobals();
   });
 
-  it("loads the public catalog instead of baking an empty /akce page", async () => {
+  it("returns a valid empty result without loading the public catalog", async () => {
     loadAkceOffersPage.mockResolvedValue({
       offers: [
         {
@@ -94,11 +94,8 @@ describe("leaflet-only /akce empty-catalog fallback", () => {
     expect(fetchMock).toHaveBeenCalled();
     const leafletRequest = String(fetchMock.mock.calls[0]?.[0]);
     expect(leafletRequest).toContain("/rest/v1/rpc/get_active_leaflet_offers");
-    expect(loadAkceOffersPage).toHaveBeenCalledWith(
-      DEFAULT_AKCE_FILTERS,
-      "2026-09-04",
-    );
-    expect(result.offers).toHaveLength(1);
-    expect(result.offers[0]?.id).toBe("307");
+    expect(loadAkceOffersPage).not.toHaveBeenCalled();
+    expect(result.offers).toHaveLength(0);
+    expect(result.total).toBe(0);
   });
 });
