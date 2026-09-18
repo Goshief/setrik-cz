@@ -2399,3 +2399,8 @@
   .mockMetrics,.mockScenarios { grid-template-columns:1fr; }
   .mockEsterka,.mockPremium { align-items:flex-start; flex-direction:column; }
 }
+
+.mockRows .itemRowTotal { flex-direction:column; gap:3px; font-size:13px; }
+.mockRows .itemRowTotal::first-line { font-size:13px; }
+.mockRows .itemRowTotal strong { font-size:14px; color:#0f172a; }
+.mockRows .itemUnitMini { font-size:11px; color:#667085; font-weight:600; }
