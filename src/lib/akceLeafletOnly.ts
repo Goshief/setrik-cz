@@ -37,15 +37,13 @@ export function isLeafletOffer(row: Pick<OfferRow, "source_type">): boolean {
 }
 
 /**
- * Production still labels the public grocery catalog as source_type=test
- * (canonical leaflet rows are currently 0). Prefer leaflet when it exists,
- * otherwise keep /akce populated from the public visible catalog so the
- * prerendered page is not baked empty.
+ * /akce is a leaflet-only surface. Never substitute test, seed, e-shop, or
+ * ordinary catalog rows when no validated leaflet is currently active.
  */
 export function shouldFallbackToPublicAkceCatalog(
-  leafletPublicOffers: OfferRow[],
+  _leafletPublicOffers: OfferRow[],
 ): boolean {
-  return leafletPublicOffers.length === 0;
+  return false;
 }
 
 export function buildLeafletOffersEndpoint(supabaseUrl: string): URL {
