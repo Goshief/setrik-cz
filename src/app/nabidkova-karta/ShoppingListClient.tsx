@@ -220,7 +220,35 @@ export function ShoppingListClient({
   const topStore = [...stores.entries()].sort((a, b) => b[1] - a[1])[0];
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${styles.shoppingPageExact}`}>
+      <header className={styles.exactTopbar}>
+        <Link href="/" className={styles.exactBrand} aria-label="Šetřík – domů">
+          <span className={styles.exactBrandMark}>✦</span>
+          <span><strong>Šetřík</strong><small>Chytré nákupy. Větší úspory.</small></span>
+        </Link>
+        <form className={styles.exactSearch} action="/akce" method="get" role="search">
+          <input name="q" type="search" placeholder="Hledejte produkty, kategorie nebo obchody…" aria-label="Hledat produkty, kategorie nebo obchody" />
+          <button type="submit" aria-label="Hledat">⌕</button>
+        </form>
+        <Link href="/poloha" className={styles.exactLocation}>
+          <span className={styles.exactLocationIcon}>●</span>
+          <span><strong>Praha⌄</strong><small>Změnit polohu</small></span>
+        </Link>
+        <div className={styles.exactTopLinks}>
+          <Link href="/oblibene">♡ Oblíbené</Link>
+          <Link href="/muj-nakupni-seznam">☷ Seznamy</Link>
+          <Link href="/prihlaseni">◯ Můj účet⌄</Link>
+        </div>
+      </header>
+      <nav className={styles.exactNav} aria-label="Nákupní navigace">
+        <Link href="/akce">％ Akce</Link>
+        <Link href="/letaky">▤ Letáky</Link>
+        <Link href="/obchody">⌖ Obchody</Link>
+        <Link href="/kategorie">▦ Kategorie</Link>
+        <Link href="/muj-nakupni-seznam" className={styles.exactNavActive}>🛒 Nákupní seznam</Link>
+        <Link href="/poloha">⬡ Mapa výhod</Link>
+      </nav>
+      <div className={styles.exactBody}>
       <section className={styles.mockTitlebar}>
         <div className={styles.mockTitleCopy}>
           <div className={styles.mockTitleLine}>
@@ -350,6 +378,11 @@ export function ShoppingListClient({
       <p className={styles.mockFineprint}>
         Údaje vycházejí z dostupných letákových dat a podmínek akcí. Mohou se lišit podle konkrétní prodejny, času nákupu, věrnostních programů a dostupnosti. U konkrétních položek zůstávají bezpečná pravidla alternativ.
       </p>
+      <div className={styles.exactFooterLine}>
+        <b>Podmínky užívání</b><br />
+        Služba Šetřík zobrazuje orientační přehledy z letákových dat. Úplné znění práv a povinností je v dokumentu <Link href="/podminky">Podmínky užívání</Link>.
+      </div>
+      </div>
     </div>
   );
 }
