@@ -887,7 +887,10 @@ export function ListEntryRow({
         {shortStatus}
       </p>
       {best && card ? (
-        <p className={styles.itemStore}>{storeLocalityLine(best, card)}</p>
+        <p className={styles.itemStore}>
+          <span>Obchod</span>
+          <strong>{storeLocalityLine(best, card)}</strong>
+        </p>
       ) : (
         <p className={styles.noMatch}>V aktuálních datech žádná shoda</p>
       )}
