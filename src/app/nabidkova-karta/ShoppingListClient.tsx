@@ -559,7 +559,7 @@ export function ListEntryRow({
         {pay != null ? (
           <p className={styles.itemRowTotal}>
             <span className={styles.itemUnitMini}>{formatKcDetailed(pay)} / ks</span>
-            <strong>{formatKcDetailed(pay * entry.quantity)}</strong>
+            <strong>{formatKcDetailed(pay * entry.quantity)} celkem</strong>
           </p>
         ) : (
           <p className={styles.itemRowTotal}><strong>{entry.quantity} ks</strong></p>
