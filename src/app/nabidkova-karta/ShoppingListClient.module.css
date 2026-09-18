@@ -2516,3 +2516,194 @@
 @media (max-width: 620px) {
   .page { width: 100%; }
 }
+
+
+/* === Exact standalone shell for /muj-nakupni-seznam === */
+.shoppingPageExact {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 96px;
+  background: #f6f8fb;
+}
+:global(body):has(.shoppingPageExact) > :global(header) {
+  display: none !important;
+}
+:global(body):has(.shoppingPageExact) > :global(main) {
+  display: block !important;
+}
+.exactTopbar {
+  min-height: 74px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 34px;
+  background: #fff;
+  border-bottom: 1px solid #edf0f3;
+  position: sticky;
+  top: 0;
+  z-index: 45;
+}
+.exactBrand {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:280px;
+  text-decoration:none;
+  color:#0f172a;
+}
+.exactBrandMark {
+  width:44px;
+  height:44px;
+  border-radius:14px;
+  background:#34b957;
+  color:#fff;
+  display:grid;
+  place-items:center;
+  font-size:24px;
+  box-shadow:inset 0 0 0 6px #eaf8ef;
+}
+.exactBrand>span:last-child {
+  display:grid;
+  line-height:1.05;
+}
+.exactBrand strong {
+  font-size:25px;
+  font-weight:900;
+  letter-spacing:-.7px;
+}
+.exactBrand small {
+  margin-top:5px;
+  color:#667085;
+  font-size:12px;
+}
+.exactSearch {
+  flex:1;
+  max-width:680px;
+  position:relative;
+}
+.exactSearch input {
+  width:100%;
+  min-height:48px;
+  border:1px solid #d9e1ea;
+  border-radius:12px;
+  padding:0 52px 0 16px;
+  background:#fbfcfe;
+}
+.exactSearch button {
+  position:absolute;
+  right:6px;
+  top:6px;
+  width:36px;
+  height:36px;
+  border:0;
+  border-radius:9px;
+  background:#fff;
+  color:#344054;
+  font-size:18px;
+}
+.exactLocation {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  color:#0f172a;
+  text-decoration:none;
+  white-space:nowrap;
+}
+.exactLocationIcon {
+  width:38px;
+  height:38px;
+  border-radius:12px;
+  background:#ecfdf3;
+  color:#159447;
+  display:grid;
+  place-items:center;
+}
+.exactLocation>span:last-child {
+  display:grid;
+}
+.exactLocation strong { font-size:14px; }
+.exactLocation small { color:#98a2b3; font-size:12px; margin-top:2px; }
+.exactTopLinks {
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  gap:20px;
+}
+.exactTopLinks a {
+  color:#344054;
+  font-size:14px;
+  text-decoration:none;
+  white-space:nowrap;
+}
+.exactTopLinks a:last-child {
+  padding-left:20px;
+  border-left:1px solid #e5e7eb;
+  font-weight:700;
+}
+.exactNav {
+  min-height:54px;
+  display:flex;
+  align-items:center;
+  gap:34px;
+  padding:0 34px;
+  overflow-x:auto;
+  background:#fff;
+  border-bottom:1px solid #e9edf1;
+  position:sticky;
+  top:74px;
+  z-index:44;
+}
+.exactNav a {
+  flex:0 0 auto;
+  min-height:54px;
+  display:inline-flex;
+  align-items:center;
+  color:#344054;
+  text-decoration:none;
+  font-size:14px;
+  font-weight:600;
+  border-bottom:3px solid transparent;
+}
+.exactNav .exactNavActive {
+  color:#0d7a3b;
+  font-weight:800;
+  border-bottom-color:#159447;
+}
+.exactBody {
+  width:min(1580px, calc(100% - 56px));
+  margin:0 auto;
+  padding:26px 0 0;
+}
+.exactFooterLine {
+  margin-top:18px;
+  padding-top:14px;
+  border-top:1px solid #e7ebf0;
+  font-size:11px;
+  color:#667085;
+}
+.exactFooterLine a {
+  color:#475467;
+}
+.shoppingPageExact .page {
+  width:100%;
+}
+@media (max-width: 1180px) {
+  .exactTopLinks { display:none; }
+  .exactBrand { min-width:auto; }
+}
+@media (max-width: 900px) {
+  .exactTopbar { gap:12px; padding:10px 18px; }
+  .exactBrand small { display:none; }
+  .exactLocation>span:last-child { display:none; }
+  .exactNav { top:74px; padding:0 18px; gap:24px; }
+  .exactBody { width:calc(100% - 20px); }
+}
+@media (max-width: 680px) {
+  .exactTopbar { flex-wrap:wrap; }
+  .exactSearch { order:3; flex:1 1 100%; max-width:none; }
+  .exactLocation { margin-left:auto; }
+  .exactNav { top:122px; min-height:48px; }
+  .exactNav a { min-height:48px; font-size:13px; }
+  .exactBody { padding-top:18px; }
+}
