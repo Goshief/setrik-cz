@@ -23,10 +23,12 @@
 .layoutShell {
   display: grid;
   grid-template-columns:
-    minmax(260px, 0.9fr)
-    minmax(520px, 1.8fr)
-    minmax(300px, 0.9fr);
-  grid-template-areas: "hero main shopping";
+    minmax(260px, 0.75fr)
+    minmax(520px, 1.55fr)
+    minmax(320px, 1fr);
+  grid-template-areas:
+    "hero main main"
+    "hero shopping shopping";
   gap: clamp(1rem, 1.5vw, 1.5rem);
   align-items: start;
 }
@@ -51,12 +53,9 @@
 
 .shoppingColumn {
   grid-area: shopping;
-  position: sticky;
-  top: 5.5rem;
-  max-height: calc(100vh - 7rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+  position: static;
+  max-height: none;
+  overflow: visible;
 }
 
 .heroBenefit {
@@ -118,48 +117,47 @@
   color: #1d4ed8;
 }
 
+.shoppingColumn .manualForm {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: end;
+}
+
+.shoppingColumn .manualForm .formError {
+  grid-column: 1 / -1;
+}
+
 .shoppingColumn .controls,
 .shoppingColumn .toggleRow {
-  align-items: stretch;
+  align-items: center;
 }
 
 .shoppingColumn .toggleRow {
-  width: 100%;
-  flex-direction: column;
+  width: auto;
+  flex-direction: row;
 }
 
 .shoppingColumn .segment,
 .shoppingColumn .copyBtn {
-  width: 100%;
-}
-
-.shoppingColumn .segBtn {
-  flex: 1 1 50%;
+  width: auto;
 }
 
 .shoppingColumn .itemPriceGrid {
-  grid-template-columns: 1fr;
-  gap: 0.5rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .shoppingColumn .itemQuantityRow {
-  align-items: stretch;
-  flex-direction: column;
-}
-
-.shoppingColumn .quantityControl {
-  align-self: flex-start;
+  align-items: center;
+  flex-direction: row;
 }
 
 .shoppingColumn .itemActions {
-  justify-content: stretch;
+  justify-content: flex-end;
 }
 
 .shoppingColumn .itemLinkDetail,
 .shoppingColumn .itemBtnRemove {
   display: inline-flex;
-  flex: 1 1 7rem;
-  min-height: 42px;
+  min-height: 40px;
   align-items: center;
   justify-content: center;
 }
@@ -890,11 +888,11 @@
   align-items: center;
 }
 
-.itemImage,
+ .itemImage,
 .itemImageFallback {
   flex: 0 0 auto;
-  width: 48px;
-  height: 48px;
+  width: 88px;
+  height: 88px;
   border: 1px solid #e5e7eb;
   border-radius: 11px;
   background: #f8fafc;
@@ -971,9 +969,29 @@
 }
 
 .itemStore {
-  margin: 0;
-  font-size: 0.78rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  margin: 0.2rem 0 0;
+  padding: 0.38rem 0.6rem;
+  border: 1px solid #bbf7d0;
+  border-radius: 999px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 0.8rem;
+}
+
+.itemStore span {
   color: #64748b;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.itemStore strong {
+  font-weight: 900;
 }
 
 .itemMicro {
@@ -1342,9 +1360,13 @@
   list-style: none;
   margin: 0;
   padding: 0 0.75rem 0.8rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0.75rem;
+}
+
+.groupList .itemCard {
+  height: 100%;
 }
 
 .badge {
@@ -1516,17 +1538,11 @@
 
 @media (max-width: 1199px) {
   .layoutShell {
-    grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.5fr);
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "main main"
-      "hero shopping";
-  }
-
-  .shoppingColumn {
-    position: static;
-    max-height: none;
-    overflow-y: visible;
-    scrollbar-gutter: auto;
+      "main"
+      "shopping"
+      "hero";
   }
 }
 
@@ -1589,6 +1605,20 @@
   .copyBtn,
   .pill {
     min-height: 44px;
+  }
+
+  .shoppingColumn .manualForm {
+    grid-template-columns: 1fr;
+  }
+
+  .groupList {
+    grid-template-columns: 1fr;
+  }
+
+  .itemImage,
+  .itemImageFallback {
+    width: 72px;
+    height: 72px;
   }
 
   .itemPriceGrid {
