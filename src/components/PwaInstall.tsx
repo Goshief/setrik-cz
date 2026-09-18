@@ -49,20 +49,20 @@ export function PwaInstall() {
       style={{
         position: "fixed",
         right: 16,
-        bottom: 16,
+        bottom: 74,
         zIndex: 60,
-        border: 0,
         borderRadius: 999,
         padding: "11px 16px",
-        background: "#0f7b2a",
-        color: "#fff",
+        background: "#fff",
+        color: "#0f7b2a",
+        border: "1px solid rgba(15, 123, 42, .28)",
         fontWeight: 800,
-        boxShadow: "0 8px 24px rgba(15, 23, 42, .18)",
+        boxShadow: "0 10px 28px rgba(15, 23, 42, .12)",
         cursor: "pointer",
       }}
-      aria-label="Nainstalovat Šetřík do zařízení"
+      aria-label="Instalovat aplikaci Šetřík"
     >
-      Nainstalovat Šetřík
+      Instalovat aplikaci
     </button>
   );
 }

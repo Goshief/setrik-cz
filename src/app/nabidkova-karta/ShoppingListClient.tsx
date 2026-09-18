@@ -45,6 +45,8 @@ import {
   shoppingListCsv,
 } from "@/lib/shoppingListExchange";
 import { todayYmdInPrague } from "@/lib/pragueDate";
+import { formatDateCs } from "@/lib/offerDisplay";
+import { getApprovedLogoPath } from "@/lib/retailerBranding";
 import { useShoppingListOffers } from "@/hooks/useShoppingListOffers";
 
 type Props = {
@@ -385,6 +387,20 @@ export function ShoppingListClient({
           className={`${styles.layoutPanel} ${styles.shoppingColumn}`}
           aria-label="Nákupní seznam"
         >
+          <header className={styles.shoppingHeader}>
+            <div>
+              <p className={styles.shoppingEyebrow}>Můj nákup</p>
+              <h1 className={styles.shoppingTitle}>Nákupní seznam</h1>
+              <p className={styles.shoppingLead}>
+                Přehledně na jednom místě: konkrétní produkt, obchod, platnost akce,
+                běžná i akční cena, úspora a množství.
+              </p>
+            </div>
+            <div className={styles.shoppingHeaderActions}>
+              <Link href="/hledani" className={styles.shoppingHeaderLink}>+ Přidat z nabídek</Link>
+              <Link href="/poloha" className={styles.shoppingHeaderLinkSecondary}>Upravit polohu</Link>
+            </div>
+          </header>
 
       <form className={styles.manualForm} onSubmit={submitManual} noValidate>
         <label>
@@ -811,26 +827,42 @@ export function ListEntryRow({
         </div>
       </div>
       {best && card ? (
-        <div className={styles.itemPriceGrid}>
-          <div>
-            <div className={styles.itemPriceLabel}>Cena dnes / ks</div>
-            <div className={styles.itemPriceValue}>
-              {shelf != null ? formatKc(shelf) : "—"}
-            </div>
+        <div className={styles.offerFacts}>
+          <div className={styles.retailerLine}>
+            {retailerLogoPath(best, card) ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={retailerLogoPath(best, card) ?? undefined}
+                alt=""
+                className={styles.retailerLogo}
+                aria-hidden="true"
+              />
+            ) : null}
+            <strong>{card.store}</strong>
+            <Link href="/poloha" className={styles.mapLink}>Zobrazit na mapě</Link>
           </div>
-          <div>
-            <div className={styles.itemPriceLabel}>Platba / ks</div>
-            <div className={styles.itemPriceValue}>
-              {pay != null ? formatKc(pay) : "—"}
-            </div>
-          </div>
-          <div>
-            <div className={styles.itemPriceLabel}>Rozdíl / ks</div>
-            <div
-              className={`${styles.itemPriceValue} ${diff != null && diff > 0 ? styles.itemDiffNeg : ""}`}
-            >
-              {diff != null && diff > 0 ? `−${formatKc(diff)}` : "—"}
-            </div>
+          <p className={styles.validityLine}>
+            Platí {formatDateCs(best.valid_from)}–{formatDateCs(best.valid_to)}
+          </p>
+          <div className={styles.promoPriceBlock}>
+            <span className={styles.promoLabel}>Akční cena</span>
+            <strong className={styles.promoPrice}>{pay != null ? formatKcDetailed(pay) : "—"}</strong>
+            {shelf != null && pay != null && shelf > pay ? (
+              <span className={styles.regularPrice}>Běžně <s>{formatKcDetailed(shelf)}</s></span>
+            ) : null}
+            {diff != null && diff > 0 && shelf != null ? (
+              <strong className={styles.savingsLine}>
+                Ušetříte {formatKcDetailed(diff)} ({Math.round((diff / shelf) * 100)} %)
+              </strong>
+            ) : null}
+            {unitPriceText(best) ? (
+              <span className={styles.unitPriceLine}>{unitPriceText(best)}</span>
+            ) : null}
+            {diff != null && diff > 0 && shelf != null ? (
+              <span className={styles.discountNote}>
+                Sleva {Math.round((diff / shelf) * 100)} % proti běžné ceně v letáku
+              </span>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -1049,6 +1081,32 @@ function statusClass(status: ProductCardData["status"]): string {
     default:
       return styles.statusNotWorth;
   }
+}
+
+function retailerIdFromOffer(offer: OfferRow, card: ProductCardData): string {
+  const raw = String(offer.store_id ?? "").trim().toLowerCase();
+  if (getApprovedLogoPath(raw)) return raw;
+  const name = card.store.toLowerCase();
+  for (const id of ["albert", "billa", "lidl", "kaufland", "penny", "tesco", "globus", "dm", "rossmann", "teta"]) {
+    if (name.includes(id)) return id;
+  }
+  return raw;
+}
+
+function retailerLogoPath(offer: OfferRow, card: ProductCardData): string | null {
+  const retailerId = retailerIdFromOffer(offer, card);
+  return getApprovedLogoPath(retailerId);
+}
+
+function unitPriceText(offer: OfferRow): string | null {
+  const value = Number(offer.unit_price_value);
+  const unit = String(offer.unit_price_unit ?? "").trim();
+  if (!Number.isFinite(value) || value <= 0 || !unit) return null;
+  const normalizedUnit = unit
+    .replace(/^kč\s*/i, "")
+    .replace(/^\/\s*/, "")
+    .trim();
+  return `${formatKcDetailed(value)} / ${normalizedUnit || "jednotku"}`;
 }
 
 function storeLocalityLine(offer: OfferRow, card: ProductCardData): string {

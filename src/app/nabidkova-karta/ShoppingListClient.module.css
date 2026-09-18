@@ -1718,3 +1718,444 @@
   font-size: 0.74rem;
   line-height: 1.4;
 }
+
+
+/* === 2026 shopping-list redesign: approved full-width direction === */
+.layoutShell {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "shopping"
+    "main"
+    "hero";
+  gap: 1rem;
+}
+
+.shoppingColumn {
+  padding: clamp(1.1rem, 2vw, 1.7rem);
+}
+
+.shoppingHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.shoppingEyebrow {
+  margin: 0 0 0.25rem;
+  color: #15803d;
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.shoppingTitle {
+  margin: 0;
+  color: #0f172a;
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.shoppingLead {
+  max-width: 760px;
+  margin: 0.55rem 0 0;
+  color: #64748b;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.shoppingHeaderActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
+
+.shoppingHeaderLink,
+.shoppingHeaderLinkSecondary {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 0.9rem;
+  border-radius: 11px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.shoppingHeaderLink {
+  border: 1px solid #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+.shoppingHeaderLinkSecondary {
+  border: 1px solid #dbe3ef;
+  background: #fff;
+  color: #334155;
+}
+
+.shoppingColumn .manualForm {
+  margin-bottom: 0.8rem;
+  border-color: #e8edf3;
+  background: #fbfcfe;
+}
+
+.shoppingColumn .controls {
+  margin-bottom: 1rem;
+  border-color: #e8edf3;
+  box-shadow: none;
+}
+
+.group {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+  background: transparent;
+}
+
+.groupSummary {
+  margin: 0.15rem 0 0.55rem;
+  padding: 0.4rem 0.15rem;
+  color: #334155;
+}
+
+.groupList {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+  padding: 0 0 0.9rem;
+}
+
+.itemCard {
+  display: grid;
+  grid-template-columns:
+    minmax(300px, 1.35fr)
+    minmax(280px, 1.05fr)
+    minmax(210px, 0.7fr);
+  grid-template-rows: auto auto auto auto;
+  gap: 0.5rem 1.2rem;
+  align-items: center;
+  padding: 1.05rem 1.1rem;
+  border: 1px solid #e6ebf1;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(15, 23, 42, 0.04);
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    border-color 160ms ease;
+}
+
+.itemCard:hover {
+  z-index: 2;
+  transform: translateY(-2px) scale(1.006);
+  border-color: #cbd5e1;
+  box-shadow: 0 16px 34px rgba(15, 23, 42, 0.11);
+}
+
+.itemCardTop {
+  grid-column: 1;
+  grid-row: 1 / span 4;
+  gap: 0.8rem;
+  align-items: center;
+}
+
+.itemImage,
+.itemImageFallback {
+  width: 112px;
+  height: 112px;
+  border-radius: 13px;
+  background: #f8fafc;
+}
+
+.itemCardTitle {
+  margin-top: 0.1rem;
+  font-size: 1.02rem;
+  line-height: 1.28;
+}
+
+.itemPackaging {
+  margin-top: 0.28rem;
+  font-size: 0.82rem;
+}
+
+.offerFacts {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  min-width: 0;
+  padding: 0.1rem 0;
+}
+
+.retailerLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-height: 30px;
+  color: #0f172a;
+  font-size: 0.88rem;
+}
+
+.retailerLogo {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.mapLink {
+  margin-left: 0.2rem;
+  color: #2563eb;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.mapLink:hover {
+  text-decoration: underline;
+}
+
+.validityLine {
+  margin: 0.25rem 0 0;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.promoPriceBlock {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.16rem 0.55rem;
+  align-items: baseline;
+  margin-top: 0.45rem;
+}
+
+.promoLabel {
+  grid-column: 1 / -1;
+  color: #15803d;
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.promoPrice {
+  color: #dc2626;
+  font-size: 1.35rem;
+  font-weight: 950;
+  line-height: 1.05;
+}
+
+.regularPrice {
+  color: #64748b;
+  font-size: 0.78rem;
+}
+
+.savingsLine {
+  grid-column: 1 / -1;
+  margin-top: 0.16rem;
+  color: #15803d;
+  font-size: 0.8rem;
+}
+
+.unitPriceLine,
+.discountNote {
+  grid-column: 1 / -1;
+  color: #64748b;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.discountNote {
+  color: #475569;
+}
+
+.itemQuantityRow {
+  grid-column: 3;
+  grid-row: 1;
+  margin: 0;
+  align-self: start;
+}
+
+.itemStatus {
+  grid-column: 3;
+  grid-row: 2;
+  margin: 0;
+}
+
+.itemStore {
+  grid-column: 3;
+  grid-row: 3;
+  margin: 0;
+  padding: 0.35rem 0.55rem;
+  border-color: #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+}
+
+.itemStore span {
+  display: none;
+}
+
+.itemActions {
+  grid-column: 3;
+  grid-row: 4;
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+  justify-content: flex-start;
+}
+
+.matchPolicy {
+  grid-column: 1 / -1;
+  margin-top: 0.2rem;
+}
+
+.noMatch {
+  grid-column: 2;
+}
+
+.summaryCards {
+  margin-bottom: 1rem;
+}
+
+.mainColumn,
+.heroColumn {
+  box-shadow: none;
+}
+
+.heroColumn {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+  background: #fbfcfe;
+}
+
+.heroBenefit,
+.heroTitle,
+.heroDescription {
+  grid-column: 1;
+}
+
+.heroTitle {
+  margin: 0.45rem 0 0.2rem;
+  font-size: clamp(1.5rem, 2.2vw, 2.2rem);
+}
+
+.heroDescription {
+  max-width: 760px;
+}
+
+.heroActions {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  margin: 0;
+  min-width: 220px;
+}
+
+@media (max-width: 980px) {
+  .shoppingHeader {
+    flex-direction: column;
+  }
+
+  .shoppingHeaderActions {
+    justify-content: flex-start;
+  }
+
+  .itemCard {
+    grid-template-columns: minmax(0, 1fr) minmax(230px, 0.8fr);
+  }
+
+  .itemCardTop {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .offerFacts {
+    grid-column: 1;
+    grid-row: 3 / span 3;
+    padding-left: 2.2rem;
+  }
+
+  .itemQuantityRow,
+  .itemStatus,
+  .itemStore,
+  .itemActions {
+    grid-column: 2;
+  }
+
+  .matchPolicy {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding-inline: 0.75rem;
+  }
+
+  .shoppingColumn {
+    padding: 0.9rem;
+  }
+
+  .shoppingHeaderActions,
+  .shoppingHeaderLink,
+  .shoppingHeaderLinkSecondary {
+    width: 100%;
+  }
+
+  .itemCard {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+    padding: 0.85rem;
+  }
+
+  .itemCard:hover {
+    transform: translateY(-1px);
+  }
+
+  .itemCardTop,
+  .offerFacts,
+  .itemQuantityRow,
+  .itemStatus,
+  .itemStore,
+  .itemActions,
+  .matchPolicy,
+  .noMatch {
+    grid-column: auto;
+    grid-row: auto;
+    padding-left: 0;
+  }
+
+  .itemImage,
+  .itemImageFallback {
+    width: 82px;
+    height: 82px;
+  }
+
+  .itemQuantityRow {
+    align-items: flex-start;
+  }
+
+  .itemActions {
+    justify-content: stretch;
+  }
+
+  .heroColumn {
+    display: block;
+  }
+
+  .heroActions {
+    margin-top: 1rem;
+    min-width: 0;
+  }
+}
