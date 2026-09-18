@@ -21,6 +21,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: a3ade7c4621e226f23fe0d3dae611ef6
       HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD: "1"
+      SETRIK_ALLOW_PRODUCTION_DEPLOY: "true"
     steps:
       - uses: actions/checkout@v4
       - name: Load public Supabase config from wrangler
