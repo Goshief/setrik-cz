@@ -451,7 +451,7 @@ export function ListEntryRow({
           </span>
         )}
         <div className={styles.itemCardHead}>
-          <span className={styles.badge}>Položka</span>
+          <span className={styles.badge}>{entry.category || groupLabelCategory(entry, offers)}</span>
           {editing && entry.type === "manual" ? (
             <div>
               <input
@@ -673,7 +673,7 @@ export function ListEntryRow({
           onClick={onRemove}
           aria-label={`Odebrat: ${titleLine}`}
         >
-          Odebrat
+          🗑
         </button>
       </div>
     </li>
