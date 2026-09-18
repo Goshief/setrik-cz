@@ -21,6 +21,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: a3ade7c4621e226f23fe0d3dae611ef6
       HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD: "1"
+      SETRIK_ALLOW_PRODUCTION_DEPLOY: "true"
     steps:
       - uses: actions/checkout@v4
       - name: Load public Supabase config from wrangler
@@ -83,6 +84,13 @@ jobs:
           require_text /tmp/list-live-body 'data-testid="shopping-list-topbar"' "Shopping list topbar missing"
           require_text /tmp/list-live-body 'data-testid="shopping-list-nav"' "Shopping list navigation missing"
           require_text /tmp/list-live-body 'data-testid="shopping-list-columns"' "Shopping list columns missing"
+          require_text /tmp/list-live-body "Oblíbené" "Shopping list exact top links missing"
+          require_text /tmp/list-live-body "Seznamy" "Shopping list exact list link missing"
+          require_text /tmp/list-live-body "Můj účet" "Shopping list exact account link missing"
+          require_text /tmp/list-live-body "Obchody" "Shopping list exact stores navigation missing"
+          require_text /tmp/list-live-body "Kategorie" "Shopping list exact categories navigation missing"
+          require_text /tmp/list-live-body "Instalovat aplikaci" "Shopping list install CTA missing"
+          require_text /tmp/list-live-body "Nákupní asistent" "Shopping assistant CTA missing"
           require_text /tmp/list-live-body "Akční nabídka" "Shopping list offer column missing"
           require_text /tmp/list-live-body "Přehled nákupu" "Shopping list insight section missing"
           require_text /tmp/list-live-body "Nejlevnější plán pro váš seznam" "Shopping plan block missing"
