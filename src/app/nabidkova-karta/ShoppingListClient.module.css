@@ -2711,3 +2711,316 @@
 :global(body):has(.shoppingPageExact) > :global(footer) {
   display: none !important;
 }
+
+
+/* === Final parity pass: reference HTML + clean fallbacks + mobile safety === */
+.mockInlineStatus {
+  align-self: center;
+  color: #0f7a3f;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.mockRows .itemCard {
+  position: relative;
+  overflow: visible;
+}
+
+.mockRows .itemCardHead {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.mockRows .retailerLine {
+  flex-wrap: wrap;
+  align-content: center;
+}
+
+.mockRows .retailerLine > strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mockRows .mapLink {
+  flex-basis: 100%;
+}
+
+.mockRows .promoPriceEmpty {
+  min-height: 112px;
+  padding-top: 26px;
+  border-right: 1px solid #edf0f3;
+  background: #fbfcfe;
+}
+
+.mockRows .promoPriceEmpty .offerEmptyNote {
+  max-width: 460px;
+}
+
+.mockRows .itemRowTotal {
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+}
+
+.mockRows .itemRowTotal strong {
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.mockRows .itemUnitMini {
+  color: #667085;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Substitution rules stay available without adding a full extra row. */
+.mockRows .matchPolicy {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  z-index: 5;
+  width: auto;
+  max-width: 100%;
+  margin-top: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.mockRows .matchPolicy summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  list-style: none;
+  cursor: pointer;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.mockRows .matchPolicy summary::-webkit-details-marker {
+  display: none;
+}
+
+.mockRows .matchPolicy summary::before {
+  content: "▾";
+  color: #94a3b8;
+  font-size: 9px;
+}
+
+.mockRows .matchPolicy[open] {
+  position: absolute;
+  left: 148px;
+  top: calc(100% - 8px);
+  width: min(340px, calc(100vw - 44px));
+  max-width: 340px;
+  margin-top: 0;
+  padding: 10px 12px;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 14px 34px rgba(15,23,42,.14);
+}
+
+.mockRows .matchPolicy[open] summary {
+  margin-bottom: 7px;
+}
+
+.mockRows .matchPolicyFields {
+  display: grid;
+  gap: 6px;
+}
+
+.mockRows .matchPolicyHint {
+  margin: 7px 0 0;
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+@media (max-width: 1250px) {
+  .mockTitlebar {
+    align-items: stretch;
+  }
+
+  .mockInlineStatus {
+    order: 4;
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  .mockRows .matchPolicy {
+    position: relative;
+    grid-column: auto;
+    grid-row: auto;
+    width: auto;
+    max-width: 100%;
+    margin-top: 7px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .mockRows .matchPolicy[open] {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 5px);
+    width: min(340px, calc(100vw - 48px));
+    max-width: 340px;
+    padding: 10px 12px;
+    border: 1px solid #dbeafe;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 14px 34px rgba(15,23,42,.14);
+  }
+
+  .mockRows .promoPriceEmpty {
+    border-right: 0;
+  }
+}
+
+@media (max-width: 680px) {
+  .exactTopbar {
+    position: relative;
+    top: auto;
+    min-height: 0;
+    padding: 10px 14px 12px;
+  }
+
+  .exactBrandMark {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+
+  .exactBrand strong {
+    font-size: 22px;
+  }
+
+  .exactSearch {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  .exactNav {
+    position: relative;
+    top: auto;
+    min-height: 48px;
+    padding: 0 14px;
+    gap: 22px;
+  }
+
+  .exactBody {
+    width: calc(100% - 20px);
+    padding-top: 18px;
+  }
+
+  .mockTitlebar {
+    gap: 12px;
+  }
+
+  .mockTitleCopy,
+  .mockTitleActions,
+  .mockTotalCard {
+    width: 100%;
+  }
+
+  .mockTitleActions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .mockTitleActions button,
+  .mockTitleActions a {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .mockTotalCard {
+    margin-left: 0;
+  }
+
+  .mockRows .promoPriceBlock {
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 12px;
+  }
+
+  .mockRows .discountNote {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .mockRows .promoPriceEmpty {
+    grid-template-columns: 1fr;
+  }
+
+  .mockRows .itemRowTotal {
+    text-align: left;
+    align-items: flex-start;
+    padding-inline: 16px;
+  }
+
+  .mockSummary > div:first-child {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .mockSaving {
+    margin-right: 0;
+  }
+
+  .mockInlineStatus {
+    order: 5;
+  }
+}
+
+@media (max-width: 420px) {
+  .exactBrand small,
+  .exactLocation > span:last-child {
+    display: none;
+  }
+
+  .exactLocationIcon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .mockTitleActions {
+    grid-template-columns: 1fr;
+  }
+
+  .mockTitleLine h1 {
+    font-size: 28px;
+  }
+
+  .mockCountPill {
+    padding: 7px 10px;
+  }
+
+  .mockRows .itemCardTop {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .mockRows .itemImage,
+  .mockRows .itemImageFallback {
+    width: 78px;
+    height: 64px;
+  }
+
+  .mockRows .retailerLine,
+  .mockRows .promoPriceBlock {
+    padding-inline: 12px;
+  }
+
+  .mockRows .matchPolicy[open] {
+    left: -90px;
+    width: min(320px, calc(100vw - 36px));
+  }
+}
