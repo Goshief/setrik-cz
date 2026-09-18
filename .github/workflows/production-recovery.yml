@@ -9,6 +9,8 @@ on:
       - "src/app/api/health/**"
       - "src/lib/akceLeafletOnly.ts"
       - "src/lib/akceLeafletOnly.test.ts"
+      - "src/app/nabidkova-karta/ShoppingListClient.tsx"
+      - "src/app/nabidkova-karta/ShoppingListClient.module.css"
       - "sql/20260918_repair_active_leaflet_rpc.sql"
       - "src/lib/productionTrafficStop.test.ts"
       - "src/lib/supabaseEnv.ts"
