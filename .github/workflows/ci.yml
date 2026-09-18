@@ -77,7 +77,7 @@ jobs:
           # Shopping-list release contract: verify the deployed production shell
           # before broader smoke tests so visual-parity regressions are visible even
           # if an unrelated route fails later in the suite.
-          fetch_until_text "https://setrik.cz/muj-nakupni-seznam" /tmp/list-live-body \
+          fetch_until_text "https://setrik-cz.klarka-konecna01.workers.dev/muj-nakupni-seznam" /tmp/list-live-body \
             'data-testid="shopping-list-exact-shell"' "Shopping list exact shell missing"
           require_text /tmp/list-live-body 'data-testid="shopping-list-topbar"' "Shopping list topbar missing"
           require_text /tmp/list-live-body 'data-testid="shopping-list-nav"' "Shopping list navigation missing"
@@ -89,7 +89,7 @@ jobs:
           list_api_code=$(curl --silent --show-error --location --max-time 60 \
             --header "Cache-Control: no-cache, no-store" \
             --output /tmp/list-api --write-out '%{http_code}' \
-            "https://setrik.cz/api/shopping-list/offers?__smoke=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}") || true
+            "https://setrik-cz.klarka-konecna01.workers.dev/api/shopping-list/offers?__smoke=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}") || true
           [[ "$list_api_code" == "200" ]] || { cat /tmp/list-api || true; fail "Shopping list offers API returned HTTP $list_api_code"; }
           jq -e '.offers | type == "array"' /tmp/list-api >/dev/null || \
             { cat /tmp/list-api; fail "Shopping list offers API returned invalid payload"; }
@@ -144,7 +144,7 @@ jobs:
             "https://setrik.cz/poloha"
             "https://setrik.cz/obchody"
             "https://setrik.cz/obchody/lidl"
-            "https://setrik.cz/muj-nakupni-seznam"
+            "https://setrik-cz.klarka-konecna01.workers.dev/muj-nakupni-seznam"
             "https://setrik.cz/plan-nakupu"
             "https://setrik.cz/zrnka"
             "https://setrik.cz/prihlaseni"
@@ -189,7 +189,7 @@ jobs:
           fetch_until_text "https://setrik.cz/obchody" /tmp/obchody-body \
             "Obchody v nabídkách Šetříku" "Stores page lost heading"
           fetch_until_text "https://setrik.cz/obchody/lidl" /tmp/lidl-body "Lidl" "Lidl page unavailable"
-          fetch_until_text "https://setrik.cz/muj-nakupni-seznam" /tmp/list-body \
+          fetch_until_text "https://setrik-cz.klarka-konecna01.workers.dev/muj-nakupni-seznam" /tmp/list-body \
             "bezpečná pravidla alternativ" "Shopping list lost substitution controls"
 
           # Real detail -> canonical product flow comes from the general feed, because
