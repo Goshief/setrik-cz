@@ -2,6 +2,7 @@ import type { ShoppingListEntry } from "@/lib/shoppingListTypes";
 import { mapOfferRowToProductCard } from "@/lib/mapOfferToProductCard";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { stableOfferIdString } from "@/lib/offerId";
+import { canonicalProductKeyForOffer, normalizeProductNameForMatch } from "@/domain/offers/normalizeName";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 
 /**
@@ -11,9 +12,37 @@ export function getOffersForShoppingEntry(
   entry: ShoppingListEntry,
   offers: OfferRow[],
 ): OfferRow[] {
-  const want = stableOfferIdString(entry.offerId);
-  const offer = offers.find((item) => stableOfferIdString(item.id) === want);
-  return offer ? [offer] : [];
+  if (entry.type === "product") {
+    const want = stableOfferIdString(entry.offerId);
+    const offer = offers.find((item) => stableOfferIdString(item.id) === want);
+    return offer ? [offer] : [];
+  }
+
+  const wanted = normalizeProductNameForMatch(entry.label);
+  if (!wanted) return [];
+
+  const exact = offers.filter(
+    (offer) => canonicalProductKeyForOffer(offer) === wanted,
+  );
+  if (exact.length > 0) return exact;
+
+  const wantedTokens = wanted
+    .replace(/-/g, " ")
+    .split(" ")
+    .map((token) => token.trim())
+    .filter((token) => token.length >= 3);
+  if (wantedTokens.length === 0) return [];
+
+  return offers.filter((offer) => {
+    const candidate = canonicalProductKeyForOffer(offer).replace(/-/g, " ");
+    const candidateTokens = new Set(
+      candidate
+        .split(" ")
+        .map((token) => token.trim())
+        .filter(Boolean),
+    );
+    return wantedTokens.every((token) => candidateTokens.has(token));
+  });
 }
 
 /** True, pokud u položky existuje alespoň jedna nabídka se stavem „buy“ na kartě. */

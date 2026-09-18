@@ -52,7 +52,7 @@ describe("shopping-list grouping", () => {
     expect(groupLabelStore(entry, offers)).toBe("Kaufland");
   });
 
-  it("ruční položku drží v jedné vlastní kategorii a bez obchodu", () => {
+  it("ruční položku bez shody drží v jedné vlastní kategorii a bez obchodu", () => {
     const entry: ShoppingListEntry = {
       listKey: "m:česnek",
       type: "manual",
@@ -63,5 +63,19 @@ describe("shopping-list grouping", () => {
     expect(getOffersForShoppingEntry(entry, offers)).toEqual([]);
     expect(groupLabelCategory(entry, offers)).toBe("Zelenina");
     expect(groupLabelStore(entry, offers)).toBe("Bez obchodu");
+  });
+
+  it("ruční položku bezpečně obohatí o živé nabídky podle názvu", () => {
+    const entry: ShoppingListEntry = {
+      listKey: "m:banány",
+      type: "manual",
+      label: "Banány",
+      category: "Ovoce",
+      quantity: 1,
+    };
+    expect(getOffersForShoppingEntry(entry, offers).map((item) => item.id)).toEqual([
+      "107",
+      "307",
+    ]);
   });
 });
