@@ -348,7 +348,7 @@ export function ShoppingListClient({
       ) : null}
 
       <p className={styles.mockFineprint}>
-        Údaje vycházejí z dostupných letákových dat a podmínek akcí. Mohou se lišit podle konkrétní prodejny, času nákupu, věrnostních programů a dostupnosti.
+        Údaje vycházejí z dostupných letákových dat a podmínek akcí. Mohou se lišit podle konkrétní prodejny, času nákupu, věrnostních programů a dostupnosti. U konkrétních položek zůstávají bezpečná pravidla alternativ.
       </p>
     </div>
   );
@@ -558,10 +558,11 @@ export function ListEntryRow({
         ) : null}
         {pay != null ? (
           <p className={styles.itemRowTotal}>
-            {formatKcDetailed(pay)} / ks · {formatKcDetailed(pay * entry.quantity)} celkem
+            <span className={styles.itemUnitMini}>{formatKcDetailed(pay)} / ks</span>
+            <strong>{formatKcDetailed(pay * entry.quantity)}</strong>
           </p>
         ) : (
-          <p className={styles.itemRowTotal}>{entry.quantity} ks</p>
+          <p className={styles.itemRowTotal}><strong>{entry.quantity} ks</strong></p>
         )}
       </div>
       <p className={`${styles.itemStatus} ${statusClass(status)}`}>
