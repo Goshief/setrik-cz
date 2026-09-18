@@ -18,6 +18,11 @@ vi.mock("@/lib/loadHomeOffersFeed", () => ({
     operation(new AbortController().signal),
 }));
 
+vi.mock("@/lib/supabaseEnv", () => ({
+  getSupabaseUrlFromEnv: () => undefined,
+  getSupabaseAnonOrPublishableKeyFromEnv: () => undefined,
+}));
+
 describe("GET /api/shopping-list/offers", () => {
   beforeEach(() => {
     fetchOffersForUserFeedWithAbortSignal.mockReset();
