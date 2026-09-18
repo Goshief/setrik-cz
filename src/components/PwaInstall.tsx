@@ -51,7 +51,6 @@ export function PwaInstall() {
         right: 16,
         bottom: 74,
         zIndex: 60,
-        border: 0,
         borderRadius: 999,
         padding: "11px 16px",
         background: "#fff",
@@ -61,9 +60,9 @@ export function PwaInstall() {
         boxShadow: "0 10px 28px rgba(15, 23, 42, .12)",
         cursor: "pointer",
       }}
-      aria-label="Instalovat aplikaci do zařízení"
+      aria-label="Instalovat aplikaci Šetřík"
     >
-      Nainstalovat Šetřík
+      Instalovat aplikaci
     </button>
   );
 }
