@@ -33,13 +33,22 @@ export function PwaInstall() {
     };
   }, []);
 
-  if (installed || !installEvent) return null;
+  if (installed) return null;
 
   const install = async () => {
-    await installEvent.prompt();
-    const choice = await installEvent.userChoice;
-    if (choice.outcome === "accepted") setInstalled(true);
-    setInstallEvent(null);
+    if (installEvent) {
+      await installEvent.prompt();
+      const choice = await installEvent.userChoice;
+      if (choice.outcome === "accepted") setInstalled(true);
+      setInstallEvent(null);
+      return;
+    }
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    window.alert(
+      isIos
+        ? "V Safari klepněte na Sdílet a potom na Přidat na plochu."
+        : "V nabídce prohlížeče zvolte Instalovat aplikaci nebo Přidat na plochu.",
+    );
   };
 
   return (
