@@ -202,13 +202,6 @@ export function ShoppingListClient({
     entries.forEach((entry) => removeEntry(entry.listKey));
   }, [entries, removeEntry]);
 
-  const shareList = useCallback(async () => {
-    const payload = encodeSharedShoppingList(entries);
-    const url = `${window.location.origin}/muj-nakupni-seznam?share=${encodeURIComponent(payload)}`;
-    await navigator.clipboard.writeText(url);
-    setShareStatus("Odkaz zkopírován");
-  }, [entries]);
-
   const matchedCount = uncheckedEntries.filter(
     (entry) => bestOfferForShoppingEntry(entry, offers) != null,
   ).length;
