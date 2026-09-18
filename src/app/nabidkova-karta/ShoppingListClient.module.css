@@ -2707,3 +2707,7 @@
   .exactNav a { min-height:48px; font-size:13px; }
   .exactBody { padding-top:18px; }
 }
+
+:global(body):has(.shoppingPageExact) > :global(footer) {
+  display: none !important;
+}
