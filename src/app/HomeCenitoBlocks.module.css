@@ -227,3 +227,30 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+
+/* Homepage premium cards — real categories, offers and leaflet covers */
+.section{margin:0;padding:19px;background:#fff;border:1px solid #e3eee8;border-radius:19px;box-shadow:0 9px 29px rgba(18,47,53,.05)}
+.categoryEmbedded{flex:auto;width:auto;margin:0;padding:19px;border:1px solid #e3eee8}
+.sectionHeader{align-items:center;margin-bottom:15px}
+.heading{font-size:1.12rem;letter-spacing:-.025em;color:#183047;font-weight:850}
+.lead{font-size:.77rem;color:#748599;line-height:1.5}
+.moreLink{color:#0c8b45;font-size:.78rem;font-weight:850}
+.categoryRail{gap:10px;overflow-x:auto;padding:2px 2px 7px}
+.categoryCard{flex-basis:112px;min-width:112px;min-height:122px;padding:7px;border-color:#e0eae5;border-radius:14px;gap:7px;font-size:.72rem;box-shadow:0 2px 10px rgba(19,52,46,.035)}
+.categoryCard:hover,.categoryCard:focus-visible{border-color:#4acf8b;box-shadow:0 9px 21px rgba(9,110,50,.11)}
+.categoryVisual{aspect-ratio:1.35;border-radius:10px;background:#f2f8f3}
+.categoryThumb{object-fit:cover}
+.categoryLabel{min-height:2.15em}
+.productGrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.productCard{border-color:#e3eee8;border-radius:14px;padding:8px;box-shadow:0 3px 14px rgba(20,49,46,.035);font-size:.77rem}
+.productVisual{aspect-ratio:1.4;background:#f8fbf9}
+.productImage{object-fit:contain}
+.productCard b{color:#d42b3b;font-size:1.02rem}
+.leafletGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.leafletCard{border-color:#e4eee8;border-radius:15px;box-shadow:0 5px 19px rgba(20,49,46,.045)}
+.leafletVisual{aspect-ratio:4/4.5}
+.leafletImage{object-fit:contain}
+.leafletBody{padding:10px;gap:5px;font-size:.77rem}
+@media(max-width:1080px){.productGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.leafletGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.section,.categoryEmbedded{padding:14px}.categoryCard{flex-basis:102px;min-width:102px;min-height:116px}.productGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.leafletGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
