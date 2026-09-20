@@ -38,5 +38,7 @@ describe("Cloudflare critical-route CPU guard", () => {
     expect(assetHeaders).toContain("X-Frame-Options: DENY");
     expect(assetHeaders).toContain("/api/health");
     expect(read("src/app/api/health/readiness/route.ts")).toContain('.from("offers_visible")');
+    expect(read("src/app/api/health/readiness/route.ts")).not.toContain('count: "exact"');
+    expect(read("src/app/api/health/route.ts")).not.toContain('count: "exact"');
   });
 });

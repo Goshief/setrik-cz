@@ -1,14 +1,24 @@
 import { NextResponse } from "next/server";
 import { formatSupabaseError } from "@/lib/formatSupabaseError";
+import { isProductionTrafficStopped } from "@/lib/productionTrafficStop";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabaseClient";
 
 /**
- * GET /api/health
+ * GET /api/health/readiness
  * Lehká kontrola: je nastavený klient a jde přečíst `offers_visible` (1 řádek)?
- * Vhodné pro monitoring / Docker healthcheck (nevyžaduje tajný klíč).
+ * Bez `count=exact`, které na view spouští plný scan.
  */
 export async function GET() {
   const started = Date.now();
+
+  if (isProductionTrafficStopped()) {
+    return NextResponse.json({
+      ok: true,
+      service: "setrik",
+      supabase: "stopped",
+      ms: Date.now() - started,
+    });
+  }
 
   if (!isSupabaseConfigured()) {
     return NextResponse.json(

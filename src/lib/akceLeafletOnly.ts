@@ -12,9 +12,10 @@ import {
   getSupabaseAnonOrPublishableKeyFromEnv,
   getSupabaseUrlFromEnv,
 } from "@/lib/supabaseEnv";
+import { createResilientFetch } from "@/lib/supabase/resilientFetch";
 
-const READ_CHUNK_SIZE = 1000;
-const PUBLIC_READ_TIMEOUT_MS = 45_000;
+const READ_CHUNK_SIZE = 250;
+const PUBLIC_READ_TIMEOUT_MS = 8_000;
 
 const AKCE_VISIBLE_SELECT = [
   "id", "store_id", "extracted_name", "normalized_name", "product_family_key",
@@ -60,15 +61,18 @@ async function fetchAllLeafletOffers(signal: AbortSignal): Promise<OfferRow[]> {
     throw new Error("Chybí veřejná konfigurace Supabase.");
   }
 
-  const response = await fetch(buildLeafletOffersEndpoint(supabaseUrl), {
-    method: "GET",
-    headers: {
-      accept: "application/json",
-      apikey: publishableKey,
+  const response = await createResilientFetch(PUBLIC_READ_TIMEOUT_MS)(
+    buildLeafletOffersEndpoint(supabaseUrl),
+    {
+      method: "GET",
+      headers: {
+        accept: "application/json",
+        apikey: publishableKey,
+      },
+      cache: "no-store",
+      signal,
     },
-    cache: "no-store",
-    signal,
-  });
+  );
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
     throw new Error(

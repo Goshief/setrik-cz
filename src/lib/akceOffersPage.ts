@@ -29,6 +29,7 @@ import {
   getSupabaseAnonOrPublishableKeyFromEnv,
   getSupabaseUrlFromEnv,
 } from "@/lib/supabaseEnv";
+import { createResilientFetch } from "@/lib/supabase/resilientFetch";
 import type { AkceFilters, AkceSort } from "@/lib/akceOffersQuery";
 
 export {
@@ -42,8 +43,8 @@ export {
 export type { AkceFilters, AkceSort, AkceValidity } from "@/lib/akceOffersQuery";
 
 export const AKCE_PAGE_SIZE = 24;
-const READ_CHUNK_SIZE = 1000;
-const PUBLIC_READ_TIMEOUT_MS = 45_000;
+const READ_CHUNK_SIZE = 250;
+const PUBLIC_READ_TIMEOUT_MS = 8_000;
 const AKCE_VISIBLE_SELECT = [
   "id", "store_id", "extracted_name", "normalized_name", "product_family_key",
   "comparable_group_key", "price_total", "price_corrected_total", "price_standard",
@@ -340,7 +341,7 @@ async function fetchAllVisibleOffers(signal: AbortSignal): Promise<OfferRow[]> {
   endpoint.searchParams.set("is_active_today", "eq.true");
   endpoint.searchParams.set("limit", String(READ_CHUNK_SIZE));
 
-  const response = await fetch(endpoint, {
+  const response = await createResilientFetch(PUBLIC_READ_TIMEOUT_MS)(endpoint, {
     method: "GET",
     headers: {
       accept: "application/json",

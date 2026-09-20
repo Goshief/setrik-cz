@@ -10,14 +10,15 @@ describe("/api/location/branches contract", () => {
   it("uses Supabase as the authoritative primary source and Mapy only after a true empty Supabase result", () => {
     const route = read("src/app/api/location/branches/route.ts");
 
-    expect(route).toContain("const SUPABASE_TIMEOUT_MS = 8000");
+    expect(route).toContain("getSupabaseUrlFromEnv");
+    expect(route).toContain("createResilientFetch");
     expect(route).toContain("const supabase = await loadSupabaseBranches");
     expect(route).toContain("if (!supabase.ok)");
     expect(route).toContain('error: "branches_primary_source_unavailable"');
     expect(route).toContain("const persisted = supabase.rows");
     expect(route).toContain("persisted.length === 0");
     expect(route).toContain("const fallbackUsed = persisted.length === 0 && currentPoi.length > 0");
-    expect(route).toContain('rest.searchParams.set("limit", "5000")');
+    expect(route).toContain('rest.searchParams.set("limit", "400")');
   });
 
   it("never converts a Supabase timeout/error into a successful empty branch list", () => {
