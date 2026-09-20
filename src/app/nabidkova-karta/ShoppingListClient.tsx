@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { SocialLinks } from "@/components/SocialLinks";
 import { useShoppingList } from "@/hooks/useShoppingList";
 import {
   getOffersForShoppingEntry,
@@ -224,7 +225,7 @@ export function ShoppingListClient({
     <div className={`${styles.page} ${styles.shoppingPageExact}`} data-testid="shopping-list-exact-shell">
       <header className={styles.exactTopbar} data-testid="shopping-list-topbar">
         <Link href="/" className={styles.exactBrand} aria-label="Šetřík – domů">
-          <span className={styles.exactBrandMark}>✦</span>
+          <img className={styles.exactBrandLogo} src="/setrik-logo.svg" alt="" width="44" height="44" />
           <span><strong>Šetřík</strong><small>Chytré nákupy. Větší úspory.</small></span>
         </Link>
         <form className={styles.exactSearch} action="/akce" method="get" role="search">
@@ -238,6 +239,7 @@ export function ShoppingListClient({
         <div className={styles.exactTopLinks}>
           <Link href="/zrnka">♡ Oblíbené</Link>
           <Link href="/muj-nakupni-seznam">☷ Seznamy</Link>
+          <SocialLinks compact />
           <Link href="/prihlaseni">◯ Můj účet⌄</Link>
         </div>
       </header>
@@ -366,6 +368,7 @@ export function ShoppingListClient({
         Údaje vycházejí z dostupných letákových dat a podmínek akcí. Mohou se lišit podle konkrétní prodejny, času nákupu, věrnostních programů a dostupnosti. U konkrétních položek zůstávají bezpečná pravidla alternativ.
       </p>
       <div className={styles.exactFooterLine}>
+        <SocialLinks />
         <b>Podmínky užívání</b><br />
         Služba Šetřík zobrazuje orientační přehledy z letákových dat. Úplné znění práv a povinností je v dokumentu <Link href="/podminky">Podmínky užívání</Link>.
       </div>
