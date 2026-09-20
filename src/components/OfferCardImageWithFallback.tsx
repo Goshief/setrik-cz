@@ -6,6 +6,7 @@ import styles from "./OfferCardImageWithFallback.module.css";
 type Props = {
   primary: string | null | undefined;
   fallback?: string | null | undefined;
+  lastResort?: string | null | undefined;
   alt: string;
   className?: string;
   loading?: "lazy" | "eager";
@@ -40,14 +41,17 @@ export function nextOfferImageSource(
   current: string,
   primary: string | null,
   fallback: string | null,
+  lastResort: string | null = null,
 ): string | null {
   if (current === primary && fallback && fallback !== primary) return fallback;
+  if (lastResort && current !== lastResort) return lastResort;
   return null;
 }
 
 function ResilientOfferImage({
   primary,
   fallback,
+  lastResort,
   alt,
   className,
   loading,
@@ -57,14 +61,15 @@ function ResilientOfferImage({
 }: Required<Pick<Props, "alt" | "loading" | "decoding" | "placeholder">> & {
   primary: string | null;
   fallback: string | null;
+  lastResort: string | null;
   className?: string;
   illustrativeLabel?: string;
 }) {
-  const [source, setSource] = useState<string | null>(primary ?? fallback);
+  const [source, setSource] = useState<string | null>(primary ?? fallback ?? lastResort);
 
   if (!source) return <>{placeholder}</>;
 
-  const isIllustrativeFallback = source === fallback && source !== primary;
+  const isIllustrativeFallback = (source === fallback && source !== primary) || source === lastResort;
 
   return (
     <>
@@ -82,7 +87,7 @@ function ResilientOfferImage({
         onError={() => {
           setSource((current) =>
             current
-              ? nextOfferImageSource(current, primary, fallback)
+              ? nextOfferImageSource(current, primary, fallback, lastResort)
               : null,
           );
         }}
@@ -103,6 +108,7 @@ function ResilientOfferImage({
 export function OfferCardImageWithFallback({
   primary,
   fallback,
+  lastResort,
   alt,
   className,
   loading = "lazy",
@@ -112,12 +118,14 @@ export function OfferCardImageWithFallback({
 }: Props) {
   const p = normalizeOfferImageSource(primary);
   const f = normalizeOfferImageSource(fallback);
+  const r = normalizeOfferImageSource(lastResort);
 
   return (
     <ResilientOfferImage
-      key={`${p ?? ""}\u0000${f ?? ""}`}
+      key={`${p ?? ""}\u0000${f ?? ""}\u0000${r ?? ""}`}
       primary={p}
       fallback={f}
+      lastResort={r}
       alt={alt}
       className={className}
       loading={loading}
