@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const loadHomeOffersFeed = vi.fn();
+const getDatedRecoveryHomeOffers = vi.fn();
+
+
+vi.mock("@/lib/offersDatedRecovery", () => ({
+  OFFERS_SNAPSHOT_AS_OF: "2026-09-20",
+  getDatedRecoveryHomeOffers: (...args: unknown[]) => getDatedRecoveryHomeOffers(...args),
+}));
 
 vi.mock("@/lib/loadHomeOffersFeed", () => ({
   loadHomeOffersFeed: (...args: unknown[]) => loadHomeOffersFeed(...args),
@@ -18,6 +25,8 @@ vi.mock("@/lib/mapOfferToProductCard", () => ({
 describe("GET /api/home/offers", () => {
   beforeEach(() => {
     loadHomeOffersFeed.mockReset();
+    getDatedRecoveryHomeOffers.mockReset();
+    getDatedRecoveryHomeOffers.mockReturnValue([]);
   });
 
   it("returns the bounded homepage feed for a client refresh", async () => {
