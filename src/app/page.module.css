@@ -986,3 +986,12 @@
   }
 }
 
+
+
+/* Landing-only canvas. Search and authenticated routes keep their established styling. */
+.page:has(.containerLanding){background:radial-gradient(circle at 6% 2%,rgba(126,234,169,.18),transparent 460px),linear-gradient(#f2f9f7,#f7fafb);padding:18px clamp(12px,2.2vw,34px) 35px}
+.containerLanding{max-width:1440px;margin:auto;padding:0 0 25px;background:transparent;border-radius:0;box-shadow:none;overflow:visible}
+.containerLanding .siteFooter{margin-top:26px;padding:20px 3px;border-color:#ddece3}
+.containerLanding .homeFooterDisclaimer{border-color:#e1eee7;background:#fff;border-radius:14px;color:#617a70}
+.containerLanding .siteFooter a{color:#0b8e44}
+@media(max-width:760px){.page:has(.containerLanding){padding:10px}.containerLanding{padding-bottom:18px}}
