@@ -707,3 +707,54 @@
 .trustTitle{font-size:.88rem}
 .trustSub{font-size:.72rem}
 @media(max-width:640px){.trustStrip{grid-template-columns:1fr}}
+
+
+/*
+ * Production layout hotfix: reserve a REAL grid track for the shopping list.
+ * The right panel must never paint over the hero/category/product column.
+ */
+.homeContentGrid{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"main" "sidebar";
+  align-items:start;
+  gap:18px;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  isolation:isolate;
+}
+.homeContentMain{
+  grid-area:main;
+  min-width:0;
+  width:100%;
+  max-width:100%;
+}
+.homeSidebarColumn{
+  grid-area:sidebar;
+  position:relative;
+  z-index:1;
+  align-self:start;
+  min-width:0;
+  width:100%;
+  max-width:100%;
+}
+.homeSidebarColumn > *{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.homeContentMain > *{min-width:0;max-width:100%}
+@media(min-width:1100px){
+  .homeContentGrid{
+    grid-template-columns:minmax(0,1fr) minmax(280px,310px);
+    grid-template-areas:"main sidebar";
+  }
+}
+@media(max-width:1099px){
+  .homeContentGrid{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"main" "sidebar";
+  }
+  .homeSidebarColumn > *{
+    position:static;
+    max-height:none;
+    overflow:visible;
+  }
+}
