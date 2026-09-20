@@ -64,7 +64,7 @@ describe("AppNav active state", () => {
       }),
     );
 
-    expect(html).toContain('href="/muj-nakupni-seznam"');
+    expect(html).toBe("");
     expect(html).not.toContain('href="/plan-nakupu"');
     expect(html).not.toContain(">Plán nákupu</a>");
   });
