@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useMemo } from "react";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { buildOfferSlug } from "@/lib/offerSlug";
-import { getProductTypeImageUrl } from "@/lib/product-types";
+import { OfferCardImageWithFallback } from "@/components/OfferCardImageWithFallback";
+import { offerCategoryIllustration } from "@/lib/offerCategoryIllustration";
 import styles from "./HomeCenitoBlocks.module.css";
 import landing from "./homeLanding.module.css";
 
@@ -44,16 +45,13 @@ function uniqueProducts(rows: OfferRow[], limit: number): OfferRow[] {
   return result;
 }
 
-function imageForOffer(offer: OfferRow): string {
-  const record = offer as unknown as Record<string, unknown>;
-  const approvedKey = typeof record.approved_image_key === "string" ? record.approved_image_key : "";
-  const approved = getProductTypeImageUrl(approvedKey);
-  if (approved) return approved;
-  if (typeof record.image_url === "string" && record.image_url.trim()) return record.image_url;
-  if (typeof record.candidate_image_url === "string" && record.candidate_image_url.trim()) {
-    return record.candidate_image_url;
-  }
-  return "";
+function imageForOffer(offer: OfferRow): { primary: string | null; fallback: string | null } {
+  // Never promote an unapproved image_url or candidate_image_url to an exact photo.
+  const record = offer as Record<string, unknown>;
+  return {
+    primary: typeof record.card_image_url === "string" ? record.card_image_url : null,
+    fallback: typeof record.card_image_fallback_url === "string" ? record.card_image_fallback_url : null,
+  };
 }
 
 function productName(offer: OfferRow): string {
@@ -113,11 +111,7 @@ export function HomeRecommendedProductsLive({
             return (
               <li key={`${String(offer.id)}-server-product-${index}`} className={landing.card} data-testid="homepage-server-product-card">
                 <div className={landing.cardImageWrap}>
-                  {image ? (
-                    <img src={image} alt={name} className={landing.cardImage} loading="lazy" />
-                  ) : (
-                    <div className={landing.cardImagePlaceholder}><span>Bez obrázku</span></div>
-                  )}
+                  <OfferCardImageWithFallback primary={image.primary} fallback={image.fallback} lastResort={offerCategoryIllustration(offer)} alt={name} className={landing.cardImage} loading="lazy" illustrativeLabel="Ilustrační foto" placeholder={<div className={landing.cardImagePlaceholder}>Bez obrázku</div>} />
                 </div>
                 <div className={landing.cardBody}>
                   <p className={landing.cardStore}>{storeName(offer)}</p>
@@ -145,7 +139,7 @@ export function HomeRecommendedProductsLive({
         return (
           <Link key={`${String(offer.id)}-recommended-server-${index}`} href={`/nabidky/${buildOfferSlug(offer)}`} className={styles.productCard}>
             <div className={styles.productVisual}>
-              {image ? <img src={image} alt={name} className={styles.productImage} loading="lazy" /> : <span className={styles.productFallback}>%</span>}
+              <OfferCardImageWithFallback primary={image.primary} fallback={image.fallback} lastResort={offerCategoryIllustration(offer)} alt={name} className={styles.productImage} loading="lazy" illustrativeLabel="Ilustrační foto" placeholder={<span className={styles.productFallback}>Bez obrázku</span>} />
             </div>
             <strong>{name}</strong>
             <span>{storeName(offer)}</span>

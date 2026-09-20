@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { OfferCardImageWithFallback } from "@/components/OfferCardImageWithFallback";
+import { offerCategoryIllustration } from "@/lib/offerCategoryIllustration";
 import { Check, Package, ShoppingBasket, Trash2 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useShoppingList } from "@/hooks/useShoppingList";
@@ -37,6 +39,7 @@ type PanelRow = {
   packaging: string | null;
   store: string | null;
   imageUrl: string | null;
+  illustrationUrl: string;
   rowTotal: number | null;
 };
 
@@ -129,7 +132,7 @@ export function HomeShoppingListPanelView({
       ) : (
         <>
           <ul className={styles.list}>
-            {rows.map(({ entry, title, packaging, store, rowTotal, imageUrl }) => {
+            {rows.map(({ entry, title, packaging, store, rowTotal, imageUrl, illustrationUrl }) => {
               const isChecked = checked.has(entry.listKey);
               return (
                 <li key={entry.listKey} className={styles.item}>
@@ -147,7 +150,7 @@ export function HomeShoppingListPanelView({
                     {isChecked ? <Check size={13} aria-hidden="true" /> : ""}
                   </button>
                   <span className={styles.itemVisual} aria-hidden="true">
-                    {imageUrl ? <img src={imageUrl} alt="" loading="lazy" /> : <Package size={18} />}
+                    <OfferCardImageWithFallback primary={imageUrl} lastResort={illustrationUrl} alt={title} loading="lazy" placeholder={<Package size={18} />} />
                   </span>
                   <div className={styles.itemBody}>
                     <strong className={isChecked ? styles.itemTitleDone : styles.itemTitle}>
@@ -239,6 +242,7 @@ export function resolveHomeShoppingListRows(
       packaging: presentation.packaging,
       store: card?.store ?? null,
       imageUrl: card?.imageUrl ?? card?.imageFallbackUrl ?? null,
+      illustrationUrl: offerCategoryIllustration(offer ?? { category: null, extracted_name: entry.label }),
       rowTotal: unitPrice == null ? null : unitPrice * entry.quantity,
     };
   });
