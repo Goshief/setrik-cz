@@ -27,16 +27,10 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
   const pathname = usePathname();
   const dbOk = dbConfigured === true;
   const shoppingPage = pathname === "/muj-nakupni-seznam" || pathname.startsWith("/muj-nakupni-seznam/");
-  const visibleItems = shoppingPage
-    ? [
-        { href: "/akce", label: "％ Akce" },
-        { href: "/letaky", label: "▤ Letáky" },
-        { href: "/obchody", label: "⌖ Obchody" },
-        { href: "/akce", label: "▦ Kategorie" },
-        { href: "/muj-nakupni-seznam", label: "🛒 Nákupní seznam" },
-        { href: "/mapa", label: "⬡ Mapa výhod" },
-      ]
-    : navItems.filter(({ href }) => href !== "/plan-nakupu");
+  // The shopping list renders its own full-width header and navigation.
+  // Do not render the global header there a second time.
+  if (shoppingPage) return null;
+  const visibleItems = navItems.filter(({ href }) => href !== "/plan-nakupu");
 
   return (
     <header className={styles.wrap}>
