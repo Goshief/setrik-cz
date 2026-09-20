@@ -22,6 +22,7 @@ export type HomeOffersViewState = {
   statusDateYmd: string;
   phase: HomeOffersLivePhase;
   unavailable: boolean;
+  snapshotAsOf?: string;
 };
 
 /**
