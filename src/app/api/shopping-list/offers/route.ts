@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getDatedRecoveryOffers, OFFERS_SNAPSHOT_AS_OF } from "@/lib/offersDatedRecovery";
 import { fetchOffersForUserFeedWithAbortSignal } from "@/lib/fetchOffersUserFeed";
 import { withTimeout } from "@/lib/loadHomeOffersFeed";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
@@ -100,6 +101,15 @@ export async function GET() {
     }
   } catch (error) {
     console.warn("[shopping-list-offers] direct catalog and feed unavailable", error instanceof Error ? error.message : "unknown");
+  }
+  // Emergency, explicitly dated public catalog: real offers and approved image metadata.
+  // Every request rechecks validity; never invent prices or claim this is live.
+  const recoveryOffers = getDatedRecoveryOffers();
+  if (recoveryOffers.length > 0) {
+    return NextResponse.json(
+      { offers: recoveryOffers, snapshotAsOf: OFFERS_SNAPSHOT_AS_OF },
+      { headers: { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=60" } },
+    );
   }
   // Do not cache an outage as a valid empty catalog. The client keeps the
   // last nonempty list and retries so pictures do not disappear mid-session.
