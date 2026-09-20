@@ -44,6 +44,7 @@ import { todayYmdInPrague } from "@/lib/pragueDate";
 import { formatDateCs } from "@/lib/offerDisplay";
 import { getApprovedLogoPath } from "@/lib/retailerBranding";
 import { getProductTypeImageUrl, inferProductTypeImageKey } from "@/lib/product-types";
+import { shoppingListIllustration } from "@/lib/shoppingListIllustration";
 import { useShoppingListOffers } from "@/hooks/useShoppingListOffers";
 
 type Props = {
@@ -473,9 +474,10 @@ export function ListEntryRow({
         <OfferCardImageWithFallback
           primary={card?.imageUrl}
           fallback={card?.imageFallbackUrl ?? illustrativeImageUrl}
+          lastResort={shoppingListIllustration(entry.label, entry.category)}
           alt={titleLine}
           className={styles.itemImage}
-          illustrativeLabel={!card?.imageUrl ? "Ilustrační foto" : undefined}
+          illustrativeLabel="Ilustrační foto"
           placeholder={
             <span className={styles.itemImageFallback} aria-label="Obrázek není k dispozici">
               {titleLine.slice(0, 1).toUpperCase()}
