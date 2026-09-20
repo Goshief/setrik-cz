@@ -1,0 +1,40 @@
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+.links a,
+.comingSoon {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #dfe6e2;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f2937;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+}
+.links a:hover { border-color: #24a84f; color: #0d7a3b; }
+.links svg { width: 17px; height: 17px; stroke-width: 2; }
+.comingSoon { color: #667085; cursor: default; }
+.comingSoon small {
+  padding: 0.14rem 0.34rem;
+  border-radius: 999px;
+  background: #eef2f0;
+  color: #667085;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.compact a,
+.compact .comingSoon { min-height: 34px; padding: 0.4rem 0.56rem; }
+.compact a > span,
+.compact .comingSoon > span { display: none; }
+@media (max-width: 680px) { .links { gap: 0.4rem; } }

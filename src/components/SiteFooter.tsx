@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SocialLinks } from "@/components/SocialLinks";
 import { usePathname } from "next/navigation";
 import styles from "./SiteFooter.module.css";
 
@@ -34,6 +35,13 @@ export function SiteFooter({
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>
+        <div className={styles.brandRow}>
+          <Link href="/" className={styles.brand} aria-label="Šetřík – domů">
+            <img src="/setrik-logo.svg" alt="" width="38" height="38" />
+            <strong>Šetřík</strong>
+          </Link>
+          <SocialLinks />
+        </div>
         <nav className={styles.links} aria-label="Právní informace">
           {items.map((item) => (
             <Link key={`${item.href}-${item.label}`} href={item.href}>

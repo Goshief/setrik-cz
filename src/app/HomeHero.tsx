@@ -59,7 +59,7 @@ export function HomeHero({
           <img src="/category-images/meat-fish.webp" alt="" />
         </div>
         <div className={landing.heroFloatingCard}><BadgePercent size={19} /><span>Akční nabídky<br /><strong>na jednom místě</strong></span></div>
-        <img className={landing.heroWatermark} src="/setrik-brand.svg" alt="" />
+        <img className={landing.heroWatermark} src="/setrik-logo.svg" alt="" />
       </div>
     </section>
   );

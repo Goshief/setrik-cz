@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { MapPin, Search } from "lucide-react";
+import { SocialLinks } from "@/components/SocialLinks";
 import { usePathname } from "next/navigation";
 import { AuthNav } from "@/components/AuthNav";
 import { AdminNavLink } from "@/components/AdminNavLink";
@@ -37,7 +38,7 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
     <header className={styles.wrap}>
       <div className={styles.topRow}>
         <Link href="/" className={`${styles.brand} ${styles.brandWrap}`} aria-label="Šetřík – domů">
-          <img className={styles.brandMarkImage} src="/setrik-brand.svg" alt="" width={45} height={45} />
+          <img className={styles.brandLogo} src="/setrik-logo.svg" alt="" width="44" height="44" />
           <span className={styles.brandText}><strong>Šetřík</strong><small>Chytré nákupy. Větší úspory.</small></span>
         </Link>
         <form className={styles.search} action="/akce" method="get" role="search">
@@ -56,6 +57,7 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
               <Link href="/muj-nakupni-seznam">☷ Seznamy</Link>
             </div>
           ) : null}
+          <SocialLinks compact />
           {dbOk ? <AuthNav /> : null}
         </div>
       </div>

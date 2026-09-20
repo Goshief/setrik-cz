@@ -17,7 +17,7 @@ describe("Šetřík redesign preview", () => {
     expect(html).toContain('href="/muj-nakupni-seznam"');
     expect(html).toContain("/category-images/produce.webp");
     expect(html).toContain("/category-images/bakery.webp");
-    expect(html).toContain("/setrik-brand.svg");
+    expect(html).toContain("/setrik-logo.svg");
     expect(html).not.toContain("8 000 Kč");
   });
 

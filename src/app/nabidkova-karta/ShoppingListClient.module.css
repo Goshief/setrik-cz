@@ -2552,16 +2552,11 @@
   text-decoration:none;
   color:#0f172a;
 }
-.exactBrandMark {
+.exactBrandLogo {
   width:44px;
   height:44px;
-  border-radius:14px;
-  background:#34b957;
-  color:#fff;
-  display:grid;
-  place-items:center;
-  font-size:24px;
-  box-shadow:inset 0 0 0 6px #eaf8ef;
+  object-fit:contain;
+  flex:0 0 44px;
 }
 .exactBrand>span:last-child {
   display:grid;
@@ -3024,3 +3019,5 @@
     width: min(320px, calc(100vw - 36px));
   }
 }
+
+.exactFooterLine > :first-child { margin-bottom: 12px; }
