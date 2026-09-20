@@ -15,6 +15,27 @@ describe("OfferCardImageWithFallback", () => {
     ).toBe("https://storage.example.test/maslo.png");
   });
 
+  it("po chybě primárního i vzdáleného fallbacku použije lokální obrázek", () => {
+    expect(nextOfferImageSource(
+      "https://cdn.example.test/product.jpg",
+      "https://cdn.example.test/product.jpg",
+      "https://storage.example.test/fallback.png",
+      "/category-images/produce.webp",
+    )).toBe("https://storage.example.test/fallback.png");
+    expect(nextOfferImageSource(
+      "https://storage.example.test/fallback.png",
+      "https://cdn.example.test/product.jpg",
+      "https://storage.example.test/fallback.png",
+      "/category-images/produce.webp",
+    )).toBe("/category-images/produce.webp");
+    expect(nextOfferImageSource(
+      "/category-images/produce.webp",
+      "https://cdn.example.test/product.jpg",
+      "https://storage.example.test/fallback.png",
+      "/category-images/produce.webp",
+    )).toBeNull();
+  });
+
   it("po chybě fallbacku přejde na stabilní placeholder", () => {
     expect(
       nextOfferImageSource(
