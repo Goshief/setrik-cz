@@ -92,6 +92,7 @@ export function HomeLandingLiveProvider({
           unavailable: payload.unavailable,
           statusDateYmd: typeof payload.statusDateYmd === "string" && payload.statusDateYmd ? payload.statusDateYmd : initialStatusDateYmd,
           productCardsByOfferId: payload.productCardsByOfferId ?? {},
+          snapshotAsOf: typeof payload.snapshotAsOf === "string" ? payload.snapshotAsOf : undefined,
         });
         setFetchStatus("ok");
       } catch (error) {
@@ -131,6 +132,7 @@ export function HomeLandingOffers({ feedTitle, feedLead, showImageDebug = false 
   const feedState = view.phase === "live" ? "live" : view.phase === "loading" ? "loading" : view.phase === "unavailable" ? "unavailable" : "empty";
   return (
     <>
+      {view.snapshotAsOf ? <p role="status" className={landing.snapshotNotice}>Záložní přehled z databáze k {view.snapshotAsOf.split("-").reverse().join(".")}. Živá aktualizace cen je dočasně nedostupná; platnost každé nabídky se kontroluje zvlášť.</p> : null}
       <HomeRecommendedProductsBlock offers={view.offers} productCardsByOfferId={view.productCardsByOfferId} unavailable={view.unavailable} loading={loading} />
       {!loading && !view.unavailable ? <HomePriceDropsLive offers={view.offers} /> : null}
       <section className={styles.resultsBlock} aria-labelledby="home-results-heading"><h2 id="home-results-heading" className={styles.resultsHeading}>{feedTitle}</h2><p className={styles.resultsLead}>{feedLead}</p></section>
