@@ -36,6 +36,10 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin()),
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: "/setrik-logo.svg",
+    apple: "/setrik-logo.svg",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
