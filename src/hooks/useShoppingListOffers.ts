@@ -21,7 +21,9 @@ export function useShoppingListOffers(initialOffers: OfferRow[]): OfferRow[] {
         const payload: unknown = await response.json().catch(() => null);
         if (cancelled) return;
         const next = parseShoppingListOffersPayload(payload);
-        if (next) setOffers(next);
+        // A transient empty API response must never erase a working catalog
+        // and its product imagery while the user is shopping.
+        if (next && next.length > 0) setOffers(next);
       } catch {
         // Keep the server-rendered shell usable if the catalog refresh fails.
       }
