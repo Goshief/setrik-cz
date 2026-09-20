@@ -2,6 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const fetchOffersForUserFeedWithAbortSignal = vi.fn();
 const isSupabaseConfigured = vi.fn();
+const getDatedRecoveryOffers = vi.fn();
+
+
+vi.mock("@/lib/offersDatedRecovery", () => ({
+  OFFERS_SNAPSHOT_AS_OF: "2026-09-20",
+  getDatedRecoveryOffers: (...args: unknown[]) => getDatedRecoveryOffers(...args),
+}));
 
 vi.mock("@/lib/fetchOffersUserFeed", () => ({
   fetchOffersForUserFeedWithAbortSignal: (
@@ -26,6 +33,8 @@ vi.mock("@/lib/supabaseEnv", () => ({
 describe("GET /api/shopping-list/offers", () => {
   beforeEach(() => {
     fetchOffersForUserFeedWithAbortSignal.mockReset();
+    getDatedRecoveryOffers.mockReset();
+    getDatedRecoveryOffers.mockReturnValue([]);
     isSupabaseConfigured.mockReset();
     isSupabaseConfigured.mockReturnValue(true);
   });
