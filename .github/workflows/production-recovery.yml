@@ -18,6 +18,16 @@ on:
       - "src/lib/supabase/resilientFetch.test.ts"
       - "src/emergency-stop-worker.test.ts"
       - ".github/workflows/emergency-stop.yml"
+      - "src/app/HomeHero.tsx"
+      - "src/app/HomeFeedView.tsx"
+      - "src/app/homeLanding.module.css"
+      - "src/app/HomeCenitoBlocks.module.css"
+      - "src/app/HomeShoppingListPanel.tsx"
+      - "src/app/HomeShoppingListPanel.module.css"
+      - "src/app/page.module.css"
+      - "src/components/AppNav.tsx"
+      - "src/components/AppNav.module.css"
+      - "public/setrik-logo.svg"
       - ".github/workflows/production-recovery.yml"
   workflow_dispatch:
 
