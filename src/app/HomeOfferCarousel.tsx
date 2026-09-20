@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { offerCategoryIllustration } from "@/lib/offerCategoryIllustration";
 import { OfferCardImageWithFallback } from "@/components/OfferCardImageWithFallback";
 import { OfferShoppingActions } from "@/components/shopping/OfferShoppingActions";
 import type { OfferRow } from "@/lib/offerDisplay";
@@ -181,6 +182,7 @@ export function HomeOfferCarousel({
                 <OfferCardImageWithFallback
                   primary={card.imageUrl}
                   fallback={card.imageFallbackUrl}
+                  lastResort={offerCategoryIllustration(offer)}
                   alt={card.name}
                   className={landing.cardImage}
                   loading="lazy"
