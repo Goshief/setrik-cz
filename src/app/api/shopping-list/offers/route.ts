@@ -68,6 +68,15 @@ export async function GET() {
     );
   }
 
+  // Shopping-list imagery must not depend on the multi-stage home feed.
+  // Read the public active catalog first; only use the heavier feed on failure.
+  const directOffers = await fetchDirectVisibleOffers();
+  if (directOffers.length > 0) {
+    return NextResponse.json(
+      { offers: directOffers },
+      { headers: { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300" } },
+    );
+  }
   try {
     const bundle = await withTimeout(
       (signal) =>
@@ -83,30 +92,19 @@ export async function GET() {
       LOAD_TIMEOUT_MS,
       "shopping-list-offers",
     );
-    let offers = bundle.offers;
-    if (offers.length === 0) {
-      offers = await fetchDirectVisibleOffers();
+    if (bundle.offers.length > 0) {
+      return NextResponse.json(
+        { offers: bundle.offers },
+        { headers: { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300" } },
+      );
     }
-    const cacheControl =
-      offers.length === 0
-        ? "public, max-age=0, s-maxage=10"
-        : "public, max-age=0, s-maxage=60, stale-while-revalidate=300";
-    return NextResponse.json(
-      { offers },
-      { headers: { "Cache-Control": cacheControl } },
-    );
-  } catch {
-    const offers = await fetchDirectVisibleOffers();
-    return NextResponse.json(
-      { offers },
-      {
-        headers: {
-          "Cache-Control":
-            offers.length === 0
-              ? "public, max-age=0, s-maxage=10"
-              : "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
-        },
-      },
-    );
+  } catch (error) {
+    console.warn("[shopping-list-offers] direct catalog and feed unavailable", error instanceof Error ? error.message : "unknown");
   }
+  // Do not cache an outage as a valid empty catalog. The client keeps the
+  // last nonempty list and retries so pictures do not disappear mid-session.
+  return NextResponse.json(
+    { offers: [], unavailable: true },
+    { status: 503, headers: { "Cache-Control": "no-store" } },
+  );
 }
