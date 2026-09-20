@@ -12,6 +12,8 @@ export type HomeOffersApiResponse = {
   unavailable: boolean;
   statusDateYmd: string;
   productCardsByOfferId: Record<string, ProductCardData>;
+  /** Dated fallback when upstream data API is quota-restricted; never claim these are live. */
+  snapshotAsOf?: string;
 };
 
 export type HomeOffersViewState = {
@@ -47,6 +49,7 @@ export function resolveHomeOffersViewState(input: {
         statusDateYmd: input.fetched.statusDateYmd,
         phase: "live",
         unavailable: false,
+        snapshotAsOf: input.fetched.snapshotAsOf,
       };
     }
     return {
