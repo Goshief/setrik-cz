@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Check, Package, ShoppingBasket, Trash2 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useShoppingList } from "@/hooks/useShoppingList";
 import type { ShoppingListEntry } from "@/lib/shoppingListTypes";
@@ -35,6 +36,7 @@ type PanelRow = {
   title: string;
   packaging: string | null;
   store: string | null;
+  imageUrl: string | null;
   rowTotal: number | null;
 };
 
@@ -109,7 +111,7 @@ export function HomeShoppingListPanelView({
       <header className={styles.header}>
         <div>
           <h2 id="home-shopping-list-title" className={styles.title}>
-            Můj nákupní seznam
+            <ShoppingBasket size={21} aria-hidden="true" /> Můj nákupní seznam
           </h2>
           <p className={styles.count}>
             {itemCountText(entries.length)} · {totalQuantity} ks
@@ -127,7 +129,7 @@ export function HomeShoppingListPanelView({
       ) : (
         <>
           <ul className={styles.list}>
-            {rows.map(({ entry, title, packaging, store, rowTotal }) => {
+            {rows.map(({ entry, title, packaging, store, rowTotal, imageUrl }) => {
               const isChecked = checked.has(entry.listKey);
               return (
                 <li key={entry.listKey} className={styles.item}>
@@ -142,8 +144,11 @@ export function HomeShoppingListPanelView({
                     }
                     aria-pressed={isChecked}
                   >
-                    {isChecked ? "✓" : ""}
+                    {isChecked ? <Check size={13} aria-hidden="true" /> : ""}
                   </button>
+                  <span className={styles.itemVisual} aria-hidden="true">
+                    {imageUrl ? <img src={imageUrl} alt="" loading="lazy" /> : <Package size={18} />}
+                  </span>
                   <div className={styles.itemBody}>
                     <strong className={isChecked ? styles.itemTitleDone : styles.itemTitle}>
                       {title}
@@ -190,7 +195,7 @@ export function HomeShoppingListPanelView({
                     onClick={() => onRemove(entry.listKey)}
                     aria-label={`Odebrat: ${title}`}
                   >
-                    ×
+                    <Trash2 size={14} aria-hidden="true" />
                   </button>
                 </li>
               );
@@ -233,6 +238,7 @@ export function resolveHomeShoppingListRows(
       title: presentation.name,
       packaging: presentation.packaging,
       store: card?.store ?? null,
+      imageUrl: card?.imageUrl ?? card?.imageFallbackUrl ?? null,
       rowTotal: unitPrice == null ? null : unitPrice * entry.quantity,
     };
   });
