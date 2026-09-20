@@ -159,7 +159,6 @@ export async function HomeFeedView({
             <div className={landing.homeContentGrid}>
               <div className={landing.homeContentMain}>
                 {showHero ? <HomeHero title={heroTitle} subtitle={heroSubtitle} cta={heroCta} ctaHref={heroCtaHref} highlighted={heroBlock?.highlighted} sponsored={heroBlock?.sponsored} /> : null}
-                <HomeCategoriesBlock embedded />
                 <HomeCartStripLive />
                 <HomeLandingOffers
                   feedTitle={showFeedSection ? feedTitle : HOME_SEARCH_RESULTS.heading}
@@ -171,7 +170,9 @@ export async function HomeFeedView({
                 <HomeEsterkaPremiumStrip />
                 <HomeTrustStrip />
               </div>
-              <HomeShoppingListPanelLive />
+              <div className={landing.homeSidebarColumn}>
+                <HomeShoppingListPanelLive />
+              </div>
             </div>
             <HomeHowItWorks />
             <HomeLeafletsBlockLive />
