@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import styles from "./SiteFooter.module.css";
 
 export type SiteFooterLink = {
@@ -20,6 +23,9 @@ export function SiteFooter({
   legalHref?: string;
   links?: SiteFooterLink[];
 }) {
+  const pathname = usePathname();
+  // The shopping-list page includes its own compact legal footer.
+  if (pathname === "/muj-nakupni-seznam" || pathname.startsWith("/muj-nakupni-seznam/")) return null;
   const items =
     links && links.length > 0
       ? links

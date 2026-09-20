@@ -233,10 +233,10 @@ export function ShoppingListClient({
         </form>
         <Link href="/poloha" className={styles.exactLocation}>
           <span className={styles.exactLocationIcon}>●</span>
-          <span><strong>Praha⌄</strong><small>Změnit polohu</small></span>
+          <span><strong>Poloha⌄</strong><small>Nastavit polohu</small></span>
         </Link>
         <div className={styles.exactTopLinks}>
-          <Link href="/oblibene">♡ Oblíbené</Link>
+          <Link href="/zrnka">♡ Oblíbené</Link>
           <Link href="/muj-nakupni-seznam">☷ Seznamy</Link>
           <Link href="/prihlaseni">◯ Můj účet⌄</Link>
         </div>
@@ -245,7 +245,7 @@ export function ShoppingListClient({
         <Link href="/akce">％ Akce</Link>
         <Link href="/letaky">▤ Letáky</Link>
         <Link href="/obchody">⌖ Obchody</Link>
-        <Link href="/kategorie">▦ Kategorie</Link>
+        <Link href="/akce">▦ Kategorie</Link>
         <Link href="/muj-nakupni-seznam" className={styles.exactNavActive}>🛒 Nákupní seznam</Link>
         <Link href="/poloha">⬡ Mapa výhod</Link>
       </nav>
