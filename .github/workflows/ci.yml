@@ -94,15 +94,37 @@ jobs:
           require_text /tmp/list-live-body "Přehled nákupu" "Shopping list insight section missing"
           require_text /tmp/list-live-body "Nejlevnější plán pro váš seznam" "Shopping plan block missing"
 
-          list_api_code=$(curl --silent --show-error --location --max-time 60 \
-            --header "Cache-Control: no-cache, no-store" \
-            --output /tmp/list-api --write-out '%{http_code}' \
-            "https://setrik-cz.klarka-konecna01.workers.dev/api/shopping-list/offers?__smoke=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}") || true
-          [[ "$list_api_code" == "200" ]] || { cat /tmp/list-api || true; fail "Shopping list offers API returned HTTP $list_api_code"; }
-          jq -e '.offers | type == "array"' /tmp/list-api >/dev/null || \
-            { cat /tmp/list-api; fail "Shopping list offers API returned invalid payload"; }
-          (( $(jq '.offers | length' /tmp/list-api) > 0 )) || \
-            fail "Shopping list offers API returned no live offers"
+          # A single cold Worker request may race a transient Supabase timeout.
+          # Never pass the check unless the actual JSON contains live offers.
+          list_api_code=""
+          list_count=0
+          for attempt in 1 2 3 4; do
+            list_api_code=$(curl --silent --show-error --location --max-time 60 \
+              --header "Cache-Control: no-cache, no-store" \
+              --output /tmp/list-api --write-out '%{http_code}' \
+              "https://setrik-cz.klarka-konecna01.workers.dev/api/shopping-list/offers?__smoke=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${attempt}") || true
+            if [[ "$list_api_code" == "200" ]] && \
+               jq -e '.offers | type == "array"' /tmp/list-api >/dev/null 2>&1; then
+              list_count=$(jq '.offers | length' /tmp/list-api)
+              if (( list_count > 0 )); then
+                echo "Shopping list live API verified: $list_count offers (attempt $attempt)"
+                break
+              fi
+            fi
+            echo "Shopping list live API not ready: HTTP $list_api_code, count=$list_count, attempt=$attempt"
+            sleep 4
+          done
+          if (( list_count == 0 )); then
+            # Compare the Worker with its direct upstream without disclosing a key.
+            upstream_code=$(curl --silent --show-error --location --max-time 20 \
+              --header "apikey: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY}" \
+              --header "Authorization: Bearer ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY}" \
+              --output /tmp/list-upstream --write-out '%{http_code}' \
+              "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/offers_visible?select=id&is_active_today=eq.true&limit=1") || true
+            upstream_count=$(jq 'if type == "array" then length else 0 end' /tmp/list-upstream 2>/dev/null || echo invalid)
+            echo "Shopping list upstream diagnostic: HTTP $upstream_code, count=$upstream_count"
+            fail "Shopping list offers API returned no live offers after retries"
+          fi
           # `/akce` is static HTML with a live client refresh. A build-time
           # Supabase timeout may legitimately bake a loading shell, but the page
           # must still mount the live catalog and the request-time API must recover.
