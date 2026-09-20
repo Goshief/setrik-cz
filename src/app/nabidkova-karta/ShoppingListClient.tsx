@@ -43,6 +43,7 @@ import {
 import { todayYmdInPrague } from "@/lib/pragueDate";
 import { formatDateCs } from "@/lib/offerDisplay";
 import { getApprovedLogoPath } from "@/lib/retailerBranding";
+import { getProductTypeImageUrl, inferProductTypeImageKey } from "@/lib/product-types";
 import { useShoppingListOffers } from "@/hooks/useShoppingListOffers";
 
 type Props = {
@@ -442,6 +443,19 @@ export function ListEntryRow({
       ? getOfferPackagingPresentation(best)
       : { name: entry.label, packaging: null };
   const titleLine = presentation.name;
+  const inferredImageKey = inferProductTypeImageKey(
+    entry.label,
+    null,
+    titleLine,
+    null,
+    null,
+    entry.category ?? null,
+  );
+  // A manually entered item can still show a clearly illustrative product
+  // type, even when there is no live offer or the offer API is unavailable.
+  const illustrativeImageUrl = inferredImageKey
+    ? getProductTypeImageUrl(inferredImageKey)
+    : null;
   const shelf = best ? shelfListPriceKc(best) : null;
   const pay = best ? bestPayableOfferKc(best) : null;
   const diff =
@@ -456,23 +470,18 @@ export function ListEntryRow({
           onClick={onToggle}
           aria-label="Označit jako vyřízené"
         />
-        {card ? (
-          <OfferCardImageWithFallback
-            primary={card.imageUrl}
-            fallback={card.imageFallbackUrl}
-            alt=""
-            className={styles.itemImage}
-            placeholder={
-              <span className={styles.itemImageFallback} aria-hidden="true">
-                {titleLine.slice(0, 1).toUpperCase()}
-              </span>
-            }
-          />
-        ) : (
-          <span className={styles.itemImageFallback} aria-hidden="true">
-            {titleLine.slice(0, 1).toUpperCase()}
-          </span>
-        )}
+        <OfferCardImageWithFallback
+          primary={card?.imageUrl}
+          fallback={card?.imageFallbackUrl ?? illustrativeImageUrl}
+          alt={titleLine}
+          className={styles.itemImage}
+          illustrativeLabel={!card?.imageUrl ? "Ilustrační foto" : undefined}
+          placeholder={
+            <span className={styles.itemImageFallback} aria-label="Obrázek není k dispozici">
+              {titleLine.slice(0, 1).toUpperCase()}
+            </span>
+          }
+        />
         <div className={styles.itemCardHead}>
           <span className={styles.badge}>{entry.category || groupLabelCategory(entry, offers)}</span>
           {editing && entry.type === "manual" ? (
