@@ -55,7 +55,7 @@ describe("GET /api/shopping-list/offers", () => {
     expect(response.headers.get("Cache-Control")).toContain("s-maxage=60");
   });
 
-  it("fails open when the catalog cannot be loaded", async () => {
+  it("reports an uncached outage when both catalog paths fail", async () => {
     fetchOffersForUserFeedWithAbortSignal.mockRejectedValue(
       new Error("shopping-list-offers timeout after 8000ms"),
     );
@@ -64,8 +64,9 @@ describe("GET /api/shopping-list/offers", () => {
     const response = await GET();
     const body = await response.json();
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(503);
     expect(body.offers).toEqual([]);
-    expect(response.headers.get("Cache-Control")).toContain("s-maxage=10");
+    expect(body.unavailable).toBe(true);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 });
