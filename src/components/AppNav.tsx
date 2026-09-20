@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MapPin, Search } from "lucide-react";
 import { SocialLinks } from "@/components/SocialLinks";
 import { usePathname } from "next/navigation";
 import { AuthNav } from "@/components/AuthNav";
@@ -31,7 +32,7 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
   // The shopping list renders its own full-width header and navigation.
   // Do not render the global header there a second time.
   if (shoppingPage) return null;
-  const visibleItems = navItems.filter(({ href }) => href !== "/plan-nakupu");
+  const visibleItems = navItems.filter(({ href }) => href !== "/plan-nakupu").map((item) => item.href === "/mapa" ? { ...item, label: "Mapa" } : item);
 
   return (
     <header className={styles.wrap}>
@@ -43,10 +44,10 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
         <form className={styles.search} action="/akce" method="get" role="search">
           <label className={styles.searchLabel} htmlFor="global-offer-search">Hledat produkty, kategorie nebo obchody</label>
           <input className={styles.searchInput} id="global-offer-search" name="q" type="search" placeholder="Hledejte produkty, kategorie nebo obchody…" />
-          <button className={styles.searchButton} type="submit" aria-label="Hledat">⌕</button>
+          <button className={styles.searchButton} type="submit" aria-label="Hledat"><Search size={19} aria-hidden="true" /></button>
         </form>
         <Link href="/poloha" className={isAppNavItemActive(pathname, "/poloha") ? styles.locationActive : styles.location} aria-current={isAppNavItemActive(pathname, "/poloha") ? "page" : undefined}>
-          <span className={styles.locationDot} aria-hidden="true">●</span>
+          <span className={styles.locationDot} aria-hidden="true"><MapPin size={19} /></span>
           <span><strong>Poloha</strong><small>Nastavit polohu</small></span>
         </Link>
         <div className={styles.trailing} suppressHydrationWarning>

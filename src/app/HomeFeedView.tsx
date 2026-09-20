@@ -139,12 +139,7 @@ export async function HomeFeedView({
     <div className={styles.page}>
       <div className={containerClass}>
         {missingDbConfig ? <p className={styles.dbBanner} role="status">Chybí připojení k databázi — tabulka nabídek se nenačte. Zkontrolujte{" "}<code>.env.local</code>.</p> : null}
-        {isLandingHome ? (
-          <div className={styles.landingBleedTop}>
-            <HomeTopBar variant="landing" todaySavingsKc={homeTableSavingsKc} showSavings={showStrongKpi} />
-            {showHero ? <HomeHero title={heroTitle} subtitle={heroSubtitle} cta={heroCta} ctaHref={heroCtaHref} highlighted={heroBlock?.highlighted} sponsored={heroBlock?.sponsored} /> : null}
-          </div>
-        ) : !hledaniFullChrome ? <HomeTopBar /> : null}
+        {!isLandingHome && !hledaniFullChrome ? <HomeTopBar /> : null}
 
         {page === "hledani" ? <>{hledaniFullChrome ? <HledaniRedBar /> : null}<HledaniSearchBar defaultQuery={search} sort={feedSort} cardFilter={cardFilter} timingFilter={timingFilter} />{hledaniFullChrome ? <HledaniFilterChips query={search} currentSort={feedSort} cardFilter={cardFilter} timingFilter={timingFilter} /> : null}</> : null}
         {!isLandingHome && hasSearchQuery && !hledaniFullChrome ? <SearchResultsHeader queryDisplay={queryDisplay} /> : null}
@@ -152,8 +147,7 @@ export async function HomeFeedView({
         {hasSearchQuery && !hledaniFullChrome ? <HledaniLegalSummary /> : null}
         {hasSearchQuery && !hledaniFullChrome ? <HledaniEsterkaTop /> : null}
         {hasSearchQuery && !hledaniFullChrome ? <HledaniQuickSummary amountKc={homeTableSavingsKc} showStrongNumber={showStrongKpi} /> : null}
-        {!hledaniFullChrome && page !== "hledani" ? <HomeSearchOnly defaultSearch={search} variant={isLandingHome ? "landing" : "default"} /> : null}
-        {isLandingHome ? <HomeEsterkaPremiumStrip /> : null}
+        {!hledaniFullChrome && page !== "hledani" && !isLandingHome ? <HomeSearchOnly defaultSearch={search} variant="default" /> : null}
 
         {isLandingHome ? (
           <HomeLandingLiveProvider
@@ -164,8 +158,9 @@ export async function HomeFeedView({
           >
             <div className={landing.homeContentGrid}>
               <div className={landing.homeContentMain}>
+                {showHero ? <HomeHero title={heroTitle} subtitle={heroSubtitle} cta={heroCta} ctaHref={heroCtaHref} highlighted={heroBlock?.highlighted} sponsored={heroBlock?.sponsored} /> : null}
+                <HomeCategoriesBlock embedded />
                 <HomeCartStripLive />
-                <HomeCategoriesBlock />
                 <HomeLandingOffers
                   feedTitle={showFeedSection ? feedTitle : HOME_SEARCH_RESULTS.heading}
                   feedLead={showFeedSection ? feedLead : HOME_SEARCH_RESULTS.lead}
@@ -173,6 +168,7 @@ export async function HomeFeedView({
                 />
                 {errorMessage ? <div className={styles.error}><p>{errorMessage}</p>{errorDetail ? <pre className={styles.errorDetail}>{errorDetail}</pre> : null}</div> : null}
                 <HomePremiumFeedCta />
+                <HomeEsterkaPremiumStrip />
                 <HomeTrustStrip />
               </div>
               <HomeShoppingListPanelLive />

@@ -661,3 +661,49 @@
   font-weight: 700;
   color: #475569;
 }
+
+
+/* Preview redesign — compact premium grocery experience. No mocked commercial data. */
+.homeContentGrid{grid-template-columns:minmax(0,1fr);gap:18px}
+.homeContentMain{display:grid;gap:16px;min-width:0}
+@media(min-width:1180px){.homeContentGrid{grid-template-columns:minmax(0,1fr) minmax(290px,310px)}}
+.hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(190px,.8fr);align-items:center;min-height:254px;margin:0;padding:25px 28px;gap:12px;border-radius:20px;overflow:hidden;background:linear-gradient(112deg,#102b3d,#10483f 73%,#138049);box-shadow:0 18px 40px rgba(12,53,59,.15);color:#fff}
+.hero:before{content:"";pointer-events:none;position:absolute;inset:0;background:radial-gradient(circle at 77% 11%,rgba(131,239,160,.2),transparent 35%),linear-gradient(135deg,rgba(255,255,255,.055),transparent 28%);z-index:-1}
+.heroText{z-index:2;min-width:0}
+.heroEyebrow{display:inline-flex;align-items:center;gap:7px;background:rgba(208,255,223,.11);border:1px solid rgba(198,255,215,.2);padding:6px 10px;border-radius:100px;color:#d2fbe0;font-size:11px;font-weight:750;margin-bottom:12px}
+.heroTitle{font-size:clamp(1.6rem,2.7vw,2.6rem);line-height:1.09;max-width:650px;letter-spacing:-.045em;margin:0 0 12px}
+.heroTitleAccent{color:#79ec9a}
+.heroSubtitle{font-size:clamp(.81rem,1vw,.95rem);max-width:540px;color:#d7e9e5;margin:0 0 16px;line-height:1.5}
+.heroCta,.heroSecondaryCta{min-height:42px;display:inline-flex;align-items:center;gap:8px;text-decoration:none;justify-content:center;border-radius:999px;padding:10px 16px;font-size:12px;font-weight:850;vertical-align:middle;margin-right:8px;margin-bottom:4px}
+.heroCta{background:linear-gradient(135deg,#13ae51,#27c96a);color:#fff;box-shadow:0 8px 21px rgba(5,63,39,.26);border:1px solid #50df87}
+.heroSecondaryCta{background:rgba(12,34,52,.34);border:1px solid rgba(222,255,239,.33);color:white}
+.heroLegal{max-width:520px;margin:10px 0 0;color:#c9dcd8;font-size:10px;line-height:1.5}
+.heroVisual{position:relative;height:206px;min-height:0;display:grid;place-items:center}
+.heroPhotoGrid{height:188px;width:min(100%,350px);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:7px;transform:rotate(-5deg);filter:drop-shadow(0 20px 18px rgba(3,25,23,.18))}
+.heroPhotoGrid img{width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;border-radius:12px;border:2px solid rgba(255,255,255,.52);background:#e6f3e9}
+.heroPhotoGrid img:nth-child(2){transform:translateY(-7px)}.heroPhotoGrid img:nth-child(3){transform:translateY(5px)}
+.heroFloatingCard{position:absolute;z-index:1;left:0;bottom:4px;display:flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.7);border-radius:14px;padding:9px 12px;background:rgba(255,255,255,.92);color:#138443;font-size:11px;box-shadow:0 9px 28px rgba(0,0,0,.15);backdrop-filter:blur(8px)}
+.heroFloatingCard strong{color:#163749}
+.heroWatermark{position:absolute;right:-10px;bottom:-20px;width:70px;opacity:.45;filter:drop-shadow(0 4px 8px rgba(0,0,0,.2))}
+@media(max-width:760px){.hero{grid-template-columns:1fr;min-height:auto;padding:24px 20px}.heroVisual{display:none}.heroTitle{font-size:clamp(1.7rem,5vw,2.3rem)}}
+@media(min-width:761px) and (max-width:1050px){.hero{grid-template-columns:minmax(0,1.4fr) minmax(150px,.6fr)}.heroPhotoGrid{height:165px}}
+/* Convert the live feed into compact product cards without removing price provenance. */
+.carouselWrap{margin:0;padding:0;overflow:hidden}
+.carousel{display:flex;overflow-x:auto;gap:12px;scroll-snap-type:x proximity;padding:4px 2px 13px;scrollbar-width:thin}
+.card{flex:0 0 clamp(164px,19%,205px);min-height:unset;border-radius:16px;border:1px solid #e3ede9;box-shadow:0 5px 17px rgba(17,45,53,.055);scroll-snap-align:start}
+.cardImageWrap{aspect-ratio:1.45;background:#f8fbf9}
+.cardImage{object-fit:contain}
+.cardBody{padding:11px;gap:4px}
+.cardTitle{font-size:.88rem}
+.cardStore{font-size:.68rem;color:#607d72}
+.cardPrice{font-size:1.24rem;color:#d52e3d}
+.cardPriceBlock{margin-top:auto}
+.cardReferencePrice,.cardSavings,.cardUnitPrice,.cardValidity,.cardPackaging{font-size:.7rem}
+.cardDetailCta{min-height:33px;font-size:.74rem;border-color:#cdebd7;color:#0b8741;background:#f2fcf5}
+.cardShoppingAction{padding:0 11px 11px}
+@media(max-width:639px){.carousel{display:flex}.card{flex-basis:175px}}
+.trustStrip{gap:14px;margin:0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.trustCard{border-radius:17px;background:#fff;box-shadow:0 7px 25px rgba(17,45,53,.045);border-color:#e3ede9;padding:18px}
+.trustTitle{font-size:.88rem}
+.trustSub{font-size:.72rem}
+@media(max-width:640px){.trustStrip{grid-template-columns:1fr}}
