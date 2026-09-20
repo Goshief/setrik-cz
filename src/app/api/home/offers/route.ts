@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getDatedRecoveryHomeOffers, OFFERS_SNAPSHOT_AS_OF } from "@/lib/offersDatedRecovery";
 import { loadHomeOffersFeed } from "@/lib/loadHomeOffersFeed";
 import { mapOfferRowToProductCard } from "@/lib/mapOfferToProductCard";
 import { offerCardMapKey } from "@/lib/offerId";
@@ -13,12 +14,16 @@ export const dynamic = "force-dynamic";
  * offers when the database is reachable after a baked empty prerender.
  */
 export async function GET() {
-  const { offers, unavailable, errorMessage } = await loadHomeOffersFeed(
+  const feed = await loadHomeOffersFeed(
     "",
     "date_desc",
     "home",
   );
   const statusDateYmd = new Date().toISOString().slice(0, 10);
+  const recoveryOffers = feed.unavailable || feed.errorMessage ? getDatedRecoveryHomeOffers(statusDateYmd) : [];
+  const snapshotAsOf = recoveryOffers.length > 0 ? OFFERS_SNAPSHOT_AS_OF : undefined;
+  const offers = snapshotAsOf ? recoveryOffers : feed.offers;
+  const unavailable = !snapshotAsOf && (feed.unavailable || Boolean(feed.errorMessage));
   const productCardsByOfferId: Record<string, ProductCardData> = {};
   for (let i = 0; i < offers.length; i++) {
     const offer = offers[i]!;
@@ -31,7 +36,8 @@ export async function GET() {
 
   const body: HomeOffersApiResponse = {
     offers,
-    unavailable: unavailable || Boolean(errorMessage),
+    unavailable,
+    snapshotAsOf,
     statusDateYmd,
     productCardsByOfferId,
   };
