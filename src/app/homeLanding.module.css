@@ -758,3 +758,6 @@
     overflow:visible;
   }
 }
+
+
+.snapshotNotice{margin:0;padding:12px 16px;border:1px solid #b7e4cb;border-radius:13px;background:#ecfff3;color:#17643d;font-size:.8rem;line-height:1.5;font-weight:700}
