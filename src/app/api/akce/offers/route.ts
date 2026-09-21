@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enforcePublicCatalogBudget } from "@/lib/publicCatalogBudget";
 import type { AkceOffersApiResponse } from "@/lib/akceOffersLive";
 import {
   buildAkceProductCards,
