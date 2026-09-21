@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { isDbTrue } from "@/lib/offerDisplay";
 import type { ProductCardData } from "@/components/prehled/types";
@@ -16,7 +16,7 @@ type LocationSponsoredState = {
   cards: Record<string, ProductCardData>;
 };
 
-export function LocationSponsoredProducts({ legend }: { legend: React.ReactNode }) {
+export function LocationSponsoredProducts({ legend }: { legend: ReactNode }) {
   const [data, setData] = useState<LocationSponsoredState | null>(null);
   useEffect(() => {
     const controller = new AbortController();
