@@ -16,7 +16,7 @@ export default function PodminkyPage() {
         ← Zpět na úvod
       </Link>
       <h1 className={styles.title}>Podmínky užívání služby Šetřík</h1>
-      <p className={styles.updated}>Pracovní text ze dne 21. 9. 2026. Kontaktní e-mail provozovatelky vyžaduje ověření a doplnění před finálním vydáním podmínek.</p>
+      <p className={styles.updated}>Aktualizováno 21. 9. 2026</p>
 
       <section className={styles.section}>
         <h2 className={styles.h2}>Shrnutí</h2>
@@ -37,7 +37,7 @@ export default function PodminkyPage() {
           objednávku zboží ani rezervaci u prodejců a nepředstavuje nabídku ve
           smyslu občanského zákoníku. Provozovatelkou je Klára Konečná,
           IČO 03264181, Bohdalice-Pavlovice 65, 683 41 Bohdalice-Pavlovice,
-          Česká republika. Funkční veřejný kontaktní e-mail zbývá doplnit.
+          Česká republika. Písemné dotazy lze doručit na uvedenou adresu.
         </p>
       </section>
 
