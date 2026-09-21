@@ -1,6 +1,6 @@
 import type { PriceHistorySnapshot } from "@/lib/offerPriceHistory";
 import { parseOfferId } from "@/lib/offerId";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 type CanonicalHistoryRow = {
   offers_raw_id: string | number;
@@ -64,7 +64,7 @@ export async function fetchCanonicalProductPriceHistoryByOfferId(
   offerId: string,
 ): Promise<PriceHistorySnapshot[] | null> {
   const canonicalOfferId = parseOfferId(offerId);
-  const supabase = await createServerSupabaseClient();
+  const supabase = getSupabaseAdmin();
 
   const { data: seedRows, error: seedError } = await supabase
     .from("offer_price_snapshots")
