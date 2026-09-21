@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, type CSSProperties } from "react";
 import { getRetailerBranding } from "@/lib/retailerBranding";
+import { isExplicitSponsoredOffer } from "@/lib/publicOfferApi";
 import { SPONSORED_DISCLOSURE_LABEL } from "@/lib/homepage/sponsored/sponsoredDisclosure";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { buildOfferSlug } from "@/lib/offerSlug";
@@ -110,7 +111,7 @@ export function HomeRecommendedProductsLive({
             const name = productName(offer);
             const image = imageForOffer(offer);
             const price = productPrice(offer);
-            const sponsored = offer.sponsored === true;
+            const sponsored = isExplicitSponsoredOffer(offer);
             const branding = getRetailerBranding(String(offer.store_id ?? "").trim().toLowerCase());
             const brandStyle = { "--retailer-color": branding.color } as CSSProperties;
             return (
@@ -141,7 +142,7 @@ export function HomeRecommendedProductsLive({
         const image = imageForOffer(offer);
         const name = productName(offer);
         const price = productPrice(offer);
-        const sponsored = offer.sponsored === true;
+        const sponsored = isExplicitSponsoredOffer(offer);
         const branding = getRetailerBranding(String(offer.store_id ?? "").trim().toLowerCase());
         const brandStyle = { "--retailer-color": branding.color } as CSSProperties;
 
