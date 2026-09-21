@@ -839,3 +839,26 @@
   .smartRow{grid-template-columns:minmax(0,1fr)}
   .smartCard,.savingCard{padding:18px}
 }
+
+
+/* Grocery-bag artwork and savings UI for the homepage preview.
+ * Photographs already ship with the app; no invented savings figures. */
+.heroVisual{position:relative;min-width:0;height:220px;min-height:220px;overflow:visible}
+.heroGroceryVisual{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-end;isolation:isolate}
+.heroGroceries{position:absolute;z-index:0;top:0;left:50%;transform:translateX(-50%);display:flex;align-items:flex-start;justify-content:center;gap:5px;width:min(94%,310px);height:116px}
+.heroGroceries img{width:34%;height:104px;min-width:0;object-fit:cover;border-radius:21px 21px 4px 4px;box-shadow:0 4px 15px rgba(0,0,0,.19)}
+.heroGroceries img:nth-child(2){transform:translateY(-13px) rotate(-8deg)}
+.heroGroceries img:nth-child(3){transform:translateY(5px) rotate(8deg)}
+.heroPaperBag{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:min(74%,238px);height:152px;margin-bottom:3px;transform:rotate(-4deg);border:1px solid #e4bd85;border-radius:6px 6px 15px 15px;background:linear-gradient(113deg,#d6a66b 0%,#f3d8a9 23%,#dfb681 65%,#ba854d 100%);color:#24633f;box-shadow:0 15px 22px rgba(0,0,0,.24)}
+.heroPaperBag:before{content:"";position:absolute;top:-7px;left:5%;width:90%;height:13px;border-radius:50%;background:linear-gradient(#a47646,#edca94);box-shadow:inset 0 2px 3px rgba(0,0,0,.15)}
+.heroPaperBag img{width:56px;height:56px;object-fit:contain}
+.heroPaperBag span{font-size:clamp(16px,1.7vw,24px);line-height:1.07;text-align:center;font-style:italic;font-weight:850;letter-spacing:-.03em}
+.heroSavingsBadge{position:absolute;z-index:3;right:-8px;bottom:20px;width:min(190px,65%);display:flex;flex-direction:column;gap:5px;padding:12px 14px;border:1px solid #e6eee9;border-radius:18px;background:#fff;color:#64766b;box-shadow:0 10px 25px rgba(8,37,28,.18)}
+.heroSavingsBadge span{font-size:11px}
+.heroSavingsBadge strong{font-size:clamp(16px,2vw,23px);color:#0b9145;line-height:1.12}
+.heroSavingsBadge small{font-size:10px;line-height:1.4;color:#5f7180}
+@media(max-width:760px){
+  .heroVisual{display:flex;min-height:215px;height:215px;margin-top:2px}
+  .heroGroceryVisual{left:0;right:0}
+  .heroSavingsBadge{right:0;bottom:4px}
+}
