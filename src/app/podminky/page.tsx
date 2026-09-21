@@ -5,7 +5,7 @@ import styles from "./podminky.module.css";
 export const metadata: Metadata = {
   title: "Podmínky užívání",
   description:
-    "Informace o užívání Šetříku a povaze cenových přehledů; identifikaci provozovatele je nutné doplnit.",
+    "Informace o užívání Šetříku, provozovatelce a povaze cenových přehledů.",
   alternates: { canonical: "/podminky" },
 };
 
@@ -16,14 +16,14 @@ export default function PodminkyPage() {
         ← Zpět na úvod
       </Link>
       <h1 className={styles.title}>Podmínky užívání služby Šetřík</h1>
-      <p className={styles.updated}>Pracovní text ze dne 21. 9. 2026. Přesná identifikace a kontaktní údaje provozovatele vyžadují ověření a doplnění před finálním vydáním podmínek.</p>
+      <p className={styles.updated}>Pracovní text ze dne 21. 9. 2026. Kontaktní e-mail provozovatelky vyžaduje ověření a doplnění před finálním vydáním podmínek.</p>
 
       <section className={styles.section}>
         <h2 className={styles.h2}>Shrnutí</h2>
         <ul className={styles.summaryList}>
           <li>Šetřík není prodejce ani obchodník — neprodává zboží.</li>
           <li>Data v aplikaci nejsou garantovaná vůči aktuální nabídce v prodejně.</li>
-          <li>Provozovatel nenese odpovědnost za rozhodnutí učiněná na základě zobrazených údajů.</li>
+          <li>Za konečnou cenu a dostupnost zboží odpovídá příslušný obchodník; zákonná práva uživatelů zůstávají zachována.</li>
           <li>Texty a vyhodnocení nejsou závazné doporučení k nákupu; jde o orientační přehledy z letákových dat.</li>
         </ul>
       </section>
@@ -64,11 +64,10 @@ export default function PodminkyPage() {
       <section className={styles.section}>
         <h2 className={styles.h2}>4. Omezení odpovědnosti</h2>
         <p>
-          Uživatel využívá službu na vlastní riziko. Provozovatel neodpovídá za
-          škodu vzniklou spoléháním se na zobrazené údaje, za výpadky služby,
-          nepřesnosti třetích zdrojů ani za jednání obchodníků. V maximálním
-          rozsahu přípustném právními předpisy je odpovědnost provozovatele
-          omezena.
+          Přehledy mají orientační charakter; konkrétní cenu a dostupnost si
+          ověřte u obchodníka. Toto upozornění nevylučuje ani neomezuje práva
+          uživatele a odpovědnost provozovatele, které nelze podle závazných
+          právních předpisů předem vyloučit nebo omezit.
         </p>
       </section>
 
@@ -85,9 +84,9 @@ export default function PodminkyPage() {
       <section className={styles.section}>
         <h2 className={styles.h2}>6. Změny podmínek</h2>
         <p>
-          Provozovatel může tyto podmínky měnit. O podstatných změnách může
-          informovat zveřejněním na webu. Pokračováním v používání služby po
-          změně uživatel s upraveným zněním souhlasí.
+          Provozovatelka může tyto podmínky měnit v rozsahu dovoleném zákonem.
+          O podstatných změnách a jejich účinnosti informuje vhodným způsobem.
+          Pouhé prohlížení webu neznamená souhlas s volitelnou analytikou.
         </p>
       </section>
 
