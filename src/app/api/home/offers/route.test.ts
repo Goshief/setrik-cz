@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PUBLIC_HOME_API_MAX_OFFERS } from "@/lib/publicOfferApi";
 
 const loadHomeOffersFeed = vi.fn();
 const getDatedRecoveryHomeOffers = vi.fn();
@@ -70,7 +71,7 @@ describe("GET /api/home/offers", () => {
     expect(response.headers.get("Cache-Control")).toContain("s-maxage=60");
   });
 
-  it("never sends more than 24 public rows", async () => {
+  it("never sends more than the configured public home offer limit", async () => {
     loadHomeOffersFeed.mockResolvedValue({
       offers: Array.from({ length: 100 }, (_, i) => ({ id: String(i + 1), extracted_name: "Test", import_id: 42 })),
       unavailable: false, errorMessage: "", errorDetail: "", feedMetrics: null,
@@ -78,8 +79,8 @@ describe("GET /api/home/offers", () => {
     const { GET } = await import("./route");
     const response = await GET();
     const body = await response.json();
-    expect(body.offers).toHaveLength(24);
-    expect(Object.keys(body.productCardsByOfferId)).toHaveLength(24);
+    expect(body.offers).toHaveLength(PUBLIC_HOME_API_MAX_OFFERS);
+    expect(Object.keys(body.productCardsByOfferId)).toHaveLength(PUBLIC_HOME_API_MAX_OFFERS);
     expect(body.offers[0]).not.toHaveProperty("import_id");
   });
 
