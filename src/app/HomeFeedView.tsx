@@ -30,7 +30,6 @@ import {
   HomeLeafletsBlockLive,
   HomeShoppingListPanelLive,
 } from "./HomeLandingOffers";
-import { HomePremiumFeedCta } from "./HomePremiumFeedCta";
 import { HomeTrustStrip } from "./HomeTrustStrip";
 import { HomeCategoriesBlock } from "./HomeCenitoBlocks";
 import type { FeedSortMode } from "@/lib/feedSort";
@@ -86,7 +85,6 @@ export async function HomeFeedView({
         "home.landing.hero_cta",
         "home.landing.feed_title",
         "home.landing.feed_lead",
-        "home.landing.footer_note",
         CMS_HOME_BLOCKS_KEY,
       ])
     : null;
@@ -100,14 +98,12 @@ export async function HomeFeedView({
     : [];
   const heroBlock = homeBlocks.find((block) => block.type === "hero");
   const feedBlock = homeBlocks.find((block) => block.type === "feed");
-  const noteBlock = homeBlocks.find((block) => block.type === "note");
   const heroTitle = heroBlock?.title ?? homeContent?.["home.landing.hero_title"]?.value;
   const heroSubtitle = heroBlock?.subtitle ?? homeContent?.["home.landing.hero_subtitle"]?.value;
   const heroCta = heroBlock?.ctaLabel ?? homeContent?.["home.landing.hero_cta"]?.value;
   const heroCtaHref = heroBlock?.ctaHref ?? "/hledani";
   const feedTitle = feedBlock?.title ?? homeContent?.["home.landing.feed_title"]?.value ?? HOME_LANDING.feedSectionTitle;
   const feedLead = feedBlock?.subtitle ?? homeContent?.["home.landing.feed_lead"]?.value ?? HOME_LANDING.feedSectionLead;
-  const footerNote = noteBlock?.text ?? homeContent?.["home.landing.footer_note"]?.value ?? HOME_LANDING.footerLeafletDisclaimer;
   const showHero = homeBundle?.unavailable ? true : heroBlock == null ? true : heroBlock.enabled;
   const showFeedSection = homeBundle?.unavailable ? true : feedBlock == null ? true : feedBlock.enabled;
   const { offers: loadedOffers, feedMetrics, errorMessage, errorDetail, unavailable: feedUnavailable } = await loadHomeOffersFeed(search, feedSort, page);
@@ -162,7 +158,6 @@ export async function HomeFeedView({
                   showImageDebug={process.env.NODE_ENV === "development"}
                 />
                 {errorMessage ? <div className={styles.error}><p>{errorMessage}</p>{errorDetail ? <pre className={styles.errorDetail}>{errorDetail}</pre> : null}</div> : null}
-                <HomePremiumFeedCta />
                 <HomeEsterkaPremiumStrip />
                 <HomeTrustStrip />
               </div>
@@ -200,9 +195,8 @@ export async function HomeFeedView({
         )}
 
         <footer className={styles.siteFooter}>
-          <LegalNotice className={styles.homeFooterDisclaimer} />
+          {!isLandingHome ? <LegalNotice className={styles.homeFooterDisclaimer} /> : null}
           {hledaniFullChrome ? <p className={hledaniStyles.footerHledani}>{HLEDANI_PAGE.footerDisclaimer}</p> : null}
-          {isLandingHome ? <p className={styles.footerLeaflet}>{footerNote}</p> : null}
           <div className={styles.siteFooterLinks}>
             <Link href="/podminky">Podmínky užívání</Link>
           </div>
