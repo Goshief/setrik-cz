@@ -27,10 +27,15 @@ export function SiteFooter({
   const pathname = usePathname();
   // The shopping-list page includes its own compact legal footer.
   if (pathname === "/muj-nakupni-seznam" || pathname.startsWith("/muj-nakupni-seznam/")) return null;
-  const items =
-    links && links.length > 0
-      ? links
-      : [{ href: legalHref || "/podminky", label: legalLabel }];
+  const baseItems = links && links.length > 0
+    ? links
+    : [{ href: legalHref || "/podminky", label: legalLabel }];
+  const items = [
+    ...baseItems,
+    ...[["/podminky", "Podmínky užívání"], ["/soukromi", "Ochrana osobních údajů"], ["/cookies", "Zásady používání cookies"]]
+      .filter(([href]) => !baseItems.some((item) => item.href === href))
+      .map(([href, label]) => ({ href, label })),
+  ];
 
   return (
     <footer className={styles.footer}>
@@ -50,7 +55,7 @@ export function SiteFooter({
           ))}
         </nav>
         <p className={styles.note}>{note}</p>
-        <p className={styles.note}>Provozovatelka: Klára Konečná, IČO: 03264181, Bohdalice 65, 683 41 Bohdalice-Pavlovice.</p>
+        <p className={styles.note}>Provozovatelka: Klára Konečná · IČO: 03264181 · Bohdalice 65, 683 41 Bohdalice-Pavlovice, Česká republika.</p>
         <p className={styles.note}>© 2026 Šetřík. Všechna práva vyhrazena.</p>
       </div>
     </footer>
