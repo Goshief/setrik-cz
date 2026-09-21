@@ -1,4 +1,4 @@
-import { getSupabase } from "./supabaseClient";
+import { getSupabaseAdmin } from "./supabaseAdmin";
 import type { OfferRow } from "./offerDisplay";
 import { parseOfferId, type OfferId } from "./offerId";
 
@@ -45,7 +45,7 @@ export async function fetchOfferPriceStatsBatch(
   const out = new Map<string, OfferPriceStats>();
   if (offers.length === 0) return out;
 
-  const supabase = getSupabase();
+  const supabase = getSupabaseAdmin();
   const probe = await supabase.from("offer_price_snapshots").select("id").limit(1);
   if (probe.error) {
     const msg = probe.error.message ?? "";

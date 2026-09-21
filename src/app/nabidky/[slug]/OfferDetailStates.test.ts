@@ -36,7 +36,11 @@ describe("offer detail route states", () => {
     expect(loader).not.toContain("createServerSupabaseClient");
     expect(comparable).toContain("createPublicSupabaseClient");
     expect(comparable).toContain(".limit(candidateLimit)");
-    expect(publicClient).toContain("createResilientFetch");
+    expect(publicClient).toContain("getSupabaseAdmin");
+    const adminClient = source("../../../lib/supabaseAdmin.ts");
+    expect(adminClient).toContain("createResilientFetch");
+    expect(adminClient).toContain("SUPABASE_SERVICE_ROLE_KEY");
+    expect(publicClient).not.toContain("NEXT_PUBLIC_SUPABASE_ANON_KEY");
     expect(publicClient).not.toContain("next/headers");
   });
 

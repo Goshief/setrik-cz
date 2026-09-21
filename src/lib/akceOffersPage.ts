@@ -26,10 +26,11 @@ import { parsePrice } from "@/lib/parsePrice";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 import type { ProductCardData } from "@/components/prehled/types";
 import {
-  getSupabaseAnonOrPublishableKeyFromEnv,
+  getSupabaseServiceRoleKeyFromEnv,
   getSupabaseUrlFromEnv,
 } from "@/lib/supabaseEnv";
 import type { AkceFilters, AkceSort } from "@/lib/akceOffersQuery";
+import { assertSupabaseServiceRoleJwt } from "@/lib/supabaseAdmin";
 
 export {
   AKCE_SORTS,
@@ -330,11 +331,12 @@ export function prepareAkcePublicOffers(
 
 async function fetchAllVisibleOffers(signal: AbortSignal): Promise<OfferRow[]> {
   const supabaseUrl = getSupabaseUrlFromEnv();
-  const publishableKey = getSupabaseAnonOrPublishableKeyFromEnv();
-  if (!supabaseUrl || !publishableKey) {
-    throw new Error("Chybí veřejná konfigurace Supabase.");
+  const serviceRoleKey = getSupabaseServiceRoleKeyFromEnv();
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error("Chybí serverová konfigurace katalogu Supabase.");
   }
 
+  assertSupabaseServiceRoleJwt(serviceRoleKey);
   const endpoint = new URL("/rest/v1/offers_visible", supabaseUrl);
   endpoint.searchParams.set("select", AKCE_VISIBLE_SELECT);
   endpoint.searchParams.set("is_active_today", "eq.true");
@@ -344,7 +346,8 @@ async function fetchAllVisibleOffers(signal: AbortSignal): Promise<OfferRow[]> {
     method: "GET",
     headers: {
       accept: "application/json",
-      apikey: publishableKey,
+      apikey: serviceRoleKey,
+      Authorization: `Bearer ${serviceRoleKey}`,
     },
     cache: "no-store",
     signal,

@@ -94,16 +94,15 @@ describe("fetchOffersForHome search query", () => {
     );
   });
 
-  it("uses the same normalized search expression on the raw fallback", async () => {
+  it("never falls back to unpublished raw offers when visible catalog is empty", async () => {
     const calls: string[] = [];
     const client = fakeClient([], [dbRow("2")], calls);
 
-    const rows = await fetchOffersForHome("  máslo  ", "", "", "date_desc", "", 200, client);
+    const rows = await fetchOffersForHome("máslo", "", "", "date_desc", "", 200, client);
 
-    const expression =
-      'or:extracted_name.ilike."%máslo%",normalized_name.ilike."%máslo%"';
-    expect(calls.filter((call) => call === expression)).toHaveLength(2);
-    expect(rows.map((row) => row.id)).toEqual(["2"]);
+    expect(rows).toEqual([]);
+    expect(calls).not.toContain("from:offers_raw");
+    expect(calls).not.toContain("select:*");
   });
 
   it("returns an empty result when neither source contains a match", async () => {
