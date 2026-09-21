@@ -11,7 +11,7 @@ import { filterOffersForPublicSearch } from "@/lib/offerInternalTestFilter";
 import { normalizeDatabaseOfferId } from "@/lib/offerId";
 import { enrichOffersWithCardImageUrls } from "@/lib/mapOfferToProductCard";
 import { todayYmdInPrague } from "@/lib/pragueDate";
-import { createPublicSupabaseClient } from "@/lib/supabase/public";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { isSupabaseEnvComplete } from "@/lib/supabaseEnv";
 
 const SAME_PRODUCT_SELECT = [
@@ -146,7 +146,7 @@ export async function fetchSameProductOffersForDetail(
   const fallbackName = textOrNull(offer.normalized_name);
   if (!familyKey && !fallbackName) return [];
 
-  const supabase = createPublicSupabaseClient();
+  const supabase = getSupabaseAdmin();
   const candidates = new Map<string, OfferRow>();
   const candidateLimit = 50;
   const addRows = (rows: unknown) => {
