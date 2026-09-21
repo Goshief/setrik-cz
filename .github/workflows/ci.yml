@@ -73,6 +73,9 @@ jobs:
 
           for path in "offers_visible?select=id&limit=1" "rpc/get_active_leaflet_offers?select=id&limit=1" "offer_price_snapshots?select=offers_raw_id&limit=1"; do
             code=$(curl --silent --show-error --max-time 30 --header "apikey: $NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY" --header "Authorization: Bearer $NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY" --output /tmp/p0-supabase --write-out '%{http_code}' "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/$path")
-            [[ "$code" == "401" || "$code" == "403" || "$code" == "404" ]] || fail "Direct public Supabase read unexpectedly HTTP $code ($path)"
+            [[ "$code" == "401" || "$code" == "402" || "$code" == "403" || "$code" == "404" ]] || fail "Direct public Supabase read unexpectedly HTTP $code ($path)"
+            if jq -e 'type == "array"' /tmp/p0-supabase >/dev/null 2>&1; then
+              fail "Direct public Supabase read exposed an array ($path)"
+            fi
           done
           echo "P0 containment smoke passed"
