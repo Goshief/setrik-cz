@@ -55,6 +55,14 @@ export const DEFAULT_FOOTER_ITEMS: CmsNavItem[] = [
     order: 2,
     placement: "footer",
   },
+  {
+    id: "cookies",
+    label: "Zásady používání cookies",
+    href: "/cookies",
+    enabled: true,
+    order: 3,
+    placement: "footer",
+  },
 ];
 
 export type CmsFieldErrors = Record<string, string>;
