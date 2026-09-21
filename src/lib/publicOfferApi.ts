@@ -20,10 +20,10 @@ const PUBLIC_OFFER_FIELDS = [
   "image_url", "approved_image_key", "image_key",
   "primary_image_asset_id", "card_image_url",
   "card_image_fallback_url", "card_image_confidence",
-  "card_image_source", "source_type", "homepage_sponsored",
+  "card_image_source", "source_type",
 ] as const;
 
-export const PUBLIC_HOME_API_MAX_OFFERS = 40;
+export const PUBLIC_HOME_API_MAX_OFFERS = 24;
 export const PUBLIC_AKCE_API_MAX_OFFERS = 24;
 export const PUBLIC_AKCE_API_MAX_PAGE = 5;
 
