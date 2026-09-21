@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { getRetailerBranding } from "@/lib/retailerBranding";
+import { isExplicitSponsoredOffer } from "@/lib/publicOfferApi";
 import { SPONSORED_DISCLOSURE_LABEL } from "@/lib/homepage/sponsored/sponsoredDisclosure";
 import { offerCategoryIllustration } from "@/lib/offerCategoryIllustration";
 import { OfferCardImageWithFallback } from "@/components/OfferCardImageWithFallback";
@@ -121,7 +122,7 @@ export function HomeOfferCarousel({
     <div className={landing.carouselWrap} data-home-offers-state="live">
       <ul className={landing.carousel} aria-label={ariaLabel}>
         {slice.map((offer, index) => {
-          const sponsored = offer.sponsored === true;
+          const sponsored = isExplicitSponsoredOffer(offer);
           const branding = getRetailerBranding(String(offer.store_id ?? "").trim().toLowerCase());
           const brandStyle = { "--retailer-color": branding.color } as CSSProperties;
           const card = cardForOfferFromServerMap(
