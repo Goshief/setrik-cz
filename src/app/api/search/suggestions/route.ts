@@ -19,6 +19,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ suggestions: [] });
   }
 
+  const limited = await enforcePublicCatalogBudget(request, "discovery");
+  if (limited) return limited;
+
   const pattern = `%${query}%`;
   const quoted = `"${pattern.replace(/"/g, '""')}"`;
 
