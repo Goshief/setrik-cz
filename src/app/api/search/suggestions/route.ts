@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enforcePublicCatalogBudget } from "@/lib/publicCatalogBudget";
 import { sanitizeOfferSearchInput } from "@/lib/offerSearch";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { filterPublicOffers } from "@/lib/offerInternalTestFilter";
@@ -17,6 +18,9 @@ export async function GET(request: Request) {
   if (query.length < SEARCH_SUGGESTION_MIN_CHARS) {
     return NextResponse.json({ suggestions: [] });
   }
+
+  const limited = await enforcePublicCatalogBudget(request, "discovery");
+  if (limited) return limited;
 
   const pattern = `%${query}%`;
   const quoted = `"${pattern.replace(/"/g, '""')}"`;

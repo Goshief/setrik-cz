@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enforcePublicCatalogBudget } from "@/lib/publicCatalogBudget";
 import { fetchOffersForUserFeedWithAbortSignal } from "@/lib/fetchOffersUserFeed";
 import { mapOfferToDetailContextCard } from "@/lib/offerDetailContext";
 import { withTimeout } from "@/lib/loadHomeOffersFeed";
@@ -22,6 +23,9 @@ export async function GET(request: Request) {
       { status: 400, headers: { "Cache-Control": "no-store" } },
     );
   }
+
+  const limited = await enforcePublicCatalogBudget(request, "discovery");
+  if (limited) return limited;
 
   if (!isSupabaseConfigured()) {
     return NextResponse.json(

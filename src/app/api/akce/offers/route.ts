@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enforcePublicCatalogBudget } from "@/lib/publicCatalogBudget";
 import type { AkceOffersApiResponse } from "@/lib/akceOffersLive";
 import {
   buildAkceProductCards,
@@ -23,6 +24,9 @@ export async function GET(request: Request) {
       { status: 416, headers: { "Cache-Control": "no-store" } },
     );
   }
+
+  const limited = await enforcePublicCatalogBudget(request, "discovery");
+  if (limited) return limited;
 
   try {
     const result = await loadLeafletAkceOffersPage(filters);

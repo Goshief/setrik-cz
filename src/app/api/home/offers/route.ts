@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enforcePublicCatalogBudget } from "@/lib/publicCatalogBudget";
 import { resolveContentEntriesWithStatus } from "@/lib/content";
 import { CMS_HOME_BLOCKS_KEY, parseHomeBlocks } from "@/lib/cmsHomepageBlocks";
 import { evaluateSponsoredPlacement, isSponsoredPlacementOnHomepage } from "@/lib/sponsoredPlacements";
@@ -18,7 +19,9 @@ export const dynamic = "force-dynamic";
  * Static Assets; this endpoint runs on the Worker so visitors still get live
  * offers when the database is reachable after a baked empty prerender.
  */
-export async function GET() {
+export async function GET(request: Request) {
+  const limited = await enforcePublicCatalogBudget(request, "home");
+  if (limited) return limited;
   const feed = await loadHomeOffersFeed(
     "",
     "date_desc",

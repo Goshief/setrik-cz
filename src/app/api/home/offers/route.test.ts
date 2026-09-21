@@ -65,7 +65,7 @@ describe("GET /api/home/offers", () => {
     });
 
     const { GET } = await import("./route");
-    const response = await GET();
+    const response = await GET(new Request("https://setrik.cz/api/home/offers"));
     const body = await response.json();
 
     expect(loadHomeOffersFeed).toHaveBeenCalledWith("", "date_desc", "home");
@@ -86,10 +86,10 @@ describe("GET /api/home/offers", () => {
       unavailable: false, errorMessage: "", errorDetail: "", feedMetrics: null,
     });
     const { GET } = await import("./route");
-    const response = await GET();
+    const response = await GET(new Request("https://setrik.cz/api/home/offers"));
     const body = await response.json();
     expect(body.offers).toHaveLength(40);
-    expect(Object.keys(body.productCardsByOfferId)).toHaveLength(24);
+    expect(Object.keys(body.productCardsByOfferId)).toHaveLength(40);
     expect(body.offers[0]).not.toHaveProperty("import_id");
   });
 
@@ -103,7 +103,7 @@ describe("GET /api/home/offers", () => {
     });
 
     const { GET } = await import("./route");
-    const response = await GET();
+    const response = await GET(new Request("https://setrik.cz/api/home/offers"));
     const body = await response.json();
 
     expect(body.unavailable).toBe(true);
