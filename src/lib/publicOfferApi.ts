@@ -27,6 +27,17 @@ export const PUBLIC_HOME_API_MAX_OFFERS = 24;
 export const PUBLIC_AKCE_API_MAX_OFFERS = 24;
 export const PUBLIC_AKCE_API_MAX_PAGE = 5;
 
+/** Only render paid disclosure for explicit advertising metadata, never positional guesses. */
+export function isExplicitSponsoredOffer(offer: OfferRow): boolean {
+  const record = offer as Record<string, unknown>;
+  const slotMeta = record.slotMeta;
+  const sponsoredSlot =
+    typeof slotMeta === "object" &&
+    slotMeta !== null &&
+    (slotMeta as { slotType?: unknown }).slotType === "sponsored";
+  return record.sponsored === true || record.editorial_sponsored === true || sponsoredSlot;
+}
+
 export function toPublicOffer(offer: OfferRow): OfferRow {
   const record = offer as Record<string, unknown>;
   const output: Record<string, unknown> = {};
@@ -38,12 +49,7 @@ export function toPublicOffer(offer: OfferRow): OfferRow {
   // Only explicitly declared commercial placements get an advertising badge.
   // Never infer sponsorship from card position, retailer or discounted price,
   // and never expose campaign/admin metadata in the public catalog payload.
-  const slotMeta = record.slotMeta;
-  const explicitSponsoredSlot =
-    typeof slotMeta === "object" &&
-    slotMeta !== null &&
-    (slotMeta as { slotType?: unknown }).slotType === "sponsored";
-  if (record.editorial_sponsored === true || explicitSponsoredSlot) {
+  if (isExplicitSponsoredOffer(offer)) {
     output.sponsored = true;
   }
   return output as OfferRow;
