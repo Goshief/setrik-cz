@@ -2,11 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const loadHomeOffersFeed = vi.fn();
 const getDatedRecoveryHomeOffers = vi.fn();
+const resolveContentEntriesWithStatus = vi.fn();
+const fetchActiveHomepageSponsoredCampaigns = vi.fn();
 
 
 vi.mock("@/lib/offersDatedRecovery", () => ({
   OFFERS_SNAPSHOT_AS_OF: "2026-09-20",
   getDatedRecoveryHomeOffers: (...args: unknown[]) => getDatedRecoveryHomeOffers(...args),
+}));
+
+vi.mock("@/lib/content", () => ({ resolveContentEntriesWithStatus: (...args: unknown[]) => resolveContentEntriesWithStatus(...args) }));
+vi.mock("@/lib/homepage/sponsored/sponsoredEligibility", () => ({
+  fetchActiveHomepageSponsoredCampaigns: (...args: unknown[]) => fetchActiveHomepageSponsoredCampaigns(...args),
+  resolveCampaignForOffer: () => null,
 }));
 
 vi.mock("@/lib/loadHomeOffersFeed", () => ({
@@ -27,6 +35,8 @@ describe("GET /api/home/offers", () => {
     loadHomeOffersFeed.mockReset();
     getDatedRecoveryHomeOffers.mockReset();
     getDatedRecoveryHomeOffers.mockReturnValue([]);
+    resolveContentEntriesWithStatus.mockResolvedValue({ unavailable: false, entries: {} });
+    fetchActiveHomepageSponsoredCampaigns.mockResolvedValue([]);
   });
 
   it("returns the bounded homepage feed for a client refresh", async () => {
@@ -70,7 +80,7 @@ describe("GET /api/home/offers", () => {
     expect(response.headers.get("Cache-Control")).toContain("s-maxage=60");
   });
 
-  it("never sends more than 24 public rows", async () => {
+  it("never sends more than 40 public rows", async () => {
     loadHomeOffersFeed.mockResolvedValue({
       offers: Array.from({ length: 100 }, (_, i) => ({ id: String(i + 1), extracted_name: "Test", import_id: 42 })),
       unavailable: false, errorMessage: "", errorDetail: "", feedMetrics: null,
@@ -78,7 +88,7 @@ describe("GET /api/home/offers", () => {
     const { GET } = await import("./route");
     const response = await GET();
     const body = await response.json();
-    expect(body.offers).toHaveLength(24);
+    expect(body.offers).toHaveLength(40);
     expect(Object.keys(body.productCardsByOfferId)).toHaveLength(24);
     expect(body.offers[0]).not.toHaveProperty("import_id");
   });
