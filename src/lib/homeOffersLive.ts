@@ -14,6 +14,8 @@ export type HomeOffersApiResponse = {
   productCardsByOfferId: Record<string, ProductCardData>;
   /** Dated fallback when upstream data API is quota-restricted; never claim these are live. */
   snapshotAsOf?: string;
+  /** Published CMS toggle for the separate, clearly labelled sponsored section. */
+  sponsoredEnabled?: boolean;
 };
 
 export type HomeOffersViewState = {
