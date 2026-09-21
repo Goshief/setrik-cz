@@ -39,7 +39,7 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
       <div className={styles.topRow}>
         <Link href="/" className={`${styles.brand} ${styles.brandWrap}`} aria-label="Šetřík – domů">
           <img className={styles.brandLogo} src="/setrik-logo.svg" alt="" width="44" height="44" />
-          <span className={styles.brandText}><strong>Šetřík</strong><small>Chytré nákupy. Větší úspory.</small></span>
+          <span className={styles.brandText}><strong>Šetřík</strong><small>Nabídky obchodů přehledně na jednom místě.</small></span>
         </Link>
         <form className={styles.search} action="/akce" method="get" role="search">
           <label className={styles.searchLabel} htmlFor="global-offer-search">Hledat produkty, kategorie nebo obchody</label>

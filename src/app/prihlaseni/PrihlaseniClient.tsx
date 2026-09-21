@@ -43,6 +43,7 @@ export function PrihlaseniClient({ supabaseConfigured }: Props) {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const urlError = searchParams.get("error");
   const urlMessage = searchParams.get("message");
@@ -152,6 +153,10 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
 
   async function handleSignUp() {
     setMessage(null);
+    if (!acceptedTerms) {
+      setMessage("Před registrací potvrďte seznámení s podmínkami užívání.");
+      return;
+    }
     setPending(true);
     try {
       const supabase = createBrowserSupabaseClient();
@@ -170,7 +175,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
         "Účet vytvořen. Pokud máš zapnuté potvrzení e-mailem, zkontroluj schránku.",
       );
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Chyba");
+      setMessage("Registraci se nepodařilo dokončit. Zkuste to prosím později.");
     } finally {
       setPending(false);
     }
@@ -223,7 +228,11 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
-        {message ? <p className={styles.msg}>{message}</p> : null}
+        <label className={styles.label}>
+          <input type="checkbox" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} />{" "}
+          Před registrací jsem se seznámil/a s <Link href="/podminky">Podmínkami užívání</Link> a <Link href="/soukromi">Zásadami ochrany osobních údajů</Link>.
+        </label>
+        {message ? <p className={styles.msg} role="alert">{message}</p> : null}
         <div className={styles.actions}>
           <button type="submit" className={styles.primary} disabled={pending}>
             Přihlásit
@@ -231,7 +240,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
           <button
             type="button"
             className={styles.secondary}
-            disabled={pending}
+            disabled={pending || !acceptedTerms}
             onClick={handleSignUp}
           >
             Registrovat

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAdminApi } from "@/lib/admin-guard";
 import { formatSupabaseError } from "@/lib/formatSupabaseError";
 import {
   parseHomeBrandTypeFilter,
@@ -20,6 +21,8 @@ const DISPLAY_LIMIT = 200;
  * Stejné filtry jako feed; `sort` jako na /hledani (výchozí u neprázdného search = největší rozdíl).
  */
 export async function GET(request: Request) {
+  const guard = await requireAdminApi("/admin");
+  if (!guard.ok) return guard.response;
   const { searchParams } = new URL(request.url);
   const search = searchParams.get("search") ?? "";
   const storeId = searchParams.get("store_id") ?? "";

@@ -47,6 +47,10 @@ export const DEFAULT_FOOTER_ITEMS: CmsNavItem[] = [
     order: 1,
     placement: "footer",
   },
+  {
+    id: "privacy", label: "Ochrana osobních údajů", href: "/soukromi",
+    enabled: true, order: 2, placement: "footer",
+  },
 ];
 
 export type CmsFieldErrors = Record<string, string>;

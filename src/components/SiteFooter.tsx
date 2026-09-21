@@ -30,7 +30,7 @@ export function SiteFooter({
   const items =
     links && links.length > 0
       ? links
-      : [{ href: legalHref || "/podminky", label: legalLabel }];
+      : [{ href: legalHref || "/podminky", label: legalLabel }, { href: "/soukromi", label: "Ochrana osobních údajů" }];
 
   return (
     <footer className={styles.footer}>
@@ -50,6 +50,7 @@ export function SiteFooter({
           ))}
         </nav>
         <p className={styles.note}>{note}</p>
+        <p className={styles.note}>© 2026 Šetřík. Všechna práva vyhrazena.</p>
       </div>
     </footer>
   );

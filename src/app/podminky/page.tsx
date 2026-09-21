@@ -4,100 +4,47 @@ import styles from "./podminky.module.css";
 
 export const metadata: Metadata = {
   title: "Podmínky užívání",
-  description:
-    "Úplné znění podmínek služby Šetřík — orientační letákové přehledy, data a odpovědnost.",
+  description: "Podmínky nezávislého informačního porovnávání nabídek Šetřík.",
   alternates: { canonical: "/podminky" },
 };
 
 export default function PodminkyPage() {
   return (
     <div className={styles.page}>
-      <Link href="/" className={styles.back}>
-        ← Zpět na úvod
-      </Link>
+      <Link href="/" className={styles.back}>← Zpět na úvod</Link>
       <h1 className={styles.title}>Podmínky užívání služby Šetřík</h1>
-      <p className={styles.updated}>Účinnost od zveřejnění na tomto webu.</p>
-
+      <p className={styles.updated}>Znění ze dne 21. 9. 2026; účinné od zveřejnění.</p>
       <section className={styles.section}>
-        <h2 className={styles.h2}>Shrnutí</h2>
-        <ul className={styles.summaryList}>
-          <li>Šetřík není prodejce ani obchodník — neprodává zboží.</li>
-          <li>Data v aplikaci nejsou garantovaná vůči aktuální nabídce v prodejně.</li>
-          <li>Provozovatel nenese odpovědnost za rozhodnutí učiněná na základě zobrazených údajů.</li>
-          <li>Texty a vyhodnocení nejsou závazné doporučení k nákupu; jde o orientační přehledy z letákových dat.</li>
-        </ul>
+        <h2 className={styles.h2}>1. Provozovatel a charakter služby</h2>
+        <p>Provozovatel: Klára Konečná, IČO 03264181, Bohdalice-Pavlovice 65, 683 41 Bohdalice-Pavlovice, Česká republika. Šetřík je nezávislá informační služba pro zobrazení a porovnání dostupných nabídek obchodníků. Není prodejcem zobrazeného zboží, neuzavírá kupní smlouvy jménem obchodníků a nezajišťuje dodání ani rezervaci výrobků. Uvedení obchodníka neznamená jeho partnerství se Šetříkem ani schválení služby.</p>
       </section>
-
       <section className={styles.section}>
-        <h2 className={styles.h2}>1. Provozovatel a předmět služby</h2>
-        <p>
-          Služba Šetřík (dále jen „služba“) poskytuje uživateli přístup k
-          přehledům a porovnáním z veřejně dostupných letákových nabídek
-          zpracovaných v databázi provozovatele. Služba není e-shop, neumožňuje
-          objednávku zboží ani rezervaci u prodejců a nepředstavuje nabídku ve
-          smyslu občanského zákoníku.
-        </p>
+        <h2 className={styles.h2}>2. Zdroj a povaha údajů</h2>
+        <p>Údaje vycházejí ze zpracovaných letáků a dalších dostupných podkladů. Ceny, balení, platnost, podmínky věrnostní karty, složení a dostupnost se mohou lišit podle prodejny, regionu nebo času. Informace jsou orientační a nemusí zahrnovat všechny obchodníky či nabídky. Ceny a podmínky si před nákupem ověřte přímo u obchodníka. Šetřík neručí za obsah nabídky třetí osoby ani nezaručuje skladovou dostupnost.</p>
       </section>
-
       <section className={styles.section}>
-        <h2 className={styles.h2}>2. Charakter údajů</h2>
-        <p>
-          Informace v aplikaci mají výhradně orientační charakter. Vycházejí z
-          údajů získaných z letáků a souvisejících podkladů a mohou se lišit od
-          aktuální nabídky, ceny, dostupnosti nebo podmínek v konkrétní prodejně
-          či u e-shopu. Provozovatel nezaručuje úplnost, aktuálnost ani
-          správnost údajů vůči reálnému stavu u třetích osob.
-        </p>
+        <h2 className={styles.h2}>3. Cenové porovnání a Esterka</h2>
+        <p>Porovnání se vztahuje pouze k nabídkám zpracovaným službou. „Nejnižší zobrazená cena“ neznamená nejnižší cenu na celém trhu. Jednotková cena je přepočtem z uvedené ceny a množství; vypočtený rozdíl není cenou obchodníka ani zárukou úspory. Esterka vyhledává a shrnuje dostupná data, nemusí však odpovědět správně nebo úplně. Její výstupy nejsou závazným doporučením k nákupu ani individuálním zdravotním či dietním poradenstvím.</p>
       </section>
-
       <section className={styles.section}>
-        <h2 className={styles.h2}>3. Doporučení a vyhodnocení (včetně Esterky)</h2>
-        <p>
-          Texty označené jako doporučení, odhad výhodnosti nebo srovnání jsou
-          automatizované nebo redakční shrnutí nad daty v databázi. Nejde o
-          finanční, právní ani investiční poradenství, o závazné tvrzení ani o
-          garanci budoucí ceny nebo možného rozdílu v datech. Rozhodnutí o nákupu činí výhradně
-          uživatel a měl by si ověřit podmínky přímo u prodejce.
-        </p>
+        <h2 className={styles.h2}>4. Účet, nákupní seznam a Zrnka</h2>
+        <p>Uživatel chrání své přístupové údaje a nesmí účet zneužívat. Šetřík může při porušení podmínek omezit přístup v přiměřeném rozsahu. Nákupní seznam slouží k osobnímu přehledu, nikoli k objednávce. Zrnka jsou virtuální body bez samostatné peněžní hodnoty; aktuálně je nelze směnit za peníze, slevu ani jiné odměny. Pravidla případných budoucích odměn budou zveřejněna před jejich spuštěním. Funkce Premium mohou být připravovány; tento dokument sám o sobě nezakládá placené předplatné.</p>
       </section>
-
       <section className={styles.section}>
-        <h2 className={styles.h2}>4. Omezení odpovědnosti</h2>
-        <p>
-          Uživatel využívá službu na vlastní riziko. Provozovatel neodpovídá za
-          škodu vzniklou spoléháním se na zobrazené údaje, za výpadky služby,
-          nepřesnosti třetích zdrojů ani za jednání obchodníků. V maximálním
-          rozsahu přípustném právními předpisy je odpovědnost provozovatele
-          omezena.
-        </p>
+        <h2 className={styles.h2}>5. Reklama a externí odkazy</h2>
+        <p>Pokud jsou nabídky placeně propagovány, musí být odpovídajícím způsobem označeny. Affiliate odkaz může provozovateli přinést provizi. Externí odkazy vedou na stránky dalších subjektů, jejichž obsah ani obchodní podmínky Šetřík neurčuje.</p>
       </section>
-
       <section className={styles.section}>
-        <h2 className={styles.h2}>5. Účet a přístup</h2>
-        <p>
-          Pokud služba vyžaduje přihlášení, uživatel odpovídá za ochranu
-          přístupových údajů a za aktivitu pod svým účtem. Provozovatel může
-          omezit nebo ukončit přístup při porušení podmínek nebo zneužití
-          služby.
-        </p>
+        <h2 className={styles.h2}>6. Obsah a databáze</h2>
+        <p>Vlastní texty, grafika, software a databáze Šetříku mohou být chráněny autorským a zvláštním databázovým právem. Bez příslušného oprávnění není dovoleno hromadně či systematicky přebírat chráněný obsah, obcházet technické limity, zpřístupňovat interní API ani vytvářet jeho neoprávněné kopie; zákonná oprávnění uživatelů zůstávají zachována. Názvy a označení obchodníků náležejí příslušným vlastníkům.</p>
       </section>
-
       <section className={styles.section}>
-        <h2 className={styles.h2}>6. Změny podmínek</h2>
-        <p>
-          Provozovatel může tyto podmínky měnit. O podstatných změnách může
-          informovat zveřejněním na webu. Pokračováním v používání služby po
-          změně uživatel s upraveným zněním souhlasí.
-        </p>
+        <h2 className={styles.h2}>7. Opravy a odpovědnost</h2>
+        <p>V případě zjištěné chyby nebo námitky k právům třetích osob může provozovatel údaj prověřit, opravit či dočasně skrýt. Služba může být při údržbě nebo výpadku nedostupná. Provozovatel neodpovídá za samostatná jednání obchodníků. Tím nejsou dotčena práva spotřebitelů ani odpovědnost, kterou nelze podle práva předem vyloučit nebo omezit.</p>
       </section>
-
       <section className={styles.section}>
-        <h2 className={styles.h2}>7. Závěrečná ustanovení</h2>
-        <p>
-          Pokud některé ustanovení bude neplatné, zůstává platnost ostatních
-          ustanovení nedotčena. Právní vztahy se řídí právním řádem České
-          republiky; příslušné soudy určuje zákon.
-        </p>
+        <h2 className={styles.h2}>8. Soukromí, změny a závěrečná ustanovení</h2>
+        <p>Informace o nakládání s osobními údaji najdete v <Link href="/soukromi">Zásadách ochrany osobních údajů</Link>. O podstatných změnách podmínek bude provozovatel informovat vhodným způsobem před jejich účinností, pokud to okolnosti vyžadují. Právní vztahy se řídí českým právem; zákonná práva spotřebitelů tím nejsou dotčena.</p>
       </section>
     </div>
   );
