@@ -254,3 +254,39 @@
 .leafletBody{padding:10px;gap:5px;font-size:.77rem}
 @media(max-width:1080px){.productGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.leafletGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:720px){.section,.categoryEmbedded{padding:14px}.categoryCard{flex-basis:102px;min-width:102px;min-height:116px}.productGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.leafletGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* The retailer palette is shared with the shop pins on /poloha.
+ * Sponsorship changes only the trim and disclosure, not card dimensions. */
+.retailerCard {
+  --retailer-color: #64748b;
+  border-color: color-mix(in srgb, var(--retailer-color) 42%, #ffffff);
+  box-shadow: 0 3px 14px rgba(20,49,46,.035), inset 0 3px 0 color-mix(in srgb, var(--retailer-color) 52%, #ffffff);
+}
+.sponsoredCard {
+  border: 2px solid var(--retailer-color);
+  background: color-mix(in srgb, var(--retailer-color) 7%, #ffffff);
+  box-shadow: 0 6px 20px rgba(20,49,46,.08);
+}
+/* Both the grid and horizontal carousel have an image container. */
+.productVisual {position:relative}
+.sponsoredBadge {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 2;
+  max-width: calc(100% - 14px);
+  padding: 5px 7px;
+  border: 1px solid var(--retailer-color, #64748b);
+  border-radius: 7px;
+  background: #fff;
+  color: #152735 !important;
+  font-size: clamp(.55rem, 1.4vw, .68rem);
+  line-height: 1;
+  font-weight: 850;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: 0 2px 8px rgba(0,0,0,.12);
+}
