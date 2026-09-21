@@ -3,7 +3,7 @@ import type { CmsFieldErrors } from "@/lib/cmsNavigation";
 
 export const CMS_HOME_BLOCKS_KEY = "home.blocks";
 
-export type CmsHomeBlockType = "hero" | "feed" | "note" | "cta";
+export type CmsHomeBlockType = "hero" | "feed" | "note" | "cta" | "sponsored";
 
 export type CmsHomeBlock = {
   id: string;
@@ -50,10 +50,20 @@ export const DEFAULT_HOME_BLOCKS: CmsHomeBlocksDocument = {
       sponsored: false,
     },
     {
+      id: "sponsored_products",
+      type: "sponsored",
+      enabled: false,
+      order: 3,
+      title: "Sponzorované produkty",
+      subtitle: "Placená zvýraznění aktuálních nabídek.",
+      highlighted: false,
+      sponsored: true,
+    },
+    {
       id: "footer_note",
       type: "note",
       enabled: true,
-      order: 3,
+      order: 4,
       text: "Nabídky mají orientační charakter a mohou se lišit podle konkrétní prodejny.",
       highlighted: false,
       sponsored: false,
@@ -65,7 +75,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-const BLOCK_TYPES = new Set<CmsHomeBlockType>(["hero", "feed", "note", "cta"]);
+const BLOCK_TYPES = new Set<CmsHomeBlockType>(["hero", "feed", "note", "cta", "sponsored"]);
 
 function normalizeBlock(
   raw: unknown,
@@ -92,7 +102,7 @@ function normalizeBlock(
 
   if (!id) errors[`blocks.${index}.id`] = "Chybí id bloku.";
   if (!type) errors[`blocks.${index}.type`] = "Neplatný typ bloku.";
-  if (type === "hero" || type === "feed" || type === "cta") {
+  if (type === "hero" || type === "feed" || type === "cta" || type === "sponsored") {
     if (!title) errors[`blocks.${index}.title`] = "Zadejte nadpis bloku.";
   }
   if (type === "note" && !text) {
