@@ -1,8 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties } from "react";
-import { getRetailerBranding } from "@/lib/retailerBranding";
 import { offerCategoryIllustration } from "@/lib/offerCategoryIllustration";
 import { OfferCardImageWithFallback } from "@/components/OfferCardImageWithFallback";
 import { OfferShoppingActions } from "@/components/shopping/OfferShoppingActions";
@@ -29,11 +27,9 @@ type Props = {
   /** True when the offers database could not be queried. Empty success is false. */
   unavailable?: boolean;
   loading?: boolean;
-  /** True only for verified sponsored offers in the dedicated, labelled section. */
-  sponsored?: boolean;
 };
 
-const MAX_CARDS = 40;
+const MAX_CARDS = 18;
 
 const priceFormatter = new Intl.NumberFormat("cs-CZ", {
   minimumFractionDigits: 2,
@@ -102,7 +98,6 @@ export function HomeOfferCarousel({
   showImageDebug = false,
   unavailable = false,
   loading = false,
-  sponsored = false,
 }: Props) {
   const slice = offers.slice(0, Math.max(0, maxCards));
 
@@ -120,7 +115,7 @@ export function HomeOfferCarousel({
 
   return (
     <div className={landing.carouselWrap} data-home-offers-state="live">
-      <ul className={landing.homeOffersGrid} aria-label={ariaLabel}>
+      <ul className={landing.carousel} aria-label={ariaLabel}>
         {slice.map((offer, index) => {
           const card = cardForOfferFromServerMap(
             offer,
@@ -128,8 +123,6 @@ export function HomeOfferCarousel({
             statusDateYmd,
             productCardsByOfferId,
           );
-          const branding = sponsored ? getRetailerBranding(String(offer.store_id ?? "").trim().toLowerCase()) : null;
-          const sponsorStyle = branding ? ({ "--sponsor-brand": branding.color } as CSSProperties) : undefined;
           const href = card.detailPath;
           if (!href) return null;
           const packaging = formatOfferPackaging(offer);
@@ -178,13 +171,11 @@ export function HomeOfferCarousel({
           return (
             <li
               key={`${String(offer.id)}-${index}`}
-              className={`${landing.card}${sponsored ? ` ${landing.sponsoredCard}` : ""}`}
-              style={sponsorStyle}
+              className={landing.card}
               data-testid="homepage-offer-card"
               data-offer-id={String(offer.id)}
             >
               <div className={landing.cardImageWrap}>
-                {sponsored ? <span className={landing.sponsoredBadge}>Sponzorováno</span> : null}
                 {showImageDebug && card.imageUrl ? (
                   <span className={landing.cardImageDebug}>Má obrázek</span>
                 ) : null}
