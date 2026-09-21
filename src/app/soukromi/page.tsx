@@ -13,11 +13,11 @@ export default function SoukromiPage() {
     <div className={styles.page}>
       <Link href="/" className={styles.back}>← Zpět na úvod</Link>
       <h1 className={styles.title}>Ochrana osobních údajů a cookies</h1>
-      <p className={styles.updated}>Rozšířený pracovní text ze dne 21. 9. 2026. Identifikace správce, smluvní nastavení dodavatelů a některé retenční doby stále čekají na potvrzení provozovatelem; nejde proto o konečnou úplnou informační povinnost.</p>
+      <p className={styles.updated}>Rozšířený pracovní text ze dne 21. 9. 2026. Smluvní nastavení dodavatelů, kontaktní e-mail a některé retenční doby stále čekají na potvrzení provozovatelkou; nejde proto o konečnou úplnou informační povinnost.</p>
 
       <section className={styles.section}>
         <h2 className={styles.h2}>1. Správce a kontakt pro vaše práva</h2>
-        <p>Za zpracování osobních údajů v rámci služby Šetřík odpovídá její skutečný provozovatel (správce osobních údajů). <strong>Přesná identifikace správce, doručovací adresa a funkční kontaktní e-mail nejsou v projektové dokumentaci potvrzené a před finálním vydáním musí být doplněny.</strong> Není správné zaměnit jméno účtu na GitHubu nebo doménu za právní identitu správce.</p>
+        <p>Správcem osobních údajů služby Šetřík je <strong>Klára Konečná, IČO 03264181, Bohdalice-Pavlovice 65, 683 41 Bohdalice-Pavlovice, Česká republika</strong>. Tyto údaje vycházejí z dřívějšího návrhu právních dokumentů Šetříku (PR #99). <strong>Funkční veřejný kontaktní e-mail pro žádosti o práva je ještě třeba ověřit a doplnit.</strong></p>
         <p>Na tomto místě bude uveden také kontakt pověřence pro ochranu osobních údajů, bude-li pro provozovatele ustanoven. Do doplnění přímého kontaktu nelze tento text považovat za úplné poučení o uplatňování práv. Provozovatel musí zajistit přijímání žádostí o přístup, opravu, výmaz, omezení, námitku a přenositelnost.</p>
       </section>
 
