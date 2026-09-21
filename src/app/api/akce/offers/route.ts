@@ -25,6 +25,9 @@ export async function GET(request: Request) {
     );
   }
 
+  const limited = await enforcePublicCatalogBudget(request, "discovery");
+  if (limited) return limited;
+
   try {
     const result = await loadLeafletAkceOffersPage(filters);
     const productCardsByOfferId = buildAkceProductCards(result);
