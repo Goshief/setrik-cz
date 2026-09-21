@@ -23,7 +23,7 @@ describe("shopping list routes", () => {
     expect(page).toContain('canonical: "/muj-nakupni-seznam"');
   });
 
-  it("stream fallback and production smoke keep P05 substitution copy", () => {
+  it("stream fallback keeps P05 substitution copy while bulk API stays closed", () => {
     const loading = source("./muj-nakupni-seznam/loading.tsx");
     const client = source("./nabidkova-karta/ShoppingListClient.tsx");
     const hook = source("../hooks/useShoppingListOffers.ts");
@@ -36,10 +36,8 @@ describe("shopping list routes", () => {
     expect(client).toContain("bezpečná pravidla alternativ");
     expect(client).toContain("useShoppingListOffers");
     expect(hook).toContain("SHOPPING_LIST_OFFERS_API_PATH");
-    expect(ci).toContain("fetch_until_text");
-    expect(ci).toContain('"https://setrik.cz/muj-nakupni-seznam"');
-    expect(ci).toContain('"bezpečná pravidla alternativ"');
-    expect(ci).toContain("Shopping list lost substitution controls");
+    expect(ci).toContain('expect_gone "/api/shopping-list/offers"');
+    expect(ci).toContain("P0 containment smoke passed");
   });
 
   it("homepage fyzicky vykresluje kompaktní panel z hydratovaného feedu", () => {
