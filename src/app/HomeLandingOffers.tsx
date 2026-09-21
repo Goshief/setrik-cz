@@ -22,6 +22,7 @@ import {
 import { HomeCartStrip } from "./HomeCartStrip";
 import { HomeLeafletsBlock, HomeRecommendedProductsBlock } from "./HomeCenitoBlocks";
 import { HomeOfferCarousel } from "./HomeOfferCarousel";
+import { isDbTrue } from "@/lib/offerDisplay";
 import { HomePriceDropsLive } from "./HomePriceDropsLive";
 import { HomeShoppingListPanel } from "./HomeShoppingListPanel";
 import { HOME_LANDING } from "./homeCopy";
@@ -33,6 +34,7 @@ type FetchStatus = "pending" | "ok" | "error";
 type HomeOffersLiveContextValue = {
   view: HomeOffersViewState;
   offerSavingsById: Record<string, number>;
+  sponsoredEnabled: boolean;
 };
 
 const HomeOffersLiveContext = createContext<HomeOffersLiveContextValue | null>(null);
@@ -93,6 +95,7 @@ export function HomeLandingLiveProvider({
           statusDateYmd: typeof payload.statusDateYmd === "string" && payload.statusDateYmd ? payload.statusDateYmd : initialStatusDateYmd,
           productCardsByOfferId: payload.productCardsByOfferId ?? {},
           snapshotAsOf: typeof payload.snapshotAsOf === "string" ? payload.snapshotAsOf : undefined,
+          sponsoredEnabled: payload.sponsoredEnabled === true,
         });
         setFetchStatus("ok");
       } catch (error) {
@@ -115,7 +118,8 @@ export function HomeLandingLiveProvider({
   }), [initialOffers, initialUnavailable, initialProductCardsByOfferId, initialStatusDateYmd, fetchStatus, fetched]);
   const offerSavingsById = useMemo(() => buildHomeOfferSavingsById(view.offers), [view.offers]);
 
-  return <HomeOffersLiveContext.Provider value={{ view, offerSavingsById }}>{children}</HomeOffersLiveContext.Provider>;
+  const sponsoredEnabled = fetchStatus === "ok" && fetched?.sponsoredEnabled === true && !view.snapshotAsOf;
+  return <HomeOffersLiveContext.Provider value={{ view, offerSavingsById, sponsoredEnabled }}>{children}</HomeOffersLiveContext.Provider>;
 }
 
 export function useHomeOffersLive(): HomeOffersLiveContextValue {
@@ -127,12 +131,20 @@ export function useHomeOffersLive(): HomeOffersLiveContextValue {
 type OffersProps = { feedTitle: string; feedLead: string; showImageDebug?: boolean };
 
 export function HomeLandingOffers({ feedTitle, feedLead, showImageDebug = false }: OffersProps) {
-  const { view } = useHomeOffersLive();
+  const { view, sponsoredEnabled } = useHomeOffersLive();
+  const sponsoredOffers = sponsoredEnabled ? view.offers.filter((offer) => isDbTrue(offer.homepage_sponsored)).slice(0, 4) : [];
   const loading = view.phase === "loading";
   const feedState = view.phase === "live" ? "live" : view.phase === "loading" ? "loading" : view.phase === "unavailable" ? "unavailable" : "empty";
   return (
     <>
       {view.snapshotAsOf ? <p role="status" className={landing.snapshotNotice}>Záložní přehled z databáze k {view.snapshotAsOf.split("-").reverse().join(".")}. Živá aktualizace cen je dočasně nedostupná; platnost každé nabídky se kontroluje zvlášť.</p> : null}
+      {sponsoredOffers.length > 0 ? (
+        <section className={landing.homeSponsoredSection} aria-labelledby="home-sponsored-heading">
+          <h2 className={landing.homeSponsoredHeading} id="home-sponsored-heading">Sponzorované produkty</h2>
+          <p className={landing.homeSponsoredNote}>Placená zvýraznění aktuálních nabídek.</p>
+          <HomeOfferCarousel offers={sponsoredOffers} statusDateYmd={view.statusDateYmd} productCardsByOfferId={view.productCardsByOfferId} maxCards={4} ariaLabel="Sponzorované nabídky" sponsored />
+        </section>
+      ) : null}
       <HomeRecommendedProductsBlock offers={view.offers} productCardsByOfferId={view.productCardsByOfferId} unavailable={view.unavailable} loading={loading} />
       {!loading && !view.unavailable ? <HomePriceDropsLive offers={view.offers} /> : null}
       <section className={styles.resultsBlock} aria-labelledby="home-results-heading"><h2 id="home-results-heading" className={styles.resultsHeading}>{feedTitle}</h2><p className={styles.resultsLead}>{feedLead}</p></section>
