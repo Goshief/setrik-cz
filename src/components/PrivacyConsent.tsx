@@ -15,17 +15,25 @@ import {
  * A persistent settings entry is rendered even after the initial decision.
  */
 export function PrivacyConsent() {
-  const [choice, setChoice] = useState<PrivacyChoice | null>("rejected");
+  const [choice, setChoice] = useState<PrivacyChoice | null>(null);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     const refresh = () => setChoice(readPrivacyChoice());
-    refresh();
-    setReady(true);
+    let active = true;
+    queueMicrotask(() => {
+      if (active) {
+        refresh();
+        setReady(true);
+      }
+    });
     window.addEventListener(PRIVACY_CONSENT_EVENT, refresh);
-    return () => window.removeEventListener(PRIVACY_CONSENT_EVENT, refresh);
+    return () => {
+      active = false;
+      window.removeEventListener(PRIVACY_CONSENT_EVENT, refresh);
+    };
   }, []);
 
   const change = (next: PrivacyChoice) => {
