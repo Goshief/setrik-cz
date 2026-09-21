@@ -213,7 +213,7 @@ export const CONTENT_DEFINITIONS = [
   {
     key: "home.blocks",
     defaultValue:
-      '{"version":1,"blocks":[{"id":"hero","type":"hero","enabled":true,"order":1,"title":"Šetřete až 8 000 Kč měsíčně na vašich nákupech!","subtitle":"Porovnejte aktuální letákové nabídky a plánujte nákup chytřeji.","ctaLabel":"Prohlédnout nabídky","ctaHref":"/hledani","highlighted":false,"sponsored":false},{"id":"feed","type":"feed","enabled":true,"order":2,"title":"Aktuální nabídky","subtitle":"Orientační přehled aktuálních letákových nabídek.","highlighted":false,"sponsored":false},{"id":"footer_note","type":"note","enabled":true,"order":3,"text":"Nabídky mají orientační charakter a mohou se lišit podle konkrétní prodejny.","highlighted":false,"sponsored":false}]}',
+      '{"version":1,"blocks":[{"id":"hero","type":"hero","enabled":true,"order":1,"title":"Šetřete až 8 000 Kč měsíčně na vašich nákupech!","subtitle":"Porovnejte aktuální letákové nabídky a plánujte nákup chytřeji.","ctaLabel":"Prohlédnout nabídky","ctaHref":"/hledani","highlighted":false,"sponsored":false},{"id":"feed","type":"feed","enabled":true,"order":2,"title":"Aktuální nabídky","subtitle":"Orientační přehled aktuálních letákových nabídek.","highlighted":false,"sponsored":false},{"id":"sponsored_products","type":"sponsored","enabled":false,"order":3,"title":"Sponzorované produkty","subtitle":"Placená zvýraznění aktuálních nabídek.","highlighted":false,"sponsored":true},{"id":"footer_note","type":"note","enabled":true,"order":4,"text":"Nabídky mají orientační charakter a mohou se lišit podle konkrétní prodejny.","highlighted":false,"sponsored":false}]}',
   },
   {
     key: "home.offer_order",
