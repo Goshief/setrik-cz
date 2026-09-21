@@ -15,7 +15,7 @@ export type SiteFooterLink = {
  */
 export function SiteFooter({
   legalLabel = "Podmínky užívání",
-  note = "Služba Šetřík zobrazuje orientační přehledy z letákových dat. Úplné znění práv a povinností uživatele i provozovatele je v dokumentu Podmínky užívání.",
+  note = "Šetřík je nezávislá informační a srovnávací služba. Není prodejcem zboží ani oficiální službou uvedených řetězců. Ceny a dostupnost se mohou lišit podle prodejny a podmínek nabídky. Podrobnosti jsou v Podmínkách užívání.",
   legalHref = "/podminky",
   links,
 }: {
@@ -30,7 +30,7 @@ export function SiteFooter({
   const items =
     links && links.length > 0
       ? links
-      : [{ href: legalHref || "/podminky", label: legalLabel }];
+      : [{ href: legalHref || "/podminky", label: legalLabel }, { href: "/soukromi", label: "Ochrana osobních údajů" }];
 
   return (
     <footer className={styles.footer}>
