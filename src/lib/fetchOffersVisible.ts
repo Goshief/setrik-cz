@@ -1,4 +1,4 @@
-import { getSupabase } from "./supabaseClient";
+import { getSupabaseAdmin } from "./supabaseAdmin";
 import { sanitizeOfferSearchInput } from "./offerSearch";
 import type { OfferRow } from "./offerDisplay";
 import { filterOffersForPublicSearch } from "./offerInternalTestFilter";
@@ -136,7 +136,7 @@ function buildOffersQuery(
   brandType: HomeBrandTypeFilter = "",
   searchColumns: SearchColumnsMode = "extracted_or_normalized",
   rowLimit: number = 200,
-  supabase: SupabaseClient = getSupabase(),
+  supabase: SupabaseClient = getSupabaseAdmin(),
   signal?: AbortSignal,
   activeOnly = false,
 ) {
@@ -190,7 +190,7 @@ async function fetchOffersRawFallback(
   category?: string,
   brandType: HomeBrandTypeFilter = "",
   rowLimit: number = 200,
-  supabase: SupabaseClient = getSupabase(),
+  supabase: SupabaseClient = getSupabaseAdmin(),
   signal?: AbortSignal,
   activeOnly = false,
 ): Promise<OfferRow[] | null> {
@@ -297,7 +297,7 @@ export async function fetchOffersForHome(
   sort: HomeOffersSort = DEFAULT_SORT,
   brandType: HomeBrandTypeFilter = "",
   rowLimit: number = 200,
-  supabase: SupabaseClient = getSupabase(),
+  supabase: SupabaseClient = getSupabaseAdmin(),
   signal?: AbortSignal,
   activeOnly = false,
 ): Promise<OfferRow[]> {
@@ -501,7 +501,7 @@ export async function fetchAllOffersForHome(
     sort,
     brandType,
     rowLimit,
-    getSupabase(),
+    getSupabaseAdmin(),
     undefined,
     activeOnly,
   );
