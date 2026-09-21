@@ -1,7 +1,7 @@
 import { getOfferPipelineMode } from "@/domain/offers/env";
 import { guardUserFacingOffer } from "@/domain/offers/guards";
 import { resolveOfferPrice } from "@/domain/offers/priceModel";
-import { createPublicSupabaseClient } from "@/lib/supabase/public";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { isSupabaseEnvComplete } from "@/lib/supabaseEnv";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { enrichOffersWithCardImageUrls } from "@/lib/mapOfferToProductCard";
@@ -145,7 +145,7 @@ export async function loadOfferDetailById(
   }
 
   try {
-    const supabase = createPublicSupabaseClient();
+    const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("offers_visible")
       .select(OFFER_DETAIL_SELECT)
