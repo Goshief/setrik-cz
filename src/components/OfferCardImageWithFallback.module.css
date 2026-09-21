@@ -1,24 +1,16 @@
-.imageFrame {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-}
-
-.imageFrame > .illustrativeLabel {
+.illustrativeLabel {
   position: absolute;
-  right: 0.25rem;
-  top: 0.25rem;
+  right: 0.55rem;
+  bottom: 0.55rem;
   z-index: 1;
-  max-width: calc(100% - 0.5rem);
-  padding: 0.15rem 0.3rem;
-  border: 1px solid rgb(255 255 255 / 50%);
+  max-width: calc(100% - 1.1rem);
+  padding: 0.28rem 0.52rem;
+  border: 1px solid rgb(255 255 255 / 78%);
   border-radius: 999px;
   background: rgb(15 23 42 / 86%);
   color: #fff;
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   font-weight: 750;
-  line-height: 1.1;
+  line-height: 1.15;
   box-shadow: 0 2px 7px rgb(15 23 42 / 18%);
 }
