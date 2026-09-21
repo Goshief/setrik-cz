@@ -155,6 +155,24 @@ export async function HomeFeedView({
             <div className={landing.homeContentGrid}>
               <div className={landing.homeContentMain}>
                 {showHero ? <HomeHero title={heroTitle} subtitle={heroSubtitle} cta={heroCta} ctaHref={heroCtaHref} highlighted={heroBlock?.highlighted} sponsored={heroBlock?.sponsored} /> : null}
+                <section className={landing.smartRow} aria-label="Chytré plánování nákupů">
+                  <div className={landing.smartCard}>
+                    <span className={landing.smartEyebrow}>Šetřík vám usnadní nákup</span>
+                    <h2>Chytrý nákupní plán</h2>
+                    <p>Propojte svůj nákupní seznam s aktuálními letákovými nabídkami a porovnejte orientační ceny na jednom místě.</p>
+                    <div className={landing.smartActions}>
+                      <Link href="/plan-nakupu" className={landing.smartPrimary}>Vytvořit plán →</Link>
+                      <Link href="/akce" className={landing.smartSecondary}>Prohlédnout nabídky</Link>
+                    </div>
+                  </div>
+                  <div className={landing.savingCard}>
+                    <span className={landing.savingLabel}>Nakupujte s přehledem</span>
+                    <strong>Porovnejte nabídky</strong>
+                    <p>Zobrazené rozdíly v cenách jsou orientační. Podmínky si ověřte u obchodníka.</p>
+                    <Link href="/muj-nakupni-seznam">Můj nákupní seznam →</Link>
+                  </div>
+                </section>
+                <HomeCategoriesBlock embedded />
                 <HomeCartStripLive />
                 <HomeLandingOffers
                   feedTitle={showFeedSection ? feedTitle : HOME_SEARCH_RESULTS.heading}
