@@ -60,7 +60,7 @@ export function PrivacyConsent() {
             Nezbytné uložení pro přihlášení a zvolené funkce funguje bez souhlasu.
             Volitelnou analytiku návštěv a kliknutí nepoužijeme bez vašeho souhlasu.
             Marketingové sledování zde nyní nezapínáme. Svou volbu můžete kdykoli změnit.
-            Podrobnosti jsou v <Link className="underline" href="/soukromi">informacích o soukromí</Link>.
+            Podrobnosti jsou v <Link className="underline" href="/soukromi">informacích o soukromí</Link> a v <Link className="underline" href="/cookies">zásadách cookies</Link>.
           </p>
           {error && <p role="alert" className="mb-2 text-sm">Volbu se nepodařilo uložit; volitelná analytika zůstává vypnutá.</p>}
           {allowsOptionalAnalytics() === false && choice === "accepted" && (
