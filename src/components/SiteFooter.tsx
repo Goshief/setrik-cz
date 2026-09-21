@@ -11,11 +11,11 @@ export type SiteFooterLink = {
 };
 
 /**
- * Globální patička — odkaz na úplné podmínky (právní minimum napříč app).
+ * Globální patička Šetříku; zachovává původní značku a vizuální styl.
  */
 export function SiteFooter({
   legalLabel = "Podmínky užívání",
-  note = "Služba Šetřík zobrazuje orientační přehledy z letákových dat. Úplné znění práv a povinností uživatele i provozovatele je v dokumentu Podmínky užívání.",
+  note = "Šetřík je nezávislá informační služba pro orientační porovnání letákových nabídek. Ceny, dostupnost a podmínky akcí si před nákupem vždy ověřte přímo u obchodníka. Šetřík není prodejcem zboží ani oficiální službou obchodních řetězců.",
   legalHref = "/podminky",
   links,
 }: {
@@ -50,6 +50,8 @@ export function SiteFooter({
           ))}
         </nav>
         <p className={styles.note}>{note}</p>
+        <p className={styles.note}>Provozovatelka: Klára Konečná, IČO: 03264181, Bohdalice 65, 683 41 Bohdalice-Pavlovice.</p>
+        <p className={styles.note}>© 2026 Šetřík. Všechna práva vyhrazena.</p>
       </div>
     </footer>
   );
