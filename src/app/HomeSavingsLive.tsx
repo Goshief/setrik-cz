@@ -12,7 +12,11 @@ const kc = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 0 });
 function useVisibleCartSavings() {
   const { entries } = useShoppingList();
   const { offerSavingsById, view } = useHomeOffersLive();
-  const offersById = new Map(view.offers.map((offer) => [stableOfferIdString(offer.id), offer]));
+  // ShoppingListEntry.offerId is a string; use a string-keyed map rather than
+  // inferring the narrower branded OfferId type from stableOfferIdString.
+  const offersById = new Map<string, (typeof view.offers)[number]>(
+    view.offers.map((offer): [string, (typeof view.offers)[number]] => [stableOfferIdString(offer.id), offer]),
+  );
   let total = 0;
   let referenceTotal = 0;
   let percentIsComplete = true;
