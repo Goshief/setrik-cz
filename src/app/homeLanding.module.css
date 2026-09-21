@@ -778,7 +778,7 @@
 .homeSponsoredSection .homeOffersGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
 .sponsoredCard{border:2px solid var(--sponsor-brand,#64748b);position:relative}
 .sponsoredCard .cardImageWrap{border-bottom:2px solid var(--sponsor-brand,#64748b)}
-.sponsoredBadge{position:absolute;top:6px;left:6px;z-index:3;padding:3px 6px;border-radius:999px;background:#fff7d8;border:1px solid #f0d48b;color:#6f5000;font-size:.59rem;line-height:1.2;font-weight:850}
+.sponsoredBadge{position:absolute;bottom:6px;left:6px;z-index:3;padding:3px 6px;border-radius:999px;background:#fff7d8;border:1px solid #f0d48b;color:#6f5000;font-size:.59rem;line-height:1.2;font-weight:850}
 @media(max-width:1250px){.homeOffersGrid{grid-template-columns:repeat(6,minmax(0,1fr))}.homeSponsoredSection .homeOffersGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:900px){.homeOffersGrid{grid-template-columns:repeat(4,minmax(0,1fr))}.homeSponsoredSection .homeOffersGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.homeOffersGrid,.homeSponsoredSection .homeOffersGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.homeSponsoredSection{padding:14px}}
