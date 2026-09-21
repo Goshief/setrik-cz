@@ -217,9 +217,11 @@ export async function HomeFeedView({
           <LegalNotice className={styles.homeFooterDisclaimer} />
           {hledaniFullChrome ? <p className={hledaniStyles.footerHledani}>{HLEDANI_PAGE.footerDisclaimer}</p> : null}
           {isLandingHome ? <p className={styles.footerLeaflet}>{footerNote}</p> : null}
-          <div className={styles.siteFooterLinks}>
-            <Link href="/podminky">Podmínky užívání</Link>
-          </div>
+          {!isLandingHome ? (
+            <div className={styles.siteFooterLinks}>
+              <Link href="/podminky">Podmínky užívání</Link>
+            </div>
+          ) : null}
         </footer>
       </div>
     </div>
