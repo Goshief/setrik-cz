@@ -1,4 +1,5 @@
 import type { OfferRow } from "@/lib/offerDisplay";
+import { assertSupabaseServiceRoleJwt } from "@/lib/supabaseAdmin";
 import { normalizeDatabaseOfferId } from "@/lib/offerId";
 import { enrichOffersWithCardImageUrls } from "@/lib/mapOfferToProductCard";
 import {
@@ -9,7 +10,7 @@ import {
   type AkceOffersPageResult,
 } from "@/lib/akceOffersPage";
 import {
-  getSupabaseAnonOrPublishableKeyFromEnv,
+  getSupabaseServiceRoleKeyFromEnv,
   getSupabaseUrlFromEnv,
 } from "@/lib/supabaseEnv";
 
@@ -55,16 +56,18 @@ export function buildLeafletOffersEndpoint(supabaseUrl: string): URL {
 
 async function fetchAllLeafletOffers(signal: AbortSignal): Promise<OfferRow[]> {
   const supabaseUrl = getSupabaseUrlFromEnv();
-  const publishableKey = getSupabaseAnonOrPublishableKeyFromEnv();
-  if (!supabaseUrl || !publishableKey) {
-    throw new Error("Chybí veřejná konfigurace Supabase.");
+  const serviceRoleKey = getSupabaseServiceRoleKeyFromEnv();
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error("Chybí serverová konfigurace katalogu Supabase.");
   }
 
+  assertSupabaseServiceRoleJwt(serviceRoleKey);
   const response = await fetch(buildLeafletOffersEndpoint(supabaseUrl), {
     method: "GET",
     headers: {
       accept: "application/json",
-      apikey: publishableKey,
+      apikey: serviceRoleKey,
+      Authorization: `Bearer ${serviceRoleKey}`,
     },
     cache: "no-store",
     signal,
@@ -72,7 +75,7 @@ async function fetchAllLeafletOffers(signal: AbortSignal): Promise<OfferRow[]> {
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
     throw new Error(
-      `Veřejné letákové nabídky nelze načíst (HTTP ${response.status})${detail ? `: ${detail.slice(0, 240)}` : ""}`,
+      `Serverové letákové nabídky nelze načíst (HTTP ${response.status})${detail ? `: ${detail.slice(0, 240)}` : ""}`,
     );
   }
 
