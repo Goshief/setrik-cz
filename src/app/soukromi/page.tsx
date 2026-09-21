@@ -13,10 +13,10 @@ export default function SoukromiPage() {
     <div className={styles.page}>
       <Link href="/" className={styles.back}>← Zpět na úvod</Link>
       <h1 className={styles.title}>Ochrana osobních údajů a cookies</h1>
-      <p className={styles.updated}>Pracovní verze ze dne 21. 9. 2026; před konečným zveřejněním vyžaduje ověření provozovatelem.</p>
+      <p className={styles.updated}>Pracovní verze ze dne 21. 9. 2026; před konečným vydáním je třeba potvrdit retence, smlouvy dodavatelů a výmaz účtu.</p>
       <section className={styles.section}>
         <h2 className={styles.h2}>Správce a kontakt</h2>
-        <p>Správcem osobních údajů je provozovatel Šetříku. Přímý kontaktní e-mail, přesná identifikace správce a postup pro žádosti o práva musí být ověřeny a doplněny před vydáním tohoto textu jako úplné informační povinnosti. Tento pracovní text nepředstavuje jejich náhradu.</p>
+        <p>Správcem osobních údajů je Klára Konečná, IČO 03264181, Bohdalice-Pavlovice 65, 683 41 Bohdalice-Pavlovice. Pro dotazy a uplatnění práv pište na klarka.konecna01@gmail.com. Další dosud neověřené části tohoto pracovního textu nepředstavují úplné splnění informační povinnosti.</p>
       </section>
       <section className={styles.section}>
         <h2 className={styles.h2}>Jaké údaje a proč</h2>
@@ -36,7 +36,7 @@ export default function SoukromiPage() {
       </section>
       <section className={styles.section}>
         <h2 className={styles.h2}>Účet, výmaz a práva</h2>
-        <p>Můžete požadovat přístup, opravu, výmaz, omezení zpracování nebo vznést námitku; právo na přenositelnost se uplatní v zákonem stanovených případech. Souhlas s volitelnou analytikou můžete kdykoli odvolat. Samoobslužný výmaz účtu a souvisejících dat zatím není na webu ověřen jako funkční; dokud nebude prověřen včetně záloh a navázaných tabulek, služba nesmí tvrdit, že jedno kliknutí vymaže vše. Máte právo podat stížnost u Úřadu pro ochranu osobních údajů (uoou.gov.cz).</p>
+        <p>O svá práva můžete požádat také e-mailem na klarka.konecna01@gmail.com. Můžete požadovat přístup, opravu, výmaz, omezení zpracování nebo vznést námitku; právo na přenositelnost se uplatní v zákonem stanovených případech. Souhlas s volitelnou analytikou můžete kdykoli odvolat. Samoobslužný výmaz účtu a souvisejících dat zatím není na webu ověřen jako funkční; dokud nebude prověřen včetně záloh a navázaných tabulek, služba nesmí tvrdit, že jedno kliknutí vymaže vše. Máte právo podat stížnost u Úřadu pro ochranu osobních údajů (uoou.gov.cz).</p>
       </section>
       <section className={styles.section}>
         <h2 className={styles.h2}>Marketing</h2>

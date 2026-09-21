@@ -10,6 +10,15 @@ const PUBLIC_ROUTES = [
   "/plan-nakupu",
   "/zrnka",
   "/podminky",
+  "/soukromi",
+  "/cookies",
+  "/o-nas",
+  "/kontakt",
+  "/faq",
+  "/nahlasit",
+  "/kariera",
+  "/pro-media",
+  "/mapa-stranek",
 ] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {

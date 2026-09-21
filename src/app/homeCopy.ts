@@ -78,8 +78,8 @@ export const HOME_LANDING = {
     "Ceny a dostupnost se mohou lišit podle prodejny. Podrobnosti ověřte v nabídce obchodu.",
   esterkaPremiumTitle: "Esterka radí",
   esterkaPremiumBody:
-    "Chceš ušetřit ještě víc? Přidej se k Premium!",
-  esterkaPremiumCta: "Chci Premium",
+    "Pomáhám ti orientovat se v nabídkách. Rozšířené funkce Premium teprve připravujeme.",
+  esterkaPremiumCta: "Více o Zrnkách",
   cartTitle: "Váš nákupní košík",
   cartEmpty: "Zatím prázdný — přidejte nabídky z výběru.",
   /** Položky v košíku s orientačním součtem z aktuálního feedu na úvodní stránce */
@@ -91,10 +91,10 @@ export const HOME_LANDING = {
   premiumFeedLead: "Esterka vidí ještě lepší nabídky!",
   premiumFeedCta: "Zobrazit více s Premium",
   trustHow: "Jak to funguje?",
-  trustPartner: "Důvěřují nám",
+  trustPartner: "Nezávislé srovnání",
   trustRetailers: "Obchody v datech",
   trustRetailersSub:
-    "Pracujeme s běžnými letákovými daty; řetězce vycházejí z importů.",
+    "Zahrnuté obchody vycházejí z dostupných dat; jejich uvedení neznamená partnerství.",
   /** Patička — krátká právní vrstva (doplňuje L1) */
   footerLeafletDisclaimer:
     "Ceny a slevy vycházejí z dostupných letákových dat a mohou se lišit podle prodejny a času.",

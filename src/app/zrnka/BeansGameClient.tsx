@@ -7,10 +7,10 @@ import { useBeans } from "@/hooks/useBeans";
 import styles from "./page.module.css";
 
 const REWARDS = [
-  { title: "10 % sleva na Premium", need: 30 },
-  { title: "25 % sleva na Premium", need: 50 },
-  { title: "Prodloužená zkušební verze", need: 75 },
-  { title: "Premium na 1 měsíc", need: 100 },
+  { title: "Milník 30 zrnek", need: 30 },
+  { title: "Milník 50 zrnek", need: 50 },
+  { title: "Milník 75 zrnek", need: 75 },
+  { title: "Milník 100 zrnek", need: 100 },
 ] as const;
 
 const COMING_ACTIONS = [
@@ -79,7 +79,7 @@ export function BeansGameClient() {
         <div className={styles.progressPanel}>
           <div className={styles.progressHeading}>
             <div>
-              <span>Nejbližší odměna</span>
+              <span>Další milník</span>
               <strong>{nextReward.title}</strong>
             </div>
             <span>{remaining > 0 ? `Chybí ${remaining}` : "Cíl splněn"}</span>
@@ -87,7 +87,7 @@ export function BeansGameClient() {
           <div
             className={styles.progressTrack}
             role="progressbar"
-            aria-label={`Postup k odměně ${nextReward.title}`}
+            aria-label={`Postup k milníku ${nextReward.title}`}
             aria-valuemin={0}
             aria-valuemax={nextReward.need}
             aria-valuenow={Math.min(beans, nextReward.need)}
@@ -95,7 +95,7 @@ export function BeansGameClient() {
             <span style={{ width: `${progress}%` }} />
           </div>
           <p>
-            Cíl: {nextReward.need} zrnek · odměna se připravuje
+            Cíl: {nextReward.need} zrnek · body zatím nelze směnit za odměnu
           </p>
         </div>
       </section>
@@ -159,8 +159,8 @@ export function BeansGameClient() {
       <section className={styles.rewards} aria-labelledby="rewards-title">
         <div className={styles.panelHeading}>
           <p className={styles.kicker}>Milníky</p>
-          <h2 id="rewards-title">Odměny</h2>
-          <p>Odměny zatím nejsou dostupné k vyzvednutí.</p>
+          <h2 id="rewards-title">Milníky</h2>
+          <p>Zrnka nemají peněžní hodnotu a zatím je nelze směnit za slevu, Premium ani jinou odměnu.</p>
         </div>
         <ul className={styles.rewardGrid}>
           {REWARDS.map((reward) => {
@@ -169,7 +169,7 @@ export function BeansGameClient() {
               <li key={reward.title}>
                 <span>{reached ? "Milník dosažen" : `${reward.need} zrnek`}</span>
                 <h3>{reward.title}</h3>
-                <p>Připravujeme</p>
+                <p>Orientační milník</p>
                 <button type="button" disabled>
                   Zatím nedostupné
                 </button>

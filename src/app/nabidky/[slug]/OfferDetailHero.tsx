@@ -154,7 +154,7 @@ export function OfferDetailHero({ viewModel: vm, expired }: Props) {
 
             {vm.pricing.savingsKc != null ? (
               <p className={styles.savings}>
-                Ušetříte {formatKc(vm.pricing.savingsKc)}
+                Orientační rozdíl {formatKc(vm.pricing.savingsKc)}
                 {vm.pricing.savingsPercent != null
                   ? ` (${vm.pricing.savingsPercent} %)`
                   : ""}
@@ -170,7 +170,7 @@ export function OfferDetailHero({ viewModel: vm, expired }: Props) {
 
             {vm.pricing.loyaltyPriceKc != null ? (
               <div className={styles.loyaltyPrice}>
-                <span>Klubová cena</span>
+                <span>Klubová cena – platí za podmínek obchodníka</span>
                 <strong>{formatKc(vm.pricing.loyaltyPriceKc, true)}</strong>
               </div>
             ) : null}

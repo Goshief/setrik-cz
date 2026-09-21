@@ -15,7 +15,7 @@ export type SiteFooterLink = {
  */
 export function SiteFooter({
   legalLabel = "Podmínky užívání",
-  note = "Služba Šetřík zobrazuje orientační přehledy z letákových dat. Úplné znění práv a povinností uživatele i provozovatele je v dokumentu Podmínky užívání.",
+  note = "Šetřík je nezávislá srovnávací služba, nikoli prodejce zboží ani oficiální služba obchodních řetězců.",
   legalHref = "/podminky",
   links,
 }: {
@@ -30,7 +30,7 @@ export function SiteFooter({
   const items =
     links && links.length > 0
       ? links
-      : [{ href: legalHref || "/podminky", label: legalLabel }];
+      : [{ href: legalHref || "/podminky", label: legalLabel }, { href: "/soukromi", label: "Ochrana osobních údajů" }];
 
   return (
     <footer className={styles.footer}>
@@ -42,13 +42,30 @@ export function SiteFooter({
           </Link>
           <SocialLinks />
         </div>
-        <nav className={styles.links} aria-label="Právní informace">
-          {items.map((item) => (
-            <Link key={`${item.href}-${item.label}`} href={item.href}>
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <div className={styles.linkGroups}>
+          <nav className={styles.links} aria-label="Společnost">
+            <strong>Společnost</strong>
+            <Link href="/o-nas">O nás</Link>
+            <Link href="/kariera">Kariéra</Link>
+            <Link href="/pro-media">Pro média</Link>
+          </nav>
+          <nav className={styles.links} aria-label="Podpora">
+            <strong>Podpora</strong>
+            <Link href="/faq">Nápověda / FAQ</Link>
+            <Link href="/kontakt">Kontakt</Link>
+            <Link href="/nahlasit">Nahlásit problém</Link>
+            <Link href="/mapa-stranek">Mapa stránek</Link>
+          </nav>
+          <nav className={styles.links} aria-label="Právní">
+            <strong>Právní</strong>
+            {items.map((item) => (
+              <Link key={`${item.href}-${item.label}`} href={item.href}>
+                {item.label}
+              </Link>
+            ))}
+            <Link href="/cookies">Cookies</Link>
+          </nav>
+        </div>
         <p className={styles.note}>{note}</p>
       </div>
     </footer>

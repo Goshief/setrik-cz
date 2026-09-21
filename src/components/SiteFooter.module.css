@@ -61,3 +61,26 @@
 @media (max-width: 520px) {
   .brandRow { align-items: flex-start; flex-direction: column; }
 }
+
+/* Jeden společný footer: přehled společnosti, podpory a práva. */
+.linkGroups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 2rem;
+  margin-bottom: 1rem;
+}
+.linkGroups .links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  margin-bottom: 0;
+}
+.linkGroups .links strong {
+  color: #0f172a;
+  font-size: 0.9rem;
+  margin-bottom: 0.25rem;
+}
+@media (max-width: 600px) {
+  .linkGroups { grid-template-columns: 1fr; }
+}
