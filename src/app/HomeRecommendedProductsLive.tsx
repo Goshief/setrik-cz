@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
+import { getRetailerBranding } from "@/lib/retailerBranding";
+import { SPONSORED_DISCLOSURE_LABEL } from "@/lib/homepage/sponsored/sponsoredDisclosure";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { buildOfferSlug } from "@/lib/offerSlug";
 import { OfferCardImageWithFallback } from "@/components/OfferCardImageWithFallback";
@@ -108,9 +110,13 @@ export function HomeRecommendedProductsLive({
             const name = productName(offer);
             const image = imageForOffer(offer);
             const price = productPrice(offer);
+            const sponsored = offer.sponsored === true;
+            const branding = getRetailerBranding(String(offer.store_id ?? "").trim().toLowerCase());
+            const brandStyle = { "--retailer-color": branding.color } as CSSProperties;
             return (
-              <li key={`${String(offer.id)}-server-product-${index}`} className={landing.card} data-testid="homepage-server-product-card">
+              <li key={`${String(offer.id)}-server-product-${index}`} className={`${landing.card} ${styles.retailerCard} ${sponsored ? styles.sponsoredCard : ""}`} style={brandStyle} data-sponsored={sponsored ? "true" : undefined} data-testid="homepage-server-product-card">
                 <div className={landing.cardImageWrap}>
+                  {sponsored ? <span className={styles.sponsoredBadge}>{SPONSORED_DISCLOSURE_LABEL}</span> : null}
                   <OfferCardImageWithFallback primary={image.primary} fallback={image.fallback} lastResort={offerCategoryIllustration(offer)} alt={name} className={landing.cardImage} loading="lazy" illustrativeLabel="Ilustrační foto" placeholder={<div className={landing.cardImagePlaceholder}>Bez obrázku</div>} />
                 </div>
                 <div className={landing.cardBody}>
@@ -135,10 +141,14 @@ export function HomeRecommendedProductsLive({
         const image = imageForOffer(offer);
         const name = productName(offer);
         const price = productPrice(offer);
+        const sponsored = offer.sponsored === true;
+        const branding = getRetailerBranding(String(offer.store_id ?? "").trim().toLowerCase());
+        const brandStyle = { "--retailer-color": branding.color } as CSSProperties;
 
         return (
-          <Link key={`${String(offer.id)}-recommended-server-${index}`} href={`/nabidky/${buildOfferSlug(offer)}`} className={styles.productCard}>
+          <Link key={`${String(offer.id)}-recommended-server-${index}`} href={`/nabidky/${buildOfferSlug(offer)}`} className={`${styles.productCard} ${styles.retailerCard} ${sponsored ? styles.sponsoredCard : ""}`} style={brandStyle} data-sponsored={sponsored ? "true" : undefined}>
             <div className={styles.productVisual}>
+              {sponsored ? <span className={styles.sponsoredBadge}>{SPONSORED_DISCLOSURE_LABEL}</span> : null}
               <OfferCardImageWithFallback primary={image.primary} fallback={image.fallback} lastResort={offerCategoryIllustration(offer)} alt={name} className={styles.productImage} loading="lazy" illustrativeLabel="Ilustrační foto" placeholder={<span className={styles.productFallback}>Bez obrázku</span>} />
             </div>
             <strong>{name}</strong>
