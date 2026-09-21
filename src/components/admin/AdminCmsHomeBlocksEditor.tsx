@@ -102,7 +102,7 @@ export function AdminCmsHomeBlocksEditor({
       <div className={styles.sectionHeading}>
         <div>
           <h2>Bloky homepage</h2>
-          <p>Nadpisy, texty, CTA, pořadí, zapnutí a příznaky zvýraznění / sponzorováno.</p>
+          <p>Nadpisy, texty, CTA, pořadí a zapnutí sekcí. Blok „sponsored_products“ ovládá sponzorované produkty v poli pod mapou.</p>
         </div>
         <div className={styles.segmented}>
           <button type="button" aria-pressed={preview === "desktop"} onClick={() => setPreview("desktop")}>
@@ -118,7 +118,7 @@ export function AdminCmsHomeBlocksEditor({
         {blocks.map((block, index) => (
           <article key={block.id} className={styles.homeCard}>
             <strong>
-              {block.type} · {block.id}
+              {block.type === "sponsored" ? "Sponzorované produkty pod mapou · zapnout / vypnout" : `${block.type} · ${block.id}`}
             </strong>
             <label className={styles.field}>
               <span>Nadpis</span>
