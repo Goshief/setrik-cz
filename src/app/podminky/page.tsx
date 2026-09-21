@@ -26,7 +26,7 @@ export default function PodminkyPage() {
       <section className={styles.section}>
         <h2 className={styles.h2}>1. Provozovatel a vymezení služby</h2>
         <p>Šetřík (https://setrik.cz/) provozuje Klára Konečná, IČO 03264181, se sídlem Bohdalice-Pavlovice 65, 683 41 Bohdalice-Pavlovice. Kontaktní e-mail: klarka.konecna01@gmail.com.</p>
-        <p>Šetřík je informační a srovnávací služba nabídky potravin a dalšího spotřebního zboží. Není e-shopem, neprodává, nerezervuje ani nedodává zobrazované zboží. Případný nákup uživatel uskutečňuje u příslušného obchodníka. Tyto podmínky popisují používání webu, účtu a jeho funkcí.</p>
+        <p>Šetřík je informační služba zaměřená na porovnávání potravinových a dalších letákových nabídek. Zobrazuje dostupné údaje o cenách a podmínkách akcí; neurčuje uživateli, co má koupit, a neposkytuje individuální doporučení konkrétního nákupu. Není e-shopem, neprodává, nerezervuje ani nedodává zobrazované zboží. Případný nákup uživatel uskutečňuje u příslušného obchodníka. Tyto podmínky popisují používání webu, účtu a jeho funkcí.</p>
       </section>
       <section className={styles.section}>
         <h2 className={styles.h2}>2. Nezávislost na obchodních řetězcích</h2>
@@ -40,13 +40,13 @@ export default function PodminkyPage() {
         <h2 className={styles.h2}>3. Porovnávání nabídek a metodika</h2>
         <p>Šetřík zobrazuje a porovnává zpracované nabídky vybraných obchodníků na základě dostupných podkladů a oprávněně získaných údajů. Výsledky nejsou úplným přehledem všech obchodů a produktů na trhu.</p>
         <p>Pro porovnání mohou být rozhodné zejména cena, jednotková cena, množství, varianta a značka výrobku, obchod či region, platnost nabídky a podmínky věrnostních slev. Srovnávat lze jen věcně srovnatelné varianty za rozlišených podmínek.</p>
-        <p>Označení „nejnižší zobrazená cena“ se vztahuje pouze na konkrétní soubor právě porovnávaných a srovnatelných nabídek, nikoliv na celý trh. Zobrazení pořadí ani cenového rozdílu není pokynem ke koupi nebo zárukou dosažení úspory.</p>
+        <p>Označení „nejnižší zobrazená cena“ se vztahuje pouze na konkrétní soubor právě porovnávaných a srovnatelných nabídek, nikoliv na celý trh. Zobrazení pořadí, cenového rozdílu ani automatizovaného shrnutí není pokynem ke koupi, individuálním doporučením konkrétního nákupu ani zárukou dosažení úspory. Každý uživatel samostatně zvažuje, zda a kde nakoupí.</p>
       </section>
       <section className={styles.section}>
         <h2 className={styles.h2}>4. Ceny, platnost, region a úspory</h2>
-        <p>Zobrazené údaje jsou orientační. Skutečná cena a dostupnost se mohou změnit podle prodejny, regionu, času, vyprodání zásob, balení nebo podmínek obchodníka. Klubová cena může vyžadovat kartu, aplikaci, kupon či jinou podmínku uvedenou obchodníkem.</p>
+        <p>Při získávání, rozpoznávání, párování, přepisu a aktualizaci nabídek může dojít k chybě; některé údaje mohou být opožděné, neúplné nebo přiřazené k nesprávné variantě výrobku. Zobrazené údaje jsou orientační. Skutečná cena a dostupnost se mohou změnit podle prodejny, regionu, času, vyprodání zásob, balení nebo podmínek obchodníka. Klubová cena může vyžadovat kartu, aplikaci, kupon či jinou podmínku uvedenou obchodníkem.</p>
         <p>Vypočtená úspora je orientační rozdíl mezi určenými porovnávanými cenami podle zobrazených podmínek, nikoliv zaručená úspora vůči obvyklé ceně či veškerým cenám na trhu. Pokud nelze nabídku spolehlivě ověřit, nemá být prezentována jako aktuální.</p>
-        <p>Před nákupem si ověřte konečnou cenu, balení, složení, dostupnost, platnost a podmínky akce přímo u obchodníka. Uživatel může nahlásit chybnou či neaktuální nabídku podle článku 11.</p>
+        <p>Uživatel se při nákupním rozhodování musí řídit vlastním posouzením a aktuálními informacemi příslušného obchodníka; samotný údaj ze Šetříku nepovažujte za potvrzení nabídky. Před nákupem si ověřte konečnou cenu, balení, složení, dostupnost, platnost a podmínky akce přímo u obchodníka. Uživatel může nahlásit chybnou či neaktuální nabídku podle článku 11.</p>
       </section>
       <section className={styles.section}>
         <h2 className={styles.h2}>5. Registrace, účet a nákupní seznam</h2>
@@ -62,7 +62,7 @@ export default function PodminkyPage() {
       <section className={styles.section}>
         <h2 className={styles.h2}>7. Esterka a automatizované odpovědi</h2>
         <p>Esterka slouží k vyhledávání a přehledům nad dostupnými daty Šetříku. Podle aktuálního způsobu poskytování může používat automatizované postupy; pokud bude využívat generativní AI, bude to sděleno přímo v jejím rozhraní.</p>
-        <p>Výstupy mohou být nepřesné a nejsou zárukou ceny, dostupnosti či úspory ani zdravotním či výživovým poradenstvím. Údaje o alergenech, složení a vhodnosti produktu ověřte u výrobce nebo na obalu.</p>
+        <p>Výstupy jsou orientační přehledy, nikoli osobní nákupní doporučení. Mohou být nepřesné a nejsou zárukou ceny, dostupnosti či úspory ani zdravotním či výživovým poradenstvím. Údaje o alergenech, složení a vhodnosti produktu ověřte u výrobce nebo na obalu.</p>
       </section>
       <section className={styles.section}>
         <h2 className={styles.h2}>8. Práva k obsahu a databázi</h2>
@@ -91,8 +91,8 @@ export default function PodminkyPage() {
       </section>
       <section className={styles.section}>
         <h2 className={styles.h2}>13. Odpovědnost a dostupnost</h2>
-        <p>Provozovatel usiluje o správné fungování služby, ale negarantuje nepřetržitou dostupnost ani výsledek nákupu, konkrétní cenu u obchodníka nebo dosažení určité úspory. Ceny a obchodní podmínky stanovují samotní obchodníci.</p>
-        <p>Nic v těchto podmínkách nevylučuje nebo neomezuje zákonnou odpovědnost Provozovatele či neodnímá spotřebiteli práva, která nelze platně vyloučit.</p>
+        <p>Šetřík neposkytuje závazné nákupní doporučení. Uživatel se rozhoduje samostatně, na vlastní uvážení a podle aktuální nabídky prodejce. Provozovatel usiluje o správné fungování služby, avšak data mohou obsahovat chyby a služba nemusí být nepřetržitě dostupná. Není zaručen výsledek nákupu, konkrétní cena u obchodníka ani dosažení určité úspory. Ceny a obchodní podmínky stanovují samotní obchodníci.</p>
+        <p>Provozovatel neodpovídá za samostatná rozhodnutí obchodníků o cenách, dostupnosti a prodeji. Odpovědnost Provozovatele za vlastní jednání se řídí platnými právními předpisy. Nic v těchto podmínkách nevylučuje nebo neomezuje zákonnou odpovědnost Provozovatele ani neodnímá spotřebiteli práva, která nelze platně vyloučit.</p>
       </section>
       <section className={styles.section}>
         <h2 className={styles.h2}>14. Změny podmínek a závěrečná ustanovení</h2>
