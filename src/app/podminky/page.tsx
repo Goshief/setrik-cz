@@ -5,7 +5,7 @@ import styles from "./podminky.module.css";
 export const metadata: Metadata = {
   title: "Podmínky užívání",
   description:
-    "Úplné znění podmínek služby Šetřík — orientační letákové přehledy, data a odpovědnost.",
+    "Informace o užívání Šetříku a povaze cenových přehledů; identifikaci provozovatele je nutné doplnit.",
   alternates: { canonical: "/podminky" },
 };
 
@@ -16,7 +16,7 @@ export default function PodminkyPage() {
         ← Zpět na úvod
       </Link>
       <h1 className={styles.title}>Podmínky užívání služby Šetřík</h1>
-      <p className={styles.updated}>Účinnost od zveřejnění na tomto webu.</p>
+      <p className={styles.updated}>Pracovní text ze dne 21. 9. 2026. Přesná identifikace a kontaktní údaje provozovatele vyžadují ověření a doplnění před finálním vydáním podmínek.</p>
 
       <section className={styles.section}>
         <h2 className={styles.h2}>Shrnutí</h2>
@@ -35,7 +35,7 @@ export default function PodminkyPage() {
           přehledům a porovnáním z veřejně dostupných letákových nabídek
           zpracovaných v databázi provozovatele. Služba není e-shop, neumožňuje
           objednávku zboží ani rezervaci u prodejců a nepředstavuje nabídku ve
-          smyslu občanského zákoníku.
+          smyslu občanského zákoníku. Identifikace osoby nebo firmy provozovatele,\n          její případné IČO, adresa a funkční kontakt dosud nebyly potvrzeny;\n          označení „Šetřík“ není samo o sobě právní identitou provozovatele.
         </p>
       </section>
 
