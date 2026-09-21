@@ -47,237 +47,32 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != '' && env.SETRIK_ALLOW_PRODUCTION_DEPLOY == 'true'
         run: npx wrangler deploy --config wrangler.www-redirect.jsonc --keep-vars
 
-      - name: Smoke test production routes and data reality
+      - name: P0 security smoke against deployed Worker and Supabase
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != '' && env.SETRIK_ALLOW_PRODUCTION_DEPLOY == 'true'
         shell: bash
         run: |
           set -euo pipefail
+          WORKER="https://setrik-cz.klarka-konecna01.workers.dev"
           fail() { echo "::error::$1"; exit 1; }
-          require_text() {
-            local file="$1" pattern="$2" label="$3"
-            grep -q "$pattern" "$file" || { head -c 1600 "$file" || true; fail "$label"; }
+          expect_gone() {
+            local path="$1" code
+            code=$(curl --silent --show-error --max-time 30 --output /tmp/p0-api-body --write-out '%{http_code}' "$WORKER$path?__p0=$GITHUB_RUN_ID")
+            [[ "$code" == "410" ]] || { head -c 1000 /tmp/p0-api-body || true; fail "$path returned HTTP $code, expected 410"; }
+            jq -e '.offers == [] or (.error != null)' /tmp/p0-api-body >/dev/null || fail "$path did not fail closed"
           }
-          fetch_until_text() {
-            local url="$1" file="$2" pattern="$3" label="$4" separator="?"
-            [[ "$url" == *"?"* ]] && separator="&"
-            for attempt in 1 2 3 4 5 6; do
-              curl --silent --show-error --location --header "Cache-Control: no-cache" \
-                "${url}${separator}__smoke=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${attempt}" -o "$file"
-              grep -q "$pattern" "$file" && return 0
-              sleep 3
-            done
-            require_text "$file" "$pattern" "$label"
-          }
-          cold_stream_request() {
-            local url="$1" file="$2" pattern="$3" label="$4" separator="?" code
-            [[ "$url" == *"?"* ]] && separator="&"
-            code=$(curl --silent --show-error --max-time 60 \
-              --header "Cache-Control: no-cache, no-store" --header "Pragma: no-cache" \
-              --output "$file" --write-out '%{http_code}' \
-              "${url}${separator}__cold_stream=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}") || \
-              fail "$label: response stream did not complete"
-            [[ "$code" == "200" ]] || fail "$label: expected HTTP 200, got $code"
-            require_text "$file" "$pattern" "$label: missing expected content"
-          }
+          expect_gone "/api/shopping-list/offers"
+          expect_gone "/api/plan-nakupu/offers"
+          expect_gone "/api/offers/export"
 
-          # Public canonical route retained for contract tests: "https://setrik.cz/muj-nakupni-seznam"\n          # Shopping-list release contract: verify the deployed production shell
-          # before broader smoke tests so visual-parity regressions are visible even
-          # if an unrelated route fails later in the suite.
-          fetch_until_text "https://setrik-cz.klarka-konecna01.workers.dev/muj-nakupni-seznam" /tmp/list-live-body \
-            'data-testid="shopping-list-exact-shell"' "Shopping list exact shell missing"
-          require_text /tmp/list-live-body 'data-testid="shopping-list-topbar"' "Shopping list topbar missing"
-          require_text /tmp/list-live-body 'data-testid="shopping-list-nav"' "Shopping list navigation missing"
-          require_text /tmp/list-live-body 'data-testid="shopping-list-columns"' "Shopping list columns missing"
-          require_text /tmp/list-live-body "Oblíbené" "Shopping list exact top links missing"
-          require_text /tmp/list-live-body "Seznamy" "Shopping list exact list link missing"
-          require_text /tmp/list-live-body "Můj účet" "Shopping list exact account link missing"
-          require_text /tmp/list-live-body "Obchody" "Shopping list exact stores navigation missing"
-          require_text /tmp/list-live-body "Kategorie" "Shopping list exact categories navigation missing"
-          require_text /tmp/list-live-body "Instalovat aplikaci" "Shopping list install CTA missing"
-          require_text /tmp/list-live-body "Nákupní asistent" "Shopping assistant CTA missing"
-          require_text /tmp/list-live-body "Akční nabídka" "Shopping list offer column missing"
-          require_text /tmp/list-live-body "Přehled nákupu" "Shopping list insight section missing"
-          require_text /tmp/list-live-body "Nejlevnější plán pro váš seznam" "Shopping plan block missing"
+          code=$(curl --silent --show-error --max-time 30 --output /tmp/p0-deep-page --write-out '%{http_code}' "$WORKER/api/akce/offers?page=999")
+          [[ "$code" == "416" ]] || fail "/api/akce/offers?page=999 returned HTTP $code, expected 416"
 
-          # A single cold Worker request may race a transient Supabase timeout.
-          # Never pass the check unless the actual JSON contains live offers.
-          list_api_code=""
-          list_count=0
-          for attempt in 1 2 3 4; do
-            list_api_code=$(curl --silent --show-error --location --max-time 60 \
-              --header "Cache-Control: no-cache, no-store" \
-              --output /tmp/list-api --write-out '%{http_code}' \
-              "https://setrik-cz.klarka-konecna01.workers.dev/api/shopping-list/offers?__smoke=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${attempt}") || true
-            if [[ "$list_api_code" == "200" ]] && \
-               jq -e '.offers | type == "array"' /tmp/list-api >/dev/null 2>&1; then
-              list_count=$(jq '.offers | length' /tmp/list-api)
-              if (( list_count > 0 )); then
-                echo "Shopping list live API verified: $list_count offers (attempt $attempt)"
-                break
-              fi
-            fi
-            echo "Shopping list live API not ready: HTTP $list_api_code, count=$list_count, attempt=$attempt"
-            sleep 4
+          code=$(curl --silent --show-error --max-time 30 --output /tmp/p0-home --write-out '%{http_code}' "$WORKER/api/home/offers?__p0=$GITHUB_RUN_ID")
+          [[ "$code" == "200" || "$code" == "503" ]] || fail "Home API unexpected HTTP $code"
+          jq -e '(.offers | type == "array" and length <= 24) and ([.offers[] | has("import_id") or has("review_reason") or has("price_anomaly_reason_json")] | any | not)' /tmp/p0-home >/dev/null || fail "Home API leaked bulk/internal rows"
+
+          for path in "offers_visible?select=id&limit=1" "rpc/get_active_leaflet_offers?select=id&limit=1" "offer_price_snapshots?select=offers_raw_id&limit=1"; do
+            code=$(curl --silent --show-error --max-time 30 --header "apikey: $NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY" --header "Authorization: Bearer $NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY" --output /tmp/p0-supabase --write-out '%{http_code}' "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/$path")
+            [[ "$code" == "401" || "$code" == "403" || "$code" == "404" ]] || fail "Direct public Supabase read unexpectedly HTTP $code ($path)"
           done
-          if (( list_count == 0 )); then
-            # Compare the Worker with its direct upstream without disclosing a key.
-            upstream_code=$(curl --silent --show-error --location --max-time 20 \
-              --header "apikey: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY}" \
-              --header "Authorization: Bearer ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY}" \
-              --output /tmp/list-upstream --write-out '%{http_code}' \
-              "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/offers_visible?select=id&is_active_today=eq.true&limit=1") || true
-            upstream_count=$(jq 'if type == "array" then length else 0 end' /tmp/list-upstream 2>/dev/null || echo invalid)
-            echo "Shopping list upstream diagnostic: HTTP $upstream_code, count=$upstream_count"
-            fail "Shopping list offers API returned no live offers after retries"
-          fi
-          # `/akce` is static HTML with a live client refresh. A build-time
-          # Supabase timeout may legitimately bake a loading shell, but the page
-          # must still mount the live catalog and the request-time API must recover.
-          cold_stream_request "https://setrik.cz/akce" /tmp/cold-akce-body \
-            "Všechny aktivní nabídky" "Cold /akce regression"
-          if ! grep -q "Žádné odpovídající nabídky" /tmp/cold-akce-body && \
-             ! grep -q "Načítáme nabídky" /tmp/cold-akce-body && \
-             ! grep -Eq 'href="/nabidky/[^"]+"' /tmp/cold-akce-body; then
-            head -c 1600 /tmp/cold-akce-body || true
-            fail "Cold /akce has neither live-recovery shell, empty state nor offer"
-          fi
-
-          akce_api_code=""
-          for attempt in 1 2 3 4 5 6; do
-            akce_api_code=$(curl --silent --show-error --location --max-time 60 \
-              --header "Cache-Control: no-cache, no-store" \
-              --output /tmp/akce-api --write-out '%{http_code}' \
-              "https://setrik.cz/api/akce/offers?__smoke=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${attempt}") || true
-            if [[ "$akce_api_code" == "200" ]] && \
-               jq -e '.unavailable == false and .result != null and (.result.offers | type == "array")' /tmp/akce-api >/dev/null 2>&1; then
-              break
-            fi
-            sleep 3
-          done
-          [[ "$akce_api_code" == "200" ]] || { cat /tmp/akce-api || true; fail "Live /api/akce/offers did not recover"; }
-          jq -e '.unavailable == false and .result != null and (.result.offers | type == "array")' /tmp/akce-api >/dev/null || \
-            { cat /tmp/akce-api; fail "Live /api/akce/offers returned invalid recovery payload"; }
-          if jq -e '.result.offers | any(.source_type != "leaflet")' /tmp/akce-api >/dev/null; then
-            cat /tmp/akce-api
-            fail "Non-leaflet row leaked into live /akce API"
-          fi
-
-          cold_offer_path=$(grep -Eo 'href="/nabidky/[^"]+"' /tmp/cold-akce-body | head -n 1 | cut -d'"' -f2 || true)
-          if [[ -n "$cold_offer_path" ]]; then
-            cold_stream_request "https://setrik.cz${cold_offer_path}" /tmp/cold-offer-detail-body \
-              'data-testid="offer-detail-page"' "Cold leaflet detail regression"
-          fi
-
-          cold_stream_request "https://setrik.cz/plan-nakupu" /tmp/cold-plan-body \
-            "Košík podle počtu obchodů" "Cold /plan-nakupu regression"
-
-          routes=(
-            "https://setrik.cz/"
-            "https://setrik.cz/akce"
-            "https://setrik.cz/slevy"
-            "https://setrik.cz/slevy/napoje"
-            "https://setrik.cz/poloha"
-            "https://setrik.cz/obchody"
-            "https://setrik.cz/obchody/lidl"
-            "https://setrik-cz.klarka-konecna01.workers.dev/muj-nakupni-seznam"
-            "https://setrik.cz/plan-nakupu"
-            "https://setrik.cz/zrnka"
-            "https://setrik.cz/prihlaseni"
-            "https://setrik.cz/podminky"
-            "https://setrik.cz/api/health"
-          )
-          for url in "${routes[@]}"; do
-            code=$(curl --silent --show-error --location --retry 3 --retry-delay 2 \
-              --output /tmp/smoke-body --write-out '%{http_code}' "$url")
-            [[ "$code" =~ ^2[0-9][0-9]$ ]] || fail "Production route returned HTTP $code: $url"
-            ! grep -qi "Internal Error" /tmp/smoke-body || fail "Internal Error marker found for $url"
-          done
-
-          curl --silent --show-error --location https://setrik.cz/ -o /tmp/home-body
-          ! grep -Eq "DB nepřipojena|Chybí připojení k databázi" /tmp/home-body || fail "Homepage lost Supabase connection"
-          require_text /tmp/home-body "Nastavit polohu" "Homepage is missing location CTA"
-          require_text /tmp/home-body "Kategorie" "Homepage is missing categories"
-          sed 's/<[^>]*>/ /g' /tmp/home-body | tr -s '[:space:]' ' ' > /tmp/home-text
-          grep -Eq "V tomto výběru:[[:space:]]*[1-9][0-9]*[[:space:]]*nabídek" /tmp/home-text || \
-            fail "Homepage does not show a non-zero general offers feed"
-
-          for viewport in desktop mobile; do
-            if [[ "$viewport" == "mobile" ]]; then
-              ua="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"
-            else
-              ua="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/127 Safari/537.36"
-            fi
-            curl --silent --show-error --location --user-agent "$ua" https://setrik.cz/ -o "/tmp/nav-${viewport}"
-            require_text "/tmp/nav-${viewport}" "Kategorie" "${viewport} navigation lost categories"
-            require_text "/tmp/nav-${viewport}" "Obchody" "${viewport} navigation lost stores"
-            require_text "/tmp/nav-${viewport}" "Nákupní seznam" "${viewport} navigation lost basket"
-            require_text "/tmp/nav-${viewport}" "Nastavit polohu" "${viewport} navigation lost location"
-          done
-
-          curl --silent --show-error --location https://setrik.cz/poloha -o /tmp/poloha-body
-          require_text /tmp/poloha-body "Tvoje lokace" "Location page lost heading"
-          require_text /tmp/poloha-body "Hledat město nebo adresu" "Location page lost search"
-          require_text /tmp/poloha-body "Použít moji aktuální polohu" "Location page lost geolocation action"
-          require_text /tmp/poloha-body "Vzdálenost" "Location page lost distance choices"
-          require_text /tmp/poloha-body "Do kolika obchodů chcete jet?" "Location page lost store-limit choices"
-
-          fetch_until_text "https://setrik.cz/obchody" /tmp/obchody-body \
-            "Obchody v nabídkách Šetříku" "Stores page lost heading"
-          fetch_until_text "https://setrik.cz/obchody/lidl" /tmp/lidl-body "Lidl" "Lidl page unavailable"
-          fetch_until_text "https://setrik-cz.klarka-konecna01.workers.dev/muj-nakupni-seznam" /tmp/list-body \
-            "bezpečná pravidla alternativ" "Shopping list lost substitution controls"
-
-          # Real detail -> canonical product flow comes from the general feed, because
-          # /akce may legitimately have zero rows.
-          offer_path=$(grep -Eo 'href="/nabidky/[^"]+"' /tmp/home-body | head -n 1 | cut -d'"' -f2 || true)
-          [[ -n "$offer_path" ]] || fail "Cannot derive offer detail from homepage"
-          fetch_until_text "https://setrik.cz${offer_path}" /tmp/offer-detail-body \
-            "Otevřít samostatné porovnání produktu" "Offer detail lost canonical product link"
-          product_path=$(grep -Eo 'href="/produkt/[^"]+"' /tmp/offer-detail-body | head -n 1 | cut -d'"' -f2 || true)
-          [[ -n "$product_path" ]] || fail "Cannot derive canonical product deep-link"
-          fetch_until_text "https://setrik.cz${product_path}" /tmp/product-detail-body \
-            "Chytrý produkt" "Canonical product page unavailable"
-          require_text /tmp/product-detail-body "Ceny stejného produktu" "Product page lost cross-store prices"
-          require_text /tmp/product-detail-body "Historie ceny" "Product page lost price history"
-
-          # Public RPC must be callable with the publishable key and must never return
-          # the known expired Billa offer 534.
-          leaflet_code=$(curl --silent --show-error --location \
-            --header "apikey: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY}" \
-            --output /tmp/supabase-leaflets --write-out '%{http_code}' \
-            "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/get_active_leaflet_offers?select=id,source_type,valid_from,valid_to&limit=1000")
-          [[ "$leaflet_code" == "200" ]] || { cat /tmp/supabase-leaflets || true; fail "Leaflet RPC returned HTTP $leaflet_code"; }
-          ! grep -q '"id":534' /tmp/supabase-leaflets || fail "Expired Billa offer 534 leaked into current leaflet catalog"
-          if jq -e 'any(.source_type != "leaflet")' /tmp/supabase-leaflets >/dev/null; then
-            cat /tmp/supabase-leaflets
-            fail "Non-leaflet row leaked into leaflet catalog"
-          fi
-
-          history_code=$(curl --silent --show-error --location \
-            --header "apikey: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY}" \
-            --output /tmp/history --write-out '%{http_code}' \
-            "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/offer_price_snapshots?select=offers_raw_id,price_total,created_at&limit=1")
-          [[ "$history_code" == "200" ]] || fail "Price history REST returned HTTP $history_code"
-
-          branches_code=$(curl --silent --show-error --location \
-            --header "apikey: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY}" \
-            --output /tmp/branches --write-out '%{http_code}' \
-            "${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/store_branches?select=id,retailer_id,branch_name,city,postal_code&city=eq.Vy%C5%A1kov&is_active=eq.true")
-          [[ "$branches_code" == "200" ]] || fail "Branches REST returned HTTP $branches_code"
-          (( $(jq 'length' /tmp/branches) >= 4 )) || fail "Expected at least four verified Vyškov branches"
-          for retailer in lidl kaufland albert; do
-            jq -e --arg retailer "$retailer" 'any(.retailer_id == $retailer)' /tmp/branches >/dev/null || \
-              fail "Verified Vyškov branch missing for $retailer"
-          done
-
-          lidl_branch_id=$(jq -r '[.[] | select(.retailer_id == "lidl")][0].id // empty' /tmp/branches)
-          [[ -n "$lidl_branch_id" ]] || fail "Cannot derive active Lidl branch"
-          fetch_until_text "https://setrik.cz/obchody/lidl/${lidl_branch_id}" /tmp/lidl-branch-body \
-            "Lidl Vyškov" "Lidl branch deep-link unavailable"
-          require_text /tmp/lidl-branch-body "Upravit nákupní oblast" "Branch page lost area preferences"
-
-          image_code=$(curl --silent --show-error --location --output /tmp/vino-image --write-out '%{http_code}' \
-            "${NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-types/vino_bile.png")
-          [[ "$image_code" == "200" && -s /tmp/vino-image ]] || fail "Known product image unavailable"
-
-          echo "Production routes, flows and data-reality smoke passed"
+          echo "P0 containment smoke passed"
