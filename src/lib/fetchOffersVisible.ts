@@ -1,4 +1,4 @@
-import { getSupabase } from "./supabaseClient";
+import { getSupabaseAdmin } from "./supabaseAdmin";
 import { sanitizeOfferSearchInput } from "./offerSearch";
 import type { OfferRow } from "./offerDisplay";
 import { filterOffersForPublicSearch } from "./offerInternalTestFilter";
@@ -136,7 +136,7 @@ function buildOffersQuery(
   brandType: HomeBrandTypeFilter = "",
   searchColumns: SearchColumnsMode = "extracted_or_normalized",
   rowLimit: number = 200,
-  supabase: SupabaseClient = getSupabase(),
+  supabase: SupabaseClient = getSupabaseAdmin(),
   signal?: AbortSignal,
   activeOnly = false,
 ) {
@@ -181,56 +181,6 @@ function buildOffersQuery(
   }
 
   return query;
-}
-
-async function fetchOffersRawFallback(
-  orders: Array<{ column: OrderKey; ascending: boolean }>,
-  search?: string,
-  storeId?: string,
-  category?: string,
-  brandType: HomeBrandTypeFilter = "",
-  rowLimit: number = 200,
-  supabase: SupabaseClient = getSupabase(),
-  signal?: AbortSignal,
-  activeOnly = false,
-): Promise<OfferRow[] | null> {
-  // Fallback pro případy, kdy view offers_visible vrací 0 (např. starší/přísnější definice view).
-  let query = supabase.from("offers_raw").select("*");
-  if (signal) {
-    query = query.abortSignal(signal);
-  }
-  for (const o of orders) {
-    query = query.order(o.column, { ascending: o.ascending });
-  }
-  query = query.limit(Math.min(Math.max(1, rowLimit), 5000));
-
-  const q = sanitizeOfferSearchInput(search ?? "");
-  if (q) {
-    const pattern = `%${q}%`;
-    const quoted = `"${pattern.replace(/"/g, '""')}"`;
-    query = query.or(
-      `extracted_name.ilike.${quoted},normalized_name.ilike.${quoted}`,
-    );
-  }
-  if (storeId && storeId !== "") query = query.eq("store_id", storeId);
-  if (category && category !== "") query = query.eq("category", category);
-  if (brandType === "_null") query = query.is("brand_type", null);
-  if (brandType === "private_label" || brandType === "manufacturer") {
-    query = query.eq("brand_type", brandType);
-  }
-  if (activeOnly) query = query.eq("is_active_today", true);
-
-  console.info("[setrik-products] query start source=offers_raw_fallback");
-  const { data, error } = await query;
-  if (error) return null;
-  const rows = normalizeOfferRows(data);
-  const first = rows[0];
-  const publicRows = filterOffersForPublicSearch(rows as unknown as Record<string, unknown>[]) as OfferRow[];
-  console.info(`[setrik-products] rows_loaded=${publicRows.length} source=offers_raw_fallback`);
-  console.info(
-    `[setrik-products] first_row_keys=${first ? Object.keys(first).join(",") : ""}`,
-  );
-  return publicRows;
 }
 
 function orderChainsForSort(sort: HomeOffersSort): Array<Array<{ column: OrderKey; ascending: boolean }>> {
@@ -297,7 +247,7 @@ export async function fetchOffersForHome(
   sort: HomeOffersSort = DEFAULT_SORT,
   brandType: HomeBrandTypeFilter = "",
   rowLimit: number = 200,
-  supabase: SupabaseClient = getSupabase(),
+  supabase: SupabaseClient = getSupabaseAdmin(),
   signal?: AbortSignal,
   activeOnly = false,
 ): Promise<OfferRow[]> {
@@ -337,22 +287,6 @@ export async function fetchOffersForHome(
         console.info(
           `[setrik-products] first_row_keys=${first ? Object.keys(first).join(",") : ""}`,
         );
-        if (rows.length === 0) {
-          const fallback = await fetchOffersRawFallback(
-            orders,
-            search,
-            storeId,
-            category,
-            brandType,
-            rowLimit,
-            supabase,
-            signal,
-            activeOnly,
-          );
-          if (fallback && fallback.length > 0) {
-            return fallback;
-          }
-        }
         if (
           (sort === "price_asc" || sort === "price_desc") &&
           c > 0
