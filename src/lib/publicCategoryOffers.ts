@@ -9,12 +9,12 @@ import { normalizeDatabaseOfferId } from "@/lib/offerId";
 import { filterOffersForPublicSearch } from "@/lib/offerInternalTestFilter";
 import { enrichOffersWithCardImageUrls } from "@/lib/mapOfferToProductCard";
 import { preferLoyaltyRowWhenFlyerPairExists } from "@/lib/mergeFlyerLoyaltyOffers";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 const CHUNK_SIZE = 500;
 
 async function readVisibleOffers(): Promise<OfferRow[]> {
-  const supabase = await createServerSupabaseClient();
+  const supabase = getSupabaseAdmin();
   const rows: OfferRow[] = [];
   let offset = 0;
   while (true) {
