@@ -30,14 +30,14 @@ export const ACCOUNT_ERASURE_STEPS: readonly ErasureStep[] = [
   { table: "cart_snapshots", column: "owner_id", value: "uuid" },
 ] as const;
 
-export const ACCOUNT_ERASURE_EXCLUSIONS = [
+export const ACCOUNT_ERASURE_EXCLUSIONS: readonly string[] = [
   "Guest session IDs without a provable user-to-session link",
   "Carts and shopping_list_items identified only by an anonymous session",
   "Security and administrative audit trails pending approved retention policy",
   "Supabase and Cloudflare logs, backups, and third-party retention",
   "Browser storage on other devices",
   "Rows referenced inside arbitrary JSON payloads pending schema review",
-] as const;
+];
 
 export function resolveErasureValue(step: ErasureStep, userId: string): string {
   return step.value === "uuid" ? userId : `user:${userId}`;
