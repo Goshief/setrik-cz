@@ -5,6 +5,7 @@ import {
   isBrowser,
   postAnalyticsJson,
 } from "@/lib/analytics/browserEnv";
+import { allowsOptionalAnalytics, PRIVACY_CONSENT_EVENT } from "@/lib/privacyConsent";
 
 export type RuntimeEventPayload = {
   offerId: string;
@@ -34,25 +35,31 @@ const FLUSH_DELAY_MS = 1200;
 const MAX_BATCH_SIZE = 20;
 const queue: RuntimeEventPayload[] = [];
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
+let consentListenerRegistered = false;
+
+function discardPendingEvents(): void {
+  queue.length = 0;
+  if (flushTimer) clearTimeout(flushTimer);
+  flushTimer = null;
+}
+
+function ensureConsentListener(): void {
+  if (consentListenerRegistered || !isBrowser()) return;
+  window.addEventListener(PRIVACY_CONSENT_EVENT, discardPendingEvents);
+  consentListenerRegistered = true;
+}
 
 function sendRuntimeEvents(events: RuntimeEventPayload[]): void {
-  if (!isBrowser() || events.length === 0) {
-    return;
-  }
-
+  if (!isBrowser() || !allowsOptionalAnalytics() || events.length === 0) return;
   const body = JSON.stringify(events.length === 1 ? events[0] : events);
-  const shouldPreferFetch = getBrowserNavigator()?.webdriver === true;
-
-  if (!shouldPreferFetch) {
+  if (getBrowserNavigator()?.webdriver !== true) {
     postAnalyticsJson("/api/runtime-events", body);
     return;
   }
-
+  // Browser-test mode is subject to the same consent gate.
   void fetch("/api/runtime-events", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body,
     keepalive: true,
     credentials: "same-origin",
@@ -60,30 +67,22 @@ function sendRuntimeEvents(events: RuntimeEventPayload[]): void {
 }
 
 function flushRuntimeEvents(): void {
-  if (flushTimer) {
-    clearTimeout(flushTimer);
-    flushTimer = null;
+  if (flushTimer) clearTimeout(flushTimer);
+  flushTimer = null;
+  if (!allowsOptionalAnalytics()) {
+    discardPendingEvents();
+    return;
   }
   const events = queue.splice(0, MAX_BATCH_SIZE);
   sendRuntimeEvents(events);
-  if (queue.length > 0) {
-    flushTimer = setTimeout(flushRuntimeEvents, FLUSH_DELAY_MS);
-  }
+  if (queue.length > 0) flushTimer = setTimeout(flushRuntimeEvents, FLUSH_DELAY_MS);
 }
 
 export function recordRuntimeEvent(payload: RuntimeEventPayload): void {
   try {
-    if (!isBrowser()) {
-      return;
-    }
-
-    if (
-      process.env.NODE_ENV === "development" &&
-      payload.eventType === "badge_rendered"
-    ) {
-      return;
-    }
-
+    if (!isBrowser() || !allowsOptionalAnalytics()) return;
+    ensureConsentListener();
+    if (process.env.NODE_ENV === "development" && payload.eventType === "badge_rendered") return;
     queue.push(payload);
     if (queue.length >= MAX_BATCH_SIZE) {
       flushRuntimeEvents();
@@ -91,6 +90,6 @@ export function recordRuntimeEvent(payload: RuntimeEventPayload): void {
     }
     flushTimer ??= setTimeout(flushRuntimeEvents, FLUSH_DELAY_MS);
   } catch {
-    /* analytics must never block UI */
+    /* optional analytics never block UI */
   }
 }
