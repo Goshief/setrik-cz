@@ -4,7 +4,7 @@ Stav 21. 9. 2026. Tento seznam doplňuje `docs/privacy-data-map-erasure-20260921
 
 ## Neověřené skutečnosti – NEUVÁDĚT JAKO FAKTA
 
-- [ ] Identita správce: celé jméno/název, právní forma, IČO je-li přiděleno, sídlo nebo doručovací adresa. Neodvozovat z GitHub účtu.
+- [x] Identita správce převzata z dřívějšího PR #99: Klára Konečná, IČO 03264181, Bohdalice-Pavlovice 65, 683 41 Bohdalice-Pavlovice, Česká republika. Údaje před konečným vydáním ještě ověřit provozovatelkou proti aktuálním údajům.
 - [ ] Funkční e-mail nebo jiný odpovídající kontakt pro práva; reálný test doručení a vnitřní postup. Pověřenec, je-li ustanoven.
 - [ ] Účely, kategorie údajů a právní titul pro každý datový tok včetně serverové analytiky a bezpečnostních záznamů; zdokumentovat test oprávněného zájmu, pokud použit.
 - [ ] Produkční dodavatelé a právní role: Supabase, Cloudflare, Mapy.com a další aktivní e-mail/map/font/auth/služby dle dashboardů a network trace; DPA, subdodavatelé.
