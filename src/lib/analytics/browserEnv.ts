@@ -1,24 +1,16 @@
-/**
- * Safe browser detection for analytics — never references bare `window` / `document`.
- */
+import { allowsOptionalAnalytics } from "@/lib/privacyConsent";
 
-type BrowserGlobal = typeof globalThis & {
-  window?: Window;
-};
+/** Browser helpers for optional analytics: fail closed without consent. */
+type BrowserGlobal = typeof globalThis & { window?: Window };
 
 export function isBrowser(): boolean {
-  if (typeof globalThis === "undefined") {
-    return false;
-  }
+  if (typeof globalThis === "undefined") return false;
   const candidate = globalThis as BrowserGlobal;
   return typeof candidate.window !== "undefined" && candidate.window != null;
 }
 
 export function getBrowserWindow(): Window | undefined {
-  if (!isBrowser()) {
-    return undefined;
-  }
-  return (globalThis as BrowserGlobal).window;
+  return isBrowser() ? (globalThis as BrowserGlobal).window : undefined;
 }
 
 export function getBrowserNavigator(): Navigator | undefined {
@@ -30,31 +22,22 @@ export function dispatchAnalyticsCustomEvent(
   payload: Record<string, unknown>,
 ): void {
   const win = getBrowserWindow();
-  if (!win || typeof CustomEvent === "undefined") {
-    return;
-  }
-
+  if (!win || !allowsOptionalAnalytics() || typeof CustomEvent === "undefined") return;
   try {
-    win.dispatchEvent(
-      new CustomEvent("setrik-track-event", { detail: { name, payload } }),
-    );
+    win.dispatchEvent(new CustomEvent("setrik-track-event", { detail: { name, payload } }));
   } catch {
-    /* in-page listeners must never break tracking pipeline */
+    /* optional analytics never block UI */
   }
 }
 
 export function postAnalyticsJson(url: string, body: string): void {
-  if (!isBrowser()) {
-    return;
-  }
-
+  if (!isBrowser() || !allowsOptionalAnalytics()) return;
   try {
     const navigatorRef = getBrowserNavigator();
     if (navigatorRef && typeof navigatorRef.sendBeacon === "function") {
       navigatorRef.sendBeacon(url, new Blob([body], { type: "application/json" }));
       return;
     }
-
     void fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -63,6 +46,6 @@ export function postAnalyticsJson(url: string, body: string): void {
       credentials: "same-origin",
     });
   } catch {
-    /* ignore */
+    /* optional analytics never block UI */
   }
 }
