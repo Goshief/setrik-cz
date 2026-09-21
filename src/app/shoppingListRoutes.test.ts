@@ -43,6 +43,10 @@ describe("shopping list routes", () => {
   it("homepage fyzicky vykresluje kompaktní panel z hydratovaného feedu", () => {
     const homeFeed = source("./HomeFeedView.tsx");
     expect(homeFeed).toContain("<HomeLandingLiveProvider");
+    expect(homeFeed).toContain("<HomeCategoriesBlock embedded />");
+    const cartStrip = source("./HomeCartStrip.tsx");
+    expect(cartStrip).not.toContain("<HomeCategoriesBlock");
+    expect(cartStrip).not.toContain('import { HomeCategoriesBlock }');
     expect(homeFeed).toContain("<HomeCartStripLive");
     expect(homeFeed).toContain("<HomeShoppingListPanelLive");
     expect(homeFeed).toContain("<HomeLeafletsBlockLive");
