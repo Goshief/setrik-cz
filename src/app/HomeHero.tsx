@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, BadgePercent, Leaf, Search, ShoppingBasket } from "lucide-react";
+import { ArrowRight, Leaf, Search, ShoppingBasket } from "lucide-react";
 import { HOME_LANDING } from "./homeCopy";
 import landing from "./homeLanding.module.css";
+import { HomeHeroSavingsBadgeLive } from "./HomeSavingsLive";
 
 const LEGACY_UNVERIFIED_HERO = "Šetřete až 8 000 Kč měsíčně na vašich nákupech!";
 
@@ -51,15 +52,19 @@ export function HomeHero({
           Zobrazené ceny a rozdíly vycházejí z dostupných dat; konkrétní nabídka se může lišit podle prodejny a času.
         </p>
       </div>
-      <div className={landing.heroVisual} aria-hidden="true">
-        <div className={landing.heroPhotoGrid}>
-          <img src="/category-images/produce.webp" alt="" />
-          <img src="/category-images/bakery.webp" alt="" />
-          <img src="/category-images/dairy.webp" alt="" />
-          <img src="/category-images/meat-fish.webp" alt="" />
+      <div className={landing.heroVisual}>
+        <div className={landing.heroGroceryVisual} aria-hidden="true">
+          <div className={landing.heroGroceries}>
+            <img src="/category-images/produce.webp" alt="" />
+            <img src="/category-images/bakery.webp" alt="" />
+            <img src="/category-images/dairy.webp" alt="" />
+          </div>
+          <div className={landing.heroPaperBag}>
+            <img src="/setrik-logo.svg" alt="" />
+            <span>Chytřejší<br />nákupy</span>
+          </div>
         </div>
-        <div className={landing.heroFloatingCard}><BadgePercent size={19} /><span>Akční nabídky<br /><strong>na jednom místě</strong></span></div>
-        <img className={landing.heroWatermark} src="/setrik-logo.svg" alt="" />
+        <HomeHeroSavingsBadgeLive />
       </div>
     </section>
   );
