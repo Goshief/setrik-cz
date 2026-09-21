@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import type { CSSProperties } from "react";
+import { getRetailerBranding } from "@/lib/retailerBranding";
+import { SPONSORED_DISCLOSURE_LABEL } from "@/lib/homepage/sponsored/sponsoredDisclosure";
 import { offerCategoryIllustration } from "@/lib/offerCategoryIllustration";
 import { OfferCardImageWithFallback } from "@/components/OfferCardImageWithFallback";
 import { OfferShoppingActions } from "@/components/shopping/OfferShoppingActions";
@@ -13,6 +16,7 @@ import { formatOfferPackaging } from "@/lib/offerPackaging";
 import { comparableUnitPriceForPrice } from "@/lib/comparableUnitPrice";
 import { HomeRecommendedProductsLive } from "./HomeRecommendedProductsLive";
 import landing from "./homeLanding.module.css";
+import productStyles from "./HomeCenitoBlocks.module.css";
 
 type Props = {
   offers: OfferRow[];
@@ -117,6 +121,9 @@ export function HomeOfferCarousel({
     <div className={landing.carouselWrap} data-home-offers-state="live">
       <ul className={landing.carousel} aria-label={ariaLabel}>
         {slice.map((offer, index) => {
+          const sponsored = offer.sponsored === true;
+          const branding = getRetailerBranding(String(offer.store_id ?? "").trim().toLowerCase());
+          const brandStyle = { "--retailer-color": branding.color } as CSSProperties;
           const card = cardForOfferFromServerMap(
             offer,
             index,
@@ -171,11 +178,14 @@ export function HomeOfferCarousel({
           return (
             <li
               key={`${String(offer.id)}-${index}`}
-              className={landing.card}
+              className={`${landing.card} ${productStyles.retailerCard} ${sponsored ? productStyles.sponsoredCard : ""}`}
+              style={brandStyle}
+              data-sponsored={sponsored ? "true" : undefined}
               data-testid="homepage-offer-card"
               data-offer-id={String(offer.id)}
             >
               <div className={landing.cardImageWrap}>
+                {sponsored ? <span className={productStyles.sponsoredBadge}>{SPONSORED_DISCLOSURE_LABEL}</span> : null}
                 {showImageDebug && card.imageUrl ? (
                   <span className={landing.cardImageDebug}>Má obrázek</span>
                 ) : null}
