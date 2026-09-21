@@ -22,6 +22,7 @@ import { HomeEsterkaPreview } from "./HomeEsterkaPreview";
 import { HomeNabidkovaKartaPreview } from "./HomeNabidkovaKartaPreview";
 import { HomeHowItWorks } from "./HomeHowItWorks";
 import { HomeHero } from "./HomeHero";
+import { HomeSavingsCardLive } from "./HomeSavingsLive";
 import { HomeEsterkaPremiumStrip } from "./HomeEsterkaPremiumStrip";
 import {
   HomeCartStripLive,
@@ -165,12 +166,7 @@ export async function HomeFeedView({
                       <Link href="/akce" className={landing.smartSecondary}>Prohlédnout nabídky</Link>
                     </div>
                   </div>
-                  <div className={landing.savingCard}>
-                    <span className={landing.savingLabel}>Nakupujte s přehledem</span>
-                    <strong>Porovnejte nabídky</strong>
-                    <p>Zobrazené rozdíly v cenách jsou orientační. Podmínky si ověřte u obchodníka.</p>
-                    <Link href="/muj-nakupni-seznam">Můj nákupní seznam →</Link>
-                  </div>
+                  <HomeSavingsCardLive />
                 </section>
                 <HomeCategoriesBlock embedded />
                 <HomeCartStripLive />
