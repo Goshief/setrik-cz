@@ -23,3 +23,10 @@
 8. Připravit manuální fallback pro hostované logy nebo partial fail, včetně bezpečného informování uživatele.
 
 Původní mapa: `docs/privacy-data-map-erasure-20260921.md`. Tato fáze se nesmí prezentovat jako hotové splnění informační povinnosti nebo zaručený výmaz.
+
+## Read-only ověření vlastnictví anonymních dat (2026-09-21)
+
+- V `public.cart_snapshots` existuje CHECK `owner_type IN ('guest', 'user')` a UNIQUE index na dvojici `(owner_type, owner_id)`. Proto **nestačí** mazat `owner_id = <uuid>` bez dodatečného `owner_type = 'user'`. Původní samostatný krok pro `cart_snapshots` byl z manifestu odstraněn, dokud executor nebude podporovat kombinovaný predikát.
+- `store_affinity_merge_audit` obsahuje `user_id`, `anonymous_session_id` a JSON `provenance`. Je to možné vodítko pro analýzu, **nikoli důkaz výlučného vlastnictví všech historických záznamů relace**. Neexistuje zde UNIQUE na dvojici ani přímá FK na `auth.users`. Guest tabulky zůstávají mimo destruktivní manifest.
+- `homepage_explanation_traces.viewer_key` bylo ve schématu potvrzeno, chybělo v první verzi manifestu; přidáno jako přesná shoda `user:<uuid>`.
+- Nebyly čteny osobní řádky, ani se neměnila DB; jde o schema-only/aggregate audit.
