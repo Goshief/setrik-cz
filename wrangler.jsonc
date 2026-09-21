@@ -11,7 +11,7 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": true
+    "run_worker_first": false
   },
   "services": [
     {
@@ -33,10 +33,6 @@
   "routes": [
     {
       "pattern": "setrik.cz/*",
-      "zone_name": "setrik.cz"
-    },
-    {
-      "pattern": "www.setrik.cz/*",
       "zone_name": "setrik.cz"
     }
   ],

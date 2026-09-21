@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "setrik-www-redirect",
+  "main": "workers/www-redirect.ts",
+  "compatibility_date": "2026-08-16",
+  "routes": [
+    {
+      "pattern": "www.setrik.cz/*",
+      "zone_name": "setrik.cz"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}
