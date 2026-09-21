@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppNav } from "@/components/AppNav";
 import { SiteFooter } from "@/components/SiteFooter";
+import { PrivacyConsent } from "@/components/PrivacyConsent";
 import { PwaInstall } from "@/components/PwaInstall";
 import { SetrikAssistant } from "@/components/SetrikAssistant";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
@@ -82,6 +83,7 @@ export default function RootLayout({
             <AppNav dbConfigured={dbConfigured} navItems={navItems} />
             <main className="flex min-h-0 flex-1 flex-col">{children}</main>
             <SiteFooter links={footerLinks} />
+            <PrivacyConsent />
             <PwaInstall />
             <SetrikAssistant />
           </ShoppingListProvider>
