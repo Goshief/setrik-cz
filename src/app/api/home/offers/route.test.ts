@@ -45,6 +45,7 @@ describe("GET /api/home/offers", () => {
           review_status: "published",
           review_reason: "internal note must not be exposed",
           import_id: 765,
+          editorial_sponsored: true,
           price_anomaly_reason_json: { secret: "audit" },
         },
       ],
@@ -63,6 +64,8 @@ describe("GET /api/home/offers", () => {
     expect(body.unavailable).toBe(false);
     expect(body.offers).toHaveLength(1);
     expect(body.offers[0]?.extracted_name).toBe("Máslo");
+    expect(body.offers[0].sponsored).toBe(true);
+    expect(body.offers[0]).not.toHaveProperty("editorial_sponsored");
     expect(body.offers[0]).not.toHaveProperty("review_reason");
     expect(body.offers[0]).not.toHaveProperty("import_id");
     expect(body.offers[0]).not.toHaveProperty("price_anomaly_reason_json");
