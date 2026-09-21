@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enforcePublicCatalogBudget } from "@/lib/publicCatalogBudget";
 import { sanitizeOfferSearchInput } from "@/lib/offerSearch";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { filterPublicOffers } from "@/lib/offerInternalTestFilter";
