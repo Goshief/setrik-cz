@@ -26,8 +26,10 @@ describe("direct account erasure runner (not production-routed)", () => {
   });
 
   it("stops on the first failed deletion and never reports a completed run", async () => {
+    let calls = 0;
     const executor = vi.fn(async () => {
-      if (executor.mock.calls.length === 3) throw new Error("database unavailable");
+      calls += 1;
+      if (calls === 3) throw new Error("database unavailable");
     });
     await expect(runDirectAccountErasure(alice, executor)).rejects.toThrow("database unavailable");
     expect(executor).toHaveBeenCalledTimes(3);
