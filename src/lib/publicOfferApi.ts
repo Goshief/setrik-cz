@@ -35,6 +35,17 @@ export function toPublicOffer(offer: OfferRow): OfferRow {
       output[key] = record[key];
     }
   }
+  // Only explicitly declared commercial placements get an advertising badge.
+  // Never infer sponsorship from card position, retailer or discounted price,
+  // and never expose campaign/admin metadata in the public catalog payload.
+  const slotMeta = record.slotMeta;
+  const explicitSponsoredSlot =
+    typeof slotMeta === "object" &&
+    slotMeta !== null &&
+    (slotMeta as { slotType?: unknown }).slotType === "sponsored";
+  if (record.editorial_sponsored === true || explicitSponsoredSlot) {
+    output.sponsored = true;
+  }
   return output as OfferRow;
 }
 
