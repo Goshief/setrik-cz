@@ -24,6 +24,9 @@ export async function GET(request: Request) {
     );
   }
 
+  const limited = await enforcePublicCatalogBudget(request, "discovery");
+  if (limited) return limited;
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
       { ok: false, reason: "database_unavailable", offers: [] },
