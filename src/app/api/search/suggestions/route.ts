@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { sanitizeOfferSearchInput } from "@/lib/offerSearch";
-import { getSupabase } from "@/lib/supabaseClient";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { filterPublicOffers } from "@/lib/offerInternalTestFilter";
 import {
   buildSearchSuggestions,
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   const quoted = `"${pattern.replace(/"/g, '""')}"`;
 
   try {
-    const { data, error } = await getSupabase()
+    const { data, error } = await getSupabaseAdmin()
       .from("offers_visible")
       .select(SEARCH_SUGGESTION_SELECT)
       .or(
