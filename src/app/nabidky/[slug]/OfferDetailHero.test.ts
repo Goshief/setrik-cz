@@ -100,7 +100,8 @@ describe("OfferDetailHero", () => {
     expect(html).toContain("46,90 Kč");
     expect(html).toContain("Běžně");
     expect(html).toContain("61,90 Kč");
-    expect(html).toContain("Ušetříte 15 Kč (24 %)");
+    expect(html).toContain("Orientační rozdíl 15 Kč (24 %)");
+    expect(html).not.toContain("Ušetříte 15 Kč (24 %)");
     expect(html).toContain("187,60 Kč / kg");
     expect(html).toContain("Mléčné výrobky");
     expect(html).toContain("SHOPPING");
