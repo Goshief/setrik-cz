@@ -5,6 +5,11 @@ export function HomeTrustStrip() {
   return (
     <section className={landing.trustStrip} aria-label="Důvěra a přehled">
       <div className={landing.trustCard}>
+        <div className={landing.trustIcon} aria-hidden="true">💡</div>
+        <h3 className={landing.trustTitle}>Ověření nabídky</h3>
+        <p className={landing.trustSub}>Konečnou cenu a platnost akce si ověřte u prodejce.</p>
+      </div>
+      <div className={landing.trustCard}>
         <div className={landing.trustIcon} aria-hidden="true">
           🤝
         </div>
