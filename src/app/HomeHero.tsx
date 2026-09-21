@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Leaf, Search, ShoppingBasket } from "lucide-react";
 import { HOME_LANDING } from "./homeCopy";
 import landing from "./homeLanding.module.css";
-import { HomeHeroSavingsBadgeLive } from "./HomeSavingsLive";
+import type { ReactNode } from "react";
 
 const LEGACY_UNVERIFIED_HERO = "Šetřete až 8 000 Kč měsíčně na vašich nákupech!";
 
@@ -13,6 +13,7 @@ export function HomeHero({
   ctaHref = "/hledani",
   highlighted = false,
   sponsored = false,
+  savingsBadge,
 }: {
   title?: string;
   subtitle?: string;
@@ -20,6 +21,7 @@ export function HomeHero({
   ctaHref?: string;
   highlighted?: boolean;
   sponsored?: boolean;
+  savingsBadge?: ReactNode;
 }) {
   const safeTitle = title?.trim() === LEGACY_UNVERIFIED_HERO ? undefined : title;
 
@@ -64,7 +66,7 @@ export function HomeHero({
             <span>Chytřejší<br />nákupy</span>
           </div>
         </div>
-        <HomeHeroSavingsBadgeLive />
+        {savingsBadge}
       </div>
     </section>
   );
