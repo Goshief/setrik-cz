@@ -3,7 +3,7 @@ import Link from "next/link";
 import styles from "../podminky/podminky.module.css";
 
 export const metadata: Metadata = {
-  title: "Ochrana osobních údajů a cookies",
+  title: "Zásady ochrany osobních údajů",
   description: "Informace o zpracování osobních údajů, cookies a vašich právech na Šetříku.",
   alternates: { canonical: "/soukromi" },
 };
@@ -12,7 +12,7 @@ export default function SoukromiPage() {
   return (
     <div className={styles.page}>
       <Link href="/" className={styles.back}>← Zpět na úvod</Link>
-      <h1 className={styles.title}>Ochrana osobních údajů a cookies</h1>
+      <h1 className={styles.title}>Zásady ochrany osobních údajů</h1>
       <p className={styles.updated}>Aktualizováno 21. 9. 2026</p>
 
       <section className={styles.section}>
@@ -64,9 +64,14 @@ export default function SoukromiPage() {
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.h2}>8. Doporučení a marketing</h2>
+        <h2 className={styles.h2}>8. Přenos údajů a aktualizace zásad</h2>
+        <p>Poskytovatelé infrastruktury mohou využívat další dodavatele nebo zpracovávat některé údaje mimo Evropský hospodářský prostor. Takové předávání podléhá odpovídajícím zákonným podmínkám a zárukám. Tyto zásady přiměřeně aktualizujeme při změnách funkcí, dodavatelů či právních předpisů.</p>
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.h2}>9. Doporučení a marketing</h2>
         <p>Nabídky mohou být automatizovaně řazeny a doporučovány podle dostupných údajů a použitých funkcí. Souhlas s volitelnou analytikou neznamená souhlas se zasíláním obchodních sdělení.</p>
-        <p>Další informace o fungování služby najdete v <Link href="/podminky">Podmínkách užívání</Link>.</p>
+        <p>Další informace o fungování služby najdete v <Link href="/podminky">Podmínkách užívání</Link>. Podrobná pravidla pro technologie ukládané ve vašem zařízení jsou v <Link href="/cookies">Zásadách používání cookies</Link>.</p>
       </section>
     </div>
   );
