@@ -30,6 +30,7 @@ import {
   HomeLeafletsBlockLive,
   HomeShoppingListPanelLive,
 } from "./HomeLandingOffers";
+import { HomeTrustStrip } from "./HomeTrustStrip";
 import { HomeCategoriesBlock } from "./HomeCenitoBlocks";
 import type { FeedSortMode } from "@/lib/feedSort";
 import type { HledaniCardFilter, HledaniTimingFilter } from "@/lib/hledaniUrl";
@@ -158,6 +159,7 @@ export async function HomeFeedView({
                 />
                 {errorMessage ? <div className={styles.error}><p>{errorMessage}</p>{errorDetail ? <pre className={styles.errorDetail}>{errorDetail}</pre> : null}</div> : null}
                 <HomeEsterkaPremiumStrip />
+                <HomeTrustStrip />
               </div>
               <div className={landing.homeSidebarColumn}>
                 <HomeShoppingListPanelLive />
