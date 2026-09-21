@@ -53,6 +53,7 @@ describe("leaflet-only /akce source contract", () => {
 describe("leaflet-only /akce empty catalog", () => {
   beforeEach(() => {
     loadAkceOffersPage.mockReset();
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-server-role");
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -64,6 +65,7 @@ describe("leaflet-only /akce empty catalog", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it("returns a valid empty result without loading the public catalog", async () => {
@@ -92,6 +94,11 @@ describe("leaflet-only /akce empty catalog", () => {
 
     const fetchMock = vi.mocked(globalThis.fetch);
     expect(fetchMock).toHaveBeenCalled();
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    const headers = init.headers as Record<string, string>;
+    expect(headers.apikey).toBe("test-server-role");
+    expect(headers.Authorization).toBe("Bearer test-server-role");
+    expect(headers.apikey).not.toBe(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
     const leafletRequest = String(fetchMock.mock.calls[0]?.[0]);
     expect(leafletRequest).toContain("/rest/v1/rpc/get_active_leaflet_offers");
     expect(loadAkceOffersPage).not.toHaveBeenCalled();
