@@ -39,6 +39,18 @@ jobs:
       - run: npm run build
       - run: npm run cf:build
 
+      - name: Verify server catalog secret is installed on production Worker
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != '' && env.SETRIK_ALLOW_PRODUCTION_DEPLOY == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler secret list --name setrik-cz --format json > /tmp/setrik-worker-secret-names.json
+          if ! jq -e 'any(.[]; .name == "SUPABASE_SERVICE_ROLE_KEY")' /tmp/setrik-worker-secret-names.json >/dev/null; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY is missing from Cloudflare Worker setrik-cz. Keep catalog closed; configure as a Wrangler secret before enabling server reads."
+            exit 1
+          fi
+          echo "Server catalog secret binding exists (value not displayed)."
+
       - name: Deploy to Cloudflare
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != '' && env.SETRIK_ALLOW_PRODUCTION_DEPLOY == 'true'
         run: npx wrangler deploy --keep-vars
