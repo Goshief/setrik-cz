@@ -106,6 +106,58 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).not.toContain("V databázi teď nejsou žádné aktuální letákové nabídky.");
   });
 
+  it("shows the same product layout with a sponsored badge and BILLA's map color for an explicit paid placement", () => {
+    const html = renderToStaticMarkup(
+      createElement(HomeRecommendedProductsBlock, {
+        offers: [{
+          id: "501",
+          store_id: "billa",
+          extracted_name: "Máslo 250 g",
+          normalized_name: "maslo 250 g",
+          price_total: 39.9,
+          brand: null,
+          category: null,
+          unit_price_value: null,
+          unit_price_unit: null,
+          review_status: "published",
+          review_reason: null,
+          editorial_sponsored: true,
+        }],
+        productCardsByOfferId: {},
+      }),
+    );
+    expect(html).toContain('data-sponsored="true"');
+    expect(html).toContain("SPONZOROVÁNO");
+    expect(html).toContain("--retailer-color:#f2b705");
+    expect(html).toContain("Máslo 250 g");
+    expect(html).toContain("39,9 Kč");
+    expect(html).toContain('href="/nabidky/');
+  });
+
+  it("shows organic products in the same retailer palette without inventing an advertising label", () => {
+    const html = renderToStaticMarkup(
+      createElement(HomeRecommendedProductsBlock, {
+        offers: [{
+          id: "502",
+          store_id: "lidl",
+          extracted_name: "Banány",
+          normalized_name: "banany",
+          price_total: 21.9,
+          brand: null,
+          category: null,
+          unit_price_value: null,
+          unit_price_unit: null,
+          review_status: "published",
+          review_reason: null,
+        }],
+        productCardsByOfferId: {},
+      }),
+    );
+    expect(html).toContain("--retailer-color:#1856a8");
+    expect(html).not.toContain("SPONZOROVÁNO");
+    expect(html).not.toContain('data-sponsored="true"');
+  });
+
   it("ukáže prázdný stav Akčních letáků, když žádný platný leták není", () => {
     const html = renderToStaticMarkup(
       createElement(HomeLeafletsBlock, { leaflets: [] }),
