@@ -15,7 +15,7 @@ export type SiteFooterLink = {
  */
 export function SiteFooter({
   legalLabel = "Podmínky užívání",
-  note = "Šetřík je nezávislá informační a srovnávací služba. Není prodejcem zboží ani oficiální službou uvedených řetězců. Ceny a dostupnost se mohou lišit podle prodejny a podmínek nabídky. Podrobnosti jsou v Podmínkách užívání.",
+  note = "Šetřík je nezávislá srovnávací služba, nikoli prodejce zboží ani oficiální služba obchodních řetězců.",
   legalHref = "/podminky",
   links,
 }: {
