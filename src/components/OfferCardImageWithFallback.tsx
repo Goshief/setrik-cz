@@ -72,7 +72,7 @@ function ResilientOfferImage({
   const isIllustrativeFallback = (source === fallback && source !== primary) || source === lastResort;
 
   return (
-    <>
+    <span className={styles.imageFrame}>
       {/* eslint-disable-next-line @next/next/no-img-element -- veřejné HTTPS URL s řízeným dvoustupňovým onError fallbackem */}
       <img
         src={source}
@@ -97,7 +97,7 @@ function ResilientOfferImage({
           {illustrativeLabel}
         </span>
       ) : null}
-    </>
+    </span>
   );
 }
 
