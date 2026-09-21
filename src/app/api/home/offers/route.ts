@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { resolveContentEntriesWithStatus } from "@/lib/content";
 import { CMS_HOME_BLOCKS_KEY, parseHomeBlocks } from "@/lib/cmsHomepageBlocks";
 import { evaluateSponsoredPlacement, isSponsoredPlacementOnHomepage } from "@/lib/sponsoredPlacements";
+import { fetchActiveHomepageSponsoredCampaigns, resolveCampaignForOffer } from "@/lib/homepage/sponsored/sponsoredEligibility";
 import { getDatedRecoveryHomeOffers, OFFERS_SNAPSHOT_AS_OF } from "@/lib/offersDatedRecovery";
 import { loadHomeOffersFeed } from "@/lib/loadHomeOffersFeed";
 import { mapOfferRowToProductCard } from "@/lib/mapOfferToProductCard";
@@ -26,6 +27,19 @@ export async function GET() {
   const statusDateYmd = new Date().toISOString().slice(0, 10);
   const recoveryOffers = feed.unavailable || feed.errorMessage ? getDatedRecoveryHomeOffers(statusDateYmd) : [];
   const snapshotAsOf = recoveryOffers.length > 0 ? OFFERS_SNAPSHOT_AS_OF : undefined;
+  // Sponsorship is opt-in in CMS and never inferred from the recovery snapshot.
+  let sponsoredEnabled = false;
+  try {
+    const homeContent = await resolveContentEntriesWithStatus([CMS_HOME_BLOCKS_KEY]);
+    sponsoredEnabled = !homeContent.unavailable && parseHomeBlocks(
+      homeContent.entries[CMS_HOME_BLOCKS_KEY]?.value,
+    ).doc.blocks.some((block) => block.type === "sponsored" && block.enabled);
+  } catch {
+    sponsoredEnabled = false;
+  }
+  const activeCampaigns = sponsoredEnabled && !snapshotAsOf
+    ? await fetchActiveHomepageSponsoredCampaigns()
+    : [];
   const sourceOffers = (snapshotAsOf ? recoveryOffers : feed.offers)
     .slice(0, PUBLIC_HOME_API_MAX_OFFERS)
     .map((offer) => {
@@ -37,7 +51,7 @@ export async function GET() {
         sponsored_ends_at: offer.editorial_sponsored_ends_at,
         sponsored_store_id: offer.editorial_sponsored_store_id,
       }, { storeId: offer.store_id });
-      return { ...offer, homepage_sponsored: !snapshotAsOf && isSponsoredPlacementOnHomepage(sponsored) };
+      return { ...offer, homepage_sponsored: sponsoredEnabled && !snapshotAsOf && (isSponsoredPlacementOnHomepage(sponsored) || resolveCampaignForOffer(offer, activeCampaigns) !== null) };
     });
   const offers = toPublicOffers(sourceOffers, PUBLIC_HOME_API_MAX_OFFERS);
   const unavailable = !snapshotAsOf && (feed.unavailable || Boolean(feed.errorMessage));
@@ -50,11 +64,6 @@ export async function GET() {
       statusDateYmd,
     );
   }
-
-  const homeContent = await resolveContentEntriesWithStatus([CMS_HOME_BLOCKS_KEY]);
-  const sponsoredEnabled = !homeContent.unavailable && parseHomeBlocks(
-    homeContent.entries[CMS_HOME_BLOCKS_KEY]?.value,
-  ).doc.blocks.some((block) => block.type === "sponsored" && block.enabled);
 
   const body: HomeOffersApiResponse = {
     offers,
