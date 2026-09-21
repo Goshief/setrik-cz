@@ -36,7 +36,17 @@ export function AdminCmsHomeBlocksEditor({
     () => parseHomeBlocks(entry?.draftValue ?? entry?.value ?? JSON.stringify(DEFAULT_HOME_BLOCKS)).doc,
     [entry?.draftValue, entry?.value],
   );
-  const [blocks, setBlocks] = useState<CmsHomeBlock[]>(initial.blocks);
+  const [blocks, setBlocks] = useState<CmsHomeBlock[]>(() => {
+    if (initial.blocks.some((block) => block.type === "sponsored")) return initial.blocks;
+    return [
+      ...initial.blocks,
+      {
+        id: "sponsored_products", type: "sponsored", enabled: false,
+        order: initial.blocks.length + 1, title: "Sponzorované produkty",
+        subtitle: "Placená zvýraznění aktuálních nabídek.", sponsored: true,
+      },
+    ];
+  });
   const [preview, setPreview] = useState<"desktop" | "mobile">("desktop");
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
