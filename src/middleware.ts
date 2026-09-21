@@ -6,6 +6,20 @@ import {
 } from "@/lib/productionTrafficStop";
 import { updateSession } from "@/lib/supabase/middleware";
 
+const CANONICAL_HOST = "setrik.cz";
+
+function canonicalHostRedirect(request: NextRequest): NextResponse | null {
+  if (request.nextUrl.hostname.toLowerCase() !== `www.${CANONICAL_HOST}`) {
+    return null;
+  }
+
+  const destination = request.nextUrl.clone();
+  destination.protocol = "https:";
+  destination.hostname = CANONICAL_HOST;
+  destination.port = "";
+  return NextResponse.redirect(destination, 308);
+}
+
 function maintenanceResponse(request: NextRequest): NextResponse {
   const wantsJson =
     request.headers.get("accept")?.includes("application/json") ||
@@ -40,6 +54,10 @@ function maintenanceResponse(request: NextRequest): NextResponse {
 }
 
 export async function middleware(request: NextRequest) {
+  const canonicalRedirect = canonicalHostRedirect(request);
+  if (canonicalRedirect) {
+    return canonicalRedirect;
+  }
   if (isProductionTrafficStopped()) {
     return maintenanceResponse(request);
   }

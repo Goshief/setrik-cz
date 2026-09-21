@@ -2,6 +2,28 @@ import { afterEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { middleware } from "@/middleware";
 
+describe("canonical host middleware", () => {
+  it("permanently redirects www to the apex domain", async () => {
+    const response = await middleware(
+      new NextRequest("https://www.setrik.cz/"),
+    );
+
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe("https://setrik.cz/");
+  });
+
+  it("preserves the path and query string", async () => {
+    const response = await middleware(
+      new NextRequest("https://www.setrik.cz/akce?q=maslo&sort=price"),
+    );
+
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(
+      "https://setrik.cz/akce?q=maslo&sort=price",
+    );
+  });
+});
+
 describe("maintenance middleware", () => {
   const previous = process.env.SETRIK_PRODUCTION_TRAFFIC_STOPPED;
 
