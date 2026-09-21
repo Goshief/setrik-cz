@@ -1,5 +1,5 @@
 import type { OfferRow } from "@/lib/offerDisplay";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 type HistoryEntityType = "product_family_key" | "comparable_group_key" | "raw";
 
@@ -253,7 +253,7 @@ async function fetchRowsByEntityType(
   entityKeys: string[],
 ): Promise<OfferHistoryRow[]> {
   if (entityKeys.length === 0) return [];
-  const supabase = await createServerSupabaseClient();
+  const supabase = getSupabaseAdmin();
   const select =
     "offers_raw_id, import_id, store_id, product_family_key, comparable_group_key, price_total, currency, created_at";
 
@@ -384,7 +384,7 @@ export async function fetchOfferPriceHistoryAuditByOfferId(
 ): Promise<OfferPriceHistoryView | null> {
   const numericId = Number(offerId);
   if (!Number.isSafeInteger(numericId) || numericId <= 0) return null;
-  const supabase = await createServerSupabaseClient();
+  const supabase = getSupabaseAdmin();
   const { data, error } = await supabase
     .from("offers_visible")
     .select("id, store_id, product_family_key, comparable_group_key")
