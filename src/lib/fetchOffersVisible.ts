@@ -435,7 +435,7 @@ export async function fetchAllOffersForHome(
     sort,
     brandType,
     rowLimit,
-    getSupabase(),
+    getSupabaseAdmin(),
     undefined,
     activeOnly,
   );
