@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enforcePublicCatalogBudget } from "@/lib/publicCatalogBudget";
 import { resolveContentEntriesWithStatus } from "@/lib/content";
 import { CMS_HOME_BLOCKS_KEY, parseHomeBlocks } from "@/lib/cmsHomepageBlocks";
 import { evaluateSponsoredPlacement, isSponsoredPlacementOnHomepage } from "@/lib/sponsoredPlacements";
