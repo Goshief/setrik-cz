@@ -33,6 +33,7 @@ type FetchStatus = "pending" | "ok" | "error";
 type HomeOffersLiveContextValue = {
   view: HomeOffersViewState;
   offerSavingsById: Record<string, number>;
+  retryOffers: () => void;
 };
 
 const HomeOffersLiveContext = createContext<HomeOffersLiveContextValue | null>(null);
@@ -77,6 +78,7 @@ export function HomeLandingLiveProvider({
 }: ProviderProps) {
   const [fetchStatus, setFetchStatus] = useState<FetchStatus>("pending");
   const [fetched, setFetched] = useState<HomeOffersApiResponse | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -103,7 +105,7 @@ export function HomeLandingLiveProvider({
     }
     void loadLiveOffers();
     return () => { cancelled = true; controller.abort(); };
-  }, [initialStatusDateYmd]);
+  }, [initialStatusDateYmd, retryNonce]);
 
   const view = useMemo(() => resolveHomeOffersViewState({
     initialOffers,
@@ -115,7 +117,13 @@ export function HomeLandingLiveProvider({
   }), [initialOffers, initialUnavailable, initialProductCardsByOfferId, initialStatusDateYmd, fetchStatus, fetched]);
   const offerSavingsById = useMemo(() => buildHomeOfferSavingsById(view.offers), [view.offers]);
 
-  return <HomeOffersLiveContext.Provider value={{ view, offerSavingsById }}>{children}</HomeOffersLiveContext.Provider>;
+  const retryOffers = () => {
+    setFetched(null);
+    setFetchStatus("pending");
+    setRetryNonce((nonce) => nonce + 1);
+  };
+
+  return <HomeOffersLiveContext.Provider value={{ view, offerSavingsById, retryOffers }}>{children}</HomeOffersLiveContext.Provider>;
 }
 
 export function useHomeOffersLive(): HomeOffersLiveContextValue {
@@ -127,20 +135,24 @@ export function useHomeOffersLive(): HomeOffersLiveContextValue {
 type OffersProps = { feedTitle: string; feedLead: string; showImageDebug?: boolean };
 
 export function HomeLandingOffers({ feedTitle, feedLead, showImageDebug = false }: OffersProps) {
-  const { view } = useHomeOffersLive();
+  const { view, retryOffers } = useHomeOffersLive();
   const loading = view.phase === "loading";
   const feedState = view.phase === "live" ? "live" : view.phase === "loading" ? "loading" : view.phase === "unavailable" ? "unavailable" : "empty";
+  const hasOffers = view.offers.length > 0;
   return (
     <>
       {view.snapshotAsOf ? <p role="status" className={landing.snapshotNotice}>Záložní přehled z databáze k {view.snapshotAsOf.split("-").reverse().join(".")}. Živá aktualizace cen je dočasně nedostupná; platnost každé nabídky se kontroluje zvlášť.</p> : null}
-      <HomeRecommendedProductsBlock offers={view.offers} productCardsByOfferId={view.productCardsByOfferId} unavailable={view.unavailable} loading={loading} />
+      {hasOffers ? <HomeRecommendedProductsBlock offers={view.offers} productCardsByOfferId={view.productCardsByOfferId} unavailable={view.unavailable} loading={loading} /> : null}
       {!loading && !view.unavailable ? <HomePriceDropsLive offers={view.offers} /> : null}
-      <section className={styles.resultsBlock} aria-labelledby="home-results-heading"><h2 id="home-results-heading" className={styles.resultsHeading}>{feedTitle}</h2><p className={styles.resultsLead}>{feedLead}</p></section>
-      <p className={styles.resultCount} role="status" data-home-feed-state={feedState}>
-        {loading ? <>Načítáme nabídky…</> : view.phase === "unavailable" ? <>Aktuální produkty jsou dočasně nedostupné.</> : view.phase === "empty" ? <>V databázi teď nejsou žádné aktuální letákové nabídky.</> : <>V tomto výběru: <strong>{view.offers.length}</strong> {nabidkySlovo(view.offers.length)}{view.offers.length >= 200 ? " (limit dotazu 200)" : ""}</>}
-      </p>
-      <HomeOfferCarousel offers={view.offers} statusDateYmd={view.statusDateYmd} productCardsByOfferId={view.productCardsByOfferId} showImageDebug={showImageDebug} unavailable={view.unavailable} loading={loading} />
-      <p className={landing.feedAdFormatsNote}>{HOME_LANDING.feedAdFormatsNote}</p>
+      {hasOffers ? <section className={styles.resultsBlock} aria-labelledby="home-results-heading"><h2 id="home-results-heading" className={styles.resultsHeading}>{feedTitle}</h2><p className={styles.resultsLead}>{feedLead}</p></section> : null}
+      <div className={styles.resultCount} role="status" data-home-feed-state={feedState}>
+        {loading ? <>Načítáme nabídky…</> : view.phase === "unavailable" ? <>
+          <strong>Aktuální nabídky se nepodařilo načíst.</strong> Zkuste to znovu. Pokud problém přetrvá, jde o nedostupnost datové služby, nikoli o prázdný katalog.
+          {" "}<button type="button" onClick={retryOffers}>Zkusit znovu</button>
+        </> : view.phase === "empty" ? <>V databázi teď nejsou žádné aktuální letákové nabídky.</> : <>V tomto výběru: <strong>{view.offers.length}</strong> {nabidkySlovo(view.offers.length)}{view.offers.length >= 200 ? " (limit dotazu 200)" : ""}</>}
+      </div>
+      {hasOffers ? <HomeOfferCarousel offers={view.offers} statusDateYmd={view.statusDateYmd} productCardsByOfferId={view.productCardsByOfferId} showImageDebug={showImageDebug} unavailable={view.unavailable} loading={loading} /> : null}
+      {hasOffers ? <p className={landing.feedAdFormatsNote}>{HOME_LANDING.feedAdFormatsNote}</p> : null}
     </>
   );
 }
