@@ -103,7 +103,7 @@ export function HomeRecommendedProductsLive({
   if (layout === "carousel") {
     return (
       <div className={landing.carouselWrap} data-home-offers-state="server-products">
-        <ul className={landing.homeOffersGrid} aria-label="Produkty z databáze">
+        <ul className={landing.carousel} aria-label="Produkty z databáze">
           {offers.map((offer, index) => {
             const name = productName(offer);
             const image = imageForOffer(offer);
