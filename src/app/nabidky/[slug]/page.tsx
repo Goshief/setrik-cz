@@ -131,7 +131,7 @@ export default async function NabidkyDetailPage({ params }: PageProps) {
         ) : null}
 
         <p className={styles.notice}>
-          Ceny a dostupnost se mohou lišit podle prodejny. Podrobnosti ověřte v nabídce obchodu.
+          Cena a dostupnost jsou orientační. Konečné podmínky nákupu určuje obchodník. Nabídku ověřte před nákupem. Šetřík je nezávislá srovnávací služba, nikoli prodejce zboží.
         </p>
       </main>
     </div>
