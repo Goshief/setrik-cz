@@ -61,11 +61,11 @@ export const HOME_LANDING = {
   locationLabel: "Praha a okolí",
   /** Mini KPI v červené liště — srozumitelnější než samotné číslo */
   savingsKpiLabel: "Dnešní úspora",
-  heroTitle: "Šetřete až 8 000 Kč měsíčně na vašich nákupech!",
-  heroSubtitle: "Najděte nejlepší slevy a akce ve vašem okolí.",
+  heroTitle: "Porovnejte dostupné nabídky obchodů na jednom místě",
+  heroSubtitle: "Prohlédněte si zpracované nabídky podle obchodu a lokality.",
   heroCta: "Vyzkoušejte zdarma",
   heroLegalMicro:
-    "Příklad orientačního horního odhadu z interní metodiky (letáková data); skutečná hodnota závisí na nákupech a aktuální nabídce.",
+    "Ceny a dostupnost se mohou lišit podle prodejny a času. Nabídky ověřte u obchodníka.",
   searchPlaceholder: "Hledat produkty nebo obchody…",
   searchMicHint: "Hlasové hledání připravujeme",
   feedSectionTitle: "🔥 Co se dnes vyplatí",
@@ -76,10 +76,10 @@ export const HOME_LANDING = {
   /** Společný disclaimer pod produktovým feedem, ne opakovaně na kartách. */
   feedAdFormatsNote:
     "Ceny a dostupnost se mohou lišit podle prodejny. Podrobnosti ověřte v nabídce obchodu.",
-  esterkaPremiumTitle: "Esterka radí",
+  esterkaPremiumTitle: "Esterka porovnává nabídky",
   esterkaPremiumBody:
-    "Chceš ušetřit ještě víc? Přidej se k Premium!",
-  esterkaPremiumCta: "Chci Premium",
+    "Prohlédněte si další nabídky ve zpracovaných datech.",
+  esterkaPremiumCta: "Zobrazit Zrnka",
   cartTitle: "Váš nákupní košík",
   cartEmpty: "Zatím prázdný — přidejte nabídky z výběru.",
   /** Položky v košíku s orientačním součtem z aktuálního feedu na úvodní stránce */
@@ -88,13 +88,13 @@ export const HOME_LANDING = {
   cartLineNoMatch:
     "Položky v košíku nejsou v aktuálním výřezu feedu — přesný odhad v Nabídkové kartě.",
   cartCta: "Zobrazit košík",
-  premiumFeedLead: "Esterka vidí ještě lepší nabídky!",
-  premiumFeedCta: "Zobrazit více s Premium",
+  premiumFeedLead: "Esterka může vyhledat další porovnávané nabídky",
+  premiumFeedCta: "Prohlédnout Zrnka",
   trustHow: "Jak to funguje?",
-  trustPartner: "Důvěřují nám",
+  trustPartner: "Obchody zahrnuté v porovnání",
   trustRetailers: "Obchody v datech",
   trustRetailersSub:
-    "Pracujeme s běžnými letákovými daty; řetězce vycházejí z importů.",
+    "Uvedení obchodníků neznamená partnerství ani schválení služby.",
   /** Patička — krátká právní vrstva (doplňuje L1) */
   footerLeafletDisclaimer:
     "Ceny a slevy vycházejí z dostupných letákových dat a mohou se lišit podle prodejny a času.",
@@ -233,13 +233,13 @@ export const HLEDANI_PAGE = {
   addToCart: "Přidat do košíku",
   negativePrefix: "Nevyplatí se:",
   negativeButton: "Nevyplatí se",
-  premiumTitle: "Esterka ví víc než jen dnešní cenu!",
+  premiumTitle: "Esterka porovnává dostupné nabídky",
   premiumBullets: [
     "Kdy koupit výhodněji",
     "Proč počkat",
     "Lepší nabídky v okolí",
   ] as const,
-  premiumCta: "Vyzkoušet Premium",
+  premiumCta: "Zobrazit Zrnka",
   footerDisclaimer:
     "Ceny a slevy vycházejí z dostupných letákových dat a mohou se lišit podle prodejny, času nákupu a podmínek akce.",
 } as const;
@@ -287,7 +287,7 @@ export const NABIDKA_DETAIL_PAGE = {
     "poradí kdy nakoupit",
     "optimalizuje košík",
   ] as const,
-  bottomStripCta: "Vyzkoušet Premium",
+  bottomStripCta: "Zobrazit Zrnka",
   disclaimerDetail:
     "Uvedené ceny, slevy a časování vycházejí z dostupných letákových dat a podmínek akce. Mohou se lišit podle konkrétní prodejny, času nákupu, věrnostního programu, balení a dostupnosti.",
   compareSimilar: "Porovnat podobné nabídky",
@@ -540,7 +540,7 @@ export const NABIDKOVA_KOSIK_PAGE = {
     "upozorní na lepší ceny",
     "doporučí nejlepší čas",
   ] as const,
-  premiumCta: "Vyzkoušet Premium",
+  premiumCta: "Zobrazit Zrnka",
   kosikDisclaimer:
     "Údaje vycházejí z dostupných letákových dat a podmínek akcí. Mohou se lišit podle konkrétní prodejny, času nákupu, věrnostních programů a dostupnosti.",
   goalDetailsSummary: "Více o účelu této stránky",

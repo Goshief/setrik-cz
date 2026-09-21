@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { formatSupabaseError } from "@/lib/formatSupabaseError";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabaseClient";
 
 /**
@@ -8,17 +7,11 @@ import { getSupabase, isSupabaseConfigured } from "@/lib/supabaseClient";
  * Vhodné pro monitoring / Docker healthcheck (nevyžaduje tajný klíč).
  */
 export async function GET() {
-  const started = Date.now();
 
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
       {
-        ok: false,
-        service: "setrik",
-        supabase: "not_configured",
-        message:
-          "Chybí NEXT_PUBLIC_SUPABASE_URL nebo anon klíč v .env.local — aplikace naběhne, ale databáze není připojená.",
-        ms: Date.now() - started,
+        ok: false
       },
       { status: 503 },
     );
@@ -33,30 +26,19 @@ export async function GET() {
     if (error) {
       return NextResponse.json(
         {
-          ok: false,
-          service: "setrik",
-          supabase: "error",
-          message: formatSupabaseError(error),
-          ms: Date.now() - started,
+          ok: false
         },
         { status: 503 },
       );
     }
 
     return NextResponse.json({
-      ok: true,
-      service: "setrik",
-      supabase: "ok",
-      ms: Date.now() - started,
+      ok: true
     });
-  } catch (e) {
+  } catch {
     return NextResponse.json(
       {
-        ok: false,
-        service: "setrik",
-        supabase: "error",
-        message: formatSupabaseError(e),
-        ms: Date.now() - started,
+        ok: false
       },
       { status: 503 },
     );
