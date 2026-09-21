@@ -89,7 +89,7 @@ describe("GET /api/home/offers", () => {
     const response = await GET();
     const body = await response.json();
     expect(body.offers).toHaveLength(40);
-    expect(Object.keys(body.productCardsByOfferId)).toHaveLength(24);
+    expect(Object.keys(body.productCardsByOfferId)).toHaveLength(40);
     expect(body.offers[0]).not.toHaveProperty("import_id");
   });
 
