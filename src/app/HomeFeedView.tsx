@@ -114,10 +114,6 @@ export async function HomeFeedView({
   const offers = loadedOffers;
   const missingDbConfig = !isSupabaseConfigured();
   const statusDate = new Date().toISOString().slice(0, 10);
-  const exportParams = new URLSearchParams();
-  if (search) exportParams.set("search", search);
-  if (page === "hledani") exportParams.set("sort", feedSort);
-  const exportCsvHref = `/api/offers/export${exportParams.toString() ? `?${exportParams.toString()}` : ""}`;
   console.info(`[setrik-products] rows=${offers.length}`);
   const homeTableSavingsKc = Math.round(aggregateProductSavingsKc(offers));
   const showStrongKpi = offers.length > 0 && homeTableSavingsKc > 0;
@@ -208,7 +204,7 @@ export async function HomeFeedView({
           {hledaniFullChrome ? <p className={hledaniStyles.footerHledani}>{HLEDANI_PAGE.footerDisclaimer}</p> : null}
           {isLandingHome ? <p className={styles.footerLeaflet}>{footerNote}</p> : null}
           <div className={styles.siteFooterLinks}>
-            <Link href="/admin">Nástroje (admin)</Link><span aria-hidden="true"> · </span><a href="/api/health">API health</a><span aria-hidden="true"> · </span><a href={exportCsvHref}>CSV (aktuální výběr)</a><span aria-hidden="true"> · </span><Link href="/podminky">Podmínky užívání</Link>
+            <Link href="/podminky">Podmínky užívání</Link>
           </div>
         </footer>
       </div>
