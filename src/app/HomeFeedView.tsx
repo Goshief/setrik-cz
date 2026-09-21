@@ -22,7 +22,7 @@ import { HomeEsterkaPreview } from "./HomeEsterkaPreview";
 import { HomeNabidkovaKartaPreview } from "./HomeNabidkovaKartaPreview";
 import { HomeHowItWorks } from "./HomeHowItWorks";
 import { HomeHero } from "./HomeHero";
-import { HomeSavingsCardLive } from "./HomeSavingsLive";
+import { HomeHeroSavingsBadgeLive, HomeSavingsCardLive } from "./HomeSavingsLive";
 import { HomeEsterkaPremiumStrip } from "./HomeEsterkaPremiumStrip";
 import {
   HomeCartStripLive,
@@ -155,7 +155,7 @@ export async function HomeFeedView({
           >
             <div className={landing.homeContentGrid}>
               <div className={landing.homeContentMain}>
-                {showHero ? <HomeHero title={heroTitle} subtitle={heroSubtitle} cta={heroCta} ctaHref={heroCtaHref} highlighted={heroBlock?.highlighted} sponsored={heroBlock?.sponsored} /> : null}
+                {showHero ? <HomeHero title={heroTitle} subtitle={heroSubtitle} cta={heroCta} ctaHref={heroCtaHref} highlighted={heroBlock?.highlighted} sponsored={heroBlock?.sponsored} savingsBadge={<HomeHeroSavingsBadgeLive />} /> : null}
                 <section className={landing.smartRow} aria-label="Chytré plánování nákupů">
                   <div className={landing.smartCard}>
                     <span className={landing.smartEyebrow}>Šetřík vám usnadní nákup</span>
