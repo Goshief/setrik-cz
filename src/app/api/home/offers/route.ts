@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { resolveContentEntriesWithStatus } from "@/lib/content";
+import { CMS_HOME_BLOCKS_KEY, parseHomeBlocks } from "@/lib/cmsHomepageBlocks";
+import { evaluateSponsoredPlacement, isSponsoredPlacementOnHomepage } from "@/lib/sponsoredPlacements";
 import { getDatedRecoveryHomeOffers, OFFERS_SNAPSHOT_AS_OF } from "@/lib/offersDatedRecovery";
 import { loadHomeOffersFeed } from "@/lib/loadHomeOffersFeed";
 import { mapOfferRowToProductCard } from "@/lib/mapOfferToProductCard";
@@ -24,7 +27,18 @@ export async function GET() {
   const recoveryOffers = feed.unavailable || feed.errorMessage ? getDatedRecoveryHomeOffers(statusDateYmd) : [];
   const snapshotAsOf = recoveryOffers.length > 0 ? OFFERS_SNAPSHOT_AS_OF : undefined;
   const sourceOffers = (snapshotAsOf ? recoveryOffers : feed.offers)
-    .slice(0, PUBLIC_HOME_API_MAX_OFFERS);
+    .slice(0, PUBLIC_HOME_API_MAX_OFFERS)
+    .map((offer) => {
+      const sponsored = evaluateSponsoredPlacement({
+        sponsored: offer.editorial_sponsored,
+        sponsored_priority: offer.editorial_sponsored_priority,
+        sponsored_placement: offer.editorial_sponsored_placement,
+        sponsored_starts_at: offer.editorial_sponsored_starts_at,
+        sponsored_ends_at: offer.editorial_sponsored_ends_at,
+        sponsored_store_id: offer.editorial_sponsored_store_id,
+      }, { storeId: offer.store_id });
+      return { ...offer, homepage_sponsored: !snapshotAsOf && isSponsoredPlacementOnHomepage(sponsored) };
+    });
   const offers = toPublicOffers(sourceOffers, PUBLIC_HOME_API_MAX_OFFERS);
   const unavailable = !snapshotAsOf && (feed.unavailable || Boolean(feed.errorMessage));
   const productCardsByOfferId: Record<string, ProductCardData> = {};
@@ -37,12 +51,18 @@ export async function GET() {
     );
   }
 
+  const homeContent = await resolveContentEntriesWithStatus([CMS_HOME_BLOCKS_KEY]);
+  const sponsoredEnabled = !homeContent.unavailable && parseHomeBlocks(
+    homeContent.entries[CMS_HOME_BLOCKS_KEY]?.value,
+  ).doc.blocks.some((block) => block.type === "sponsored" && block.enabled);
+
   const body: HomeOffersApiResponse = {
     offers,
     unavailable,
     snapshotAsOf,
     statusDateYmd,
     productCardsByOfferId,
+    sponsoredEnabled,
   };
 
   const cacheControl =
