@@ -30,7 +30,6 @@ import {
   HomeLeafletsBlockLive,
   HomeShoppingListPanelLive,
 } from "./HomeLandingOffers";
-import { HomeTrustStrip } from "./HomeTrustStrip";
 import { HomeCategoriesBlock } from "./HomeCenitoBlocks";
 import type { FeedSortMode } from "@/lib/feedSort";
 import type { HledaniCardFilter, HledaniTimingFilter } from "@/lib/hledaniUrl";
@@ -159,7 +158,6 @@ export async function HomeFeedView({
                 />
                 {errorMessage ? <div className={styles.error}><p>{errorMessage}</p>{errorDetail ? <pre className={styles.errorDetail}>{errorDetail}</pre> : null}</div> : null}
                 <HomeEsterkaPremiumStrip />
-                <HomeTrustStrip />
               </div>
               <div className={landing.homeSidebarColumn}>
                 <HomeShoppingListPanelLive />
@@ -194,13 +192,15 @@ export async function HomeFeedView({
           </>
         )}
 
-        <footer className={styles.siteFooter}>
-          {!isLandingHome ? <LegalNotice className={styles.homeFooterDisclaimer} /> : null}
-          {hledaniFullChrome ? <p className={hledaniStyles.footerHledani}>{HLEDANI_PAGE.footerDisclaimer}</p> : null}
-          <div className={styles.siteFooterLinks}>
-            <Link href="/podminky">Podmínky užívání</Link>
-          </div>
-        </footer>
+        {!isLandingHome ? (
+          <footer className={styles.siteFooter}>
+            <LegalNotice className={styles.homeFooterDisclaimer} />
+            {hledaniFullChrome ? <p className={hledaniStyles.footerHledani}>{HLEDANI_PAGE.footerDisclaimer}</p> : null}
+            <div className={styles.siteFooterLinks}>
+              <Link href="/podminky">Podmínky užívání</Link>
+            </div>
+          </footer>
+        ) : null}
       </div>
     </div>
   );
