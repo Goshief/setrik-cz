@@ -26,6 +26,8 @@ describe("account erasure preflight manifest", () => {
     expect(resolveErasureValue(viewerStep!, a)).toBe(`user:${a}`);
     expect(resolveErasureValue(viewerStep!, a)).not.toBe(`user:${b}`);
     expect(ACCOUNT_ERASURE_STEPS.some((s) => s.column === ("session_id" as string))).toBe(false);
+    expect(ACCOUNT_ERASURE_STEPS.some((s) => s.table === "homepage_explanation_traces" && s.column === "viewer_key")).toBe(true);
+    expect(ACCOUNT_ERASURE_STEPS.some((s) => s.table === "cart_snapshots")).toBe(false);
   });
 
   it("deletes watchlist alert events ahead of dedup keys", () => {
