@@ -3,8 +3,9 @@ import Link from "next/link";
 import { isInternalTestStoreId } from "@/lib/offerInternalTestFilter";
 import { RETAILER_BRANDING } from "@/lib/retailerBranding";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
+import { assertSupabaseServiceRoleJwt } from "@/lib/supabaseAdmin";
 import {
-  getSupabaseAnonOrPublishableKeyFromEnv,
+  getSupabaseServiceRoleKeyFromEnv,
   getSupabaseUrlFromEnv,
 } from "@/lib/supabaseEnv";
 
@@ -34,9 +35,10 @@ async function loadStoreFacets(): Promise<StoreFacet[]> {
   if (process.env.SUPABASE_SHED_RECOVERY_READS !== "0") return fallback;
 
   const supabaseUrl = getSupabaseUrlFromEnv();
-  const publishableKey = getSupabaseAnonOrPublishableKeyFromEnv();
-  if (!supabaseUrl || !publishableKey) return fallback;
+  const serviceRoleKey = getSupabaseServiceRoleKeyFromEnv();
+  if (!supabaseUrl || !serviceRoleKey) return fallback;
 
+  assertSupabaseServiceRoleJwt(serviceRoleKey);
   const endpoint = new URL("/rest/v1/offers_visible", supabaseUrl);
   endpoint.searchParams.set("select", "store_id");
   endpoint.searchParams.set("is_active_today", "eq.true");
@@ -46,7 +48,7 @@ async function loadStoreFacets(): Promise<StoreFacet[]> {
   const timeout = setTimeout(() => controller.abort(), 3_000);
   try {
     const response = await fetch(endpoint, {
-      headers: { accept: "application/json", apikey: publishableKey },
+      headers: { accept: "application/json", apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` },
       next: { revalidate: 3600 },
       signal: controller.signal,
     });
