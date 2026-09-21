@@ -27,12 +27,14 @@ export const ACCOUNT_ERASURE_STEPS: readonly ErasureStep[] = [
   { table: "feed_impression_events", column: "viewer_key", value: "userViewerKey" },
   { table: "feed_conversion_events", column: "viewer_key", value: "userViewerKey" },
   { table: "editorial_runtime_events", column: "viewer_key", value: "userViewerKey" },
-  { table: "cart_snapshots", column: "owner_id", value: "uuid" },
+  { table: "homepage_explanation_traces", column: "viewer_key", value: "userViewerKey" },
 ] as const;
 
 export const ACCOUNT_ERASURE_EXCLUSIONS: readonly string[] = [
   "Guest session IDs without a provable user-to-session link",
   "Carts and shopping_list_items identified only by an anonymous session",
+  "Cart snapshots require verified owner_type=user AND owner_id=user UUID scoping",
+  "Store affinity merge audit links guest sessions but does not prove exclusive ownership or consent to erase guest data",
   "Security and administrative audit trails pending approved retention policy",
   "Supabase and Cloudflare logs, backups, and third-party retention",
   "Browser storage on other devices",
