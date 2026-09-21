@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ShoppingListProvider } from "@/hooks/useShoppingList";
 import type { OfferRow } from "@/lib/offerDisplay";
+import { HomeHeroSavingsBadgeLive, HomeSavingsCardLive } from "./HomeSavingsLive";
 import {
   HomeCartStripLive,
   HomeLandingLiveProvider,
@@ -52,6 +53,29 @@ function offer(id: string, name: string): OfferRow {
 }
 
 describe("HomeLandingOffers", () => {
+  it("never invents 128 Kč or 18 % for an empty shopping list", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        ShoppingListProvider,
+        null,
+        createElement(
+          HomeLandingLiveProvider,
+          { ...providerProps, initialOffers: [] },
+          createElement("div", null,
+            createElement(HomeHeroSavingsBadgeLive),
+            createElement(HomeSavingsCardLive),
+          ),
+        ),
+      ),
+    );
+    expect(html).toContain("Potenciální úspora");
+    expect(html).toContain("Odhadovaná úspora tohoto nákupu");
+    expect(html).toContain("Přidejte nabídky do nákupního seznamu");
+    expect(html).not.toContain("128 Kč");
+    expect(html).not.toContain("18 %");
+    expect(html).toContain('href="/muj-nakupni-seznam"');
+  });
+
   it("prázdný statický bake neukáže dočasně nedostupné, dokud nedoběhne live API", () => {
     const html = renderToStaticMarkup(
       createElement(
