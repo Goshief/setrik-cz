@@ -35,7 +35,7 @@ export default function PodminkyPage() {
           přehledům a porovnáním z veřejně dostupných letákových nabídek
           zpracovaných v databázi provozovatele. Služba není e-shop, neumožňuje
           objednávku zboží ani rezervaci u prodejců a nepředstavuje nabídku ve
-          smyslu občanského zákoníku. Identifikace osoby nebo firmy provozovatele,\n          její případné IČO, adresa a funkční kontakt dosud nebyly potvrzeny;\n          označení „Šetřík“ není samo o sobě právní identitou provozovatele.
+          smyslu občanského zákoníku. Provozovatelkou je Klára Konečná,\n          IČO 03264181, Bohdalice-Pavlovice 65, 683 41 Bohdalice-Pavlovice,\n          Česká republika. Funkční veřejný kontaktní e-mail zbývá doplnit.
         </p>
       </section>
 
