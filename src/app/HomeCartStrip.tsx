@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useShoppingList } from "@/hooks/useShoppingList";
 import type { ShoppingListEntry } from "@/lib/shoppingListTypes";
 import { HOME_LANDING } from "./homeCopy";
-import { HomeCategoriesBlock } from "./HomeCenitoBlocks";
 import landing from "./homeLanding.module.css";
 
 function nabidkySlovo(n: number): string {
@@ -71,7 +70,6 @@ export function HomeCartStrip({ offerSavingsById }: Props) {
       <Link href="/muj-nakupni-seznam" className={landing.cartCta}>
         {HOME_LANDING.cartCta}
       </Link>
-      <HomeCategoriesBlock embedded />
     </section>
   );
 }
