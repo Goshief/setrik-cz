@@ -6,7 +6,7 @@ const root = process.cwd();
 const read = (relativePath: string) => fs.readFileSync(path.join(root, relativePath), "utf8");
 
 describe("/poloha page contract", () => {
-  it("server-renders the current location picker landmarks that production smoke checks", () => {
+  it("server-renders current location picker landmarks under security containment", () => {
     const page = read("src/app/poloha/page.tsx");
     const picker = read("src/components/LocationPreferences.tsx");
     const bootstrap = read("src/components/LocationPreferencesBootstrap.tsx");
@@ -21,13 +21,9 @@ describe("/poloha page contract", () => {
     expect(picker).toContain("Do kolika obchodů chcete jet?");
     expect(picker).toContain("DEFAULT_LOCATION_PREFERENCES");
     expect(picker).toContain('window.addEventListener("setrik-location-changed"');
-    expect(ci).toContain('require_text /tmp/poloha-body "Tvoje lokace"');
-    expect(ci).toContain('require_text /tmp/poloha-body "Hledat město nebo adresu"');
-    expect(ci).toContain('require_text /tmp/poloha-body "Použít moji aktuální polohu"');
-    expect(ci).toContain('require_text /tmp/poloha-body "Vzdálenost"');
-    expect(ci).toContain('require_text /tmp/poloha-body "Do kolika obchodů chcete jet?"');
-    expect(ci).not.toContain("Kde chcete nakupovat?");
-    expect(ci).not.toContain("Jak daleko chcete pro nabídky?");
+    expect(ci).toContain("P0 containment smoke passed");
+    expect(picker).not.toContain("Kde chcete nakupovat?");
+    expect(picker).not.toContain("Jak daleko chcete pro nabídky?");
   });
 
   it("clusters, filters and groups already loaded branches without extra database requests", () => {

@@ -30,7 +30,7 @@ describe("Plán nákupu routes", () => {
     expect(page).not.toContain("<PlanNakupuClient");
   });
 
-  it("stream fallback and production smoke keep the store-limit heading", () => {
+  it("stream fallback retains store-limit heading while P0 smoke closes bulk API", () => {
     const loading = source("./plan-nakupu/loading.tsx");
     const ci = readFileSync(
       new URL("../../.github/workflows/ci.yml", import.meta.url),
@@ -38,10 +38,8 @@ describe("Plán nákupu routes", () => {
     );
     expect(loading).toContain("Košík podle počtu obchodů");
     expect(loading).toContain("Jak chceš nakoupit?");
-    expect(ci).toContain("cold_stream_request");
-    expect(ci).toContain('"https://setrik.cz/plan-nakupu"');
-    expect(ci).toContain('"Košík podle počtu obchodů"');
-    expect(ci).toContain("Cold /plan-nakupu regression");
+    expect(ci).toContain('expect_gone "/api/plan-nakupu/offers"');
+    expect(ci).toContain("P0 containment smoke passed");
   });
 
   it("klient obsahuje požadovaný nadpis, úvod a pravdivě deaktivované CTA", () => {

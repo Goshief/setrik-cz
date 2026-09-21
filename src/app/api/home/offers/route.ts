@@ -5,6 +5,7 @@ import { mapOfferRowToProductCard } from "@/lib/mapOfferToProductCard";
 import { offerCardMapKey } from "@/lib/offerId";
 import type { ProductCardData } from "@/components/prehled/types";
 import type { HomeOffersApiResponse } from "@/lib/homeOffersLive";
+import { PUBLIC_HOME_API_MAX_OFFERS, toPublicOffers } from "@/lib/publicOfferApi";
 
 export const dynamic = "force-dynamic";
 
@@ -22,11 +23,13 @@ export async function GET() {
   const statusDateYmd = new Date().toISOString().slice(0, 10);
   const recoveryOffers = feed.unavailable || feed.errorMessage ? getDatedRecoveryHomeOffers(statusDateYmd) : [];
   const snapshotAsOf = recoveryOffers.length > 0 ? OFFERS_SNAPSHOT_AS_OF : undefined;
-  const offers = snapshotAsOf ? recoveryOffers : feed.offers;
+  const sourceOffers = (snapshotAsOf ? recoveryOffers : feed.offers)
+    .slice(0, PUBLIC_HOME_API_MAX_OFFERS);
+  const offers = toPublicOffers(sourceOffers, PUBLIC_HOME_API_MAX_OFFERS);
   const unavailable = !snapshotAsOf && (feed.unavailable || Boolean(feed.errorMessage));
   const productCardsByOfferId: Record<string, ProductCardData> = {};
   for (let i = 0; i < offers.length; i++) {
-    const offer = offers[i]!;
+    const offer = sourceOffers[i]!;
     productCardsByOfferId[offerCardMapKey(offer)] = mapOfferRowToProductCard(
       offer,
       i,

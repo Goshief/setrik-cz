@@ -43,7 +43,9 @@ describe("GET /api/home/offers", () => {
           unit_price_value: null,
           unit_price_unit: null,
           review_status: "published",
-          review_reason: null,
+          review_reason: "internal note must not be exposed",
+          import_id: 765,
+          price_anomaly_reason_json: { secret: "audit" },
         },
       ],
       feedMetrics: null,
@@ -61,8 +63,24 @@ describe("GET /api/home/offers", () => {
     expect(body.unavailable).toBe(false);
     expect(body.offers).toHaveLength(1);
     expect(body.offers[0]?.extracted_name).toBe("Máslo");
+    expect(body.offers[0]).not.toHaveProperty("review_reason");
+    expect(body.offers[0]).not.toHaveProperty("import_id");
+    expect(body.offers[0]).not.toHaveProperty("price_anomaly_reason_json");
     expect(body.productCardsByOfferId["42"]?.name).toBe("Karta 0");
     expect(response.headers.get("Cache-Control")).toContain("s-maxage=60");
+  });
+
+  it("never sends more than 24 public rows", async () => {
+    loadHomeOffersFeed.mockResolvedValue({
+      offers: Array.from({ length: 100 }, (_, i) => ({ id: String(i + 1), extracted_name: "Test", import_id: 42 })),
+      unavailable: false, errorMessage: "", errorDetail: "", feedMetrics: null,
+    });
+    const { GET } = await import("./route");
+    const response = await GET();
+    const body = await response.json();
+    expect(body.offers).toHaveLength(24);
+    expect(Object.keys(body.productCardsByOfferId)).toHaveLength(24);
+    expect(body.offers[0]).not.toHaveProperty("import_id");
   });
 
   it("does not cache an outage as a valid empty catalog", async () => {

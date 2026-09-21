@@ -5,6 +5,7 @@ import {
   parseAkceFilters,
 } from "@/lib/akceOffersPage";
 import { loadLeafletAkceOffersPage } from "@/lib/akceLeafletOnly";
+import { PUBLIC_AKCE_API_MAX_OFFERS, PUBLIC_AKCE_API_MAX_PAGE, toPublicOffers } from "@/lib/publicOfferApi";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +17,23 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const params = Object.fromEntries(new URL(request.url).searchParams.entries());
   const filters = parseAkceFilters(params);
+  if (filters.page > PUBLIC_AKCE_API_MAX_PAGE) {
+    return NextResponse.json(
+      { error: "Příliš hluboké stránkování katalogu.", result: null, productCardsByOfferId: {}, unavailable: true },
+      { status: 416, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 
   try {
     const result = await loadLeafletAkceOffersPage(filters);
+    const productCardsByOfferId = buildAkceProductCards(result);
+    const publicResult = {
+      ...result,
+      offers: toPublicOffers(result.offers, PUBLIC_AKCE_API_MAX_OFFERS),
+    };
     const body: AkceOffersApiResponse = {
-      result,
-      productCardsByOfferId: buildAkceProductCards(result),
+      result: publicResult,
+      productCardsByOfferId,
       unavailable: false,
     };
     const cacheControl =

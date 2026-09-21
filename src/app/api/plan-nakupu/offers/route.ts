@@ -1,32 +1,21 @@
 import { NextResponse } from "next/server";
-import { fetchOffersForUserFeed } from "@/lib/fetchOffersUserFeed";
-import { isSupabaseConfigured } from "@/lib/supabaseClient";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * P0 incident containment: the previous unauthenticated endpoint returned
+ * up to 2,000 offer rows, duplicating the disabled public catalog export.
+ * A scoped shopping-plan API must replace it before restoration.
+ */
 export async function GET() {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json({ offers: [] }, { headers: { "Cache-Control": "no-store" } });
-  }
-
-  try {
-    const bundle = await fetchOffersForUserFeed(
-      undefined,
-      undefined,
-      undefined,
-      "date_desc",
-      "",
-      2000,
-    );
-    return NextResponse.json(
-      { offers: bundle.offers },
-      { headers: { "Cache-Control": "private, no-store, max-age=0" } },
-    );
-  } catch (error) {
-    console.error("[shopping-plan-api] offers load failed", error);
-    return NextResponse.json(
-      { error: "offers_unavailable", offers: [] },
-      { status: 503, headers: { "Cache-Control": "no-store" } },
-    );
-  }
+  return NextResponse.json(
+    { error: "Hromadné načítání nabídek je dočasně nedostupné.", offers: [], unavailable: true },
+    {
+      status: 410,
+      headers: {
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    },
+  );
 }
