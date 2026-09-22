@@ -126,7 +126,9 @@ describe("HomeLandingOffers", () => {
 
     expect(html).toContain("Doporučené produkty");
     expect(html).toContain("Aktuální nabídky");
-    expect(html).toContain("Máslo 250 g");
+    expect(html).toContain("Máslo");
+    expect(html).toContain("39,90 Kč");
+    expect(html).toContain('aria-label="Doporučené produkty"');
     expect(html).toContain('data-home-feed-state="live"');
     expect(html).toContain("Můj nákupní seznam");
     expect(html).toContain("Akční letáky");
