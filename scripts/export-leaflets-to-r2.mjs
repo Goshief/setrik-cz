@@ -88,7 +88,7 @@ try {
     const kind = (cover.type || "").toLowerCase();
     const filename = row.cover_storage_path.toLowerCase();
     const ext = kind.includes("webp") || filename.endsWith(".webp") ? "webp"
-      : kind.includes("jpeg") || /\\.jpe?g$/.test(filename) ? "jpg"
+      : kind.includes("jpeg") || /\.jpe?g$/.test(filename) ? "jpg"
       : kind.includes("png") || filename.endsWith(".png") ? "png"
       : null;
     if (!ext) throw new Error(`Unsupported cover image for ${row.id} (${kind})`);
