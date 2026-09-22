@@ -6,18 +6,18 @@ function source(relativePath: string): string {
 }
 
 describe("/akce page contract", () => {
-  it("používá sdílenou homepage kartu, shopping kontrakt a leaflet-only stránkovaný loader", () => {
+  it("používá sdílenou homepage kartu, shopping kontrakt a testovací stránkovaný loader", () => {
     const page = source("./page.tsx");
     const catalog = source("./AkceCatalogLive.tsx");
     expect(page).toContain('export const dynamic = "force-static"');
     expect(page).toContain('AkceCatalogLive } from "./AkceCatalogLive"');
     expect(page).toContain(
-      'loadLeafletAkceOffersPage } from "@/lib/akceLeafletOnly"',
+      'loadDemoAkceOffersPage } from "@/lib/akceLeafletOnly"',
     );
     expect(page).toContain(
-      "loadLeafletAkceOffersPage(DEFAULT_AKCE_FILTERS)",
+      "loadDemoAkceOffersPage(DEFAULT_AKCE_FILTERS)",
     );
-    expect(page).toContain("LETÁKOVÁ AKCE");
+    expect(page).toContain("TESTOVACÍ KATALOG");
     expect(catalog).toContain('HomeOfferCarousel } from "@/app/HomeOfferCarousel"');
     const loader = source("../../lib/akceLeafletOnly.ts");
     expect(loader).toContain("const READ_CHUNK_SIZE = 1000");
@@ -26,8 +26,8 @@ describe("/akce page contract", () => {
     expect(loader).toContain('new URL("/rest/v1/rpc/get_active_leaflet_offers", supabaseUrl)');
     expect(loader).toContain('endpoint.searchParams.set("select", AKCE_VISIBLE_SELECT)');
     expect(loader).toContain(".filter(isLeafletOffer)");
-    expect(loader).toContain("shouldFallbackToPublicAkceCatalog(prepared.offers)");
-    expect(loader).toContain("return loadAkceOffersPage(filters, todayYmd)");
+    expect(loader).toContain("loadDemoAkceOffersPage(");
+    expect(loader).toContain('new URL("/rest/v1/offers_raw", supabaseUrl)');
     expect(loader).toContain('cache: "no-store"');
     expect(loader).not.toContain('.select("*")');
     expect(loader).toContain("clearTimeout(timeout)");
