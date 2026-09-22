@@ -13,7 +13,7 @@ const YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const GENERATED_PDF_RE = /^[a-z0-9-]+-\d{4}-\d{2}-\d{2}__[a-f0-9]{16}\.pdf$/i;
 
 export type LeafletMimeKind = "pdf" | "image" | "unknown";
-export type ActiveLeaflet = { id:string; retailerId:string; retailerName:string; title:string; validFrom:string; validTo:string; validLabel:string; pageCount:number|null; coverHref:string|null; href:string; sourceUrl:string|null; mimeKind:LeafletMimeKind; hasStoredDocument:boolean };
+export type ActiveLeaflet = { id:string; retailerId:string; retailerName:string; title:string; validFrom:string; validTo:string; validLabel:string; pageCount:number|null; coverHref:string|null; href:string; fileHref?:string|null; sourceUrl:string|null; mimeKind:LeafletMimeKind; hasStoredDocument:boolean };
 type ActiveLeafletDocument = ActiveLeaflet & { createdAt:string|null };
 
 export function isLeafletDocumentId(value:string|null|undefined):boolean { return typeof value === "string" && UUID_RE.test(value.trim()); }
