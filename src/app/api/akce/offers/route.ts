@@ -5,7 +5,7 @@ import {
   buildAkceProductCards,
   parseAkceFilters,
 } from "@/lib/akceOffersPage";
-import { loadLeafletAkceOffersPage } from "@/lib/akceLeafletOnly";
+import { loadDemoAkceOffersPage } from "@/lib/akceLeafletOnly";
 import { PUBLIC_AKCE_API_MAX_OFFERS, PUBLIC_AKCE_API_MAX_PAGE, toPublicOffers } from "@/lib/publicOfferApi";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
   if (limited) return limited;
 
   try {
-    const result = await loadLeafletAkceOffersPage(filters);
+    const result = await loadDemoAkceOffersPage(filters);
     const productCardsByOfferId = buildAkceProductCards(result);
     const publicResult = {
       ...result,
