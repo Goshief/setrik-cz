@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { getApprovedLogoPath, getRetailerBranding } from "@/lib/retailerBranding";
+import { getRetailerBranding } from "@/lib/retailerBranding";
 import { isExplicitSponsoredOffer } from "@/lib/publicOfferApi";
 import { SPONSORED_DISCLOSURE_LABEL } from "@/lib/homepage/sponsored/sponsoredDisclosure";
 import { offerCategoryIllustration } from "@/lib/offerCategoryIllustration";
@@ -32,6 +32,8 @@ type Props = {
   /** True when the offers database could not be queried. Empty success is false. */
   unavailable?: boolean;
   loading?: boolean;
+  /** Only the Recommended Products block gets the highlighted compact card design. */
+  variant?: "default" | "recommended";
 };
 
 const MAX_CARDS = 18;
@@ -103,6 +105,7 @@ export function HomeOfferCarousel({
   showImageDebug = false,
   unavailable = false,
   loading = false,
+  variant = "default",
 }: Props) {
   const slice = offers.slice(0, Math.max(0, maxCards));
 
@@ -119,13 +122,12 @@ export function HomeOfferCarousel({
   }
 
   return (
-    <div className={landing.carouselWrap} data-home-offers-state="live">
+    <div className={`${landing.carouselWrap} ${variant === "recommended" ? landing.recommendedOffers : ""}`} data-home-offers-state="live">
       <ul className={landing.carousel} aria-label={ariaLabel}>
         {slice.map((offer, index) => {
           const sponsored = isExplicitSponsoredOffer(offer);
           const branding = getRetailerBranding(String(offer.store_id ?? "").trim().toLowerCase());
           const brandStyle = { "--retailer-color": branding.color } as CSSProperties;
-          const retailerLogo = getApprovedLogoPath(branding.retailerId);
           const card = cardForOfferFromServerMap(
             offer,
             index,
@@ -187,9 +189,9 @@ export function HomeOfferCarousel({
               data-offer-id={String(offer.id)}
             >
               <div className={landing.cardImageWrap}>
-                {sponsored ? <span className={productStyles.sponsoredBadge}>★ {SPONSORED_DISCLOSURE_LABEL}</span> : null}
-                {savingsPercent != null && savingsPercent > 0 ? (
-                  <span className={landing.cardDiscountBadge}>−{savingsPercent} %</span>
+                {sponsored ? <span className={productStyles.sponsoredBadge}>{variant === "recommended" ? "★ " : ""}{SPONSORED_DISCLOSURE_LABEL}</span> : null}
+                {variant === "recommended" && savingsPercent != null && savingsPercent > 0 ? (
+                  <span className={landing.recommendedDiscount}>−{savingsPercent} %</span>
                 ) : null}
                 {showImageDebug && card.imageUrl ? (
                   <span className={landing.cardImageDebug}>Má obrázek</span>
@@ -211,10 +213,7 @@ export function HomeOfferCarousel({
                 />
               </div>
               <div className={landing.cardBody}>
-                <p className={landing.cardStore}>
-                  {retailerLogo ? <img className={landing.cardStoreLogo} src={retailerLogo} alt="" width="25" height="25" /> : null}
-                  <span>{storeLine(offer, card)}</span>
-                </p>
+                <p className={landing.cardStore}>{storeLine(offer, card)}</p>
                 <h3 className={landing.cardTitle}>{card.name}</h3>
                 {packaging ? (
                   <p
@@ -232,7 +231,7 @@ export function HomeOfferCarousel({
                 ) : null}
 
                 <div className={landing.cardPriceBlock}>
-                  {savings != null ? <span className={landing.cardPriceEyebrow}>Akční cena</span> : null}
+                  {variant === "recommended" && savings != null ? <span className={landing.recommendedPriceLabel}>Akční cena</span> : null}
                   <p className={landing.cardPrice}>{formatKc(mainPrice)}</p>
                   {referencePrice != null ? (
                     <p className={landing.cardReferencePrice}>
@@ -262,6 +261,8 @@ export function HomeOfferCarousel({
                   <p className={landing.cardRecommendation}>
                     {card.recommendationReason}
                   </p>
+                ) : variant === "recommended" && savingsPercent != null ? (
+                  <p className={landing.cardRecommendation}>Sleva {savingsPercent} % proti běžné ceně v letáku</p>
                 ) : null}
 
                 <Link href={href} className={landing.cardDetailCta}>

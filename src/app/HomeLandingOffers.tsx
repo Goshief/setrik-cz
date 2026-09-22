@@ -142,7 +142,7 @@ export function HomeLandingOffers({ feedTitle, feedLead, showImageDebug = false 
   return (
     <>
       {view.snapshotAsOf ? <p role="status" className={landing.snapshotNotice}>Záložní přehled z databáze k {view.snapshotAsOf.split("-").reverse().join(".")}. Živá aktualizace cen je dočasně nedostupná; platnost každé nabídky se kontroluje zvlášť.</p> : null}
-      {hasOffers ? <HomeRecommendedProductsBlock offers={view.offers} productCardsByOfferId={view.productCardsByOfferId} unavailable={view.unavailable} loading={loading} /> : null}
+      {hasOffers ? <HomeRecommendedProductsBlock offers={view.offers} productCardsByOfferId={view.productCardsByOfferId} statusDateYmd={view.statusDateYmd} unavailable={view.unavailable} loading={loading} /> : null}
       {!loading && !view.unavailable ? <HomePriceDropsLive offers={view.offers} /> : null}
       {hasOffers ? <section className={styles.resultsBlock} aria-labelledby="home-results-heading"><h2 id="home-results-heading" className={styles.resultsHeading}>{feedTitle}</h2><p className={styles.resultsLead}>{feedLead}</p></section> : null}
       <div className={styles.resultCount} role="status" data-home-feed-state={feedState}>

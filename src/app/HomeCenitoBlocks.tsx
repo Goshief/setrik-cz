@@ -3,6 +3,7 @@ import type { OfferRow } from "@/lib/offerDisplay";
 import type { ActiveLeaflet } from "@/lib/activeLeaflet";
 import type { ProductCardData } from "@/components/prehled/types";
 import { HomeRecommendedProductsLive } from "./HomeRecommendedProductsLive";
+import { HomeOfferCarousel } from "./HomeOfferCarousel";
 import styles from "./HomeCenitoBlocks.module.css";
 
 const categories = [
@@ -69,11 +70,22 @@ export function HomeLeafletsBlock({ leaflets, unavailable = false, loading = fal
   );
 }
 
-export function HomeRecommendedProductsBlock({ offers, unavailable = false, loading = false }: { offers: OfferRow[]; productCardsByOfferId: Record<string, ProductCardData>; unavailable?: boolean; loading?: boolean }) {
+export function HomeRecommendedProductsBlock({ offers, productCardsByOfferId, statusDateYmd, unavailable = false, loading = false }: { offers: OfferRow[]; productCardsByOfferId: Record<string, ProductCardData>; statusDateYmd: string; unavailable?: boolean; loading?: boolean }) {
   return (
     <section className={styles.section} aria-labelledby="home-recommended-heading">
       <div className={styles.sectionHeader}><div><h2 id="home-recommended-heading" className={styles.heading}>Doporučené produkty</h2><p className={styles.lead}>Výběr aktuálních produktů přímo z databáze nabídek.</p></div></div>
-      <HomeRecommendedProductsLive initialOffers={offers.slice(0, 6)} unavailable={unavailable} loading={loading} />
+      {offers.length ? (
+        <HomeOfferCarousel
+          offers={offers.slice(0, 6)}
+          statusDateYmd={statusDateYmd}
+          productCardsByOfferId={productCardsByOfferId}
+          maxCards={6}
+          ariaLabel="Doporučené produkty"
+          variant="recommended"
+          unavailable={unavailable}
+          loading={loading}
+        />
+      ) : <HomeRecommendedProductsLive initialOffers={[]} unavailable={unavailable} loading={loading} />}
     </section>
   );
 }
