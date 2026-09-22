@@ -4,7 +4,7 @@ import {
   estimateShoppingListSavingsKc,
   estimateShoppingListTotalPayKc,
 } from "./estimateShoppingListSavings";
-import { computeCartScenarios } from "./shoppingListScenarios";
+import { calculateShoppingListSavings, computeCartScenarios } from "./shoppingListScenarios";
 import type { ShoppingListEntry } from "./shoppingListTypes";
 
 const entry: ShoppingListEntry = {
@@ -42,6 +42,10 @@ describe("shopping list quantity calculations", () => {
     expect(scenarios.todayListTotal).toBe(300);
     expect(scenarios.bestPayTotal).toBe(240);
     expect(scenarios.scenarioSavings).toBe(60);
+    expect(calculateShoppingListSavings([entry], [offer])).toMatchObject({
+      savingsKc: 60, percent: 20, referenceTotalKc: 300,
+      paidTotalKc: 240, pricedEntryCount: 1, discountedEntryCount: 1,
+    });
     expect(scenarios.matchedEntryCount).toBe(1);
     expect(estimateShoppingListTotalPayKc([entry], [offer])).toBe(240);
     expect(estimateShoppingListSavingsKc([entry], [offer])).toBe(60);
@@ -110,6 +114,9 @@ describe("shopping list quantity calculations", () => {
 
     expect(scenarios.matchedEntryCount).toBe(1);
     expect(scenarios.scenarioSavings).toBe(0);
+    expect(calculateShoppingListSavings([entry, missing], [offer])).toMatchObject({
+      savingsKc: 60, percent: 20, pricedEntryCount: 1, discountedEntryCount: 1, entryCount: 2,
+    });
     expect(scenarios.splitTotal).toBeNull();
   });
 });

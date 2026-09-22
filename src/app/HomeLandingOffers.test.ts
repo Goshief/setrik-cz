@@ -69,6 +69,7 @@ describe("HomeLandingOffers", () => {
       ),
     );
     expect(html).toContain("Potenciální úspora");
+    expect(html).toContain('href="/jak-pocitame-usporu"');
     expect(html).toContain("Odhadovaná úspora tohoto nákupu");
     expect(html).toContain("Přidejte nabídky do nákupního seznamu");
     expect(html).not.toContain("128 Kč");

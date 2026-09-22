@@ -11,6 +11,7 @@ import {
 import {
   bestOfferForShoppingEntry,
   computeCartScenarios,
+  calculateShoppingListSavings,
   shelfListPriceKc,
 } from "@/lib/shoppingListScenarios";
 import {
@@ -140,6 +141,10 @@ export function ShoppingListClient({
   );
   const cartScenarios = useMemo(
     () => computeCartScenarios(uncheckedEntries, offers),
+    [uncheckedEntries, offers],
+  );
+  const confirmedSavings = useMemo(
+    () => calculateShoppingListSavings(uncheckedEntries, offers),
     [uncheckedEntries, offers],
   );
 
@@ -316,7 +321,12 @@ export function ShoppingListClient({
 
       <section className={styles.mockSummary}>
         <div><strong>{uncheckedEntries.length} položek</strong><span>Celkem kusů: {totalQuantity}</span></div>
-        <div className={styles.mockSaving}>Vaše úspora celkem: {formatKcDetailed(cartScenarios.scenarioSavings)}</div>
+        <div className={styles.mockSaving}>
+          {confirmedSavings.savingsKc > 0
+            ? `Doložená úspora u ${confirmedSavings.discountedEntryCount} z ${confirmedSavings.entryCount} položek: ${formatKcDetailed(confirmedSavings.savingsKc)}${confirmedSavings.percent != null ? ` (${confirmedSavings.percent} %)` : ""}`
+            : "Doložená úspora: zatím bez ověřitelného cenového rozdílu"}
+          {" · "}<Link href="/jak-pocitame-usporu">Jak počítáme úsporu?</Link>
+        </div>
         <div className={styles.mockSummaryTotal}>Celková cena (odhad): <strong>{formatKcDetailed(totalPay)}</strong></div>
       </section>
 
@@ -334,7 +344,7 @@ export function ShoppingListClient({
         <div className={styles.mockMetrics}>
           <article><small>Položky v seznamu</small><strong>{uncheckedEntries.length}</strong><span>{matchedCount} různých nabídek</span></article>
           <article><small>Pokrytí seznamu</small><strong>{coverage} %</strong><span>nabídky nalezené v aktuálních letácích</span></article>
-          <article><small>Doložená úspora</small><strong>{formatKcDetailed(cartScenarios.scenarioSavings)}</strong><span>oproti běžným cenám v letáku</span></article>
+          <article><small>Doložená úspora</small><strong>{confirmedSavings.savingsKc > 0 ? formatKcDetailed(confirmedSavings.savingsKc) : "—"}</strong><span>{confirmedSavings.discountedEntryCount} z {confirmedSavings.entryCount} položek s ověřenou běžnou i akční cenou</span><Link href="/jak-pocitame-usporu">Metodika výpočtu →</Link></article>
           <article><small>Nejvíc kusů v obchodě</small><strong>{topStore?.[0] ?? "—"}</strong><span>{topStore ? `${topStore[1]} ks` : "—"}</span></article>
         </div>
         <details className={styles.mockSmartDetails}>
