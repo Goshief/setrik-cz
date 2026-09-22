@@ -1,5 +1,6 @@
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { ShoppingListProvider } from "@/hooks/useShoppingList";
 import { describe, expect, it, vi } from "vitest";
 import {
   HomeLeafletsBlock,
@@ -17,12 +18,17 @@ vi.mock("next/link", () => ({
   }) => createElement("a", { href, ...props }, children),
 }));
 
+function renderHomeBlock(element: ReactNode): string {
+  return renderToStaticMarkup(createElement(ShoppingListProvider, null, element));
+}
+
 describe("HomeCenitoBlocks empty states", () => {
   it("při výpadku backendu nevytváří klientské dotazy a ukáže stabilní stav", () => {
-    const html = renderToStaticMarkup(
+    const html = renderHomeBlock(
       createElement(HomeRecommendedProductsBlock, {
         offers: [],
         productCardsByOfferId: {},
+        statusDateYmd: "2026-09-22",
         unavailable: true,
       }),
     );
@@ -39,10 +45,11 @@ describe("HomeCenitoBlocks empty states", () => {
   });
 
   it("během načítání z API neukáže falešný výpadek backendu", () => {
-    const html = renderToStaticMarkup(
+    const html = renderHomeBlock(
       createElement(HomeRecommendedProductsBlock, {
         offers: [],
         productCardsByOfferId: {},
+        statusDateYmd: "2026-09-22",
         unavailable: true,
         loading: true,
       }),
@@ -55,10 +62,11 @@ describe("HomeCenitoBlocks empty states", () => {
   });
 
   it("odliší prázdný výsledek databáze od výpadku backendu", () => {
-    const html = renderToStaticMarkup(
+    const html = renderHomeBlock(
       createElement(HomeRecommendedProductsBlock, {
         offers: [],
         productCardsByOfferId: {},
+        statusDateYmd: "2026-09-22",
         unavailable: false,
       }),
     );
@@ -70,7 +78,7 @@ describe("HomeCenitoBlocks empty states", () => {
   });
 
   it("vykreslí aktuální produkty z databáze nabídek", () => {
-    const html = renderToStaticMarkup(
+    const html = renderHomeBlock(
       createElement(HomeRecommendedProductsBlock, {
         offers: [
           {
@@ -92,22 +100,24 @@ describe("HomeCenitoBlocks empty states", () => {
           },
         ],
         productCardsByOfferId: {},
+        statusDateYmd: "2026-09-22",
         unavailable: false,
       }),
     );
 
     expect(html).toContain("Doporučené produkty");
-    expect(html).toContain('data-home-recommended-state="server-products"');
-    expect(html).toContain("Máslo 250 g");
+    expect(html).toContain('data-home-offers-state="live"');
+    expect(html).toContain('aria-label="Doporučené produkty"');
+    expect(html).toContain("Máslo");
     expect(html).toContain("Lidl");
-    expect(html).toContain("39,9 Kč");
+    expect(html).toContain("39,90 Kč");
     expect(html).toContain('href="/nabidky/');
     expect(html).not.toContain("Aktuální produkty jsou dočasně nedostupné.");
     expect(html).not.toContain("V databázi teď nejsou žádné aktuální letákové nabídky.");
   });
 
   it("shows the same product layout with a sponsored badge and BILLA's map color for an explicit paid placement", () => {
-    const html = renderToStaticMarkup(
+    const html = renderHomeBlock(
       createElement(HomeRecommendedProductsBlock, {
         offers: [{
           id: "501",
@@ -124,18 +134,19 @@ describe("HomeCenitoBlocks empty states", () => {
           editorial_sponsored: true,
         }],
         productCardsByOfferId: {},
+        statusDateYmd: "2026-09-22",
       }),
     );
     expect(html).toContain('data-sponsored="true"');
     expect(html).toContain("SPONZOROVÁNO");
     expect(html).toContain("--retailer-color:#f2b705");
-    expect(html).toContain("Máslo 250 g");
-    expect(html).toContain("39,9 Kč");
+    expect(html).toContain("Máslo");
+    expect(html).toContain("39,90 Kč");
     expect(html).toContain('href="/nabidky/');
   });
 
   it("shows organic products in the same retailer palette without inventing an advertising label", () => {
-    const html = renderToStaticMarkup(
+    const html = renderHomeBlock(
       createElement(HomeRecommendedProductsBlock, {
         offers: [{
           id: "502",
@@ -151,6 +162,7 @@ describe("HomeCenitoBlocks empty states", () => {
           review_reason: null,
         }],
         productCardsByOfferId: {},
+        statusDateYmd: "2026-09-22",
       }),
     );
     expect(html).toContain("--retailer-color:#1856a8");
@@ -159,7 +171,7 @@ describe("HomeCenitoBlocks empty states", () => {
   });
 
   it("ukáže prázdný stav Akčních letáků, když žádný platný leták není", () => {
-    const html = renderToStaticMarkup(
+    const html = renderHomeBlock(
       createElement(HomeLeafletsBlock, { leaflets: [] }),
     );
 
