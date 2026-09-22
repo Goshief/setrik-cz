@@ -121,3 +121,66 @@ export async function loadLeafletAkceOffersPage(
     offers: enrichOffersWithCardImageUrls(result.offers),
   };
 }
+
+
+/**
+ * Explicit demo catalog for /akce while the project uses test data.
+ * Reads offers_raw rather than the leaflet-only RPC; never rewrites source_type,
+ * approval state, or validity in the database.
+ */
+export async function loadDemoAkceOffersPage(
+  filters: AkceFilters,
+  todayYmd = new Date().toISOString().slice(0, 10),
+): Promise<AkceOffersPageResult> {
+  const supabaseUrl = getSupabaseUrlFromEnv();
+  const serviceRoleKey = getSupabaseServiceRoleKeyFromEnv();
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error("Chybí serverová konfigurace katalogu Supabase.");
+  }
+  assertSupabaseServiceRoleJwt(serviceRoleKey);
+  // These six columns are computed by offers_visible and do not exist in offers_raw.
+  const computedColumns = new Set([
+    "is_active_today", "is_future", "candidate_image_url",
+    "suggested_image_key", "image_key", "candidate_image_key",
+  ]);
+  const rawSelect = AKCE_VISIBLE_SELECT.split(",")
+    .filter((column) => !computedColumns.has(column))
+    .join(",");
+  const endpoint = new URL("/rest/v1/offers_raw", supabaseUrl);
+  endpoint.searchParams.set("select", rawSelect);
+  endpoint.searchParams.set("limit", String(READ_CHUNK_SIZE));
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), PUBLIC_READ_TIMEOUT_MS);
+  let raw: OfferRow[];
+  try {
+    const response = await fetch(endpoint, {
+      headers: {
+        accept: "application/json",
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+      },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new Error(`Testovací katalog nelze načíst (HTTP ${response.status})`);
+    }
+    const data = (await response.json()) as Record<string, unknown>[];
+    raw = data.map((row) => ({
+      ...row,
+      id: normalizeDatabaseOfferId(row.id),
+    } as unknown as OfferRow));
+  } finally {
+    clearTimeout(timeout);
+  }
+  // Legacy accepts review_status=ok test fixtures; QA-blocked records, internal
+  // E2E fixtures, invalid prices and expired deals remain excluded.
+  const prepared = prepareAkcePublicOffers(raw, todayYmd, "legacy");
+  const result = filterAndPaginateAkceOffers(
+    prepared.offers, filters, todayYmd, prepared.dataAsOfYmd,
+  );
+  return {
+    ...result,
+    offers: enrichOffersWithCardImageUrls(result.offers),
+  };
+}
