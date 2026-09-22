@@ -3,6 +3,7 @@ import { getDatedRecoveryLeaflets } from "@/lib/leafletsDatedRecovery";
 import { ACTIVE_LEAFLET_READ_LIMIT, resolveActiveLeaflets, type ActiveLeaflet } from "@/lib/activeLeaflet";
 import { todayYmdInPrague } from "@/lib/pragueDate";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
+import { getR2ActiveLeaflets, hasR2LeafletManifest } from "@/lib/leafletsR2Catalog";
 
 export type ActiveLeafletsLoadResult = { leaflets: ActiveLeaflet[]; unavailable: boolean };
 
@@ -12,6 +13,12 @@ export async function loadActiveLeaflets(options: { limit?: number; todayYmd?: s
   const limit = Math.max(0, Math.min(ACTIVE_LEAFLET_READ_LIMIT, Math.trunc(options.limit ?? ACTIVE_LEAFLET_READ_LIMIT)));
   if (limit === 0) return { leaflets: [], unavailable: false };
   const todayYmd = options.todayYmd ?? todayYmdInPrague();
+  // After the verified R2 export is committed, public catalogue reads are
+  // manifest-only and never query Supabase. Injected clients still exercise
+  // the existing loader contract in tests.
+  if (!options.client && hasR2LeafletManifest()) {
+    return { leaflets: getR2ActiveLeaflets(todayYmd, limit), unavailable: false };
+  }
   const recovery = (): ActiveLeafletsLoadResult => {
     // An explicitly injected test client must keep its error contract.
     if (options.client) return { leaflets: [], unavailable: true };
