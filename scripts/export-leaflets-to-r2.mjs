@@ -86,8 +86,13 @@ try {
     const { data: cover, error: coverError } = await supabase.storage.from(row.storage_bucket).download(row.cover_storage_path);
     if (coverError || !cover) throw new Error(`Cover download failed for ${row.id}: ${coverError?.message ?? "missing file"}`);
     const kind = (cover.type || "").toLowerCase();
-    const ext = kind.includes("webp") ? "webp" : kind.includes("jpeg") ? "jpg" : kind.includes("png") ? "png" : null;
+    const filename = row.cover_storage_path.toLowerCase();
+    const ext = kind.includes("webp") || filename.endsWith(".webp") ? "webp"
+      : kind.includes("jpeg") || /\\.jpe?g$/.test(filename) ? "jpg"
+      : kind.includes("png") || filename.endsWith(".png") ? "png"
+      : null;
     if (!ext) throw new Error(`Unsupported cover image for ${row.id} (${kind})`);
+    const coverType = ext === "jpg" ? "image/jpeg" : `image/${ext}`;
     const prefix = `letaky/${store}/${row.id}/`;
     const pdfKey = prefix + "original.pdf";
     const coverKey = prefix + "cover." + ext;
@@ -96,7 +101,7 @@ try {
     await writeFile(pdfFile, Buffer.from(await pdf.arrayBuffer()));
     await writeFile(coverFile, Buffer.from(await cover.arrayBuffer()));
     wranglerUpload(pdfFile, pdfKey, "application/pdf", "inline");
-    wranglerUpload(coverFile, coverKey, kind, "inline");
+    wranglerUpload(coverFile, coverKey, coverType, "inline");
     const fallbackName = `${store.toUpperCase()} akční leták`;
     leaflets.push({
       id: row.id, retailer_id: store,
