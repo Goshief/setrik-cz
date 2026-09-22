@@ -23,7 +23,7 @@ const PUBLIC_OFFER_FIELDS = [
   "card_image_source", "source_type",
 ] as const;
 
-export const PUBLIC_HOME_API_MAX_OFFERS = 24;
+export const PUBLIC_HOME_API_MAX_OFFERS = 25;
 export const PUBLIC_AKCE_API_MAX_OFFERS = 24;
 export const PUBLIC_AKCE_API_MAX_PAGE = 5;
 

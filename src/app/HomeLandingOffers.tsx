@@ -139,6 +139,8 @@ export function HomeLandingOffers({ feedTitle, feedLead, showImageDebug = false 
   const loading = view.phase === "loading";
   const feedState = view.phase === "live" ? "live" : view.phase === "loading" ? "loading" : view.phase === "unavailable" ? "unavailable" : "empty";
   const hasOffers = view.offers.length > 0;
+  // The homepage catalog displays at most one 5×5 page, including during SSR.
+  const currentOffers = view.offers.slice(0, 25);
   return (
     <>
       {view.snapshotAsOf ? <p role="status" className={landing.snapshotNotice}>Záložní přehled z databáze k {view.snapshotAsOf.split("-").reverse().join(".")}. Živá aktualizace cen je dočasně nedostupná; platnost každé nabídky se kontroluje zvlášť.</p> : null}
@@ -149,9 +151,9 @@ export function HomeLandingOffers({ feedTitle, feedLead, showImageDebug = false 
         {loading ? <>Načítáme nabídky…</> : view.phase === "unavailable" ? <>
           <strong>Aktuální nabídky se nepodařilo načíst.</strong> Zkuste to znovu. Pokud problém přetrvá, jde o nedostupnost datové služby, nikoli o prázdný katalog.
           {" "}<button type="button" onClick={retryOffers}>Zkusit znovu</button>
-        </> : view.phase === "empty" ? <>V databázi teď nejsou žádné aktuální letákové nabídky.</> : <>V tomto výběru: <strong>{view.offers.length}</strong> {nabidkySlovo(view.offers.length)}{view.offers.length >= 200 ? " (limit dotazu 200)" : ""}</>}
+        </> : view.phase === "empty" ? <>V databázi teď nejsou žádné aktuální letákové nabídky.</> : <>V tomto výběru: <strong>{currentOffers.length}</strong> {nabidkySlovo(currentOffers.length)}</>}
       </div>
-      {hasOffers ? <HomeOfferCarousel offers={view.offers} statusDateYmd={view.statusDateYmd} productCardsByOfferId={view.productCardsByOfferId} showImageDebug={showImageDebug} unavailable={view.unavailable} loading={loading} /> : null}
+      {hasOffers ? <HomeOfferCarousel offers={currentOffers} statusDateYmd={view.statusDateYmd} productCardsByOfferId={view.productCardsByOfferId} maxCards={25} grid unavailable={view.unavailable} loading={loading} showImageDebug={showImageDebug} ariaLabel="Aktuální nabídky" /> : null}
       {hasOffers ? <p className={landing.feedAdFormatsNote}>{HOME_LANDING.feedAdFormatsNote}</p> : null}
     </>
   );

@@ -130,6 +130,8 @@ describe("HomeLandingOffers", () => {
     expect(html).toContain("39,90 Kč");
     expect(html).toContain('aria-label="Doporučené produkty"');
     expect(html).toContain('data-home-feed-state="live"');
+    expect(html).toContain('aria-label="Aktuální nabídky"');
+    expect(html).toContain("currentOffers");
     expect(html).toContain("Můj nákupní seznam");
     expect(html).toContain("Akční letáky");
     expect(html).toContain('data-home-leaflets-state="loading"');

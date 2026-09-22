@@ -34,6 +34,8 @@ type Props = {
   loading?: boolean;
   /** Only the Recommended Products block gets the highlighted compact card design. */
   variant?: "default" | "recommended";
+  /** Render the homepage current offers as a responsive five-column grid. */
+  grid?: boolean;
 };
 
 const MAX_CARDS = 18;
@@ -106,6 +108,7 @@ export function HomeOfferCarousel({
   unavailable = false,
   loading = false,
   variant = "default",
+  grid = false,
 }: Props) {
   const slice = offers.slice(0, Math.max(0, maxCards));
 
@@ -122,7 +125,7 @@ export function HomeOfferCarousel({
   }
 
   return (
-    <div className={`${landing.carouselWrap} ${variant === "recommended" ? landing.recommendedOffers : ""}`} data-home-offers-state="live">
+    <div className={`${landing.carouselWrap} ${variant === "recommended" ? landing.recommendedOffers : ""} ${grid ? landing.currentOffers : ""}`} data-home-offers-state="live">
       <ul className={landing.carousel} aria-label={ariaLabel}>
         {slice.map((offer, index) => {
           const sponsored = isExplicitSponsoredOffer(offer);

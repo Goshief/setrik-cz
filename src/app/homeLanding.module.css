@@ -966,3 +966,54 @@
   .recommendedOffers .card:hover, .recommendedOffers .card:focus-within,
   .recommendedOffers .card:hover .cardImage { transform: none; }
 }
+
+
+/* Homepage "Aktuální nabídky": 25 real offers in five columns / five rows on
+   desktop. The colorful recommendation cards and leaflets are unaffected. */
+.currentOffers {
+  overflow: visible;
+  max-width: 100%;
+}
+.currentOffers .carousel {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+  padding: 4px 0 16px;
+  overflow: visible;
+  scroll-snap-type: none;
+}
+.currentOffers .card {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: initial;
+  scroll-snap-align: none;
+}
+.currentOffers .cardBody {
+  padding: 10px;
+  gap: 5px;
+}
+.currentOffers .cardTitle { font-size: .83rem; }
+.currentOffers .cardStore { font-size: .66rem; }
+.currentOffers .cardPackaging,
+.currentOffers .cardValidity,
+.currentOffers .cardReferencePrice,
+.currentOffers .cardSavings,
+.currentOffers .cardUnitPrice,
+.currentOffers .cardRecommendation { font-size: .69rem; }
+.currentOffers .cardPrice { font-size: 1.15rem; }
+.currentOffers .cardDetailCta { font-size: .72rem; min-height: 36px; }
+.currentOffers .cardShoppingAction { padding: 0 10px 10px; }
+@media (max-width: 1099px) {
+  .currentOffers .carousel { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 779px) {
+  .currentOffers .carousel { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 559px) {
+  .currentOffers .carousel { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+}
+@media (max-width: 349px) {
+  .currentOffers .carousel { grid-template-columns: minmax(0, 1fr); }
+}

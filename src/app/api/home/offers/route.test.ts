@@ -73,7 +73,7 @@ describe("GET /api/home/offers", () => {
     expect(response.headers.get("Cache-Control")).toContain("s-maxage=60");
   });
 
-  it("never sends more than 24 public rows", async () => {
+  it("never sends more than 25 public rows", async () => {
     loadHomeOffersFeed.mockResolvedValue({
       offers: Array.from({ length: 100 }, (_, i) => ({ id: String(i + 1), extracted_name: "Test", import_id: 42 })),
       unavailable: false, errorMessage: "", errorDetail: "", feedMetrics: null,
@@ -81,8 +81,8 @@ describe("GET /api/home/offers", () => {
     const { GET } = await import("./route");
     const response = await GET(new Request("https://setrik.cz/api/home/offers"));
     const body = await response.json();
-    expect(body.offers).toHaveLength(24);
-    expect(Object.keys(body.productCardsByOfferId)).toHaveLength(24);
+    expect(body.offers).toHaveLength(25);
+    expect(Object.keys(body.productCardsByOfferId)).toHaveLength(25);
     expect(body.offers[0]).not.toHaveProperty("import_id");
   });
 
