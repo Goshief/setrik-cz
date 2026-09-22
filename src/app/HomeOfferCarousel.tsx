@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { getRetailerBranding } from "@/lib/retailerBranding";
+import { getApprovedLogoPath, getRetailerBranding } from "@/lib/retailerBranding";
 import { isExplicitSponsoredOffer } from "@/lib/publicOfferApi";
 import { SPONSORED_DISCLOSURE_LABEL } from "@/lib/homepage/sponsored/sponsoredDisclosure";
 import { offerCategoryIllustration } from "@/lib/offerCategoryIllustration";
@@ -125,6 +125,7 @@ export function HomeOfferCarousel({
           const sponsored = isExplicitSponsoredOffer(offer);
           const branding = getRetailerBranding(String(offer.store_id ?? "").trim().toLowerCase());
           const brandStyle = { "--retailer-color": branding.color } as CSSProperties;
+          const retailerLogo = getApprovedLogoPath(branding.retailerId);
           const card = cardForOfferFromServerMap(
             offer,
             index,
@@ -186,7 +187,10 @@ export function HomeOfferCarousel({
               data-offer-id={String(offer.id)}
             >
               <div className={landing.cardImageWrap}>
-                {sponsored ? <span className={productStyles.sponsoredBadge}>{SPONSORED_DISCLOSURE_LABEL}</span> : null}
+                {sponsored ? <span className={productStyles.sponsoredBadge}>★ {SPONSORED_DISCLOSURE_LABEL}</span> : null}
+                {savingsPercent != null && savingsPercent > 0 ? (
+                  <span className={landing.cardDiscountBadge}>−{savingsPercent} %</span>
+                ) : null}
                 {showImageDebug && card.imageUrl ? (
                   <span className={landing.cardImageDebug}>Má obrázek</span>
                 ) : null}
@@ -207,7 +211,10 @@ export function HomeOfferCarousel({
                 />
               </div>
               <div className={landing.cardBody}>
-                <p className={landing.cardStore}>{storeLine(offer, card)}</p>
+                <p className={landing.cardStore}>
+                  {retailerLogo ? <img className={landing.cardStoreLogo} src={retailerLogo} alt="" width="25" height="25" /> : null}
+                  <span>{storeLine(offer, card)}</span>
+                </p>
                 <h3 className={landing.cardTitle}>{card.name}</h3>
                 {packaging ? (
                   <p
@@ -225,6 +232,7 @@ export function HomeOfferCarousel({
                 ) : null}
 
                 <div className={landing.cardPriceBlock}>
+                  {savings != null ? <span className={landing.cardPriceEyebrow}>Akční cena</span> : null}
                   <p className={landing.cardPrice}>{formatKc(mainPrice)}</p>
                   {referencePrice != null ? (
                     <p className={landing.cardReferencePrice}>

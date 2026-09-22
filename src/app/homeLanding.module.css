@@ -862,3 +862,178 @@
   .heroGroceryVisual{left:0;right:0}
   .heroSavingsBadge{right:0;bottom:4px}
 }
+
+
+/* Vivid, data-driven offer cards. Preserve the full price/validity/actions content
+   and use retailer branding; sponsored styling requires explicit paid metadata. */
+.carouselWrap {
+  overflow: hidden;
+  padding: 7px 0 11px;
+}
+.carousel {
+  gap: 17px;
+  padding: 15px 6px 27px;
+  scroll-padding-inline: 6px;
+  scroll-snap-type: x mandatory;
+}
+.card {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 clamp(244px, 29%, 288px);
+  min-height: 0;
+  overflow: hidden;
+  border: 1.5px solid color-mix(in srgb, var(--retailer-color, #64748b) 56%, white);
+  border-radius: 23px;
+  background: linear-gradient(165deg,
+    color-mix(in srgb, var(--retailer-color, #64748b) 7%, white) 0%,
+    #fff 47%, #fff 100%);
+  box-shadow: 0 9px 24px rgba(20, 43, 55, .075),
+    0 0 0 1px color-mix(in srgb, var(--retailer-color, #64748b) 8%, transparent);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.card::before {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 4px;
+  content: "";
+  background: linear-gradient(90deg, var(--retailer-color, #64748b),
+    color-mix(in srgb, var(--retailer-color, #64748b) 34%, white));
+}
+.card:hover, .card:focus-within {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 35px rgba(20, 43, 55, .13),
+    0 0 0 1px color-mix(in srgb, var(--retailer-color, #64748b) 23%, transparent);
+}
+.card[data-sponsored="true"] {
+  border: 2px solid var(--retailer-color, #64748b);
+  background: linear-gradient(162deg,
+    color-mix(in srgb, var(--retailer-color, #64748b) 14%, white),
+    white 40%, white);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--retailer-color, #64748b) 19%, transparent);
+}
+.card[data-sponsored="true"]::before { height: 5px; }
+.cardImageWrap {
+  margin: 0;
+  aspect-ratio: 1.16;
+  overflow: hidden;
+  border-bottom: 1px solid color-mix(in srgb, var(--retailer-color, #64748b) 15%, white);
+  background: radial-gradient(ellipse at 50% 74%,
+    color-mix(in srgb, var(--retailer-color, #64748b) 16%, white),
+    color-mix(in srgb, var(--retailer-color, #64748b) 4%, white) 63%,
+    white 100%);
+}
+.cardImage {
+  position: relative;
+  padding: 15px 14px 8px;
+  box-sizing: border-box;
+  transition: transform .25s ease;
+}
+.card:hover .cardImage { transform: scale(1.045); }
+.cardDiscountBadge {
+  position: absolute;
+  z-index: 3;
+  top: 13px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 33px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(125deg, #ff3653, #ee1740);
+  color: white;
+  font-size: .87rem;
+  font-weight: 900;
+  box-shadow: 0 5px 12px rgba(225, 28, 67, .24);
+}
+.card[data-sponsored="true"] .cardDiscountBadge { top: 51px; }
+.cardBody {
+  gap: 8px;
+  padding: 14px 16px 10px;
+}
+.cardStore {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 27px;
+  font-size: .78rem;
+  letter-spacing: .01em;
+  text-transform: none;
+  color: var(--retailer-color, #334155);
+}
+.cardStoreLogo {
+  display: block;
+  flex: 0 0 25px;
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+}
+.cardTitle {
+  font-size: 1.03rem;
+  line-height: 1.28;
+  letter-spacing: -.018em;
+}
+.cardPackaging, .cardValidity { font-size: .78rem; line-height: 1.45; }
+.cardValidity { color: #43536b; }
+.cardPromo {
+  padding: 5px 10px;
+  background: color-mix(in srgb, var(--retailer-color, #64748b) 11%, white);
+  color: #293549;
+}
+.cardPriceBlock {
+  gap: 6px;
+  padding: 12px 13px;
+  margin-top: 4px;
+  border: 1px solid color-mix(in srgb, var(--retailer-color, #64748b) 18%, white);
+  border-radius: 15px;
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--retailer-color, #64748b) 11%, white),
+    white 90%);
+}
+.cardPriceEyebrow {
+  display: inline-block;
+  width: fit-content;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: #e72343;
+  color: white;
+  font-size: .69rem;
+  font-weight: 850;
+}
+.cardPrice { font-size: 1.62rem; font-weight: 950; color: #d92342; letter-spacing: -.03em; }
+.cardReferencePrice, .cardUnitPrice, .cardLoyaltyPrice { font-size: .76rem; }
+.cardSavings {
+  width: fit-content;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: #e3fae9;
+  color: #146633;
+  font-size: .8rem;
+  font-weight: 850;
+}
+.cardRecommendation { font-size: .76rem; line-height: 1.45; }
+.cardDetailCta {
+  min-height: 43px;
+  margin-top: auto;
+  border: 1px solid color-mix(in srgb, var(--retailer-color, #64748b) 20%, white);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--retailer-color, #64748b) 11%, white);
+  color: #183047;
+  font-size: .81rem;
+}
+.cardDetailCta:hover {
+  background: color-mix(in srgb, var(--retailer-color, #64748b) 20%, white);
+  border-color: var(--retailer-color, #64748b);
+}
+.cardShoppingAction { padding: 0 16px 16px; }
+@media (max-width: 639px) {
+  .carousel { gap: 12px; padding: 13px 5px 20px; }
+  .card { flex-basis: min(82vw, 284px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card, .cardImage { transition: none; }
+  .card:hover, .card:focus-within, .card:hover .cardImage { transform: none; }
+}
