@@ -170,6 +170,28 @@ describe("HomeCenitoBlocks empty states", () => {
     expect(html).not.toContain('data-sponsored="true"');
   });
 
+  it("shows three different BILLA flyer editions rather than one retailer card", () => {
+    const leaflets = [1, 2, 3].map((n) => ({
+      id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+      retailerId: "billa",
+      retailerName: "BILLA",
+      title: `BILLA katalog ${n}`,
+      validFrom: "2026-09-02",
+      validTo: "2026-09-29",
+      validLabel: "2. 9.–29. 9. 2026",
+      pageCount: n * 2,
+      coverHref: `/api/letaky/${n}/cover`,
+      href: `/letaky/${n}`,
+      sourceUrl: null,
+      mimeKind: "pdf" as const,
+      hasStoredDocument: true,
+    }));
+    const html = renderHomeBlock(createElement(HomeLeafletsBlock, { leaflets }));
+    expect(html).toContain('data-home-leaflets-state="live"');
+    expect(html.match(/class="[^"]*leafletCard[^"]*"/g)).toHaveLength(3);
+    for (const n of [1, 2, 3]) expect(html).toContain(`BILLA katalog ${n}`);
+  });
+
   it("ukáže prázdný stav Akčních letáků, když žádný platný leták není", () => {
     const html = renderHomeBlock(
       createElement(HomeLeafletsBlock, { leaflets: [] }),
