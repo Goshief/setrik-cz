@@ -23,7 +23,7 @@ export function HomeHeroSavingsBadgeLive() {
     <div className={landing.heroSavingsBadge}>
       <span>Potenciální úspora</span>
       <strong>{savings.savingsKc > 0 ? (savings.percent != null ? `−${savings.percent} %` : `${kc.format(savings.savingsKc)} Kč`) : "Podle vašeho seznamu"}</strong>
-      <small>{savings.savingsKc > 0 ? `${kc.format(savings.savingsKc)} Kč u ${savings.discountedEntryCount} doložených akčních položek z ${savings.entryCount} v seznamu` : "Z dostupných nabídek zatím nelze doložit úsporu."}</small>
+      <small>{savings.savingsKc > 0 ? `${kc.format(savings.savingsKc)} Kč u ${savings.discountedEntryCount} doložených akčních položek z ${savings.entryCount} v seznamu` : savings.entryCount === 0 ? "Přidejte nabídky do nákupního seznamu" : "Z dostupných nabídek zatím nelze doložit úsporu."}</small>
       <Link href="/jak-pocitame-usporu">Jak počítáme úsporu →</Link>
     </div>
   );
