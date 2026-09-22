@@ -75,7 +75,7 @@ class TestElement extends TestNode {
   namespaceURI = "http://www.w3.org/1999/xhtml";
   // React uses CSSStyleDeclaration.setProperty for custom CSS properties.
   // The lightweight test DOM must implement it for --retailer-color.
-  style: Record<string, string> & {
+  style: Record<string, unknown> & {
     setProperty: (name: string, value: string) => void;
     removeProperty: (name: string) => string;
   } = {
@@ -83,7 +83,7 @@ class TestElement extends TestNode {
       this[name] = String(value);
     },
     removeProperty(name: string) {
-      const previous = this[name] ?? "";
+      const previous = String(this[name] ?? "");
       delete this[name];
       return previous;
     },
