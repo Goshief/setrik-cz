@@ -23,7 +23,7 @@ function validOrigin(value) {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return null;
-    return url.href.replace(/\\/+$/, "") + "/";
+    return url.href.replace(/\/+$/, "") + "/";
   } catch { return null; }
 }
 const origin = validOrigin(base);
@@ -40,13 +40,13 @@ function pragueToday() {
 function catalogueTitle(sourceUrl, fallback) {
   try {
     const disposition = new URL(sourceUrl).searchParams.get("response-content-disposition") ?? "";
-    const match = disposition.match(/filename\\*?=(?:UTF-8''|["'])?([^;"']+)/i);
+    const match = disposition.match(/filename\*?=(?:UTF-8''|["'])?([^;"']+)/i);
     if (!match) return fallback;
     let name = match[1];
     for (let index = 0; index < 2; index++) {
       try { name = decodeURIComponent(name); } catch { break; }
     }
-    name = name.replace(/\\.pdf$/i, "").trim();
+    name = name.replace(/\.pdf$/i, "").trim();
     return name && name.length <= 180 ? name : fallback;
   } catch { return fallback; }
 }
