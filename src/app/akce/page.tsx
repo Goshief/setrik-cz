@@ -3,7 +3,7 @@ import {
   DEFAULT_AKCE_FILTERS,
   buildAkceProductCards,
 } from "@/lib/akceOffersPage";
-import { loadLeafletAkceOffersPage } from "@/lib/akceLeafletOnly";
+import { loadDemoAkceOffersPage } from "@/lib/akceLeafletOnly";
 import { AkceCatalogLive } from "./AkceCatalogLive";
 import styles from "./page.module.css";
 
@@ -18,7 +18,7 @@ export const dynamic = "force-static";
 export const metadata: Metadata = {
   title: { absolute: "Aktivní akce a nabídky | Šetřík" },
   description:
-    "Přehled aktivních veřejných letákových nabídek s vyhledáváním, filtry a bezpečným cenovým srovnáním.",
+    "Testovací katalog nabídek Šetříku s vyhledáváním a filtry. Ceny nejsou ověřenými akcemi obchodů.",
   alternates: { canonical: "/akce" },
   openGraph: {
     type: "website",
@@ -26,23 +26,23 @@ export const metadata: Metadata = {
     url: "/akce",
     title: "Aktivní akce a nabídky | Šetřík",
     description:
-      "Přehled aktivních veřejných letákových nabídek s vyhledáváním a filtry.",
+      "Testovací katalog Šetříku s vyhledáváním a filtry.",
   },
 };
 
 export default async function AkcePage() {
-  let initialResult: Awaited<ReturnType<typeof loadLeafletAkceOffersPage>> | null =
+  let initialResult: Awaited<ReturnType<typeof loadDemoAkceOffersPage>> | null =
     null;
   try {
-    initialResult = await loadLeafletAkceOffersPage(DEFAULT_AKCE_FILTERS);
+    initialResult = await loadDemoAkceOffersPage(DEFAULT_AKCE_FILTERS);
   } catch (error) {
-    console.error("[akce] active leaflet offers load failed", error);
+    console.error("[akce] demo offers load failed", error);
   }
 
   return (
     <div className={styles.page}>
       <header className={styles.hero}>
-        <p className={styles.eyebrow}>LETÁKOVÁ AKCE</p>
+        <p className={styles.eyebrow}>TESTOVACÍ KATALOG</p>
         <h1>Všechny aktivní nabídky</h1>
         <p>
           Vyhledávejte a filtrujte pouze nabídky doložené aktuálním letákem.
