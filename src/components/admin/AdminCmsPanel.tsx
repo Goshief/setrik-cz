@@ -34,6 +34,7 @@ type Props = {
   initialContentEntries: ResolvedContentEntry[];
   contentUnavailable?: boolean;
   contentLoadError?: string | null;
+  editorUnavailable?: boolean;
   editorData: AdminEditorData;
   dashboard: AdminCmsDashboard;
 };
@@ -464,6 +465,7 @@ export function AdminCmsPanel({
   initialContentEntries,
   contentUnavailable = false,
   contentLoadError = null,
+  editorUnavailable = false,
   editorData,
   dashboard,
 }: Props) {
@@ -525,6 +527,13 @@ export function AdminCmsPanel({
             </span>
           </div>
         </header>
+
+        {editorUnavailable ? (
+          <section className={styles.alert} role="alert">
+            <strong>Editor nabídek je dočasně nedostupný</strong>
+            <p>Nabídky se nepodařilo načíst. Prázdný editor neznamená prázdnou databázi; dokud se načítání neobnoví, nabídky zde neupravujte.</p>
+          </section>
+        ) : null}
 
         {loadBlocked ? (
           <section className={styles.alert}>
