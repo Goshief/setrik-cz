@@ -7,6 +7,7 @@ import {
   savingsVersusReferenceKc,
 } from "@/lib/shoppingListOfferBestPrice";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
+import { resolveOfferPrice } from "@/domain/offers/priceModel";
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
@@ -36,6 +37,60 @@ export function bestOfferForShoppingEntry(
 export function shelfListPriceKc(offer: OfferRow): number | null {
   const pay = bestPayableOfferKc(offer);
   return pay == null ? null : (referenceBeforeBestPayKc(offer, pay) ?? pay);
+}
+
+/** Úspora z doložené reference vůči platné akční ceně téhož řádku nabídky.
+ * Každou položku násobíme skutečným množstvím. Nepokryté položky se nezapočítají;
+ * číslo proto nikdy nesmí být vydáváno za úsporu celého neověřeného seznamu.
+ * Klubová cena není automaticky zahrnuta bez výslovné volby zákazníka.
+ */
+export function calculateShoppingListSavings(
+  entries: ShoppingListEntry[],
+  offers: OfferRow[],
+  today?: string | Date,
+): {
+  savingsKc: number;
+  percent: number | null;
+  referenceTotalKc: number;
+  paidTotalKc: number;
+  pricedEntryCount: number;
+  discountedEntryCount: number;
+  entryCount: number;
+} {
+  let savingsKc = 0;
+  let referenceTotalKc = 0;
+  let paidTotalKc = 0;
+  let pricedEntryCount = 0;
+  let discountedEntryCount = 0;
+  for (const entry of entries) {
+    const quantity = Number(entry.quantity);
+    if (!Number.isFinite(quantity) || quantity <= 0) continue;
+    const offer = bestOfferForShoppingEntry(entry, offers);
+    if (!offer) continue;
+    const resolved = resolveOfferPrice(offer, "shopping", today);
+    if (!resolved.isPubliclyUsable || resolved.validityState !== "active") continue;
+    const pay = resolved.effectivePrice;
+    if (pay == null) continue;
+    pricedEntryCount++;
+    paidTotalKc += pay * quantity;
+    const reference = resolved.referencePrice;
+    if (reference == null || reference <= pay || resolved.savingsAmount == null) continue;
+    discountedEntryCount++;
+    referenceTotalKc += reference * quantity;
+    savingsKc += resolved.savingsAmount * quantity;
+  }
+  const rounded = round2(savingsKc);
+  return {
+    savingsKc: rounded,
+    percent: referenceTotalKc > 0
+      ? Math.round(rounded / referenceTotalKc * 100)
+      : null,
+    referenceTotalKc: round2(referenceTotalKc),
+    paidTotalKc: round2(paidTotalKc),
+    pricedEntryCount,
+    discountedEntryCount,
+    entryCount: entries.length,
+  };
 }
 
 /**
