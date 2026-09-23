@@ -9,10 +9,13 @@
   "theme_color": "#0f7b2a",
   "lang": "cs-CZ",
   "orientation": "portrait-primary",
-  "categories": ["shopping", "utilities"],
+  "categories": [
+    "shopping",
+    "utilities"
+  ],
   "icons": [
     {
-      "src": "/pwa-icon.svg",
+      "src": "/setrik-pwa-logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
