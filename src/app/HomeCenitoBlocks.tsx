@@ -30,14 +30,9 @@ export function HomeCategoriesBlock({ embedded = false }: { embedded?: boolean }
 }
 
 export function HomeLeafletsBlock({ leaflets, unavailable = false, loading = false }: { leaflets: ActiveLeaflet[]; unavailable?: boolean; loading?: boolean }) {
-  const bestByRetailer = new Map<string, ActiveLeaflet>();
-  for (const leaflet of leaflets) {
-    const current = bestByRetailer.get(leaflet.retailerId);
-    const currentPages = current?.pageCount ?? 0;
-    const candidatePages = leaflet.pageCount ?? 0;
-    if (!current || candidatePages > currentPages) bestByRetailer.set(leaflet.retailerId, leaflet);
-  }
-  const visibleLeaflets = [...bestByRetailer.values()].slice(0, 8);
+  // Multiple editions from the same retailer are different leaflets
+  // (e.g. BILLA Health, Beer, and Alko). Do not silently collapse them.
+  const visibleLeaflets = leaflets.slice(0, 8);
   const state = loading ? "loading" : unavailable ? "unavailable" : visibleLeaflets.length ? "live" : "empty";
   return (
     <section className={styles.section} aria-labelledby="home-leaflets-heading">
@@ -59,7 +54,7 @@ export function HomeLeafletsBlock({ leaflets, unavailable = false, loading = fal
                 />
               ) : <span className={styles.leafletFallback}>{leaflet.retailerName}</span>}
             </div>
-            <div className={styles.leafletBody}><strong>{leaflet.retailerName}</strong><b>{leaflet.validLabel}</b></div>
+            <div className={styles.leafletBody}><strong title={leaflet.title}>{leaflet.title}</strong><b>{leaflet.validLabel}</b></div>
           </Link>
         )) : null}
       </div>

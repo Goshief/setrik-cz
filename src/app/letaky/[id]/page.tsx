@@ -27,7 +27,7 @@ export default async function LeafletDetailPage({ params }: Props) {
   const leaflet = result.leaflets.find((item) => item.id === id);
   if (!leaflet) notFound();
 
-  const viewerHref = leaflet.hasStoredDocument ? leafletFileApiPath(leaflet.id) : leaflet.sourceUrl;
+  const viewerHref = leaflet.fileHref ?? (leaflet.hasStoredDocument ? leafletFileApiPath(leaflet.id) : leaflet.sourceUrl);
 
   return (
     <main style={{ width: "min(1180px, calc(100% - 32px))", margin: "0 auto", padding: "24px 0 56px" }}>

@@ -20,6 +20,7 @@
     "cf:preview": "npm run cf:build && opennextjs-cloudflare preview",
     "cf:deploy": "npm run cf:build && wrangler deploy --keep-vars",
     "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "leaflets:r2:export": "node scripts/export-leaflets-to-r2.mjs",
     "import:sample": "tsx scripts/import-sample.ts",
     "backfill:offers-raw": "tsx scripts/backfill-offers-raw.ts",
     "verify:classify": "tsx scripts/verify-classify-import.ts"
