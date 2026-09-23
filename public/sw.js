@@ -1,5 +1,5 @@
-const CACHE = "setrik-shell-v3";
-const SHELL = ["/manifest.webmanifest", "/pwa-icon.svg"];
+const CACHE = "setrik-shell-v4";
+const SHELL = ["/manifest.webmanifest", "/setrik-pwa-logo.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
