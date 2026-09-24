@@ -32,14 +32,21 @@ export async function GET(_request: Request, { params }: Props) {
       return NextResponse.json({ error: "leaflet_not_current" }, { status: 404 });
     }
 
-    const { data: signed, error: signedError } = await admin.storage
+    const { data: blob, error: downloadError } = await admin.storage
       .from(row.storage_bucket)
-      .createSignedUrl(row.storage_path, 300);
-    if (signedError || !signed?.signedUrl) {
+      .download(row.storage_path);
+    if (downloadError || !blob) {
       return NextResponse.json({ error: "leaflet_file_unavailable" }, { status: 503 });
     }
 
-    return NextResponse.redirect(signed.signedUrl, { status: 302, headers: { "Cache-Control": "no-store" } });
+    return new NextResponse(blob.stream(), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": "inline",
+        "Cache-Control": "private, max-age=300",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
   } catch {
     return NextResponse.json({ error: "leaflet_file_unavailable" }, { status: 503 });
   }
