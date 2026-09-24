@@ -8,10 +8,10 @@ describe("productImages", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
-    delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   });
 
-  it("builds the public RPC endpoint for one offer", () => {
+  it("builds the server RPC endpoint for one offer", () => {
     const url = buildPrimaryProductImageEndpoint("https://example.supabase.co", "42");
     expect(url.pathname).toBe("/rest/v1/rpc/get_primary_product_image_for_offer");
     expect(url.searchParams.get("p_offer_id")).toBe("42");
@@ -19,7 +19,7 @@ describe("productImages", () => {
 
   it("loads a representative image and preserves its role", async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY = "publishable";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-test-placeholder";
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
       ok: true,
       json: async () => [{
@@ -38,7 +38,7 @@ describe("productImages", () => {
 
   it("does not expose malformed or missing image URLs", async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY = "publishable";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-test-placeholder";
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
       ok: true,
       json: async () => [{ image_url: "javascript:alert(1)" }],

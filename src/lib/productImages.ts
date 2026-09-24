@@ -1,5 +1,6 @@
+import { assertSupabaseServiceRoleJwt } from "@/lib/supabaseAdmin";
 import {
-  getSupabaseAnonOrPublishableKeyFromEnv,
+  getSupabaseServiceRoleKeyFromEnv,
   getSupabaseUrlFromEnv,
 } from "@/lib/supabaseEnv";
 
@@ -25,8 +26,9 @@ export async function fetchPrimaryProductImageForOffer(
   offerId: string,
 ): Promise<CanonicalProductImage | null> {
   const supabaseUrl = getSupabaseUrlFromEnv();
-  const publishableKey = getSupabaseAnonOrPublishableKeyFromEnv();
-  if (!supabaseUrl || !publishableKey) return null;
+  const serviceRoleKey = getSupabaseServiceRoleKeyFromEnv();
+  if (!supabaseUrl || !serviceRoleKey) return null;
+  assertSupabaseServiceRoleJwt(serviceRoleKey);
 
   const response = await fetch(
     buildPrimaryProductImageEndpoint(supabaseUrl, offerId),
@@ -34,7 +36,8 @@ export async function fetchPrimaryProductImageForOffer(
       method: "GET",
       headers: {
         accept: "application/json",
-        apikey: publishableKey,
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
       },
       cache: "no-store",
     },
