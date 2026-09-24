@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LeafletCover } from "@/components/LeafletCover";
 import type { OfferRow } from "@/lib/offerDisplay";
 import type { ActiveLeaflet } from "@/lib/activeLeaflet";
 import type { ProductCardData } from "@/components/prehled/types";
@@ -49,15 +50,7 @@ export function HomeLeafletsBlock({ leaflets, unavailable = false, loading = fal
         {state === "live" ? visibleLeaflets.map((leaflet) => (
           <Link key={leaflet.id} href={leaflet.href} className={styles.leafletCard} aria-label={`${leaflet.retailerName}, ${leaflet.validLabel}`}>
             <div className={styles.leafletVisual}>
-              {leaflet.coverHref ? (
-                <img
-                  src={leaflet.coverHref}
-                  alt={`${leaflet.retailerName} – první strana letáku`}
-                  className={styles.leafletImage}
-                  loading="lazy"
-                  decoding="async"
-                />
-              ) : <span className={styles.leafletFallback}>{leaflet.retailerName}</span>}
+              <LeafletCover id={leaflet.id} coverHref={leaflet.coverHref} retailerName={leaflet.retailerName} imageClassName={styles.leafletImage} />
             </div>
             <div className={styles.leafletBody}><strong>{leaflet.retailerName}</strong><b>{leaflet.validLabel}</b></div>
           </Link>
