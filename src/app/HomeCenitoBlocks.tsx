@@ -31,7 +31,12 @@ export function HomeCategoriesBlock({ embedded = false }: { embedded?: boolean }
 }
 
 export function HomeLeafletsBlock({ leaflets, unavailable = false, loading = false }: { leaflets: ActiveLeaflet[]; unavailable?: boolean; loading?: boolean }) {
-  const visibleLeaflets = leaflets.slice(0, 8);
+  // Keep the current BILLA editions visible even when newer documents from
+  // other shops fill the feed. The input already contains only active leaflets.
+  const billaEditions = leaflets.filter((leaflet) => leaflet.retailerId === "billa").slice(0, 3);
+  const pinnedIds = new Set(billaEditions.map((leaflet) => leaflet.id));
+  const visibleLeaflets = [...billaEditions, ...leaflets.filter((leaflet) => !pinnedIds.has(leaflet.id))]
+    .slice(0, 8);
   const state = loading ? "loading" : unavailable ? "unavailable" : visibleLeaflets.length ? "live" : "empty";
   return (
     <section className={styles.section} aria-labelledby="home-leaflets-heading">
@@ -41,11 +46,11 @@ export function HomeLeafletsBlock({ leaflets, unavailable = false, loading = fal
       </div>
       <div className={styles.leafletGrid} data-home-leaflets-state={state}>
         {state === "live" ? visibleLeaflets.map((leaflet) => (
-          <Link key={leaflet.id} href={leaflet.href} className={styles.leafletCard} aria-label={`${leaflet.retailerName}, ${leaflet.validLabel}`}>
+          <Link key={leaflet.id} href={leaflet.href} className={styles.leafletCard} aria-label={`${leaflet.title}, ${leaflet.validLabel}`}>
             <div className={styles.leafletVisual}>
               <LeafletCover id={leaflet.id} coverHref={leaflet.coverHref} retailerName={leaflet.retailerName} imageClassName={styles.leafletImage} />
             </div>
-            <div className={styles.leafletBody}><strong>{leaflet.retailerName}</strong><b>{leaflet.validLabel}</b></div>
+            <div className={styles.leafletBody}><strong title={leaflet.title}>{leaflet.title}</strong><b>{leaflet.validLabel}</b></div>
           </Link>
         )) : null}
       </div>
