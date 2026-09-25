@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { unstable_cache, revalidateTag } from "next/cache";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import {
   CONTENT_DEFINITIONS,
@@ -70,45 +71,38 @@ type ContentStoreSnapshot = {
   errorMessage: string | null;
 };
 
-const readContentEntries = cache(async (keys: string[]): Promise<ContentStoreSnapshot> => {
-  const requested = [...new Set(keys.filter(Boolean))];
-  if (requested.length === 0) {
-    return { map: new Map(), unavailable: false, errorMessage: null };
-  }
-
-  try {
-    const supabase = getSupabaseAdmin();
-    const { data, error } = await supabase
+// Share unchanged CMS reads across requests. Only successful reads are cached.
+const getCachedContentRows = unstable_cache(
+  async (requested: string[]): Promise<ContentEntryRecord[]> => {
+    const { data, error } = await getSupabaseAdmin()
       .from("content_entries")
       .select(
         "content_key, default_value, draft_value, admin_override_value, approved_value, seo_title, seo_description, seo_keywords, search_keywords, updated_at, published_at",
       )
       .in("content_key", requested);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as ContentEntryRecord[];
+  },
+  ["setrik-cms-content-v1"],
+  { tags: ["setrik-cms-content"], revalidate: 300 },
+);
 
-    if (error) {
-      console.warn("[content] load failed:", error.message);
-      return {
-        map: new Map(),
-        unavailable: true,
-        errorMessage: error.message,
-      };
-    }
-
+const readContentEntries = cache(async (keys: string[]): Promise<ContentStoreSnapshot> => {
+  const requested = [...new Set(keys.filter(Boolean))].sort();
+  if (requested.length === 0) {
+    return { map: new Map(), unavailable: false, errorMessage: null };
+  }
+  try {
+    const rows = await getCachedContentRows(requested);
     return {
-      map: new Map(
-        ((data ?? []) as ContentEntryRecord[]).map((row) => [row.content_key, row]),
-      ),
+      map: new Map(rows.map((row) => [row.content_key, row])),
       unavailable: false,
       errorMessage: null,
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Supabase unavailable";
     console.warn("[content] Supabase unavailable:", error);
-    return {
-      map: new Map(),
-      unavailable: true,
-      errorMessage: message,
-    };
+    return { map: new Map(), unavailable: true, errorMessage: message };
   }
 });
 
@@ -302,6 +296,9 @@ export async function upsertContentEntry(params: {
     throw new Error(`content_entries upsert failed: ${error.message}`);
   }
 
+  // Publishing, drafts and overrides must not keep serving the previous CMS snapshot.
+  revalidateTag("setrik-cms-content", { expire: 0 });
+
   const previousValue =
     params.action === "draft"
       ? existing.draftValue
@@ -371,6 +368,8 @@ export async function setContentSeo(params: {
   if (error) {
     throw new Error(`content_entries seo upsert failed: ${error.message}`);
   }
+
+  revalidateTag("setrik-cms-content", { expire: 0 });
 
   const auditInsert = await supabase.from("content_entry_audit").insert({
     content_key: params.contentKey,
