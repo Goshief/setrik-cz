@@ -1,0 +1,32 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
+
+describe("leaflet PDF preview and reader", () => {
+  it("keeps the homepage cover as page one and links to the full leaflet", () => {
+    const cover = read("src/components/LeafletCover.tsx");
+    const home = read("src/app/HomeCenitoBlocks.tsx");
+    expect(cover).toContain("leafletFileApiPath(id)");
+    expect(cover).toContain("#page=1&toolbar=0");
+    expect(home).toContain("href={leaflet.href}");
+    expect(home).toContain("<LeafletCover");
+  });
+
+  it("streams the official current PDF inline when the stored file is gone", () => {
+    const file = read("src/app/api/letaky/[id]/file/route.ts");
+    expect(file).toContain('PDF_SOURCE_HOSTS');
+    expect(file).toContain('"view.publitas.com"');
+    expect(file).toContain('allowedPdfSource(row.source_url)');
+    expect(file).toContain('officialPdfResponse(source, request)');
+    expect(file).toContain('"Content-Disposition": "inline; filename=\\"letak.pdf\\""');
+    expect(file).toContain('today < row.valid_from || today > row.valid_to');
+  });
+
+  it("lets readers browse the PDF on the leaflet detail page", () => {
+    const detail = read("src/app/letaky/[id]/page.tsx");
+    expect(detail).toContain('src={`${viewerHref}#page=1&view=FitH`}');
+    expect(detail).toContain("otevři PDF samostatně");
+  });
+});
