@@ -90,8 +90,9 @@ function toPromoBadgeEventRow(event: PromoBadgeEventInput) {
 }
 
 export async function recordPromoBadgeEvent(event: PromoBadgeEventInput): Promise<void> {
-  // Badge analytics are nonessential telemetry. Do not write on public request paths
-  // while the production DB is IO constrained. Explicitly opt in only after recovery.
+  // A homepage render must never persist badge_generated telemetry, even with opt-in.
+  // Real render/click analytics retain the existing opt-in behavior.
+  if (event.eventType === "badge_generated") return;
   if (process.env.SUPABASE_SHED_PROMO_BADGE_WRITES !== "0") return;
   const supabase = getSupabaseAdmin();
   const row = toPromoBadgeEventRow(event);
@@ -102,10 +103,12 @@ export async function recordPromoBadgeEvent(event: PromoBadgeEventInput): Promis
 }
 
 export async function recordPromoBadgeEvents(events: PromoBadgeEventInput[]): Promise<void> {
-  if (events.length === 0) return;
+  // Never store one row per offer on each homepage request.
+  const trackableEvents = events.filter((event) => event.eventType !== "badge_generated");
+  if (trackableEvents.length === 0) return;
   if (process.env.SUPABASE_SHED_PROMO_BADGE_WRITES !== "0") return;
   const supabase = getSupabaseAdmin();
-  const rows = events.map(toPromoBadgeEventRow);
+  const rows = trackableEvents.map(toPromoBadgeEventRow);
   const { error } = await supabase.from("promo_badge_events").insert(rows);
   if (error) {
     handlePromoBadgeEventInsertError(error, "bulk insert");
