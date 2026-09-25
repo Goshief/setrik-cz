@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const loadLeafletAkceOffersPage = vi.fn();
+const loadDemoAkceOffersPage = vi.fn();
 
 vi.mock("@/lib/akceLeafletOnly", () => ({
-  loadLeafletAkceOffersPage: (...args: unknown[]) =>
-    loadLeafletAkceOffersPage(...args),
+  loadDemoAkceOffersPage: (...args: unknown[]) =>
+    loadDemoAkceOffersPage(...args),
 }));
 
 vi.mock("@/lib/mapOfferToProductCard", () => ({
@@ -18,11 +18,11 @@ vi.mock("@/lib/mapOfferToProductCard", () => ({
 
 describe("GET /api/akce/offers", () => {
   beforeEach(() => {
-    loadLeafletAkceOffersPage.mockReset();
+    loadDemoAkceOffersPage.mockReset();
   });
 
   it("returns the paginated leaflet-only catalog for a client refresh", async () => {
-    loadLeafletAkceOffersPage.mockResolvedValue({
+    loadDemoAkceOffersPage.mockResolvedValue({
       offers: [{ id: "42", extracted_name: "Máslo", source_type: "leaflet", import_id: 998, review_reason: "audit" }],
       total: 1,
       page: 1,
@@ -40,7 +40,7 @@ describe("GET /api/akce/offers", () => {
     );
     const body = await response.json();
 
-    expect(loadLeafletAkceOffersPage).toHaveBeenCalledWith(
+    expect(loadDemoAkceOffersPage).toHaveBeenCalledWith(
       expect.objectContaining({ store: "lidl", page: 1 }),
     );
     expect(response.status).toBe(200);
@@ -58,11 +58,11 @@ describe("GET /api/akce/offers", () => {
     const response = await GET(new Request("https://setrik.cz/api/akce/offers?page=999"));
     expect(response.status).toBe(416);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(loadLeafletAkceOffersPage).not.toHaveBeenCalled();
+    expect(loadDemoAkceOffersPage).not.toHaveBeenCalled();
   });
 
   it("bounds result rows to 24 even if the loader regresses", async () => {
-    loadLeafletAkceOffersPage.mockResolvedValue({
+    loadDemoAkceOffersPage.mockResolvedValue({
       offers: Array.from({ length: 100 }, (_, i) => ({ id: String(i + 1), source_type: "leaflet", import_id: 21 })),
       total: 100, page: 1, totalPages: 5, pageSize: 24,
       dataAsOfYmd: "2026-09-21", statusDateYmd: "2026-09-21",
@@ -76,7 +76,7 @@ describe("GET /api/akce/offers", () => {
   });
 
   it("does not cache an outage as a valid empty catalog", async () => {
-    loadLeafletAkceOffersPage.mockRejectedValue(new Error("akce timeout"));
+    loadDemoAkceOffersPage.mockRejectedValue(new Error("akce timeout"));
 
     const { GET } = await import("./route");
     const response = await GET(new Request("https://setrik.cz/api/akce/offers"));

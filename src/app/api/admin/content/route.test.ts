@@ -22,6 +22,8 @@ vi.mock("@/lib/content", async () => {
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+  unstable_cache: (callback: (...args: unknown[]) => unknown) => callback,
 }));
 
 describe("/api/admin/content", () => {
