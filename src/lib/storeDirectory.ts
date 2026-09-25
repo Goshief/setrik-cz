@@ -33,7 +33,8 @@ async function fetchPublicStoreBranches(
   try {
     const response = await fetch(endpoint, {
       headers: { accept: "application/json", apikey: publishableKey },
-      cache: "no-store",
+      // Branch inventory changes infrequently; cache per URL (including retailer/id).
+      next: { revalidate: 3600 },
       signal: controller.signal,
     });
     if (!response.ok) {
