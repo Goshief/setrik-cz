@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getDatedRecoveryLeaflets } from "@/lib/leafletsDatedRecovery";
 import { ACTIVE_LEAFLET_READ_LIMIT, resolveActiveLeaflets, type ActiveLeaflet } from "@/lib/activeLeaflet";
 import { todayYmdInPrague } from "@/lib/pragueDate";
-import { createPublicSupabaseClient } from "@/lib/supabase/public";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 export type ActiveLeafletsLoadResult = { leaflets: ActiveLeaflet[]; unavailable: boolean };
 
@@ -19,12 +19,12 @@ export async function loadActiveLeaflets(options: { limit?: number; todayYmd?: s
     return { leaflets, unavailable: leaflets.length === 0 };
   };
   let client: SupabaseClient;
-  try { client = options.client ?? createPublicSupabaseClient(); }
+  try { client = options.client ?? getSupabaseAdmin(); }
   catch { return recovery(); }
 
   try {
     const { data, error } = await client.rpc("get_active_leaflet_documents");
-    if (!error && Array.isArray(data)) {
+    if (!error && Array.isArray(data) && (data.length > 0 || options.client)) {
       return { leaflets: resolveActiveLeaflets(data, todayYmd, limit), unavailable: false };
     }
   } catch {}
@@ -44,7 +44,7 @@ export async function loadActiveLeaflets(options: { limit?: number; todayYmd?: s
       .order("created_at", { ascending: false })
       .limit(ACTIVE_LEAFLET_READ_LIMIT);
 
-    if (error || !Array.isArray(data)) return recovery();
+    if (error || !Array.isArray(data) || data.length === 0) return recovery();
     const normalized = data.map((row) => ({ ...row, has_stored_document: true }));
     return { leaflets: resolveActiveLeaflets(normalized, todayYmd, limit), unavailable: false };
   } catch {
