@@ -30,11 +30,17 @@ function stoppedProjectResponse(): Response {
  * Writes are never short-circuited here: they still get the bounded timeout so
  * callers can decide whether and how to retry them safely.
  */
-export function createResilientFetch(timeoutMs = 25_000): typeof fetch {
+export function createResilientFetch(
+  timeoutMs = 25_000,
+  options: { circuitUnauthorizedReads?: boolean } = {},
+): typeof fetch {
   const FAILURE_THRESHOLD = 1;
   const CIRCUIT_COOLDOWN_MS = 60_000;
   let consecutiveReadFailures = 0;
   let circuitOpenUntil = 0;
+  // Only the server service-role client enables this. A repeated 401/403 cannot
+  // recover within one render, and each attempt creates gateway and DB logs.
+  const unauthorizedReadUntil = new Map<string, number>();
 
   return async (input, init) => {
     if (isStoppedSupabaseUrl(requestUrl(input))) {
@@ -43,6 +49,15 @@ export function createResilientFetch(timeoutMs = 25_000): typeof fetch {
 
     const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
     const isRead = method === "GET" || method === "HEAD";
+    const readPath = options.circuitUnauthorizedReads && isRead
+      ? new URL(requestUrl(input)).pathname
+      : null;
+    if (readPath && Date.now() < (unauthorizedReadUntil.get(readPath) ?? 0)) {
+      return new Response(
+        JSON.stringify({ message: "Supabase authorization circuit open", code: "SUPABASE_AUTH_CIRCUIT_OPEN" }),
+        { status: 401, headers: { "content-type": "application/json; charset=utf-8", "retry-after": "60" } },
+      );
+    }
 
     if (isRead && Date.now() < circuitOpenUntil) {
       return new Response(
@@ -79,6 +94,14 @@ export function createResilientFetch(timeoutMs = 25_000): typeof fetch {
         ...init,
         signal: controller.signal,
       });
+
+      if (readPath) {
+        if (response.status === 401 || response.status === 403) {
+          unauthorizedReadUntil.set(readPath, Date.now() + CIRCUIT_COOLDOWN_MS);
+        } else {
+          unauthorizedReadUntil.delete(readPath);
+        }
+      }
 
       if (isRead) {
         if (response.status >= 500) {
