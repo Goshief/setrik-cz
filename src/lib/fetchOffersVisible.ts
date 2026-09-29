@@ -262,7 +262,6 @@ export async function fetchOffersForHome(
 
     for (let j = 0; j < searchModes.length; j++) {
       const searchColumns = searchModes[j]!;
-      console.info("[setrik-products] query start source=offers_visible");
       const { data, error } = await buildOffersQuery(
         OFFERS_VISIBLE_SELECT,
         orders,
@@ -282,11 +281,6 @@ export async function fetchOffersForHome(
 
       if (!error) {
         const rows = normalizeOfferRows(data);
-        const first = rows[0];
-        console.info(`[setrik-products] rows_loaded=${rows.length} source=offers_visible`);
-        console.info(
-          `[setrik-products] first_row_keys=${first ? Object.keys(first).join(",") : ""}`,
-        );
         if (
           (sort === "price_asc" || sort === "price_desc") &&
           c > 0
