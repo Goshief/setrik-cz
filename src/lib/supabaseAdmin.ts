@@ -108,7 +108,7 @@ export function getSupabaseAdmin(): SupabaseClient {
   assertSupabaseServiceRoleJwt(serviceRoleKey);
 
   if (!adminClient) {
-    const resilientFetch = createResilientFetch(adminFetchTimeoutMs());
+    const resilientFetch = createResilientFetch(adminFetchTimeoutMs(), { circuitUnauthorizedReads: true });
     adminClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: {
         autoRefreshToken: false,
