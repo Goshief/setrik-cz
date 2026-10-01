@@ -1,4 +1,4 @@
-import type { HomepageRankAudit, RankedHomepageOffer } from "@/lib/homepageRelevance";
+import type { RankedHomepageOffer } from "@/lib/homepageRelevance";
 
 export type SponsoredIntegrityDecision = "approved" | "downgraded" | "blocked";
 

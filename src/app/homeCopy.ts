@@ -273,7 +273,7 @@ export const NABIDKA_DETAIL_PAGE = {
   esterkaSaysTitle: "Esterka říká:",
   premiumCardTitle: "Esterka",
   premiumQuoteTemplate: (underKc: string) =>
-    `„Tenhle typ nabídky se v datech opakuje. Kupuj orientačně pod ${underKc}.“`,
+    `„Tenhle typ nabídky se v datech opakuje. Orientační hranice v datech je pod ${underKc}.“`,
   premiumQuoteFallback:
     "„V datech se podobné nabídky vracejí — hlubší časování a kontext v Premium.“",
   premiumCta: "Odemknout doporučení Esterky",

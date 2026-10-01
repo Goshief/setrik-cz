@@ -108,7 +108,7 @@ export function useBeans() {
       setLoading(false);
       setHydrated(true);
     }
-  }, [session?.user?.id]);
+  }, [session?.user]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -131,7 +131,7 @@ export function useBeans() {
     }
 
     void loadRemote();
-  }, [authLoading, session?.user?.id, loadRemote]);
+  }, [authLoading, session?.user, loadRemote]);
 
   const reloadLocalSnapshot = useCallback(() => {
     const raw = loadBeansGameState();
@@ -155,7 +155,7 @@ export function useBeans() {
     };
     window.addEventListener(BEANS_REFRESH_EVENT, onRefresh);
     return () => window.removeEventListener(BEANS_REFRESH_EVENT, onRefresh);
-  }, [loadRemote, session?.user?.id, reloadLocalSnapshot]);
+  }, [loadRemote, session?.user, reloadLocalSnapshot]);
 
   const todayYmd = useMemo(() => todayUtcYmd(), []);
 

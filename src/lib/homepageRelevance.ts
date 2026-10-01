@@ -345,7 +345,6 @@ export function rankHomepageOffers(
       presentation.manualRank != null
         ? Math.max(0, 18 - Math.min(18, presentation.manualRank))
         : 0;
-    const priceTotalMetadata = offer.editorial_source_metadata?.price_total;
     const urgency = resolvePromotionExpiry(offer, { todayYmd });
     const anomaly = detectPriceAnomaly(offer);
     const invariant = evaluateOfferInvariants(offer, {

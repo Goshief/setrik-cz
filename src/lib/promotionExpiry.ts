@@ -60,15 +60,6 @@ function boolValue(value: unknown): boolean {
   return false;
 }
 
-function numberValue(value: unknown, fallback: number): number {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim()) {
-    const parsed = Number(value.trim().replace(",", "."));
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return fallback;
-}
-
 function isValidYmd(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00Z`);

@@ -55,15 +55,6 @@ function toTokenSet(value: string): Set<string> {
   return new Set(tokenize(value));
 }
 
-function daysUntil(targetYmd: string, todayYmd: string): number | null {
-  const target = new Date(`${targetYmd}T00:00:00Z`);
-  const today = new Date(`${todayYmd}T00:00:00Z`);
-  if (Number.isNaN(target.getTime()) || Number.isNaN(today.getTime())) {
-    return null;
-  }
-  return Math.round((target.getTime() - today.getTime()) / 86400000);
-}
-
 function cartQueryMatchScore(query: string, haystackTokens: Set<string>): number {
   const queryTokens = tokenize(query);
   if (queryTokens.length === 0) return 0;

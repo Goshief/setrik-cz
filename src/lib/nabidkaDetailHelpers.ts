@@ -25,7 +25,7 @@ export function buildEsterkaSaysBullets(
   const best = bestPayableOfferKc(offer);
   if (best != null && best > 0) {
     const rounded = Math.ceil(best);
-    out.push(`Kupuj pod ${rounded} Kč — orientační hranice z dostupných dat.`);
+    out.push(`Orientační cenová hladina v datech pod ${rounded} Kč.`);
   }
   if (card.oftenDiscounted) {
     out.push("Tahle sleva se v podobných akcích opakuje.");

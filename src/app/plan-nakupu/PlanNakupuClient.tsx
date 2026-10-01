@@ -140,13 +140,7 @@ export function PlanNakupuClient({ offers }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [
-    location?.city,
-    location?.postcode,
-    location?.latitude,
-    location?.longitude,
-    location?.radiusKm,
-  ]);
+  }, [location]);
 
   const activeBranchFilter =
     branchFilter?.key === currentLocationKey ? branchFilter : null;
@@ -300,7 +294,7 @@ export function PlanNakupuClient({ offers }: Props) {
             aria-labelledby="esterka-title"
           >
             <div>
-              <p className={styles.esterkaLabel}>Esterka doporučuje</p>
+              <p className={styles.esterkaLabel}>Přehled Esterky</p>
               <h2 id="esterka-title">
                 Rozhodnutí podle vypočtených variant
               </h2>

@@ -74,7 +74,7 @@ export function useWatchlist() {
     return () => {
       cancelled = true;
     };
-  }, [session?.user?.id, authLoading]);
+  }, [session?.user, authLoading]);
 
   const toggle = useCallback(
     (id: string) => {

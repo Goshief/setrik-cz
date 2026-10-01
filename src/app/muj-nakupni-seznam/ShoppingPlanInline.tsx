@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useShoppingList } from "@/hooks/useShoppingList";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { PlanNakupuClient } from "@/app/plan-nakupu/PlanNakupuClient";
@@ -11,7 +11,7 @@ export function ShoppingPlanInline() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function loadPlan() {
+  const loadPlan = useCallback(async () => {
     if (loading || offers) return;
     setLoading(true);
     setError(null);
@@ -28,12 +28,12 @@ export function ShoppingPlanInline() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [loading, offers]);
 
   useEffect(() => {
     if (entries.length === 0) return;
     if (window.location.hash === "#plan-nakupu") void loadPlan();
-  }, [entries.length]);
+  }, [entries.length, loadPlan]);
 
   return (
     <section

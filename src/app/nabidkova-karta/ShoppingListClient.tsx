@@ -38,7 +38,6 @@ import {
 import { bestPayableOfferKc } from "@/lib/shoppingListOfferBestPrice";
 import styles from "./ShoppingListClient.module.css";
 import {
-  encodeSharedShoppingList,
   shoppingListCsv,
 } from "@/lib/shoppingListExchange";
 import { todayYmdInPrague } from "@/lib/pragueDate";
@@ -232,6 +231,7 @@ export function ShoppingListClient({
     <div className={`${styles.page} ${styles.shoppingPageExact}`} data-testid="shopping-list-exact-shell">
       <header className={styles.exactTopbar} data-testid="shopping-list-topbar">
         <Link href="/" className={styles.exactBrand} aria-label="Šetřík – domů">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className={styles.exactBrandLogo} src="/setrik-logo.svg" alt="" width="44" height="44" />
           <span><strong>Šetřík</strong><small>Chytré nákupy. Větší úspory.</small></span>
         </Link>
@@ -355,7 +355,7 @@ export function ShoppingListClient({
               <article className={styles.mockRecommended}><small>Scénář B — počkat</small><b>Počkat 3–7 dní</b><strong>{formatKc(cartScenarios.bestPayTotal)}</strong><span>Nejvýhodnější</span></article>
               <article><small>Scénář C — rozdělit</small><b>Nakoupit ve 2 obchodech</b><strong>{cartScenarios.splitTotal != null ? formatKc(cartScenarios.splitTotal) : "—"}</strong><span>Kompromis</span></article>
             </div>
-            <div className={styles.mockEsterka}><div><b>Esterka doporučuje</b><p>Porovnejte dnešní nabídky a nejlevnější variantu. Doporučení vychází jen z aktuálně dostupných dat Šetříku.</p></div><Link href="/zrnka">Optimalizovat s Esterkou</Link></div>
+            <div className={styles.mockEsterka}><div><b>Přehled Esterky</b><p>Porovnejte dnešní nabídky a nejlevnější variantu. Doporučení vychází jen z aktuálně dostupných dat Šetříku.</p></div><Link href="/zrnka">Optimalizovat s Esterkou</Link></div>
             <div className={styles.mockPremium}><div><b>Esterka vám ušetří víc na celém nákupu</b><p>Hlídání cen, lepší nabídky a doporučený čas nákupu.</p></div><Link href="/zrnka">Vyzkoušet Premium</Link></div>
           </div>
         </details>
@@ -698,25 +698,6 @@ function aggregateEntryStatus(
   return "not-worth";
 }
 
-function aggregateKpiKind(
-  entries: ShoppingListEntry[],
-  offers: OfferRow[],
-): "wait" | "buy" | "mix" {
-  if (entries.length === 0) return "mix";
-  let w = 0;
-  let b = 0;
-  let n = 0;
-  for (const e of entries) {
-    const st = aggregateEntryStatus(getOffersForShoppingEntry(e, offers));
-    if (st === "wait") w++;
-    else if (st === "buy") b++;
-    else n++;
-  }
-  const max = Math.max(w, b, n);
-  if (w === max && w > 0) return "wait";
-  if (b === max && b > 0) return "buy";
-  return "mix";
-}
 
 function shortStatusLabel(status: ProductCardData["status"]): string {
   switch (status) {
@@ -766,14 +747,4 @@ function unitPriceText(offer: OfferRow): string | null {
   return `${formatKcDetailed(value)} / ${normalizedUnit || "jednotku"}`;
 }
 
-function storeLocalityLine(offer: OfferRow, card: ProductCardData): string {
-  const raw = offer as Record<string, unknown>;
-  const loc =
-    typeof raw.location_label === "string" && raw.location_label.trim() !== ""
-      ? raw.location_label.trim()
-      : null;
-  const store = card.store;
-  if (loc) return `${store} · ${loc}`;
-  return store;
-}
 
