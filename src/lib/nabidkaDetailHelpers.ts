@@ -24,8 +24,8 @@ export function buildEsterkaSaysBullets(
   const out: string[] = [];
   const best = bestPayableOfferKc(offer);
   if (best != null && best > 0) {
-    const rounded = Math.ceil(best);
-    out.push(`Aktuální doložená cena je přibližně ${rounded} Kč.`);
+    const price = best.toLocaleString("cs-CZ", { maximumFractionDigits: 2 });
+    out.push(`Aktuální doložená cena je ${price} Kč.`);
   }
   if (card.oftenDiscounted) {
     out.push("Tahle sleva se v podobných akcích opakuje.");
