@@ -401,7 +401,7 @@ function CompactRow({
   const { emoji, label } = statusEmojiLabel(card.status);
   const statusLine =
     card.status === "wait" && waitDays != null && waitDays > 0
-      ? `${emoji} Počkej ${waitDays} d.`
+      ? `${emoji} Platí za ${waitDays} d.`
       : `${emoji} ${label}`;
 
   const mainLine =
@@ -498,3 +498,4 @@ function NegativeCard({
     </article>
   );
 }
+

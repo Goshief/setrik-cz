@@ -25,20 +25,20 @@ export function buildEsterkaSaysBullets(
   const best = bestPayableOfferKc(offer);
   if (best != null && best > 0) {
     const rounded = Math.ceil(best);
-    out.push(`Orientační cenová hladina v datech pod ${rounded} Kč.`);
+    out.push(`Aktuální doložená cena je přibližně ${rounded} Kč.`);
   }
   if (card.oftenDiscounted) {
     out.push("Tahle sleva se v podobných akcích opakuje.");
   }
   switch (card.status) {
     case "wait":
-      out.push("Dnes se nevyplatí spěchat.");
+      out.push("V datech je nabídka označená pro porovnání s dalšími možnostmi.");
       break;
     case "buy":
-      out.push("Dnes může dávat smysl řešit aktuální leták.");
+      out.push("Nabídka má v datech aktuální akční cenu.");
       break;
     default:
-      out.push("Srovnej podobné nabídky v přehledu.");
+      out.push("Podobné nabídky jsou dostupné v přehledu.");
   }
   return out.slice(0, 3);
 }
@@ -103,3 +103,4 @@ export function premiumQuoteForOffer(offer: OfferRow): string {
   }
   return NABIDKA_DETAIL_PAGE.premiumQuoteTemplate(hint);
 }
+

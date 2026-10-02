@@ -19,6 +19,7 @@ import {
   selectStoreBranchesForPreferences,
   type StoreBranchRow,
   type StoreBranchSelection,
+  type BranchFilterPreferences,
 } from "@/lib/storeBranches";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import styles from "./plan-nakupu.module.css";
@@ -67,7 +68,7 @@ function recommendationText(variant: ShoppingPlanVariant | undefined) {
   return `Podle doložených cen vychází nejlépe „${variant.title}“ za ${formatKc(variant.totalKc)}${stores}. Varianta pokrývá celý seznam.`;
 }
 
-function locationKey(location: LocationPreferencesValue | null): string {
+function locationKey(location: BranchFilterPreferences | null): string {
   if (!location) return "unset";
   return [
     location.city.trim(),
@@ -95,11 +96,22 @@ export function PlanNakupuClient({ offers }: Props) {
   }, []);
 
   const currentLocationKey = locationKey(location);
+  const city = location?.city;
+  const postcode = location?.postcode;
+  const latitude = location?.latitude;
+  const longitude = location?.longitude;
+  const radiusKm = location?.radiusKm;
+  const branchPreferences = useMemo<BranchFilterPreferences | null>(
+    () => city == null || postcode == null || radiusKm == null
+      ? null
+      : { city, postcode, latitude: latitude ?? null, longitude: longitude ?? null, radiusKm },
+    [city, postcode, latitude, longitude, radiusKm],
+  );
 
   useEffect(() => {
-    if (!location || !hasConfiguredLocation(location)) return;
+    if (!branchPreferences || !hasConfiguredLocation(branchPreferences)) return;
     let cancelled = false;
-    const requestedKey = locationKey(location);
+    const requestedKey = locationKey(branchPreferences);
 
     void (async () => {
       try {
@@ -115,7 +127,7 @@ export function PlanNakupuClient({ offers }: Props) {
 
         const selection = selectStoreBranchesForPreferences(
           (data ?? []) as StoreBranchRow[],
-          location,
+          branchPreferences,
         );
         setBranchFilter({
           ...selection,
@@ -140,7 +152,7 @@ export function PlanNakupuClient({ offers }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [location]);
+  }, [branchPreferences]);
 
   const activeBranchFilter =
     branchFilter?.key === currentLocationKey ? branchFilter : null;
@@ -526,3 +538,4 @@ function variantTiming(variant: ShoppingPlanVariant): string | null {
     .sort();
   return starts[0] ? `od ${formatDateCs(starts[0])}` : null;
 }
+

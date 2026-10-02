@@ -110,11 +110,12 @@ describe("Domovská stránka — bod 2 (marketing + právo)", () => {
 
   describe("3.E Esterka na stránce hledání (copy)", () => {
     it("horní pás + vložka mezi kartami — texty a odkaz na přehled", () => {
-      expect(HLEDANI_ESTERKA.topTitle).toMatch(/Esterka/i);
-      expect(HLEDANI_ESTERKA.topQuote.toLowerCase()).toContain("položk");
-      expect(HLEDANI_ESTERKA.topCta.toLowerCase()).toContain("doporuč");
+      expect(HLEDANI_ESTERKA.topTitle).toBe("Přehled Esterky");
+      expect(HLEDANI_ESTERKA.topQuote.toLowerCase()).toContain("aktuálně dostupné nabídky");
+      expect(HLEDANI_ESTERKA.topQuote).not.toMatch(/během.*dní/);
+      expect(HLEDANI_ESTERKA.topCta).toContain("Esterky");
       expect(HLEDANI_ESTERKA.topMicro.toLowerCase()).toContain("orientační");
-      expect(HLEDANI_ESTERKA.betweenQuote.toLowerCase()).toContain("opakuj");
+      expect(HLEDANI_ESTERKA.betweenQuote.toLowerCase()).toContain("aktuálně dostupných letákových dat");
       expect(HLEDANI_ESTERKA.betweenMicro.toLowerCase()).toContain("orientační");
     });
 
@@ -406,3 +407,4 @@ describe("Domovská stránka — bod 2 (marketing + právo)", () => {
     });
   });
 });
+

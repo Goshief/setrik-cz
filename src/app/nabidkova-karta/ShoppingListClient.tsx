@@ -355,7 +355,7 @@ export function ShoppingListClient({
               <article className={styles.mockRecommended}><small>Scénář B — počkat</small><b>Počkat 3–7 dní</b><strong>{formatKc(cartScenarios.bestPayTotal)}</strong><span>Nejvýhodnější</span></article>
               <article><small>Scénář C — rozdělit</small><b>Nakoupit ve 2 obchodech</b><strong>{cartScenarios.splitTotal != null ? formatKc(cartScenarios.splitTotal) : "—"}</strong><span>Kompromis</span></article>
             </div>
-            <div className={styles.mockEsterka}><div><b>Přehled Esterky</b><p>Porovnejte dnešní nabídky a nejlevnější variantu. Doporučení vychází jen z aktuálně dostupných dat Šetříku.</p></div><Link href="/zrnka">Optimalizovat s Esterkou</Link></div>
+            <div className={styles.mockEsterka}><div><b>Přehled Esterky</b><p>Přehled porovnává dnešní nabídky a nejlevnější doloženou variantu podle aktuálně dostupných dat Šetříku.</p></div><Link href="/zrnka">Optimalizovat s Esterkou</Link></div>
             <div className={styles.mockPremium}><div><b>Esterka vám ušetří víc na celém nákupu</b><p>Hlídání cen, lepší nabídky a doporučený čas nákupu.</p></div><Link href="/zrnka">Vyzkoušet Premium</Link></div>
           </div>
         </details>
@@ -746,5 +746,6 @@ function unitPriceText(offer: OfferRow): string | null {
     .trim();
   return `${formatKcDetailed(value)} / ${normalizedUnit || "jednotku"}`;
 }
+
 
 
