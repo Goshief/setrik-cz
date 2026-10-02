@@ -23,12 +23,12 @@ jobs:
       HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD: "1"
       SETRIK_ALLOW_PRODUCTION_DEPLOY: "true"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Load public Supabase config from wrangler
         shell: bash
         run: |
           node -e 'const fs=require("fs"); const j=JSON.parse(fs.readFileSync("wrangler.jsonc","utf8")); console.log("NEXT_PUBLIC_SUPABASE_URL="+j.vars.NEXT_PUBLIC_SUPABASE_URL); console.log("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY="+j.vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY)' >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
