@@ -21,6 +21,11 @@ describe("Esterka factual offer copy", () => {
     expect(premiumQuoteForOffer(offer)).not.toMatch(/opakuje|hranice|Kupuj/);
   });
 
+  it("preserves decimal prices in the factual premium quote", () => {
+    expect(premiumQuoteForOffer({ ...offer, price_total: 25.9 })).toContain("je 25,9 Kč");
+    expect(premiumQuoteForOffer({ ...offer, has_loyalty_card_price: true, price_with_loyalty_card: 19.9 })).toContain("je 19,9 Kč");
+  });
+
   it("uses factual comparison labels for offers", () => {
     expect(NABIDKA_DETAIL_PAGE.badgeWait).toBe("Cena k porovnání");
     expect(NABIDKA_DETAIL_PAGE.badgeBuy).toBe("Aktuální akční cena");

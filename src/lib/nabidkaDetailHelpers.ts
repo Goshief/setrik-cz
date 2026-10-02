@@ -88,10 +88,10 @@ export function premiumUnderKcHint(offer: OfferRow): string {
   const loyalty = parsePrice(offer.price_with_loyalty_card);
   const hasLoyalty = isDbTrue(offer.has_loyalty_card_price);
   if (hasLoyalty && loyalty != null && loyalty > 0) {
-    return `${Math.ceil(loyalty)} Kč`;
+    return `${loyalty.toLocaleString("cs-CZ", { maximumFractionDigits: 2 })} Kč`;
   }
   if (best != null && best > 0) {
-    return `${Math.ceil(best)} Kč`;
+    return `${best.toLocaleString("cs-CZ", { maximumFractionDigits: 2 })} Kč`;
   }
   return "aktuální akční hladinu";
 }
