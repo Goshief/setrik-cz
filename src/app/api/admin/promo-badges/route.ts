@@ -62,6 +62,15 @@ export async function PATCH(request: Request) {
   const supabase = getSupabaseAdmin();
 
   if (action === "set_global" || action === "set_disabled_types") {
+    const current = await supabase
+      .from("ai_promo_badge_policy")
+      .select("ai_enabled, disabled_badge_types")
+      .eq("id", 1)
+      .maybeSingle();
+    if (current.error) {
+      return NextResponse.json({ ok: false, error: current.error.message }, { status: 500 });
+    }
+    const previous = (current.data ?? {}) as { ai_enabled?: boolean | null; disabled_badge_types?: string[] | null };
     const patch: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
       updated_by: guard.user.id,
@@ -84,7 +93,9 @@ export async function PATCH(request: Request) {
       entityType: "promo",
       entityId: "policy",
       action,
-      beforeValue: null,
+      beforeValue: action === "set_global"
+        ? { ai_enabled: previous.ai_enabled !== false }
+        : { disabled_badge_types: Array.isArray(previous.disabled_badge_types) ? previous.disabled_badge_types : [] },
       afterValue: patch,
     });
   }
@@ -94,13 +105,26 @@ export async function PATCH(request: Request) {
     if (!offerId) {
       return NextResponse.json({ ok: false, error: "missing_offer_id" }, { status: 400 });
     }
+    const entityKey = `offer:${offerId}`;
+    const existing = await supabase
+      .from("product_editorial_overrides")
+      .select("admin_override_payload")
+      .eq("entity_key", entityKey)
+      .maybeSingle();
+    if (existing.error) {
+      return NextResponse.json({ ok: false, error: existing.error.message }, { status: 500 });
+    }
+    const previous = existing.data?.admin_override_payload && typeof existing.data.admin_override_payload === "object"
+      ? existing.data.admin_override_payload as Record<string, unknown>
+      : {};
     const { error } = await supabase
       .from("product_editorial_overrides")
       .upsert(
         {
-          entity_key: `offer:${offerId}`,
+          entity_key: entityKey,
           entity_key_type: "offer_id",
           admin_override_payload: {
+            ...previous,
             badge_disabled: Boolean(body.offerDisabled),
           },
           updated_at: new Date().toISOString(),
@@ -117,7 +141,7 @@ export async function PATCH(request: Request) {
       entityType: "promo",
       entityId: offerId,
       action,
-      beforeValue: null,
+      beforeValue: { badge_disabled: previous.badge_disabled === true },
       afterValue: { offerDisabled: Boolean(body.offerDisabled) },
     });
   }

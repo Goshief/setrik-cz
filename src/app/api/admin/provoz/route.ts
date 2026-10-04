@@ -5,9 +5,11 @@ import {
   leafletIssues,
   leafletPublication,
   parseOfferCorrection,
+  parseOfferExtras,
   processingStatusForPublication,
   type LeafletPublication,
 } from "@/lib/adminP0";
+import { parseAdminUserId, parseBranchPatch, promoRestorePatch } from "@/lib/adminCommand";
 import { isLeafletDocumentId } from "@/lib/activeLeaflet";
 import { upsertOfferAdminOverride } from "@/lib/offerAdminOverrides";
 import { upsertProductEditorialOverride } from "@/lib/offerEditorial";
@@ -78,9 +80,30 @@ export async function GET(request: Request) {
       })
     : [];
 
+  const offersResult = await guard.supabase
+    .from("offers_raw")
+    .select("id, store_id, extracted_name, price_total, valid_from, valid_to")
+    .order("id", { ascending: false })
+    .limit(25);
+  const offers = Array.isArray(offersResult.data)
+    ? offersResult.data.flatMap((row) => {
+        const item = asRecord(row);
+        if (!item || item.id == null) return [];
+        return [{
+          id: String(item.id),
+          storeId: typeof item.store_id === "string" ? item.store_id : "",
+          name: typeof item.extracted_name === "string" && item.extracted_name.trim() ? item.extracted_name.trim() : "Bez názvu",
+          price: item.price_total == null ? "" : String(item.price_total),
+          validFrom: dayText(item.valid_from),
+          validTo: dayText(item.valid_to),
+        }];
+      })
+    : [];
+
   return NextResponse.json({
     today,
     leaflets,
+    offers,
     issues: leafletIssues(leaflets, today),
     changes,
   });
@@ -138,6 +161,8 @@ async function correctOffer(guard: Guard, body: Record<string, unknown> | null) 
     validTo: typeof body?.validTo === "string" ? body.validTo : "",
   });
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
+  const extras = parseOfferExtras({ description: body?.description, imageUrl: body?.imageUrl });
+  if (!extras.ok) return NextResponse.json({ error: extras.error }, { status: 400 });
   const entityKey = `offer:${parsed.offerId}`;
   const existing = await guard.supabase
     .from("product_editorial_overrides")
@@ -153,6 +178,8 @@ async function correctOffer(guard: Guard, body: Record<string, unknown> | null) 
     current_price: parsed.price,
     valid_from: parsed.validFrom,
     valid_to: parsed.validTo,
+    ...(extras.description ? { card_hint: extras.description } : {}),
+    ...(extras.imageUrl ? { image_url: extras.imageUrl, alt_text: parsed.title } : {}),
   };
   await upsertProductEditorialOverride({
     entityKey,
@@ -164,7 +191,7 @@ async function correctOffer(guard: Guard, body: Record<string, unknown> | null) 
   await upsertOfferAdminOverride({
     offerId: parsed.offerId,
     entityKey,
-    imageUrl: null,
+    imageUrl: extras.imageUrl,
     title: parsed.title,
     price: parsed.price,
     badge: null,
@@ -186,7 +213,7 @@ async function revertChange(guard: Guard, body: Record<string, unknown> | null) 
   if (!/^[0-9a-f-]{36}$/i.test(changeId)) return NextResponse.json({ error: "Vyber změnu k vrácení." }, { status: 400 });
   const loaded = await guard.supabase
     .from("admin_change_log")
-    .select("id, entity_type, entity_id, before_value, reverted_at")
+    .select("id, entity_type, entity_id, action, before_value, reverted_at")
     .eq("id", changeId)
     .maybeSingle();
   const row = asRecord(loaded.data);
@@ -212,10 +239,94 @@ async function revertChange(guard: Guard, body: Record<string, unknown> | null) 
       payload: before,
       actorEmail: guard.user.email ?? null,
     });
+  } else if (row.entity_type === "branch") {
+    const restored = await restoreBranch(guard, entityId, before);
+    if (restored) return restored;
+  } else if (row.entity_type === "admin") {
+    const restored = await restoreAdmin(guard, entityId, typeof row.action === "string" ? row.action : "");
+    if (restored) return restored;
+  } else if (row.entity_type === "promo") {
+    const restored = await restorePromo(guard, entityId, before);
+    if (restored) return restored;
   } else {
     return NextResponse.json({ error: "Tenhle typ změny ještě nejde vrátit." }, { status: 400 });
   }
   const marked = await guard.supabase.from("admin_change_log").update({ reverted_at: new Date().toISOString() }).eq("id", changeId);
   if (marked.error) return NextResponse.json({ error: "Změna je vrácená, ale záznam se nepodařilo uzavřít." }, { status: 502 });
   return NextResponse.json({ ok: true });
+}
+
+async function restoreBranch(guard: Guard, entityId: string, before: Record<string, unknown>) {
+  const parsed = parseBranchPatch({
+    id: entityId,
+    branchName: before.branch_name,
+    addressLine: before.address_line ?? "",
+    city: before.city,
+    phone: before.phone ?? "",
+    isActive: before.is_active,
+  });
+  if (!parsed.ok) return NextResponse.json({ error: "Předchozí údaje prodejny v záznamu nejsou." }, { status: 400 });
+  const updated = await guard.supabase.from("store_branches").update({
+    branch_name: parsed.patch.branchName,
+    address_line: parsed.patch.addressLine,
+    city: parsed.patch.city,
+    phone: parsed.patch.phone || null,
+    is_active: parsed.patch.isActive,
+    updated_at: new Date().toISOString(),
+  }).eq("id", parsed.patch.id);
+  if (updated.error) return NextResponse.json({ error: "Prodejnu se nepodařilo vrátit." }, { status: 502 });
+  return null;
+}
+
+async function restoreAdmin(guard: Guard, entityId: string, action: string) {
+  const parsed = parseAdminUserId(entityId);
+  if (!parsed.ok) return NextResponse.json({ error: "Účet k vrácení je neplatný." }, { status: 400 });
+  if (action === "grant-admin") {
+    if (parsed.userId === guard.user.id) return NextResponse.json({ error: "Vlastní přístup si tady neodeberete." }, { status: 400 });
+    const existing = await guard.supabase.from("admin_users").select("user_id", { count: "exact", head: true });
+    if (existing.error || (existing.count ?? 0) <= 1) {
+      return NextResponse.json({ error: "Posledního správce nelze odebrat." }, { status: 400 });
+    }
+    const removed = await guard.supabase.from("admin_users").delete().eq("user_id", parsed.userId);
+    if (removed.error) return NextResponse.json({ error: "Přístup správce se nepodařilo vrátit." }, { status: 502 });
+    return null;
+  }
+  if (action === "revoke-admin") {
+    const inserted = await guard.supabase.from("admin_users").upsert({ user_id: parsed.userId }, { onConflict: "user_id" });
+    if (inserted.error) return NextResponse.json({ error: "Přístup správce se nepodařilo vrátit." }, { status: 502 });
+    return null;
+  }
+  return NextResponse.json({ error: "Tenhle typ změny ještě nejde vrátit." }, { status: 400 });
+}
+
+async function restorePromo(guard: Guard, entityId: string, before: Record<string, unknown>) {
+  if (entityId === "policy") {
+    const patch = promoRestorePatch(before);
+    if (!patch) return NextResponse.json({ error: "Předchozí pravidlo odznaku v záznamu není." }, { status: 400 });
+    const updated = await guard.supabase.from("ai_promo_badge_policy").update({
+      ...patch,
+      updated_at: new Date().toISOString(),
+    }).eq("id", 1);
+    if (updated.error) return NextResponse.json({ error: "Odznaky se nepodařilo vrátit." }, { status: 502 });
+    return null;
+  }
+  if (!("badge_disabled" in before)) {
+    return NextResponse.json({ error: "Předchozí odznak nabídky v záznamu není." }, { status: 400 });
+  }
+  const entityKey = `offer:${entityId}`;
+  const existing = await guard.supabase
+    .from("product_editorial_overrides")
+    .select("admin_override_payload")
+    .eq("entity_key", entityKey)
+    .maybeSingle();
+  if (existing.error) return NextResponse.json({ error: "Odznak nabídky se nepodařilo načíst." }, { status: 502 });
+  const current = asRecord(existing.data?.admin_override_payload) ?? {};
+  await upsertProductEditorialOverride({
+    entityKey,
+    entityKeyType: "offer_id",
+    action: "override",
+    payload: { ...current, badge_disabled: before.badge_disabled === true },
+    actorEmail: guard.user.email ?? null,
+  });
+  return null;
 }

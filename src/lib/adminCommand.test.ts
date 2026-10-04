@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseAdminUserId, parseBranchPatch, parseDisabledBadgeTypes, seoGapLabel } from "@/lib/adminCommand";
+import { parseAdminUserId, parseBranchPatch, parseDisabledBadgeTypes, promoRestorePatch, seoGapLabel } from "@/lib/adminCommand";
 
 describe("admin command center", () => {
   it("accepts a store branch correction", () => {
@@ -37,6 +37,11 @@ describe("admin command center", () => {
       "price_based",
       "urgency_based",
     ]);
+  });
+
+  it("restores only the promo fields that were stored", () => {
+    expect(promoRestorePatch({ ai_enabled: false })).toEqual({ ai_enabled: false });
+    expect(promoRestorePatch({})).toBeNull();
   });
 
   it("describes a missing SEO description", () => {
