@@ -64,9 +64,28 @@ function mapModel(
   };
 }
 
+export function emptyAdminEditorData(): AdminEditorData {
+  return {
+    homepageItems: [],
+    realItems: [],
+    debugItems: [],
+    missingImageItems: [],
+    featuredItems: [],
+    hiddenItems: [],
+    homepagePreviewCount: 0,
+    publicHomepageCount: 0,
+    homepageOrderUpdatedAt: null,
+    homepageOrderHasDraft: false,
+  };
+}
+
 export async function loadAdminEditorData() {
-  /** Celý aktivní katalog pro admin (bez limitu 120 — dávky jako ve feedu). */
-  const rawOffers = await fetchAllOffersForHome("", "", "", "date_desc", "", {});
+  // The admin shell runs on the Cloudflare Worker. A full catalog plus editorial
+  // passes exceeds the request and the page becomes the generic server error.
+  const rawOffers = await fetchAllOffersForHome("", "", "", "date_desc", "", {
+    rowLimit: 120,
+    activeOnly: true,
+  });
 
   /** Admin musí vidět i draft / pending_review editorial payloady. */
   const editorial = await applyOfferEditorial(rawOffers, { includeUnpublished: true });
