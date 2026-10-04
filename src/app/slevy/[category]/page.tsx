@@ -85,7 +85,9 @@ export default async function SlevyCategoryPage({ params, searchParams }: PagePr
         ))}
       </nav>
 
-      {result.offers.length ? (
+      {result.unavailable ? (
+        <p role="status">Nabídky v této kategorii se teď nepodařilo načíst. Zkuste to znovu za chvíli.</p>
+      ) : result.offers.length ? (
         <HomeOfferCarousel
           offers={result.offers}
           statusDateYmd={todayYmd}
