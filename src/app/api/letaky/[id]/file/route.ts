@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isLeafletDocumentId } from "@/lib/activeLeaflet";
+import { loadLeafletDocumentForDelivery } from "@/lib/leafletDocumentRead";
 import { allowedPdfSource, MAX_LEAFLET_PDF_BYTES } from "@/lib/leafletSourcePolicy";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -59,13 +60,9 @@ export async function GET(request: Request, { params }: Props) {
 
   try {
     const admin = getSupabaseAdmin();
-    const { data: row, error } = await admin
-      .from("leaflet_documents")
-      .select("storage_bucket,storage_path,source_url,valid_from,valid_to")
-      .eq("id", id)
-      .maybeSingle();
+    const row = await loadLeafletDocumentForDelivery(admin, id);
 
-    if (error || !row) {
+    if (!row) {
       return NextResponse.json({ error: "leaflet_not_found" }, { status: 404 });
     }
 

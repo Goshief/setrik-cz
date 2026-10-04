@@ -36,6 +36,11 @@ describe("parseAdminLeafletInput", () => {
     expect(result.draft.sourceUrl).toContain("assets.leaflets.schwarz");
   });
 
+  it("keeps the existing PDF when an edit does not replace it", () => {
+    const result = parseAdminLeafletInput({ ...base, hasPdfFile: false, pdfUrl: "", keepExistingPdf: true });
+    expect(result.ok).toBe(true);
+  });
+
   it("rejects a random PDF link and a reversed date range", () => {
     expect(parseAdminLeafletInput({ ...base, hasPdfFile: false, pdfUrl: "https://evil.example/letak.pdf" }).ok).toBe(false);
     expect(parseAdminLeafletInput({ ...base, validFrom: "2026-10-08", validTo: "2026-10-01" }).ok).toBe(false);

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { LeafletAdmin } from "@/components/admin/LeafletAdmin";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ResolvedContentEntry, ContentAuditEntry } from "@/lib/content";
 import type { AdminEditorData, AdminEditorOfferItem } from "@/lib/loadAdminEditorData";
@@ -27,7 +28,8 @@ type TabId =
   | "seo"
   | "taxonomy"
   | "settings"
-  | "history";
+  | "history"
+  | "leaflets";
 
 type Props = {
   adminEmail: string;
@@ -49,6 +51,7 @@ const TABS: { id: TabId; label: string; short: string; query: string }[] = [
   { id: "taxonomy", label: "Kategorie a značky", short: "Číselníky", query: "ciselniky" },
   { id: "settings", label: "Nastavení webu", short: "Nastavení", query: "nastaveni" },
   { id: "history", label: "Historie změn", short: "Historie", query: "historie" },
+  { id: "leaflets", label: "Letáky", short: "Letáky", query: "letaky" },
 ];
 
 function tabFromQuery(raw: string | null): TabId | null {
@@ -78,6 +81,8 @@ function tabFromQuery(raw: string | null): TabId | null {
     settings: "settings",
     historie: "history",
     history: "history",
+    letaky: "leaflets",
+    leaflets: "leaflets",
   };
   return aliases[normalized] ?? null;
 }
@@ -506,7 +511,7 @@ export function AdminCmsPanel({
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
         <div className={styles.brand}><span>Š</span><div><strong>Šetřík</strong><small>Administrace</small></div></div>
-        <nav aria-label="Sekce administrace">{TABS.map((item) => <button key={item.id} className={tab === item.id ? styles.navActive : styles.navItem} onClick={() => openTab(item.id)}><span>{item.short}</span><small>{item.label}</small></button>)}<Link href="/admin/letaky" className={styles.navItem}><span>Letáky</span><small>Přidat leták</small></Link></nav>
+        <nav aria-label="Sekce administrace">{TABS.map((item) => <button key={item.id} className={tab === item.id ? styles.navActive : styles.navItem} onClick={() => openTab(item.id)}><span>{item.short}</span><small>{item.label}</small></button>)}</nav>
         <div className={styles.account}><small>Přihlášena</small><strong>{adminEmail}</strong><Link href="/">Zobrazit web</Link></div>
       </aside>
       <main className={styles.main}>
@@ -539,7 +544,7 @@ export function AdminCmsPanel({
         {tab === "dashboard" ? <div className={styles.stack}>
           <section className={styles.metrics}><Metric label="Zveřejněné nabídky" value={dashboard.publishedOffers} hint="Aktuálně dostupné na webu" /><Metric label="Koncepty obsahu" value={dashboard.contentDrafts} hint="Čekají na kontrolu" /><Metric label="Rozpracované položky" value={dashboard.workflowDrafts} hint="Produktový workflow" /><Metric label="Ke kontrole" value={dashboard.reviewItems} hint="Skutečné otevřené položky" /><Metric label="Média" value={dashboard.mediaAssets} hint="V knihovně obrázků" /></section>
           {dashboard.errors.length || dashboard.warnings?.length ? <section className={styles.alert}><strong>Varování dashboardu</strong>{[...dashboard.errors, ...(dashboard.warnings ?? [])].map((error) => <p key={error}>{error}</p>)}</section> : null}
-          <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Rychlé akce</h2><p>Nejčastější správa webu bez technických podstránek.</p></div></div><div className={styles.quickActions}><button onClick={() => openTab("content")}>Upravit text</button><button onClick={() => openTab("navigation")}>Upravit menu</button><button onClick={() => openTab("media")}>Nahrát obrázek</button><button className={styles.primary} onClick={() => openTab("homepage")}>Publikovat homepage</button></div></section>
+          <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Rychlé akce</h2><p>Nejčastější správa webu bez technických podstránek.</p></div></div><div className={styles.quickActions}><button onClick={() => openTab("content")}>Upravit text</button><button onClick={() => openTab("navigation")}>Upravit menu</button><button onClick={() => openTab("media")}>Nahrát obrázek</button><button onClick={() => openTab("leaflets")}>Spravovat letáky</button><button className={styles.primary} onClick={() => openTab("homepage")}>Publikovat homepage</button></div></section>
           <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Poslední změny</h2><p>Auditované obsahové zásahy.</p></div></div>{dashboard.recentChanges.length ? <div className={styles.historyList}>{dashboard.recentChanges.map((item) => <article key={item.id}><strong>{readableKey(item.label)}</strong><span>{item.actor ?? "Systém"} · {formatDate(item.occurredAt)}</span><p>{item.action}</p></article>)}</div> : <div className={styles.empty}>Zatím nejsou dostupné žádné změny.</div>}</section>
         </div> : null}
 
@@ -582,6 +587,7 @@ export function AdminCmsPanel({
         {tab === "taxonomy" ? <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Kategorie, značky a obchody</h2><p>Aktuální hodnoty odvozené z publikovaných nabídek.</p></div></div><div className={styles.twoColumns}><div><h3>Kategorie</h3><div className={styles.chips}>{categories.map((item) => <span key={item}>{item}</span>)}</div></div><div><h3>Obchody</h3><div className={styles.chips}>{stores.map((item) => <span key={item}>{item}</span>)}</div></div></div><div className={styles.blocked}><strong>Úpravy číselníků jsou blokované</strong><p>Projekt nemá ověřené samostatné CMS schéma pro taxonomy, bezpečné slučování ani pořadí. Data zde proto pouze čteme a nic nepředstíráme (Prompt 6).</p></div></section> : null}
         {tab === "settings" ? <AdminCmsSettingsEditor entries={initialContentEntries} /> : null}
         {tab === "history" ? <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Historie změn</h2><p>Kdo, co a kdy změnil. Vrácení obsahu je dostupné přímo v editoru dané položky.</p></div></div><div className={styles.historyList}>{dashboard.recentChanges.map((item) => <article key={item.id}><strong>{readableKey(item.label)}</strong><span>{item.actor ?? "Systém"} · {formatDate(item.occurredAt)}</span><p>{item.action}</p></article>)}</div></section> : null}
+        {tab === "leaflets" ? <section className={styles.workspace}><LeafletAdmin /></section> : null}
       </main>
     </div>
   );

@@ -7,7 +7,10 @@ describe("admin leaflet route", () => {
     const route = fs.readFileSync(path.join(process.cwd(), "src/app/api/admin/letaky/route.ts"), "utf8");
     const guard = route.indexOf('requireAdminApi("/api/admin/letaky", request)');
     const insert = route.indexOf('.from("leaflet_documents").insert(');
+    const update = route.indexOf('.from("leaflet_documents").update(');
     expect(guard).toBeGreaterThan(-1);
     expect(insert).toBeGreaterThan(guard);
+    expect(update).toBeGreaterThan(guard);
+    expect(route).toContain('rpc("admin_list_leaflet_documents")');
   });
 });

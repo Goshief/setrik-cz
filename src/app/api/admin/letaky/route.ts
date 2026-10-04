@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin-guard";
 import { ADMIN_LEAFLET_UPLOAD_BYTES, parseAdminLeafletInput } from "@/lib/adminLeafletInput";
 import { isLeafletDocumentId } from "@/lib/activeLeaflet";
+import { todayYmdInPrague } from "@/lib/pragueDate";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,14 +24,48 @@ function isCover(file: File): boolean {
   return file.type === "image/jpeg" || file.type === "image/png" || file.type === "image/webp";
 }
 
+type LeafletVisibility = "live" | "upcoming" | "expired";
+
+function visibilityFor(today: string, validFrom: string, validTo: string): LeafletVisibility {
+  if (today < validFrom) return "upcoming";
+  if (today > validTo) return "expired";
+  return "live";
+}
+
+function dayText(value: unknown): string {
+  return typeof value === "string" ? value.slice(0, 10) : "";
+}
+
 export async function GET(request: Request) {
   const guard = await requireAdminApi("/api/admin/letaky", request);
   if (!guard.ok) return guard.response;
-  const { data, error } = await guard.supabase.rpc("get_active_leaflet_documents");
+  const { data, error } = await guard.supabase.rpc("admin_list_leaflet_documents");
   if (error || !Array.isArray(data)) {
-    return NextResponse.json({ error: "Aktuální letáky se nepodařilo načíst." }, { status: 503 });
+    return NextResponse.json({ error: "Letáky se nepodařilo načíst." }, { status: 503 });
   }
-  return NextResponse.json({ leaflets: data });
+  const today = todayYmdInPrague();
+  const leaflets = data.flatMap((row) => {
+    if (!row || typeof row !== "object") return [];
+    const item = row as Record<string, unknown>;
+    const id = typeof item.id === "string" ? item.id : "";
+    const retailerId = typeof item.retailer_id === "string" ? item.retailer_id : "";
+    const validFrom = dayText(item.valid_from);
+    const validTo = dayText(item.valid_to);
+    if (!id || !retailerId || !validFrom || !validTo) return [];
+    const filename = typeof item.filename === "string" ? item.filename : "";
+    return [{
+      id,
+      retailerId,
+      title: filename.replace(/\.pdf$/i, "") || "Leták",
+      validFrom,
+      validTo,
+      visibility: visibilityFor(today, validFrom, validTo),
+      hasCover: item.has_cover === true,
+      hasPdfFile: item.has_pdf_file === true,
+      sourceUrl: typeof item.source_url === "string" ? item.source_url : null,
+    }];
+  });
+  return NextResponse.json({ leaflets, today });
 }
 
 export async function POST(request: Request) {
@@ -121,6 +156,117 @@ export async function POST(request: Request) {
     validFrom: parsed.draft.validFrom,
     validTo: parsed.draft.validTo,
   }, { status: 201 });
+}
+
+export async function PATCH(request: Request) {
+  const guard = await requireAdminApi("/api/admin/letaky", request);
+  if (!guard.ok) return guard.response;
+
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return NextResponse.json({ error: "Formulář se nepodařilo přečíst." }, { status: 400 });
+  }
+
+  const id = textField(form, "id");
+  if (!isLeafletDocumentId(id)) return NextResponse.json({ error: "Neplatný leták." }, { status: 400 });
+
+  const existingResult = await guard.supabase.rpc("admin_get_leaflet_document", { target: id });
+  const existingRows = Array.isArray(existingResult.data) ? existingResult.data : [];
+  const existing = existingRows[0] as {
+    storage_bucket?: string | null;
+    storage_path?: string | null;
+    cover_storage_path?: string | null;
+    source_url?: string | null;
+  } | undefined;
+  if (existingResult.error || !existing) {
+    return NextResponse.json({ error: "Leták už v administraci není." }, { status: 404 });
+  }
+
+  const pdf = form.get("pdf");
+  const cover = form.get("cover");
+  const pdfFile = pdf instanceof File && pdf.size > 0 ? pdf : null;
+  const coverFile = cover instanceof File && cover.size > 0 ? cover : null;
+  const parsed = parseAdminLeafletInput({
+    retailerId: textField(form, "retailerId"),
+    title: textField(form, "title"),
+    validFrom: textField(form, "validFrom"),
+    validTo: textField(form, "validTo"),
+    pdfUrl: textField(form, "pdfUrl"),
+    hasPdfFile: Boolean(pdfFile),
+    keepExistingPdf: true,
+  });
+  if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
+  if (pdfFile && (!isPdf(pdfFile) || pdfFile.size > ADMIN_LEAFLET_UPLOAD_BYTES)) {
+    return NextResponse.json({ error: "PDF musí být soubor .pdf do 40 MB." }, { status: 400 });
+  }
+  if (coverFile && (!isCover(coverFile) || coverFile.size > 2 * 1024 * 1024)) {
+    return NextResponse.json({ error: "Titulka musí být JPG, PNG nebo WebP do 2 MB." }, { status: 400 });
+  }
+
+  const uploaded: string[] = [];
+  const removePaths: string[] = [];
+  let storagePath = typeof existing.storage_path === "string" ? existing.storage_path : null;
+  let sourceUrl = typeof existing.source_url === "string" ? existing.source_url : null;
+  let coverPath = typeof existing.cover_storage_path === "string" ? existing.cover_storage_path : null;
+
+  if (pdfFile) {
+    const nextPath = `admin/${parsed.draft.retailerId}/${id}.pdf`;
+    const bytes = Buffer.from(await pdfFile.arrayBuffer());
+    const saved = await guard.supabase.storage.from(BUCKET).upload(nextPath, bytes, {
+      contentType: "application/pdf",
+      upsert: true,
+    });
+    if (saved.error) return NextResponse.json({ error: "PDF se nepodařilo nahrát do úložiště." }, { status: 502 });
+    uploaded.push(nextPath);
+    if (storagePath && storagePath !== nextPath && !storagePath.startsWith("http")) removePaths.push(storagePath);
+    storagePath = nextPath;
+  }
+  if (parsed.draft.sourceUrl) sourceUrl = parsed.draft.sourceUrl;
+
+  if (coverFile) {
+    const extension = coverFile.type === "image/png" ? "png" : coverFile.type === "image/webp" ? "webp" : "jpg";
+    const nextCover = `admin/${parsed.draft.retailerId}/${id}-cover.${extension}`;
+    const bytes = Buffer.from(await coverFile.arrayBuffer());
+    const saved = await guard.supabase.storage.from(BUCKET).upload(nextCover, bytes, {
+      contentType: coverFile.type,
+      upsert: true,
+    });
+    if (saved.error) {
+      if (uploaded.length) await guard.supabase.storage.from(BUCKET).remove(uploaded);
+      return NextResponse.json({ error: "Titulku se nepodařilo nahrát." }, { status: 502 });
+    }
+    uploaded.push(nextCover);
+    if (coverPath && coverPath !== nextCover && !coverPath.startsWith("http")) removePaths.push(coverPath);
+    coverPath = nextCover;
+  }
+
+  const { error } = await guard.supabase.from("leaflet_documents").update({
+    retailer_id: parsed.draft.retailerId,
+    filename: parsed.draft.filename,
+    source_url: sourceUrl,
+    storage_path: storagePath,
+    cover_storage_path: coverPath,
+    valid_from: parsed.draft.validFrom,
+    valid_to: parsed.draft.validTo,
+    processing_status: "downloaded",
+  }).eq("id", id);
+  if (error) {
+    if (uploaded.length) await guard.supabase.storage.from(BUCKET).remove(uploaded);
+    return NextResponse.json({ error: "Leták se nepodařilo upravit." }, { status: 502 });
+  }
+  if (removePaths.length && existing.storage_bucket) {
+    await guard.supabase.storage.from(existing.storage_bucket).remove(removePaths);
+  }
+
+  return NextResponse.json({
+    ok: true,
+    id,
+    title: parsed.draft.title,
+    validFrom: parsed.draft.validFrom,
+    validTo: parsed.draft.validTo,
+  });
 }
 
 export async function DELETE(request: Request) {

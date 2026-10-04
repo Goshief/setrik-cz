@@ -35,6 +35,7 @@ export function parseAdminLeafletInput(input: {
   validTo: string;
   pdfUrl: string;
   hasPdfFile: boolean;
+  keepExistingPdf?: boolean;
 }): { ok: true; draft: AdminLeafletDraft } | { ok: false; error: string } {
   const retailerId = input.retailerId.trim().toLowerCase();
   if (!ADMIN_LEAFLET_RETAILERS.some(([id]) => id === retailerId)) {
@@ -54,7 +55,7 @@ export function parseAdminLeafletInput(input: {
   if (pdfUrl && !source) {
     return { ok: false, error: "Odkaz na PDF musí být přímo z webu Albertu, Lidlu, Kauflandu, Billa Publitas nebo Teta. Jinak nahraj soubor PDF." };
   }
-  if (!input.hasPdfFile && !source) {
+  if (!input.hasPdfFile && !source && !input.keepExistingPdf) {
     return { ok: false, error: "Nahraj PDF, nebo vlož odkaz na PDF obchodu." };
   }
   return {

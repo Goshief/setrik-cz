@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isLeafletDocumentId } from "@/lib/activeLeaflet";
+import { loadLeafletDocumentForDelivery } from "@/lib/leafletDocumentRead";
 import { allowedCoverSource, MAX_LEAFLET_COVER_BYTES } from "@/lib/leafletSourcePolicy";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -53,13 +54,9 @@ export async function GET(_request: Request, { params }: Props) {
 
   try {
     const admin = getSupabaseAdmin();
-    const { data: row, error } = await admin
-      .from("leaflet_documents")
-      .select("storage_bucket,cover_storage_path,valid_from,valid_to")
-      .eq("id", id)
-      .maybeSingle();
+    const row = await loadLeafletDocumentForDelivery(admin, id);
 
-    if (error || !row?.storage_bucket) {
+    if (!row?.storage_bucket) {
       return NextResponse.json({ error: "leaflet_cover_not_found" }, { status: 404 });
     }
 
