@@ -9,8 +9,10 @@ let adminClient: SupabaseClient | null = null;
 const DEFAULT_ADMIN_FETCH_TIMEOUT_MS = 6_000;
 
 function adminFetchTimeoutMs(): number {
-  const configured = Number(process.env.SUPABASE_ADMIN_FETCH_TIMEOUT_MS ?? "");
-  if (!Number.isFinite(configured)) return DEFAULT_ADMIN_FETCH_TIMEOUT_MS;
+  const raw = process.env.SUPABASE_ADMIN_FETCH_TIMEOUT_MS?.trim();
+  if (!raw) return DEFAULT_ADMIN_FETCH_TIMEOUT_MS;
+  const configured = Number(raw);
+  if (!Number.isFinite(configured) || configured <= 0) return DEFAULT_ADMIN_FETCH_TIMEOUT_MS;
   return Math.min(20_000, Math.max(1_500, Math.trunc(configured)));
 }
 
@@ -48,10 +50,9 @@ function shouldShedRecoveryRead(input: RequestInfo | URL, init?: RequestInit): b
     return true;
   }
 
-  // During recovery, skip other nonessential read-heavy tables so a restarted host
-  // is not immediately pushed back into disk-I/O exhaustion. Set to 0 only after
-  // production DB health and query plans have been verified.
-  if (process.env.SUPABASE_SHED_RECOVERY_READS === "0") return false;
+  // CMS content and leaflets are essential admin data. Recovery shedding is
+  // explicit, and a shed read must be reported as unavailable, never empty.
+  if (process.env.SUPABASE_SHED_RECOVERY_READS !== "1") return false;
   return RECOVERY_READ_PATHS.slice(1).some((path) => rawUrl.includes(path));
 }
 
@@ -129,6 +130,13 @@ export function getSupabaseAdmin(): SupabaseClient {
             );
           }
           if (shouldShedRecoveryRead(input, init)) {
+            const rawUrl = input instanceof Request ? input.url : String(input);
+            if (RECOVERY_READ_PATHS.slice(1).some((path) => rawUrl.includes(path))) {
+              return Promise.resolve(new Response(JSON.stringify({
+                code: "SUPABASE_RECOVERY_READ_SHED",
+                message: "CMS read temporarily unavailable during recovery",
+              }), { status: 503, headers: { "content-type": "application/json; charset=utf-8" } }));
+            }
             return Promise.resolve(
               new Response("[]", {
                 status: 200,

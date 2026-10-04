@@ -72,8 +72,7 @@ type ContentStoreSnapshot = {
 };
 
 // Share unchanged CMS reads across requests. Only successful reads are cached.
-const getCachedContentRows = unstable_cache(
-  async (requested: string[]): Promise<ContentEntryRecord[]> => {
+async function fetchContentRows(requested: string[]): Promise<ContentEntryRecord[]> {
     const { data, error } = await getSupabaseAdmin()
       .from("content_entries")
       .select(
@@ -82,18 +81,21 @@ const getCachedContentRows = unstable_cache(
       .in("content_key", requested);
     if (error) throw new Error(error.message);
     return (data ?? []) as ContentEntryRecord[];
-  },
-  ["setrik-cms-content-v1"],
+}
+
+const getCachedContentRows = unstable_cache(
+  fetchContentRows,
+  ["setrik-cms-content-v2"],
   { tags: ["setrik-cms-content"], revalidate: 300 },
 );
 
-const readContentEntries = cache(async (keys: string[]): Promise<ContentStoreSnapshot> => {
+const readContentEntries = cache(async (keys: string[], preview: boolean): Promise<ContentStoreSnapshot> => {
   const requested = [...new Set(keys.filter(Boolean))].sort();
   if (requested.length === 0) {
     return { map: new Map(), unavailable: false, errorMessage: null };
   }
   try {
-    const rows = await getCachedContentRows(requested);
+    const rows = preview ? await fetchContentRows(requested) : await getCachedContentRows(requested);
     return {
       map: new Map(rows.map((row) => [row.content_key, row])),
       unavailable: false,
@@ -161,7 +163,7 @@ export async function resolveContentEntriesWithStatus(
   keys: string[],
   options?: { preview?: boolean },
 ): Promise<ContentResolveBundle> {
-  const snapshot = await readContentEntries(keys);
+  const snapshot = await readContentEntries(keys, Boolean(options?.preview));
   const entries: Record<string, ResolvedContentEntry> = {};
 
   for (const contentKey of keys) {

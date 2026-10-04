@@ -1,4 +1,4 @@
-import { fetchAllOffersForHome } from "@/lib/fetchOffersVisible";
+import { fetchAdminEditorOffers, ADMIN_EDITOR_CHUNK_SIZE } from "@/lib/fetchAdminEditorOffers";
 import { applyOfferEditorial } from "@/lib/offerEditorial";
 import { applyOfferAdminOverrides } from "@/lib/offerAdminOverrides";
 import { applyOfferImageOverrides } from "@/lib/offerImageOverrides";
@@ -66,12 +66,16 @@ function mapModel(
 
 export async function loadAdminEditorData() {
   /** Celý aktivní katalog pro admin (bez limitu 120 — dávky jako ve feedu). */
-  const rawOffers = await fetchAllOffersForHome("", "", "", "date_desc", "", {});
+  const rawOffers = await fetchAdminEditorOffers();
 
   /** Admin musí vidět i draft / pending_review editorial payloady. */
-  const editorial = await applyOfferEditorial(rawOffers, { includeUnpublished: true });
-  const overridden = await applyOfferAdminOverrides(editorial);
-  const imageOverridden = await applyOfferImageOverrides(overridden);
+  const imageOverridden: OfferRow[] = [];
+  for (let offset = 0; offset < rawOffers.length; offset += ADMIN_EDITOR_CHUNK_SIZE) {
+    const batch = rawOffers.slice(offset, offset + ADMIN_EDITOR_CHUNK_SIZE);
+    const editorial = await applyOfferEditorial(batch, { includeUnpublished: true });
+    const overridden = await applyOfferAdminOverrides(editorial);
+    imageOverridden.push(...await applyOfferImageOverrides(overridden));
+  }
   const models = imageOverridden.map((offer) => buildOfferPresentationModel(offer));
   const items = models.map((model, index) => {
     const offer = imageOverridden[index]!;

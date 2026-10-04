@@ -31,10 +31,10 @@ function stoppedProjectResponse(): Response {
  * callers can decide whether and how to retry them safely.
  */
 export function createResilientFetch(timeoutMs = 25_000): typeof fetch {
-  const FAILURE_THRESHOLD = 1;
   const CIRCUIT_COOLDOWN_MS = 60_000;
-  let consecutiveReadFailures = 0;
-  let circuitOpenUntil = 0;
+  // Isolate each upstream resource: a slow public catalog must not block
+  // admin_users, CMS, Storage, or unrelated RPCs on the same client.
+  const circuits = new Map<string, number>();
 
   return async (input, init) => {
     if (isStoppedSupabaseUrl(requestUrl(input))) {
@@ -43,8 +43,10 @@ export function createResilientFetch(timeoutMs = 25_000): typeof fetch {
 
     const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
     const isRead = method === "GET" || method === "HEAD";
+    const url = new URL(requestUrl(input));
+    const circuitKey = `${url.origin}${url.pathname}`;
 
-    if (isRead && Date.now() < circuitOpenUntil) {
+    if (isRead && Date.now() < (circuits.get(circuitKey) ?? 0)) {
       return new Response(
         JSON.stringify({
           message: "Supabase read circuit open",
@@ -82,30 +84,31 @@ export function createResilientFetch(timeoutMs = 25_000): typeof fetch {
 
       if (isRead) {
         if (response.status >= 500) {
-          consecutiveReadFailures += 1;
-          if (consecutiveReadFailures >= FAILURE_THRESHOLD) {
-            circuitOpenUntil = Date.now() + CIRCUIT_COOLDOWN_MS;
-          }
+          openCircuit();
         } else {
-          consecutiveReadFailures = 0;
-          circuitOpenUntil = 0;
+          circuits.delete(circuitKey);
         }
       }
 
       return response;
     } catch (error) {
-      if (isRead) {
-        consecutiveReadFailures += 1;
-        if (consecutiveReadFailures >= FAILURE_THRESHOLD) {
-          circuitOpenUntil = Date.now() + CIRCUIT_COOLDOWN_MS;
-        }
-      }
+      // Caller cancellation is not an upstream failure.
+      if (isRead && !upstream?.aborted) openCircuit();
       throw error;
     } finally {
       clearTimeout(timeout);
       if (upstream) {
         upstream.removeEventListener("abort", onUpstreamAbort);
       }
+    }
+
+    function openCircuit() {
+      const now = Date.now();
+      for (const [key, until] of circuits) {
+        if (until <= now) circuits.delete(key);
+      }
+      if (circuits.size >= 512) circuits.delete(circuits.keys().next().value!);
+      circuits.set(circuitKey, now + CIRCUIT_COOLDOWN_MS);
     }
   };
 }
