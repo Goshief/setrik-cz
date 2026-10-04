@@ -3,6 +3,8 @@ import { resolveContentEntries } from "@/lib/content";
 import { loadOfferAdminOverrideDetail } from "@/lib/offerAdminOverrideDetail";
 import { loadAdminEditorData } from "@/lib/loadAdminEditorData";
 import { AdminProductEditor } from "@/components/admin/AdminProductEditor";
+import { loadOptionalAdminData } from "@/lib/loadOptionalAdminData";
+import Link from "next/link";
 
 type PageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -34,14 +36,18 @@ export default async function AdminEditorialPage({ searchParams }: PageProps) {
   const params = (await searchParams) ?? {};
   const offerId = firstParam(params.offerId).trim();
 
-  const [routeContent, editorData] = await Promise.all([
+  const [routeContent, workspace] = await Promise.all([
     resolveContentEntries(["route.admin.editor.title", "route.admin.editor.subtitle"]),
-    loadAdminEditorData(),
+    loadOptionalAdminData(async () => {
+      const [editorData, offerOverrideDetail] = await Promise.all([
+        loadAdminEditorData(),
+        offerId ? loadOfferAdminOverrideDetail(offerId) : Promise.resolve(null),
+      ]);
+      return { editorData, offerOverrideDetail };
+    }),
   ]);
-
-  const offerOverrideDetail = offerId
-    ? await loadOfferAdminOverrideDetail(offerId)
-    : null;
+  const editorData = workspace?.editorData;
+  const offerOverrideDetail = workspace?.offerOverrideDetail ?? null;
 
   return (
     <div style={{ minHeight: "100vh", background: "#f8fafc", padding: 24, display: "grid", gap: 14 }}>
@@ -58,7 +64,7 @@ export default async function AdminEditorialPage({ searchParams }: PageProps) {
         </div>
       </header>
 
-      <AdminProductEditor
+      {editorData ? <AdminProductEditor
         selectedOffer={offerOverrideDetail}
         homepageItems={editorData.homepageItems}
         realItems={editorData.realItems}
@@ -68,7 +74,13 @@ export default async function AdminEditorialPage({ searchParams }: PageProps) {
         hiddenItems={editorData.hiddenItems}
         homepagePreviewCount={editorData.homepagePreviewCount}
         publicHomepageCount={editorData.publicHomepageCount}
-      />
+      /> : (
+        <section role="status">
+          <h2>Data editoru se nepodařilo načíst</h2>
+          <p>Obnovte stránku pro nové načtení. Prázdný katalog nepovažujeme za platná data.</p>
+          <Link href="/admin">Zpět do administrace</Link>
+        </section>
+      )}
     </div>
   );
 }

@@ -51,6 +51,7 @@ type Props = {
   contentUnavailable?: boolean;
   contentLoadError?: string | null;
   editorData: AdminEditorData | null;
+  editorDataDeferred?: boolean;
   dashboard: AdminCmsDashboard;
 };
 
@@ -514,8 +515,10 @@ export function AdminCmsPanel({
   contentUnavailable = false,
   contentLoadError = null,
   editorData,
+  editorDataDeferred = false,
   dashboard,
 }: Props) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialTab =
     tabFromQuery(searchParams.get("sekce")) ??
@@ -537,7 +540,8 @@ export function AdminCmsPanel({
     const query = TABS.find((item) => item.id === next)?.query ?? next;
     const params = new URLSearchParams(searchParams.toString());
     params.set("sekce", query);
-    window.history.replaceState(null, "", `/admin?${params.toString()}`);
+    params.delete("section");
+    router.push(`/admin?${params.toString()}`, { scroll: false });
   }
 
   const contentFilter = (entry: ResolvedContentEntry) =>
@@ -575,7 +579,11 @@ export function AdminCmsPanel({
           </div>
         </header>
 
-        {!editorData ? (
+        {editorDataDeferred && (tab === "products" || tab === "homepage" || tab === "taxonomy") ? (
+          <p role="status">Načítám data editoru…</p>
+        ) : null}
+
+        {!editorData && !editorDataDeferred ? (
           <section className={styles.alert} role="status">
             <strong>Nabídky pro editor se nepodařilo načíst</strong>
             <p>Ostatní sekce administrace jsou dostupné. Pro opětovné načtení nabídek obnovte stránku.</p>
@@ -602,25 +610,25 @@ export function AdminCmsPanel({
 
         {tab === "homepage" ? (
           <div className={styles.stack}>
-            <AdminCmsHomeBlocksEditor entries={initialContentEntries} />
-            {editorData ? <HomepageOrderBuilder
+            {!loadBlocked ? <AdminCmsHomeBlocksEditor entries={initialContentEntries} /> : null}
+            {editorData && !loadBlocked ? <HomepageOrderBuilder
               initialItems={editorData.homepageItems}
               catalog={editorData.realItems}
               initialUpdatedAt={editorData.homepageOrderUpdatedAt}
               initialHasDraft={editorData.homepageOrderHasDraft}
             /> : null}
-            <ContentWorkspace
+            {!loadBlocked ? <ContentWorkspace
               entries={initialContentEntries}
               filter={(entry) => entry.contentKey.startsWith("home.") && entry.contentKey !== "home.blocks" && entry.contentKey !== CMS_HOMEPAGE_OFFER_ORDER_KEY}
               title="Texty homepage (legacy klíče)"
               description="Jednotlivé textové klíče; strukturované bloky jsou výše."
-            />
+            /> : null}
           </div>
         ) : null}
         {tab === "offers" ? <section className={styles.workspace}><AdminP0Desk /></section> : null}
         {tab === "products" ? <div className={styles.stack}><div className={styles.blocked}><strong>Rozsah podporované správy</strong><p>Úpravy, koncepty, publikace, skrytí a přiřazení obrázků existujících nabídek jdou přes override vrstvu do stejného datového kontraktu jako veřejný web. Vytvoření nové zdrojové nabídky, duplikace, archivace a slučování duplicit nemají bezpečné CMS API a zůstávají blokované.</p></div>{editorData ? <AdminProductEditor selectedOffer={null} {...editorData} cmsMode /> : null}</div> : null}
-        {tab === "content" ? <ContentWorkspace entries={initialContentEntries} filter={contentFilter} title="Stránky a textový obsah" description="Uložte koncept, zkontrolujte změnu a teprve potom ji publikujte." /> : null}
-        {tab === "navigation" ? (
+        {tab === "content" && !loadBlocked ? <ContentWorkspace entries={initialContentEntries} filter={contentFilter} title="Stránky a textový obsah" description="Uložte koncept, zkontrolujte změnu a teprve potom ji publikujte." /> : null}
+        {tab === "navigation" && !loadBlocked ? (
           <div className={styles.stack}>
             <AdminCmsNavEditor entries={initialContentEntries} />
             <ContentWorkspace
@@ -636,7 +644,7 @@ export function AdminCmsPanel({
           </div>
         ) : null}
         {tab === "media" ? <MediaWorkspace /> : null}
-        {tab === "seo" ? <div className={styles.stack}><ContentWorkspace entries={initialContentEntries} filter={(entry) => entry.contentKey.includes(".meta.") || Boolean(entry.seoTitle || entry.seoDescription)} title="SEO" description="Metadata veřejných stránek včetně náhledu výsledku vyhledávání." /><div className={styles.blocked}><strong>Rozšířené SEO je BLOKOVANÉ</strong><p>SEO title, description, klíčová slova a náhled jsou funkční. Canonical, index/noindex, Open Graph obrázek, změny slugů a automatická kontrola odkazů jsou součástí Promptu 5.</p></div></div> : null}
+        {tab === "seo" && !loadBlocked ? <div className={styles.stack}><ContentWorkspace entries={initialContentEntries} filter={(entry) => entry.contentKey.includes(".meta.") || Boolean(entry.seoTitle || entry.seoDescription)} title="SEO" description="Metadata veřejných stránek včetně náhledu výsledku vyhledávání." /><div className={styles.blocked}><strong>Rozšířené SEO je BLOKOVANÉ</strong><p>SEO title, description, klíčová slova a náhled jsou funkční. Canonical, index/noindex, Open Graph obrázek, změny slugů a automatická kontrola odkazů jsou součástí Promptu 5.</p></div></div> : null}
         {tab === "taxonomy" ? <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Kategorie</h2><p>Veřejné kategorie webu a hodnoty, které teď nesou publikované nabídky.</p></div></div><div className={styles.twoColumns}><div><h3>Katalog webu</h3>{PUBLIC_RETAIL_CATEGORIES.map((item) => <p key={item.id}><strong>{item.label}</strong> · {item.subcategories.map((sub) => sub.label).join(", ")}</p>)}</div><div><h3>V nabídkách</h3><div className={styles.chips}>{categories.map((item) => <span key={item}>{item}</span>)}</div></div></div><div className={styles.sectionHeading}><div><h3>Obchody v nabídkách</h3></div></div><div className={styles.chips}>{stores.map((item) => <span key={item}>{item}</span>)}</div><div className={styles.blocked}><strong>Přejmenování a slučování kategorií je blokované</strong><p>Kategorie webu jsou dané katalogem v aplikaci. Samostatné schéma pro pořadí, slučování a značky v databázi není, proto je tady jenom čtu.</p></div></section> : null}
         {tab === "marketing" ? <section className={styles.workspace}><AdminMarketingPanel /></section> : null}
         {tab === "stores" ? <section className={styles.workspace}><AdminCommandCenter section="obchody" /></section> : null}
@@ -647,7 +655,7 @@ export function AdminCmsPanel({
         {tab === "analytics" ? <section className={styles.workspace}><AdminCommandCenter section="analytika" /></section> : null}
         {tab === "imports" ? <section className={styles.workspace}><AdminCommandCenter section="importy" /></section> : null}
         {tab === "reports" ? <section className={styles.workspace}><AdminCommandCenter section="hlaseni" /></section> : null}
-        {tab === "settings" ? <AdminCmsSettingsEditor entries={initialContentEntries} /> : null}
+        {tab === "settings" && !loadBlocked ? <AdminCmsSettingsEditor entries={initialContentEntries} /> : null}
         {tab === "history" ? <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Historie změn</h2><p>Kdo, co a kdy změnil. Vrácení obsahu je dostupné přímo v editoru dané položky.</p></div></div><div className={styles.historyList}>{dashboard.recentChanges.map((item) => <article key={item.id}><strong>{readableKey(item.label)}</strong><span>{item.actor ?? "Systém"} · {formatDate(item.occurredAt)}</span><p>{item.action}</p></article>)}</div></section> : null}
         {tab === "leaflets" ? <section className={styles.workspace}><LeafletAdmin /></section> : null}
       </main>
