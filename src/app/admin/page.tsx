@@ -2,9 +2,8 @@ import { Suspense } from "react";
 import { loadOptionalAdminData } from "@/lib/loadOptionalAdminData";
 import { requireAdminPage } from "@/lib/admin-guard";
 import { listContentRegistryEntries } from "@/lib/content";
-import { loadAdminEditorData } from "@/lib/loadAdminEditorData";
 import { loadAdminCmsDashboard } from "@/lib/loadAdminCmsDashboard";
-import { AdminCmsPanel } from "@/components/admin/AdminCmsPanel";
+import { AdminCmsClient } from "@/components/admin/AdminCmsClient";
 import { adminSectionNeedsEditor } from "@/lib/adminEditorSection";
 
 export const metadata = {
@@ -20,13 +19,16 @@ export default async function AdminPage({
   const needsEditor = adminSectionNeedsEditor(query?.sekce) || adminSectionNeedsEditor(query?.section);
   const [contentListed, editorData, dashboard] = await Promise.all([
     listContentRegistryEntries({ preview: true }),
-    needsEditor ? loadOptionalAdminData(loadAdminEditorData) : Promise.resolve(null),
+    needsEditor ? loadOptionalAdminData(async () => {
+      const { loadAdminEditorData } = await import("@/lib/loadAdminEditorData");
+      return loadAdminEditorData();
+    }) : Promise.resolve(null),
     loadAdminCmsDashboard(),
   ]);
 
   return (
     <Suspense fallback={<div style={{ padding: 24 }}>Načítám administraci…</div>}>
-      <AdminCmsPanel
+      <AdminCmsClient
         adminEmail={user.email ?? "Administrátor"}
         initialContentEntries={contentListed.entries}
         contentUnavailable={contentListed.unavailable || dashboard.contentUnavailable}

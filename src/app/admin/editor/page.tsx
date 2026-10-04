@@ -2,7 +2,7 @@ import { requireAdminPage } from "@/lib/admin-guard";
 import { resolveContentEntries } from "@/lib/content";
 import { loadOfferAdminOverrideDetail } from "@/lib/offerAdminOverrideDetail";
 import { loadAdminEditorData } from "@/lib/loadAdminEditorData";
-import { AdminProductEditor } from "@/components/admin/AdminProductEditor";
+import { AdminProductEditorClient } from "@/components/admin/AdminProductEditorClient";
 import { loadOptionalAdminData } from "@/lib/loadOptionalAdminData";
 import Link from "next/link";
 
@@ -64,7 +64,7 @@ export default async function AdminEditorialPage({ searchParams }: PageProps) {
         </div>
       </header>
 
-      {editorData ? <AdminProductEditor
+      {editorData ? <AdminProductEditorClient
         selectedOffer={offerOverrideDetail}
         homepageItems={editorData.homepageItems}
         realItems={editorData.realItems}
