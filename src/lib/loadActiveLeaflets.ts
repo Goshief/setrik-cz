@@ -1,32 +1,19 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getDatedRecoveryLeaflets } from "@/lib/leafletsDatedRecovery";
 import { ACTIVE_LEAFLET_READ_LIMIT, resolveActiveLeaflets, type ActiveLeaflet } from "@/lib/activeLeaflet";
+import { missingOfficialRetailers } from "@/lib/officialLeafletCatalog";
 import { todayYmdInPrague } from "@/lib/pragueDate";
+import { syncOfficialLeaflets } from "@/lib/syncOfficialLeaflets";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 
 export type ActiveLeafletsLoadResult = { leaflets: ActiveLeaflet[]; unavailable: boolean };
 
 const LEAFLET_COLUMNS = "id,retailer_id,filename,source_url,valid_from,valid_to,page_count,created_at,storage_bucket,storage_path,processing_status";
 
-export async function loadActiveLeaflets(options: { limit?: number; todayYmd?: string; client?: SupabaseClient } = {}): Promise<ActiveLeafletsLoadResult> {
-  const limit = Math.max(0, Math.min(ACTIVE_LEAFLET_READ_LIMIT, Math.trunc(options.limit ?? ACTIVE_LEAFLET_READ_LIMIT)));
-  if (limit === 0) return { leaflets: [], unavailable: false };
-  const todayYmd = options.todayYmd ?? todayYmdInPrague();
-  const recovery = (): ActiveLeafletsLoadResult => {
-    // An explicitly injected test client must keep its error contract.
-    if (options.client) return { leaflets: [], unavailable: true };
-    const leaflets = getDatedRecoveryLeaflets(todayYmd, limit);
-    return { leaflets, unavailable: leaflets.length === 0 };
-  };
-  let client: SupabaseClient;
-  try { client = options.client ?? createPublicSupabaseClient(); }
-  catch { return recovery(); }
-
+async function readActiveLeafletRows(client: SupabaseClient, todayYmd: string): Promise<unknown[] | null> {
   try {
     const { data, error } = await client.rpc("get_active_leaflet_documents");
-    if (!error && Array.isArray(data)) {
-      return { leaflets: resolveActiveLeaflets(data, todayYmd, limit), unavailable: false };
-    }
+    if (!error && Array.isArray(data)) return data;
   } catch {}
 
   // Production safety net: if the RPC is temporarily broken after a schema change,
@@ -43,11 +30,47 @@ export async function loadActiveLeaflets(options: { limit?: number; todayYmd?: s
       .not("processing_status", "in", "(failed,error,rejected,cancelled)")
       .order("created_at", { ascending: false })
       .limit(ACTIVE_LEAFLET_READ_LIMIT);
-
-    if (error || !Array.isArray(data)) return recovery();
-    const normalized = data.map((row) => ({ ...row, has_stored_document: true }));
-    return { leaflets: resolveActiveLeaflets(normalized, todayYmd, limit), unavailable: false };
+    if (error || !Array.isArray(data)) return null;
+    return data.map((row) => ({ ...row, has_stored_document: true }));
   } catch {
-    return recovery();
+    return null;
   }
+}
+
+export async function loadActiveLeaflets(options: { limit?: number; todayYmd?: string; client?: SupabaseClient } = {}): Promise<ActiveLeafletsLoadResult> {
+  const limit = Math.max(0, Math.min(ACTIVE_LEAFLET_READ_LIMIT, Math.trunc(options.limit ?? ACTIVE_LEAFLET_READ_LIMIT)));
+  if (limit === 0) return { leaflets: [], unavailable: false };
+  const todayYmd = options.todayYmd ?? todayYmdInPrague();
+  const recovery = (): ActiveLeafletsLoadResult => {
+    // An explicitly injected test client must keep its error contract.
+    if (options.client) return { leaflets: [], unavailable: true };
+    const leaflets = getDatedRecoveryLeaflets(todayYmd, limit);
+    return { leaflets, unavailable: leaflets.length === 0 };
+  };
+  let client: SupabaseClient;
+  try { client = options.client ?? createPublicSupabaseClient(); }
+  catch { return recovery(); }
+
+  let rows = await readActiveLeafletRows(client, todayYmd);
+  if (!rows) return recovery();
+
+  // The stored catalog expires every week. Refresh the official current PDFs
+  // once a required retailer is missing, then read again. Injected test clients
+  // stay read-only.
+  if (!options.client) {
+    const missing = missingOfficialRetailers(resolveActiveLeaflets(rows, todayYmd, ACTIVE_LEAFLET_READ_LIMIT).map((leaflet) => leaflet.retailerId));
+    if (missing.length > 0) {
+      try {
+        const inserted = await syncOfficialLeaflets({ todayYmd, missingRetailers: missing, client });
+        if (inserted > 0) {
+          const refreshed = await readActiveLeafletRows(client, todayYmd);
+          if (refreshed) rows = refreshed;
+        }
+      } catch (error) {
+        console.warn("[letaky] official leaflet sync failed:", error instanceof Error ? error.message : "unknown");
+      }
+    }
+  }
+
+  return { leaflets: resolveActiveLeaflets(rows, todayYmd, limit), unavailable: false };
 }

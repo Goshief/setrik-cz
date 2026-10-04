@@ -15,13 +15,19 @@ describe("leaflet PDF preview and reader", () => {
   });
 
   it("streams the official current PDF inline when the stored file is gone", () => {
+    const policy = read("src/lib/leafletSourcePolicy.ts");
     const file = read("src/app/api/letaky/[id]/file/route.ts");
-    expect(file).toContain('PDF_SOURCE_HOSTS');
-    expect(file).toContain('"view.publitas.com"');
+    const cover = read("src/app/api/letaky/[id]/cover/route.ts");
+    expect(policy).toContain('"view.publitas.com"');
+    expect(policy).toContain('"assets.leaflets.schwarz"');
+    expect(policy).toContain('"imgproxy.leaflets.schwarz"');
+    expect(policy).toContain('"letaky.albert.cz"');
     expect(file).toContain('allowedPdfSource(row.source_url)');
     expect(file).toContain('officialPdfResponse(source, request)');
     expect(file).toContain('"Content-Disposition": "inline; filename=\\"letak.pdf\\""');
     expect(file).toContain('today < row.valid_from || today > row.valid_to');
+    expect(cover).toContain("allowedCoverSource(coverPath)");
+    expect(cover).toContain('redirect: "manual"');
   });
 
   it("lets readers browse the PDF on the leaflet detail page", () => {

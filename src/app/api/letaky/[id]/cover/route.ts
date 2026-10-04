@@ -1,10 +1,49 @@
 import { NextResponse } from "next/server";
 import { isLeafletDocumentId } from "@/lib/activeLeaflet";
+import { allowedCoverSource, MAX_LEAFLET_COVER_BYTES } from "@/lib/leafletSourcePolicy";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 type Props = { params: Promise<{ id: string }> };
 
 export const dynamic = "force-dynamic";
+
+async function fetchOfficialCover(source: URL): Promise<NextResponse> {
+  try {
+    const upstream = await fetch(source, {
+      headers: { Accept: "image/jpeg,image/png,image/webp" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (upstream.status !== 200 || !upstream.body) {
+      await upstream.body?.cancel();
+      return NextResponse.json({ error: "leaflet_cover_not_found" }, { status: 404 });
+    }
+    const type = upstream.headers.get("content-type") ?? "";
+    if (!/^image\/(jpeg|png|webp)/i.test(type)) {
+      await upstream.body.cancel();
+      return NextResponse.json({ error: "leaflet_cover_not_found" }, { status: 404 });
+    }
+    const length = Number(upstream.headers.get("content-length"));
+    if (Number.isFinite(length) && length > MAX_LEAFLET_COVER_BYTES) {
+      await upstream.body.cancel();
+      return NextResponse.json({ error: "leaflet_cover_unavailable" }, { status: 503 });
+    }
+    const bytes = await upstream.arrayBuffer();
+    if (bytes.byteLength > MAX_LEAFLET_COVER_BYTES) {
+      return NextResponse.json({ error: "leaflet_cover_unavailable" }, { status: 503 });
+    }
+    return new NextResponse(bytes, {
+      status: 200,
+      headers: {
+        "Content-Type": type.split(";")[0] || "image/jpeg",
+        "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+        "Content-Disposition": "inline",
+      },
+    });
+  } catch {
+    return NextResponse.json({ error: "leaflet_cover_unavailable" }, { status: 503 });
+  }
+}
 
 export async function GET(_request: Request, { params }: Props) {
   const { id } = await params;
@@ -45,6 +84,12 @@ export async function GET(_request: Request, { params }: Props) {
     // in ingestion/admin jobs, not in public traffic.
     if (!coverPath) {
       return NextResponse.json({ error: "leaflet_cover_not_found" }, { status: 404 });
+    }
+
+    if (coverPath.startsWith("http://") || coverPath.startsWith("https://")) {
+      const remote = allowedCoverSource(coverPath);
+      if (!remote) return NextResponse.json({ error: "leaflet_cover_not_found" }, { status: 404 });
+      return fetchOfficialCover(remote);
     }
 
     const { data: blob, error: downloadError } = await admin.storage
