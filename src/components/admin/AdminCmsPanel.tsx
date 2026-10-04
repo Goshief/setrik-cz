@@ -50,7 +50,7 @@ type Props = {
   initialContentEntries: ResolvedContentEntry[];
   contentUnavailable?: boolean;
   contentLoadError?: string | null;
-  editorData: AdminEditorData;
+  editorData: AdminEditorData | null;
   dashboard: AdminCmsDashboard;
 };
 
@@ -547,8 +547,8 @@ export function AdminCmsPanel({
     entry.contentKey !== "chrome.footer.items" &&
     entry.contentKey !== "site.settings" &&
     entry.contentKey !== "home.blocks";
-  const categories = useMemo(() => [...new Set(editorData.realItems.map((item) => item.category).filter(Boolean))].sort(), [editorData.realItems]);
-  const stores = useMemo(() => [...new Set(editorData.realItems.map((item) => item.store).filter(Boolean))].sort(), [editorData.realItems]);
+  const categories = useMemo(() => [...new Set((editorData?.realItems ?? []).map((item) => item.category).filter(Boolean))].sort(), [editorData?.realItems]);
+  const stores = useMemo(() => [...new Set((editorData?.realItems ?? []).map((item) => item.store).filter(Boolean))].sort(), [editorData?.realItems]);
   const loadBlocked = contentUnavailable || dashboard.contentUnavailable;
 
   return (
@@ -575,6 +575,13 @@ export function AdminCmsPanel({
           </div>
         </header>
 
+        {!editorData ? (
+          <section className={styles.alert} role="status">
+            <strong>Nabídky pro editor se nepodařilo načíst</strong>
+            <p>Ostatní sekce administrace jsou dostupné. Pro opětovné načtení nabídek obnovte stránku.</p>
+          </section>
+        ) : null}
+
         {loadBlocked ? (
           <section className={styles.alert}>
             <strong>CMS data se nepodařilo načíst</strong>
@@ -596,12 +603,12 @@ export function AdminCmsPanel({
         {tab === "homepage" ? (
           <div className={styles.stack}>
             <AdminCmsHomeBlocksEditor entries={initialContentEntries} />
-            <HomepageOrderBuilder
+            {editorData ? <HomepageOrderBuilder
               initialItems={editorData.homepageItems}
               catalog={editorData.realItems}
               initialUpdatedAt={editorData.homepageOrderUpdatedAt}
               initialHasDraft={editorData.homepageOrderHasDraft}
-            />
+            /> : null}
             <ContentWorkspace
               entries={initialContentEntries}
               filter={(entry) => entry.contentKey.startsWith("home.") && entry.contentKey !== "home.blocks" && entry.contentKey !== CMS_HOMEPAGE_OFFER_ORDER_KEY}
@@ -611,7 +618,7 @@ export function AdminCmsPanel({
           </div>
         ) : null}
         {tab === "offers" ? <section className={styles.workspace}><AdminP0Desk /></section> : null}
-        {tab === "products" ? <div className={styles.stack}><div className={styles.blocked}><strong>Rozsah podporované správy</strong><p>Úpravy, koncepty, publikace, skrytí a přiřazení obrázků existujících nabídek jdou přes override vrstvu do stejného datového kontraktu jako veřejný web. Vytvoření nové zdrojové nabídky, duplikace, archivace a slučování duplicit nemají bezpečné CMS API a zůstávají blokované.</p></div><AdminProductEditor selectedOffer={null} {...editorData} cmsMode /></div> : null}
+        {tab === "products" ? <div className={styles.stack}><div className={styles.blocked}><strong>Rozsah podporované správy</strong><p>Úpravy, koncepty, publikace, skrytí a přiřazení obrázků existujících nabídek jdou přes override vrstvu do stejného datového kontraktu jako veřejný web. Vytvoření nové zdrojové nabídky, duplikace, archivace a slučování duplicit nemají bezpečné CMS API a zůstávají blokované.</p></div>{editorData ? <AdminProductEditor selectedOffer={null} {...editorData} cmsMode /> : null}</div> : null}
         {tab === "content" ? <ContentWorkspace entries={initialContentEntries} filter={contentFilter} title="Stránky a textový obsah" description="Uložte koncept, zkontrolujte změnu a teprve potom ji publikujte." /> : null}
         {tab === "navigation" ? (
           <div className={styles.stack}>
