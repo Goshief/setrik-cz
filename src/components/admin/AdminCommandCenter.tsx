@@ -51,7 +51,7 @@ type Payload = {
   warnings: string[];
   counts: Record<string, number>;
   issues: { id: string; label: string }[];
-  imports: { id: string; createdAt: string; sourceType: string; note: string; batchNo: string | null }[];
+  imports: { id: string; createdAt: string; sourceType: string; note: string; batchNo: string | null; rawCount: number | null; quarantineCount: number | null }[];
   quarantine: { id: string; storeId: string; name: string; price: number | null; reason: string; insertedAt: string }[];
   branches: Branch[];
   admins: { id: string; label: string; createdAt: string }[];
@@ -239,7 +239,7 @@ export function AdminCommandCenter({ section: forcedSection }: { section?: Secti
             {data?.imports.map((item) => (
               <article key={item.id} className={styles.row}>
                 <strong>{item.sourceType} · dávka {item.batchNo ?? "—"}</strong>
-                <span>{item.createdAt.slice(0, 16).replace("T", " ")} {item.note}</span>
+                <span>{item.createdAt.slice(0, 16).replace("T", " ")} · raw {item.rawCount ?? "—"} · karanténa {item.quarantineCount ?? "—"} {item.note}</span>
               </article>
             ))}
           </div>

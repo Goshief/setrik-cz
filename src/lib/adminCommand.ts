@@ -52,6 +52,13 @@ export function parseDisabledBadgeTypes(value: unknown): string[] {
   return [...new Set(value.map((item) => String(item ?? "").trim().toLowerCase()).filter((item) => allowed.has(item)))];
 }
 
+export function promoRestorePatch(before: Record<string, unknown>): { ai_enabled?: boolean; disabled_badge_types?: string[] } | null {
+  const patch: { ai_enabled?: boolean; disabled_badge_types?: string[] } = {};
+  if (typeof before.ai_enabled === "boolean") patch.ai_enabled = before.ai_enabled;
+  if (Array.isArray(before.disabled_badge_types)) patch.disabled_badge_types = parseDisabledBadgeTypes(before.disabled_badge_types);
+  return patch.ai_enabled == null && !patch.disabled_badge_types ? null : patch;
+}
+
 export function seoGapLabel(entry: { contentKey: string; hasSeoTitle: boolean; hasSeoDescription: boolean; hasDraft: boolean }): string | null {
   const missing: string[] = [];
   if (!entry.hasSeoTitle) missing.push("titulek");
