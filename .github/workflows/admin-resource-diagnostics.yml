@@ -26,6 +26,12 @@ jobs:
            console.log(JSON.stringify({endpoint:path.split("/").slice(-2).join("/"),status:response.status,success:json.success,errorCodes:json.errors?.map(e=>e.code)}));
            return json;
           }
+          for(const path of ["/admin","/api/admin/check"]) {
+           const response=await fetch("https://setrik-cz.klarka-konecna01.workers.dev"+path,{redirect:"manual",signal:AbortSignal.timeout(30000)});
+           let redirect;try{redirect=new URL(response.headers.get("location"),"https://setrik.cz").pathname;}catch{}
+           console.log(JSON.stringify({anonymousProbe:{path,status:response.status,redirect}}));
+           await response.body?.cancel();
+          }
           const accountSettings=await api("accounts/"+account+"/workers/account-settings");
           console.log(JSON.stringify({accountSettings:accountSettings.result}));
           const settings=await api("accounts/"+account+"/workers/scripts/setrik-cz/settings");
