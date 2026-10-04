@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin-guard";
+import { recordAdminChange } from "@/lib/adminChangeLog";
+import { parseDisabledBadgeTypes } from "@/lib/adminCommand";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 type PolicyBody = {
@@ -12,10 +14,7 @@ type PolicyBody = {
 };
 
 function normalizeTypes(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .map((item) => String(item ?? "").trim().toLowerCase())
-    .filter(Boolean);
+  return parseDisabledBadgeTypes(value);
 }
 
 export async function GET(request: Request) {
@@ -80,6 +79,14 @@ export async function PATCH(request: Request) {
     if (error) {
       return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
     }
+    await recordAdminChange(supabase, {
+      actorEmail: guard.user.email ?? null,
+      entityType: "promo",
+      entityId: "policy",
+      action,
+      beforeValue: null,
+      afterValue: patch,
+    });
   }
 
   if (action === "set_offer_disabled") {
@@ -105,6 +112,14 @@ export async function PATCH(request: Request) {
     if (error) {
       return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
     }
+    await recordAdminChange(supabase, {
+      actorEmail: guard.user.email ?? null,
+      entityType: "promo",
+      entityId: offerId,
+      action,
+      beforeValue: null,
+      afterValue: { offerDisabled: Boolean(body.offerDisabled) },
+    });
   }
 
   return NextResponse.json({ ok: true });
