@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { LeafletAdmin } from "@/components/admin/LeafletAdmin";
 import { AdminP0Desk } from "@/components/admin/AdminP0Desk";
+import { AdminCommandCenter } from "@/components/admin/AdminCommandCenter";
+import { AdminMarketingPanel } from "@/components/admin/AdminMarketingPanel";
+import { PUBLIC_RETAIL_CATEGORIES } from "@/domain/offers/publicRetailTaxonomy";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ResolvedContentEntry, ContentAuditEntry } from "@/lib/content";
 import type { AdminEditorData, AdminEditorOfferItem } from "@/lib/loadAdminEditorData";
@@ -23,15 +26,24 @@ type TabId =
   | "dashboard"
   | "homepage"
   | "offers"
+  | "products"
   | "content"
   | "navigation"
   | "media"
   | "seo"
   | "taxonomy"
+  | "marketing"
+  | "users"
+  | "premium"
+  | "beans"
+  | "assistant"
+  | "analytics"
+  | "imports"
+  | "reports"
+  | "stores"
   | "settings"
   | "history"
-  | "leaflets"
-  | "provoz";
+  | "leaflets";
 
 type Props = {
   adminEmail: string;
@@ -43,18 +55,27 @@ type Props = {
 };
 
 const TABS: { id: TabId; label: string; short: string; query: string }[] = [
-  { id: "dashboard", label: "Dashboard", short: "Přehled", query: "prehled" },
-  { id: "provoz", label: "Provoz", short: "Provoz", query: "provoz" },
-  { id: "homepage", label: "Homepage", short: "Domů", query: "homepage" },
-  { id: "offers", label: "Nabídky a produkty", short: "Nabídky", query: "nabidky" },
-  { id: "content", label: "Stránky a obsah", short: "Obsah", query: "obsah" },
-  { id: "navigation", label: "Navigace", short: "Menu", query: "menu" },
-  { id: "media", label: "Obrázky a média", short: "Média", query: "media" },
-  { id: "seo", label: "SEO", short: "SEO", query: "seo" },
-  { id: "taxonomy", label: "Kategorie a značky", short: "Číselníky", query: "ciselniky" },
-  { id: "settings", label: "Nastavení webu", short: "Nastavení", query: "nastaveni" },
-  { id: "history", label: "Historie změn", short: "Historie", query: "historie" },
+  { id: "dashboard", label: "Přehled", short: "Přehled", query: "prehled" },
+  { id: "offers", label: "Nabídky", short: "Nabídky", query: "nabidky" },
+  { id: "products", label: "Produkty", short: "Produkty", query: "produkty" },
   { id: "leaflets", label: "Letáky", short: "Letáky", query: "letaky" },
+  { id: "stores", label: "Obchody a prodejny", short: "Obchody", query: "obchody" },
+  { id: "taxonomy", label: "Kategorie", short: "Kategorie", query: "kategorie" },
+  { id: "content", label: "Obsah webu", short: "Obsah", query: "obsah" },
+  { id: "homepage", label: "Homepage", short: "Domů", query: "homepage" },
+  { id: "navigation", label: "Navigace", short: "Menu", query: "menu" },
+  { id: "media", label: "Média", short: "Média", query: "media" },
+  { id: "seo", label: "SEO", short: "SEO", query: "seo" },
+  { id: "marketing", label: "Marketing", short: "Marketing", query: "marketing" },
+  { id: "users", label: "Uživatelé", short: "Uživatelé", query: "uzivatele" },
+  { id: "premium", label: "Premium a platby", short: "Premium", query: "premium" },
+  { id: "beans", label: "Zrnka", short: "Zrnka", query: "zrnka" },
+  { id: "assistant", label: "Asistent", short: "Asistent", query: "asistent" },
+  { id: "analytics", label: "Analytika a KPI", short: "Analytika", query: "analytika" },
+  { id: "imports", label: "Importy", short: "Importy", query: "importy" },
+  { id: "reports", label: "Hlášení", short: "Hlášení", query: "hlaseni" },
+  { id: "settings", label: "Nastavení", short: "Nastavení", query: "nastaveni" },
+  { id: "history", label: "Historie změn", short: "Historie", query: "historie" },
 ];
 
 function tabFromQuery(raw: string | null): TabId | null {
@@ -67,7 +88,9 @@ function tabFromQuery(raw: string | null): TabId | null {
     domu: "homepage",
     nabidky: "offers",
     offers: "offers",
-    produkty: "offers",
+    provoz: "offers",
+    produkty: "products",
+    products: "products",
     obsah: "content",
     content: "content",
     stranky: "content",
@@ -79,14 +102,31 @@ function tabFromQuery(raw: string | null): TabId | null {
     obrazky: "media",
     seo: "seo",
     ciselniky: "taxonomy",
+    kategorie: "taxonomy",
     taxonomy: "taxonomy",
+    marketing: "marketing",
+    uzivatele: "users",
+    users: "users",
+    premium: "premium",
+    zrnka: "beans",
+    beans: "beans",
+    asistent: "assistant",
+    assistant: "assistant",
+    analytika: "analytics",
+    analytics: "analytics",
+    importy: "imports",
+    imports: "imports",
+    hlaseni: "reports",
+    reports: "reports",
+    obchody: "stores",
+    stores: "stores",
+    prodejny: "stores",
     nastaveni: "settings",
     settings: "settings",
     historie: "history",
     history: "history",
     letaky: "leaflets",
     leaflets: "leaflets",
-    provoz: "provoz",
   };
   return aliases[normalized] ?? null;
 }
@@ -548,7 +588,8 @@ export function AdminCmsPanel({
         {tab === "dashboard" ? <div className={styles.stack}>
           <section className={styles.metrics}><Metric label="Zveřejněné nabídky" value={dashboard.publishedOffers} hint="Aktuálně dostupné na webu" /><Metric label="Koncepty obsahu" value={dashboard.contentDrafts} hint="Čekají na kontrolu" /><Metric label="Rozpracované položky" value={dashboard.workflowDrafts} hint="Produktový workflow" /><Metric label="Ke kontrole" value={dashboard.reviewItems} hint="Skutečné otevřené položky" /><Metric label="Média" value={dashboard.mediaAssets} hint="V knihovně obrázků" /></section>
           {dashboard.errors.length || dashboard.warnings?.length ? <section className={styles.alert}><strong>Varování dashboardu</strong>{[...dashboard.errors, ...(dashboard.warnings ?? [])].map((error) => <p key={error}>{error}</p>)}</section> : null}
-          <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Rychlé akce</h2><p>Nejčastější správa webu bez technických podstránek.</p></div></div><div className={styles.quickActions}><button onClick={() => openTab("content")}>Upravit text</button><button onClick={() => openTab("navigation")}>Upravit menu</button><button onClick={() => openTab("media")}>Nahrát obrázek</button><button onClick={() => openTab("provoz")}>Otevřít provoz</button><button onClick={() => openTab("leaflets")}>Spravovat letáky</button><button className={styles.primary} onClick={() => openTab("homepage")}>Publikovat homepage</button></div></section>
+          <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Rychlé akce</h2><p>Nejčastější správa webu bez technických podstránek.</p></div></div><div className={styles.quickActions}><button onClick={() => openTab("offers")}>Upravit nabídky</button><button onClick={() => openTab("leaflets")}>Spravovat letáky</button><button onClick={() => openTab("content")}>Upravit text</button><button onClick={() => openTab("media")}>Nahrát obrázek</button><button onClick={() => openTab("reports")}>Hlášení</button><button className={styles.primary} onClick={() => openTab("homepage")}>Publikovat homepage</button></div></section>
+          <AdminCommandCenter section="prehled" />
           <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Poslední změny</h2><p>Auditované obsahové zásahy.</p></div></div>{dashboard.recentChanges.length ? <div className={styles.historyList}>{dashboard.recentChanges.map((item) => <article key={item.id}><strong>{readableKey(item.label)}</strong><span>{item.actor ?? "Systém"} · {formatDate(item.occurredAt)}</span><p>{item.action}</p></article>)}</div> : <div className={styles.empty}>Zatím nejsou dostupné žádné změny.</div>}</section>
         </div> : null}
 
@@ -569,7 +610,8 @@ export function AdminCmsPanel({
             />
           </div>
         ) : null}
-        {tab === "offers" ? <div className={styles.stack}><div className={styles.blocked}><strong>Rozsah podporované správy</strong><p>Úpravy, koncepty, publikace, skrytí a přiřazení obrázků existujících nabídek jdou přes override vrstvu do stejného datového kontraktu jako veřejný web. Vytvoření nové zdrojové nabídky, duplikace, archivace a slučování duplicit nemají bezpečné CMS API a zůstávají BLOKOVANÉ.</p></div><AdminProductEditor selectedOffer={null} {...editorData} cmsMode /></div> : null}
+        {tab === "offers" ? <section className={styles.workspace}><AdminP0Desk /></section> : null}
+        {tab === "products" ? <div className={styles.stack}><div className={styles.blocked}><strong>Rozsah podporované správy</strong><p>Úpravy, koncepty, publikace, skrytí a přiřazení obrázků existujících nabídek jdou přes override vrstvu do stejného datového kontraktu jako veřejný web. Vytvoření nové zdrojové nabídky, duplikace, archivace a slučování duplicit nemají bezpečné CMS API a zůstávají blokované.</p></div><AdminProductEditor selectedOffer={null} {...editorData} cmsMode /></div> : null}
         {tab === "content" ? <ContentWorkspace entries={initialContentEntries} filter={contentFilter} title="Stránky a textový obsah" description="Uložte koncept, zkontrolujte změnu a teprve potom ji publikujte." /> : null}
         {tab === "navigation" ? (
           <div className={styles.stack}>
@@ -588,11 +630,19 @@ export function AdminCmsPanel({
         ) : null}
         {tab === "media" ? <MediaWorkspace /> : null}
         {tab === "seo" ? <div className={styles.stack}><ContentWorkspace entries={initialContentEntries} filter={(entry) => entry.contentKey.includes(".meta.") || Boolean(entry.seoTitle || entry.seoDescription)} title="SEO" description="Metadata veřejných stránek včetně náhledu výsledku vyhledávání." /><div className={styles.blocked}><strong>Rozšířené SEO je BLOKOVANÉ</strong><p>SEO title, description, klíčová slova a náhled jsou funkční. Canonical, index/noindex, Open Graph obrázek, změny slugů a automatická kontrola odkazů jsou součástí Promptu 5.</p></div></div> : null}
-        {tab === "taxonomy" ? <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Kategorie, značky a obchody</h2><p>Aktuální hodnoty odvozené z publikovaných nabídek.</p></div></div><div className={styles.twoColumns}><div><h3>Kategorie</h3><div className={styles.chips}>{categories.map((item) => <span key={item}>{item}</span>)}</div></div><div><h3>Obchody</h3><div className={styles.chips}>{stores.map((item) => <span key={item}>{item}</span>)}</div></div></div><div className={styles.blocked}><strong>Úpravy číselníků jsou blokované</strong><p>Projekt nemá ověřené samostatné CMS schéma pro taxonomy, bezpečné slučování ani pořadí. Data zde proto pouze čteme a nic nepředstíráme (Prompt 6).</p></div></section> : null}
+        {tab === "taxonomy" ? <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Kategorie</h2><p>Veřejné kategorie webu a hodnoty, které teď nesou publikované nabídky.</p></div></div><div className={styles.twoColumns}><div><h3>Katalog webu</h3>{PUBLIC_RETAIL_CATEGORIES.map((item) => <p key={item.id}><strong>{item.label}</strong> · {item.subcategories.map((sub) => sub.label).join(", ")}</p>)}</div><div><h3>V nabídkách</h3><div className={styles.chips}>{categories.map((item) => <span key={item}>{item}</span>)}</div></div></div><div className={styles.sectionHeading}><div><h3>Obchody v nabídkách</h3></div></div><div className={styles.chips}>{stores.map((item) => <span key={item}>{item}</span>)}</div><div className={styles.blocked}><strong>Přejmenování a slučování kategorií je blokované</strong><p>Kategorie webu jsou dané katalogem v aplikaci. Samostatné schéma pro pořadí, slučování a značky v databázi není, proto je tady jenom čtu.</p></div></section> : null}
+        {tab === "marketing" ? <section className={styles.workspace}><AdminMarketingPanel /></section> : null}
+        {tab === "stores" ? <section className={styles.workspace}><AdminCommandCenter section="obchody" /></section> : null}
+        {tab === "users" ? <section className={styles.workspace}><AdminCommandCenter section="uzivatele" /></section> : null}
+        {tab === "premium" ? <section className={styles.workspace}><AdminCommandCenter section="premium" /></section> : null}
+        {tab === "beans" ? <section className={styles.workspace}><AdminCommandCenter section="zrnka" /></section> : null}
+        {tab === "assistant" ? <section className={styles.workspace}><AdminCommandCenter section="asistent" /></section> : null}
+        {tab === "analytics" ? <section className={styles.workspace}><AdminCommandCenter section="analytika" /></section> : null}
+        {tab === "imports" ? <section className={styles.workspace}><AdminCommandCenter section="importy" /></section> : null}
+        {tab === "reports" ? <section className={styles.workspace}><AdminCommandCenter section="hlaseni" /></section> : null}
         {tab === "settings" ? <AdminCmsSettingsEditor entries={initialContentEntries} /> : null}
         {tab === "history" ? <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Historie změn</h2><p>Kdo, co a kdy změnil. Vrácení obsahu je dostupné přímo v editoru dané položky.</p></div></div><div className={styles.historyList}>{dashboard.recentChanges.map((item) => <article key={item.id}><strong>{readableKey(item.label)}</strong><span>{item.actor ?? "Systém"} · {formatDate(item.occurredAt)}</span><p>{item.action}</p></article>)}</div></section> : null}
         {tab === "leaflets" ? <section className={styles.workspace}><LeafletAdmin /></section> : null}
-        {tab === "provoz" ? <section className={styles.workspace}><AdminP0Desk /></section> : null}
       </main>
     </div>
   );

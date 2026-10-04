@@ -1,6 +1,6 @@
 export type AdminChangeInput = {
   actorEmail: string | null;
-  entityType: "leaflet" | "offer";
+  entityType: "leaflet" | "offer" | "branch" | "admin" | "promo";
   entityId: string;
   action: string;
   beforeValue: Record<string, unknown> | null;
