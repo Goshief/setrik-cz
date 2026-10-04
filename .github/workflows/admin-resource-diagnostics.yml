@@ -24,6 +24,8 @@ jobs:
            console.log(JSON.stringify({endpoint:path.split("/").slice(-2).join("/"),status:response.status,success:json.success,errorCodes:json.errors?.map(e=>e.code)}));
            return json;
           }
+          const accountSettings=await api("accounts/"+account+"/workers/account-settings");
+          console.log(JSON.stringify({accountSettings:accountSettings.result}));
           const settings=await api("accounts/"+account+"/workers/scripts/setrik-cz/settings");
           console.log(JSON.stringify({workerSettings:{limits:settings.result?.limits,usage_model:settings.result?.usage_model,observability:settings.result?.observability}}));
           const metrics=await api("graphql",{query:'query { viewer { accounts(filter: {accountTag: "'+account+'"}) { workersInvocationsAdaptive(limit: 100, filter: {scriptName: "setrik-cz", datetime_geq: "2026-10-04T17:34:00Z", datetime_leq: "2026-10-04T17:38:00Z"}) { sum { requests errors } quantiles { cpuTimeP50 cpuTimeP99 } dimensions { datetime status } } } } }'});
@@ -37,6 +39,6 @@ jobs:
           console.log(JSON.stringify({logResultKeys:Object.keys(logs.result??{}),events:events.map(e=>{
            const w=e.$workers??{},m=e.$metadata??{};
            let path;try{path=new URL(w.event?.request?.url??m.url).pathname;}catch{}
-           return {timestamp:e.timestamp,requestId:w.requestId,ray:w.event?.request?.cf?.rayId,path,outcome:w.outcome,cpuTimeMs:w.cpuTimeMs,wallTimeMs:w.wallTimeMs,type:m.type,statusCode:m.statusCode};
+           return {timestamp:e.timestamp,requestId:w.requestId??m.requestId,ray:w.event?.request?.cf?.rayId,path,outcome:w.outcome,cpuTimeMs:w.cpuTimeMs,wallTimeMs:w.wallTimeMs,type:m.type,statusCode:m.statusCode};
           }).filter(e=>e.path?.startsWith("/admin")||e.path?.startsWith("/api/admin")||/exceed|cpu|memory/i.test(e.outcome??""))}));
           JS
