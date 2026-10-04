@@ -540,6 +540,7 @@ export function AdminCmsPanel({
     const query = TABS.find((item) => item.id === next)?.query ?? next;
     const params = new URLSearchParams(searchParams.toString());
     params.set("sekce", query);
+    params.delete("section");
     router.push(`/admin?${params.toString()}`, { scroll: false });
   }
 

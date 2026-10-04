@@ -1,18 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ range: vi.fn(), select: vi.fn() }));
+const mocks = vi.hoisted(() => ({ range: vi.fn(), select: vi.fn(), order: vi.fn() }));
 vi.mock("@/lib/supabaseAdmin", () => ({
   getSupabaseAdmin: () => ({
     from: () => ({
       select: (columns: string) => {
         mocks.select(columns);
-        return { order: () => ({ range: mocks.range }) };
+        const query = { order: (column: string, options: unknown) => { mocks.order(column, options); return query; }, range: mocks.range };
+        return query;
       },
     }),
   }),
 }));
 import { fetchAdminEditorOffers } from "./fetchAdminEditorOffers";
 
-beforeEach(() => { mocks.range.mockReset(); mocks.select.mockReset(); });
+beforeEach(() => { mocks.range.mockReset(); mocks.select.mockReset(); mocks.order.mockReset(); });
 describe("admin editor catalog", () => {
   it("reads consecutive bounded pages and normalizes ids without dropping admin test rows", async () => {
     mocks.range
@@ -22,6 +23,7 @@ describe("admin editor catalog", () => {
     expect(rows).toHaveLength(201);
     expect(rows[200].id).toBe("201");
     expect(mocks.range.mock.calls).toEqual([[0,199],[200,399]]);
+    expect(mocks.order.mock.calls.slice(0, 2)).toEqual([["valid_from", { ascending: false }], ["id", { ascending: false }]]);
   });
   it("fails on a later page instead of returning partial data", async () => {
     mocks.range

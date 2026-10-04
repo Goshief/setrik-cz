@@ -13,7 +13,8 @@ export async function fetchAdminEditorOffers(): Promise<OfferRow[]> {
     const { data, error } = await supabase
       .from("offers_visible")
       .select("*")
-      .order("id", { ascending: true })
+      .order("valid_from", { ascending: false })
+      .order("id", { ascending: false })
       .range(offset, offset + ADMIN_EDITOR_CHUNK_SIZE - 1);
     if (error) {
       // Preserve a diagnostic code without throwing a plain PostgREST object.
