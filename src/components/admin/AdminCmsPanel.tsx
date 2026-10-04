@@ -506,7 +506,7 @@ export function AdminCmsPanel({
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
         <div className={styles.brand}><span>Š</span><div><strong>Šetřík</strong><small>Administrace</small></div></div>
-        <nav aria-label="Sekce administrace">{TABS.map((item) => <button key={item.id} className={tab === item.id ? styles.navActive : styles.navItem} onClick={() => openTab(item.id)}><span>{item.short}</span><small>{item.label}</small></button>)}</nav>
+        <nav aria-label="Sekce administrace">{TABS.map((item) => <button key={item.id} className={tab === item.id ? styles.navActive : styles.navItem} onClick={() => openTab(item.id)}><span>{item.short}</span><small>{item.label}</small></button>)}<Link href="/admin/letaky" className={styles.navItem}><span>Letáky</span><small>Přidat leták</small></Link></nav>
         <div className={styles.account}><small>Přihlášena</small><strong>{adminEmail}</strong><Link href="/">Zobrazit web</Link></div>
       </aside>
       <main className={styles.main}>
