@@ -2,6 +2,7 @@ import { Instagram, Music2 } from "lucide-react";
 import styles from "./SocialLinks.module.css";
 
 const INSTAGRAM_URL = "https://www.instagram.com/setrik.cz/";
+const TIKTOK_URL = "https://www.tiktok.com/@setrikcz";
 
 export function SocialLinks({ compact = false }: { compact?: boolean }) {
   return (
@@ -10,11 +11,10 @@ export function SocialLinks({ compact = false }: { compact?: boolean }) {
         <Instagram aria-hidden="true" />
         <span>Instagram</span>
       </a>
-      <span className={styles.comingSoon} aria-label="TikTok – připravujeme" title="TikTok – připravujeme">
+      <a href={TIKTOK_URL} target="_blank" rel="noreferrer" aria-label="Šetřík na TikToku">
         <Music2 aria-hidden="true" />
         <span>TikTok</span>
-        <small>brzy</small>
-      </span>
+      </a>
     </div>
   );
 }
