@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { loadOptionalAdminData } from "@/lib/loadOptionalAdminData";
 import { requireAdminPage } from "@/lib/admin-guard";
 import { listContentRegistryEntries } from "@/lib/content";
 import { loadAdminEditorData } from "@/lib/loadAdminEditorData";
@@ -14,7 +15,7 @@ export default async function AdminPage() {
   const { user } = await requireAdminPage("/admin");
   const [contentListed, editorData, dashboard] = await Promise.all([
     listContentRegistryEntries(),
-    loadAdminEditorData(),
+    loadOptionalAdminData(loadAdminEditorData),
     loadAdminCmsDashboard(),
   ]);
 
