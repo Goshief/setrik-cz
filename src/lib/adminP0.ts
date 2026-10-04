@@ -98,6 +98,19 @@ export function parseOfferCorrection(input: {
   return { ok: true, offerId, title, price: Number(price.toFixed(2)), validFrom, validTo };
 }
 
+export function parseOfferExtras(input: {
+  description: unknown;
+  imageUrl: unknown;
+}): { ok: true; description: string | null; imageUrl: string | null } | { ok: false; error: string } {
+  const description = String(input.description ?? "").replace(/\s+/g, " ").trim();
+  if (description.length > 280) return { ok: false, error: "Popis může mít nejvýš 280 znaků." };
+  const imageUrl = String(input.imageUrl ?? "").trim();
+  if (imageUrl && (imageUrl.length > 500 || !/^https?:\/\//i.test(imageUrl) || /placehold\.co\//i.test(imageUrl))) {
+    return { ok: false, error: "Obrázek musí být odkaz http nebo https." };
+  }
+  return { ok: true, description: description || null, imageUrl: imageUrl || null };
+}
+
 function day(value: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
   if (!match) return null;

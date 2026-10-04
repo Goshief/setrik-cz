@@ -4,6 +4,7 @@ import { recordAdminChange } from "@/lib/adminChangeLog";
 import { parseAdminUserId, parseBranchPatch, seoGapLabel } from "@/lib/adminCommand";
 import { leafletIssues, leafletPublication } from "@/lib/adminP0";
 import { detectPriceAnomaly } from "@/lib/priceAnomalyDetection";
+import { getRecentImportsWithCounts } from "@/lib/importHistory";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { todayYmdInPrague } from "@/lib/pragueDate";
 
@@ -48,25 +49,41 @@ export async function GET(request: Request) {
     : [];
   if (leafletsResult.error) warnings.push("Letáky se nepodařilo načíst.");
 
-  const importsResult = await guard.supabase
-    .from("imports")
-    .select("id, created_at, source_type, note, batch_no")
-    .order("created_at", { ascending: false })
-    .limit(12);
-  const imports = Array.isArray(importsResult.data)
-    ? importsResult.data.flatMap((row) => {
-        const item = asRecord(row);
-        if (!item) return [];
-        return [{
-          id: text(item.id),
-          createdAt: text(item.created_at),
-          sourceType: text(item.source_type) || "neuvedeno",
-          note: text(item.note).slice(0, 180),
-          batchNo: item.batch_no == null ? null : String(item.batch_no),
-        }];
-      })
-    : [];
-  if (importsResult.error) warnings.push("Importy se nepodařilo načíst.");
+  let imports: { id: string; createdAt: string; sourceType: string; note: string; batchNo: string | null; rawCount: number | null; quarantineCount: number | null }[] = [];
+  try {
+    const counted = await getRecentImportsWithCounts(12, guard.supabase);
+    imports = counted.map((item) => ({
+      id: item.id,
+      createdAt: item.created_at,
+      sourceType: item.source || "neuvedeno",
+      note: text(item.meta?.note).slice(0, 180),
+      batchNo: item.meta?.batch_no == null ? null : String(item.meta.batch_no),
+      rawCount: item.insertedRaw,
+      quarantineCount: item.insertedQuarantine,
+    }));
+  } catch {
+    const importsResult = await guard.supabase
+      .from("imports")
+      .select("id, created_at, source_type, note, batch_no")
+      .order("created_at", { ascending: false })
+      .limit(12);
+    imports = Array.isArray(importsResult.data)
+      ? importsResult.data.flatMap((row) => {
+          const item = asRecord(row);
+          if (!item) return [];
+          return [{
+            id: text(item.id),
+            createdAt: text(item.created_at),
+            sourceType: text(item.source_type) || "neuvedeno",
+            note: text(item.note).slice(0, 180),
+            batchNo: item.batch_no == null ? null : String(item.batch_no),
+            rawCount: null,
+            quarantineCount: null,
+          }];
+        })
+      : [];
+    if (importsResult.error) warnings.push("Importy se nepodařilo načíst.");
+  }
 
   const quarantineResult = await guard.supabase
     .from("offers_quarantine")

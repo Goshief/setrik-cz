@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { leafletIssues, leafletIsPublic, leafletPublication, parseOfferCorrection, processingStatusForPublication } from "@/lib/adminP0";
+import { leafletIssues, leafletIsPublic, leafletPublication, parseOfferCorrection, parseOfferExtras, processingStatusForPublication } from "@/lib/adminP0";
 
 describe("admin P0 publication", () => {
   it("hides drafts and archives from the public catalog", () => {
@@ -59,5 +59,11 @@ describe("admin P0 publication", () => {
       validFrom: "2026-10-04",
       validTo: "2026-10-10",
     }).ok).toBe(false);
+  });
+
+  it("keeps an empty description and accepts an https image", () => {
+    expect(parseOfferExtras({ description: "  ", imageUrl: "" })).toEqual({ ok: true, description: null, imageUrl: null });
+    expect(parseOfferExtras({ description: "Čerstvé mléko", imageUrl: "https://cdn.example/mleko.jpg" }).ok).toBe(true);
+    expect(parseOfferExtras({ description: "x", imageUrl: "note-an-url" }).ok).toBe(false);
   });
 });

@@ -18,6 +18,35 @@ type LeafletRow = {
 };
 
 type Issue = { id: string; severity: "warning" | "block"; label: string };
+type OfferChoice = {
+  id: string;
+  storeId: string;
+  name: string;
+  price: string;
+  validFrom: string;
+  validTo: string;
+};
+
+type OfferForm = {
+  offerId: string;
+  title: string;
+  price: string;
+  validFrom: string;
+  validTo: string;
+  description: string;
+  imageUrl: string;
+};
+
+const EMPTY_OFFER: OfferForm = {
+  offerId: "",
+  title: "",
+  price: "",
+  validFrom: "",
+  validTo: "",
+  description: "",
+  imageUrl: "",
+};
+
 type Change = {
   id: string;
   actorEmail: string | null;
@@ -36,6 +65,8 @@ const PUBLICATION_LABEL: Record<Publication, string> = {
 
 export function AdminP0Desk() {
   const [leaflets, setLeaflets] = useState<LeafletRow[]>([]);
+  const [offers, setOffers] = useState<OfferChoice[]>([]);
+  const [offer, setOffer] = useState<OfferForm>(EMPTY_OFFER);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [changes, setChanges] = useState<Change[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -46,6 +77,7 @@ export function AdminP0Desk() {
     const response = await fetch("/api/admin/provoz", { credentials: "same-origin" });
     const payload = await response.json().catch(() => null) as {
       leaflets?: LeafletRow[];
+      offers?: OfferChoice[];
       issues?: Issue[];
       changes?: Change[];
       error?: string;
@@ -55,6 +87,7 @@ export function AdminP0Desk() {
       return;
     }
     setLeaflets(payload.leaflets);
+    setOffers(payload.offers ?? []);
     setIssues(payload.issues ?? []);
     setChanges(payload.changes ?? []);
   }
@@ -65,6 +98,7 @@ export function AdminP0Desk() {
       .then(async (response) => {
         const payload = await response.json().catch(() => null) as {
           leaflets?: LeafletRow[];
+          offers?: OfferChoice[];
           issues?: Issue[];
           changes?: Change[];
           error?: string;
@@ -75,6 +109,7 @@ export function AdminP0Desk() {
           return;
         }
         setLeaflets(payload.leaflets);
+        setOffers(payload.offers ?? []);
         setIssues(payload.issues ?? []);
         setChanges(payload.changes ?? []);
       })
@@ -109,23 +144,17 @@ export function AdminP0Desk() {
 
   async function onOffer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
     const saved = await post({
       action: "correct-offer",
-      offerId: String(data.get("offerId") ?? ""),
-      title: String(data.get("title") ?? ""),
-      price: String(data.get("price") ?? ""),
-      validFrom: String(data.get("validFrom") ?? ""),
-      validTo: String(data.get("validTo") ?? ""),
-    }, "Cena a název nabídky jsou uložené. Veřejný web čte tuhle opravu přes editorskou vrstvu.");
-    if (saved) form.reset();
+      ...offer,
+    }, "Název, cena, platnost a případný popis nebo obrázek jsou uložené. Veřejný web je čte z editorské vrstvy.");
+    if (saved) setOffer(EMPTY_OFFER);
   }
 
   return (
     <div className={styles.desk}>
       <p className={styles.intro}>
-        Tohle je první provozní celek. Leták nahraješ v sekci Letáky, tady ho dáš na web nebo do archivu, opravíš název a cenu nabídky, uvidíš chybějící soubory a můžeš poslední změnu vrátit. Obrázky nabídek se mění v <Link href="/admin/images">knihovně médií</Link>.
+        Leták nahraješ v sekci Letáky. Tady ho dáš na web nebo do archivu, opravíš název, cenu, platnost, krátký popis a odkaz na obrázek. Prázdný popis nebo obrázek nechá původní hodnotu. Poslední změnu můžeš vrátit. Větší knihovna je v <Link href="/admin?sekce=media">médiích</Link>.
       </p>
       {message ? <p className={styles.ok} role="status">{message}</p> : null}
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
@@ -133,13 +162,33 @@ export function AdminP0Desk() {
         <section className={styles.card}>
           <h2>Opravit nabídku</h2>
           <form className={styles.form} onSubmit={(event) => void onOffer(event)}>
-            <label>ID nabídky<input name="offerId" required placeholder="např. 12345" /></label>
-            <label>Název<input name="title" required minLength={2} maxLength={180} /></label>
-            <label>Cena v Kč<input name="price" required inputMode="decimal" placeholder="24,90" /></label>
+            <label>Nedávná nabídka
+              <select value={offers.some((item) => item.id === offer.offerId) ? offer.offerId : ""} onChange={(event) => {
+                const selected = offers.find((item) => item.id === event.target.value);
+                if (!selected) return;
+                setOffer({
+                  offerId: selected.id,
+                  title: selected.name,
+                  price: selected.price,
+                  validFrom: selected.validFrom,
+                  validTo: selected.validTo,
+                  description: "",
+                  imageUrl: "",
+                });
+              }}>
+                <option value="">Vyber, nebo vyplň ID</option>
+                {offers.map((item) => <option key={item.id} value={item.id}>{item.storeId} · {item.name}</option>)}
+              </select>
+            </label>
+            <label>ID nabídky<input value={offer.offerId} required placeholder="např. 12345" onChange={(event) => setOffer({ ...offer, offerId: event.target.value })} /></label>
+            <label>Název<input value={offer.title} required minLength={2} maxLength={180} onChange={(event) => setOffer({ ...offer, title: event.target.value })} /></label>
+            <label>Cena v Kč<input value={offer.price} required inputMode="decimal" placeholder="24,90" onChange={(event) => setOffer({ ...offer, price: event.target.value })} /></label>
             <div className={styles.dates}>
-              <label>Platí od<input name="validFrom" type="date" required /></label>
-              <label>Platí do<input name="validTo" type="date" required /></label>
+              <label>Platí od<input value={offer.validFrom} type="date" required onChange={(event) => setOffer({ ...offer, validFrom: event.target.value })} /></label>
+              <label>Platí do<input value={offer.validTo} type="date" required onChange={(event) => setOffer({ ...offer, validTo: event.target.value })} /></label>
             </div>
+            <label>Krátký popis<input value={offer.description} maxLength={280} placeholder="Nech prázdné, když popis neměníš" onChange={(event) => setOffer({ ...offer, description: event.target.value })} /></label>
+            <label>Odkaz na obrázek<input value={offer.imageUrl} placeholder="https://" onChange={(event) => setOffer({ ...offer, imageUrl: event.target.value })} /></label>
             <button className={styles.primary} type="submit" disabled={busy}>Uložit opravu</button>
           </form>
         </section>
