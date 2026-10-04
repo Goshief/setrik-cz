@@ -17,6 +17,8 @@ jobs:
           node --input-type=module <<'JS'
           const token=process.env.CLOUDFLARE_API_TOKEN;
           const account="a3ade7c4621e226f23fe0d3dae611ef6";
+          const fromIso="2026-10-04T17:57:19Z";
+          const toIso=new Date().toISOString();
           if(!token) throw new Error("Deployment credential unavailable");
           async function api(path, body) {
            const response=await fetch("https://api.cloudflare.com/client/v4/"+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(30000)});
@@ -24,15 +26,13 @@ jobs:
            console.log(JSON.stringify({endpoint:path.split("/").slice(-2).join("/"),status:response.status,success:json.success,errorCodes:json.errors?.map(e=>e.code)}));
            return json;
           }
-          const subscriptions=await api("accounts/"+account+"/subscriptions");
-          console.log(JSON.stringify({workersPlans:Array.isArray(subscriptions.result)?subscriptions.result.map(s=>({id:s.rate_plan?.id,name:s.rate_plan?.public_name})).filter(s=>/worker/i.test((s.id??"")+" "+(s.name??""))):undefined}));
           const accountSettings=await api("accounts/"+account+"/workers/account-settings");
           console.log(JSON.stringify({accountSettings:accountSettings.result}));
           const settings=await api("accounts/"+account+"/workers/scripts/setrik-cz/settings");
           console.log(JSON.stringify({workerSettings:{limits:settings.result?.limits,usage_model:settings.result?.usage_model,observability:settings.result?.observability}}));
-          const metrics=await api("graphql",{query:'query { viewer { accounts(filter: {accountTag: "'+account+'"}) { workersInvocationsAdaptive(limit: 100, filter: {scriptName: "setrik-cz", datetime_geq: "2026-10-04T17:34:00Z", datetime_leq: "2026-10-04T17:38:00Z"}) { sum { requests errors } quantiles { cpuTimeP50 cpuTimeP99 } dimensions { datetime status } } } } }'});
+          const metrics=await api("graphql",{query:'query { viewer { accounts(filter: {accountTag: "'+account+'"}) { workersInvocationsAdaptive(limit: 100, filter: {scriptName: "setrik-cz", datetime_geq: "'+fromIso+'", datetime_leq: "'+toIso+'"}) { sum { requests errors } quantiles { cpuTimeP50 cpuTimeP99 } dimensions { datetime status } } } } }'});
           console.log(JSON.stringify({metrics:metrics.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive,analyticsAvailable:!metrics.errors?.length}));
-          const logs=await api("accounts/"+account+"/workers/observability/telemetry/query",{queryId:"admin-resource-1102-a455f1b2cb70aa00",timeframe:{from:Date.parse("2026-10-04T17:34:00Z"),to:Date.parse("2026-10-04T17:38:00Z")},dry:true,view:"events",limit:200,parameters:{filters:[{key:"$workers.scriptName",operation:"eq",type:"string",value:"setrik-cz"}]}});
+          const logs=await api("accounts/"+account+"/workers/observability/telemetry/query",{queryId:"admin-resource-after-135",timeframe:{from:Date.parse(fromIso),to:Date.parse(toIso)},dry:true,view:"events",limit:200,parameters:{filters:[{key:"$workers.scriptName",operation:"eq",type:"string",value:"setrik-cz"}]}});
           const eventContainer=logs.result?.events;
           console.log(JSON.stringify({eventContainerKeys:Object.keys(eventContainer??{}),resultKeys:Object.keys(logs.result??{})}));
           const events=[];
@@ -43,4 +43,5 @@ jobs:
            let path;try{path=new URL(w.event?.request?.url??m.url).pathname;}catch{}
            return {timestamp:e.timestamp,requestId:w.requestId??m.requestId,ray:w.event?.request?.cf?.rayId,path,outcome:w.outcome,cpuTimeMs:w.cpuTimeMs,wallTimeMs:w.wallTimeMs,type:m.type,statusCode:m.statusCode};
           }).filter(e=>e.path?.startsWith("/admin")||e.path?.startsWith("/api/admin")||/exceed|cpu|memory/i.test(e.outcome??""))}));
+          
           JS
