@@ -17,7 +17,7 @@ import { AdminProductEditorClient } from "./AdminProductEditorClient";
 
 describe("admin interactive workspace SSR", () => {
   it("renders only the accessible loading shell without importing the CMS workspace", () => {
-    const props = { adminEmail: "private-admin@example.test", initialContentEntries: [], editorData: null } as ComponentProps<typeof AdminCmsClient>;
+    const props = { adminEmail: "private-admin@example.test", initialContentEntries: [], editorData: null } as unknown as ComponentProps<typeof AdminCmsClient>;
     const html = renderToStaticMarkup(createElement(AdminCmsClient, props));
     expect(html).toContain('role="status"');
     expect(html).toContain("Načítám administraci");
@@ -26,7 +26,7 @@ describe("admin interactive workspace SSR", () => {
   });
 
   it("does not import or render the product editor during SSR", () => {
-    const props = { selectedOffer: null, realItems: [] } as ComponentProps<typeof AdminProductEditorClient>;
+    const props = { selectedOffer: null, realItems: [] } as unknown as ComponentProps<typeof AdminProductEditorClient>;
     const html = renderToStaticMarkup(createElement(AdminProductEditorClient, props));
     expect(html).toContain('role="status"');
     expect(html).toContain("Načítám produktový editor");
