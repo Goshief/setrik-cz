@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { LeafletAdmin } from "@/components/admin/LeafletAdmin";
+import { AdminP0Desk } from "@/components/admin/AdminP0Desk";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ResolvedContentEntry, ContentAuditEntry } from "@/lib/content";
 import type { AdminEditorData, AdminEditorOfferItem } from "@/lib/loadAdminEditorData";
@@ -29,7 +30,8 @@ type TabId =
   | "taxonomy"
   | "settings"
   | "history"
-  | "leaflets";
+  | "leaflets"
+  | "provoz";
 
 type Props = {
   adminEmail: string;
@@ -42,6 +44,7 @@ type Props = {
 
 const TABS: { id: TabId; label: string; short: string; query: string }[] = [
   { id: "dashboard", label: "Dashboard", short: "Přehled", query: "prehled" },
+  { id: "provoz", label: "Provoz", short: "Provoz", query: "provoz" },
   { id: "homepage", label: "Homepage", short: "Domů", query: "homepage" },
   { id: "offers", label: "Nabídky a produkty", short: "Nabídky", query: "nabidky" },
   { id: "content", label: "Stránky a obsah", short: "Obsah", query: "obsah" },
@@ -83,6 +86,7 @@ function tabFromQuery(raw: string | null): TabId | null {
     history: "history",
     letaky: "leaflets",
     leaflets: "leaflets",
+    provoz: "provoz",
   };
   return aliases[normalized] ?? null;
 }
@@ -544,7 +548,7 @@ export function AdminCmsPanel({
         {tab === "dashboard" ? <div className={styles.stack}>
           <section className={styles.metrics}><Metric label="Zveřejněné nabídky" value={dashboard.publishedOffers} hint="Aktuálně dostupné na webu" /><Metric label="Koncepty obsahu" value={dashboard.contentDrafts} hint="Čekají na kontrolu" /><Metric label="Rozpracované položky" value={dashboard.workflowDrafts} hint="Produktový workflow" /><Metric label="Ke kontrole" value={dashboard.reviewItems} hint="Skutečné otevřené položky" /><Metric label="Média" value={dashboard.mediaAssets} hint="V knihovně obrázků" /></section>
           {dashboard.errors.length || dashboard.warnings?.length ? <section className={styles.alert}><strong>Varování dashboardu</strong>{[...dashboard.errors, ...(dashboard.warnings ?? [])].map((error) => <p key={error}>{error}</p>)}</section> : null}
-          <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Rychlé akce</h2><p>Nejčastější správa webu bez technických podstránek.</p></div></div><div className={styles.quickActions}><button onClick={() => openTab("content")}>Upravit text</button><button onClick={() => openTab("navigation")}>Upravit menu</button><button onClick={() => openTab("media")}>Nahrát obrázek</button><button onClick={() => openTab("leaflets")}>Spravovat letáky</button><button className={styles.primary} onClick={() => openTab("homepage")}>Publikovat homepage</button></div></section>
+          <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Rychlé akce</h2><p>Nejčastější správa webu bez technických podstránek.</p></div></div><div className={styles.quickActions}><button onClick={() => openTab("content")}>Upravit text</button><button onClick={() => openTab("navigation")}>Upravit menu</button><button onClick={() => openTab("media")}>Nahrát obrázek</button><button onClick={() => openTab("provoz")}>Otevřít provoz</button><button onClick={() => openTab("leaflets")}>Spravovat letáky</button><button className={styles.primary} onClick={() => openTab("homepage")}>Publikovat homepage</button></div></section>
           <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Poslední změny</h2><p>Auditované obsahové zásahy.</p></div></div>{dashboard.recentChanges.length ? <div className={styles.historyList}>{dashboard.recentChanges.map((item) => <article key={item.id}><strong>{readableKey(item.label)}</strong><span>{item.actor ?? "Systém"} · {formatDate(item.occurredAt)}</span><p>{item.action}</p></article>)}</div> : <div className={styles.empty}>Zatím nejsou dostupné žádné změny.</div>}</section>
         </div> : null}
 
@@ -588,6 +592,7 @@ export function AdminCmsPanel({
         {tab === "settings" ? <AdminCmsSettingsEditor entries={initialContentEntries} /> : null}
         {tab === "history" ? <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Historie změn</h2><p>Kdo, co a kdy změnil. Vrácení obsahu je dostupné přímo v editoru dané položky.</p></div></div><div className={styles.historyList}>{dashboard.recentChanges.map((item) => <article key={item.id}><strong>{readableKey(item.label)}</strong><span>{item.actor ?? "Systém"} · {formatDate(item.occurredAt)}</span><p>{item.action}</p></article>)}</div></section> : null}
         {tab === "leaflets" ? <section className={styles.workspace}><LeafletAdmin /></section> : null}
+        {tab === "provoz" ? <section className={styles.workspace}><AdminP0Desk /></section> : null}
       </main>
     </div>
   );
