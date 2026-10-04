@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { requireAdminPage } from "@/lib/admin-guard";
 import { listContentRegistryEntries } from "@/lib/content";
-import { loadAdminEditorData } from "@/lib/loadAdminEditorData";
+import { emptyAdminEditorData, loadAdminEditorData } from "@/lib/loadAdminEditorData";
 import { loadAdminCmsDashboard } from "@/lib/loadAdminCmsDashboard";
 import { AdminCmsPanel } from "@/components/admin/AdminCmsPanel";
 
@@ -13,8 +13,12 @@ export const metadata = {
 export default async function AdminPage() {
   const { user } = await requireAdminPage("/admin");
   const [contentListed, editorData, dashboard] = await Promise.all([
-    listContentRegistryEntries(),
-    loadAdminEditorData(),
+    listContentRegistryEntries().catch((error: unknown) => ({
+      entries: [],
+      unavailable: true,
+      errorMessage: error instanceof Error ? error.message : "Obsah administrace se nepodařilo načíst.",
+    })),
+    loadAdminEditorData().catch(() => emptyAdminEditorData()),
     loadAdminCmsDashboard(),
   ]);
 
