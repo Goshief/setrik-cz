@@ -529,10 +529,10 @@ export function AdminCmsPanel({
   useEffect(() => {
     const fromQuery =
       tabFromQuery(searchParams.get("sekce")) ??
-      tabFromQuery(searchParams.get("section"));
+      tabFromQuery(searchParams.get("section")) ?? "dashboard";
     // URL navigation is the external source synchronized by this effect.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (fromQuery) setTab(fromQuery);
+    setTab(fromQuery);
   }, [searchParams]);
 
   function openTab(next: TabId) {

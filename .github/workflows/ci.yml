@@ -81,7 +81,8 @@ jobs:
 
           code=$(curl --silent --show-error --max-time 30 --output /tmp/p0-home --write-out '%{http_code}' "$WORKER/api/home/offers?__p0=$GITHUB_RUN_ID")
           [[ "$code" == "200" || "$code" == "503" ]] || fail "Home API unexpected HTTP $code"
-          jq -e '(.offers | type == "array") and (.offers | length <= 24) and ([.offers[] | has("import_id") or has("review_reason") or has("price_anomaly_reason_json")] | any | not)' /tmp/p0-home >/dev/null || fail "Home API leaked bulk/internal rows"
+          # Match PUBLIC_HOME_API_MAX_OFFERS in src/lib/publicOfferApi.ts.
+          jq -e '(.offers | type == "array") and (.offers | length <= 25) and ([.offers[] | has("import_id") or has("review_reason") or has("price_anomaly_reason_json")] | any | not)' /tmp/p0-home >/dev/null || fail "Home API leaked bulk/internal rows"
 
           for path in "offers_visible?select=id&limit=1" "rpc/get_active_leaflet_offers?select=id&limit=1" "offer_price_snapshots?select=offers_raw_id&limit=1"; do
             code=$(curl --silent --show-error --max-time 30 --header "apikey: $NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY" --header "Authorization: Bearer $NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY" --output /tmp/p0-supabase --write-out '%{http_code}' "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/$path")
