@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { isLeafletDocumentId } from "@/lib/activeLeaflet";
+import { loadLeafletDocumentForDelivery } from "@/lib/leafletDocumentRead";
+import { allowedPdfSource, MAX_LEAFLET_PDF_BYTES } from "@/lib/leafletSourcePolicy";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 type Props = { params: Promise<{ id: string }> };
@@ -8,26 +10,6 @@ export const dynamic = "force-dynamic";
 
 // Only fetch official PDF hosts we explicitly support. Never proxy arbitrary URLs
 // stored in the database (which would turn this public route into an SSRF proxy).
-const PDF_SOURCE_HOSTS = new Set([
-  "view.publitas.com",
-  "liveecpaperdmp.blob.core.windows.net",
-]);
-const MAX_PDF_BYTES = 50 * 1024 * 1024;
-
-function allowedPdfSource(value: unknown): URL | null {
-  if (typeof value !== "string") return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" &&
-      PDF_SOURCE_HOSTS.has(url.hostname.toLowerCase()) &&
-      url.pathname.toLowerCase().endsWith(".pdf")
-      ? url
-      : null;
-  } catch {
-    return null;
-  }
-}
-
 async function officialPdfResponse(source: URL, request: Request): Promise<Response | null> {
   const range = request.headers.get("range");
   const headers = new Headers({ Accept: "application/pdf" });
@@ -43,7 +25,7 @@ async function officialPdfResponse(source: URL, request: Request): Promise<Respo
       return null;
     }
     const length = Number(upstream.headers.get("content-length"));
-    if (Number.isFinite(length) && length > MAX_PDF_BYTES) {
+    if (Number.isFinite(length) && length > MAX_LEAFLET_PDF_BYTES) {
       await upstream.body.cancel();
       return null;
     }
@@ -78,13 +60,9 @@ export async function GET(request: Request, { params }: Props) {
 
   try {
     const admin = getSupabaseAdmin();
-    const { data: row, error } = await admin
-      .from("leaflet_documents")
-      .select("storage_bucket,storage_path,source_url,valid_from,valid_to")
-      .eq("id", id)
-      .maybeSingle();
+    const row = await loadLeafletDocumentForDelivery(admin, id);
 
-    if (error || !row) {
+    if (!row) {
       return NextResponse.json({ error: "leaflet_not_found" }, { status: 404 });
     }
 
