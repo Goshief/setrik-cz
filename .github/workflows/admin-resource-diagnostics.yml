@@ -29,7 +29,11 @@ jobs:
           const metrics=await api("graphql",{query:'query { viewer { accounts(filter: {accountTag: "'+account+'"}) { workersInvocationsAdaptive(limit: 100, filter: {scriptName: "setrik-cz", datetime_geq: "2026-10-04T17:34:00Z", datetime_leq: "2026-10-04T17:38:00Z"}) { sum { requests errors } quantiles { cpuTimeP50 cpuTimeP99 } dimensions { datetime status } } } } }'});
           console.log(JSON.stringify({metrics:metrics.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive,analyticsAvailable:!metrics.errors?.length}));
           const logs=await api("accounts/"+account+"/workers/observability/telemetry/query",{queryId:"admin-resource-1102-a455f1b2cb70aa00",timeframe:{from:Date.parse("2026-10-04T17:34:00Z"),to:Date.parse("2026-10-04T17:38:00Z")},dry:true,view:"events",limit:200,parameters:{filters:[{key:"$workers.scriptName",operation:"eq",type:"string",value:"setrik-cz"}]}});
-          const events=logs.result?.events??[];
+          const eventContainer=logs.result?.events;
+          console.log(JSON.stringify({eventContainerKeys:Object.keys(eventContainer??{}),resultKeys:Object.keys(logs.result??{})}));
+          const events=[];
+          function collect(value,depth=0){if(depth>6||value==null||typeof value!=="object")return;if(value.$workers){events.push(value);return;}for(const v of Object.values(value))collect(v,depth+1);}
+          collect(eventContainer);
           console.log(JSON.stringify({logResultKeys:Object.keys(logs.result??{}),events:events.map(e=>{
            const w=e.$workers??{},m=e.$metadata??{};
            let path;try{path=new URL(w.event?.request?.url??m.url).pathname;}catch{}
