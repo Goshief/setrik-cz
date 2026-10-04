@@ -369,6 +369,21 @@ async function fetchAllVisibleOffers(signal: AbortSignal): Promise<OfferRow[]> {
   });
 }
 
+/** Stejné aktivní řádky, ze kterých staví stránka /akce. */
+export async function loadPreparedPublicOffers(todayYmd: string): Promise<{
+  offers: OfferRow[];
+  dataAsOfYmd: string;
+}> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), PUBLIC_READ_TIMEOUT_MS);
+  try {
+    const raw = await fetchAllVisibleOffers(controller.signal);
+    return prepareAkcePublicOffers(raw, todayYmd);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export async function loadAkceOffersPage(
   filters: AkceFilters,
   todayYmd = new Date().toISOString().slice(0, 10),
