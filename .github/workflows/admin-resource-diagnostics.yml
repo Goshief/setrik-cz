@@ -24,6 +24,8 @@ jobs:
            console.log(JSON.stringify({endpoint:path.split("/").slice(-2).join("/"),status:response.status,success:json.success,errorCodes:json.errors?.map(e=>e.code)}));
            return json;
           }
+          const subscriptions=await api("accounts/"+account+"/subscriptions");
+          console.log(JSON.stringify({workersPlans:Array.isArray(subscriptions.result)?subscriptions.result.map(s=>({id:s.rate_plan?.id,name:s.rate_plan?.public_name})).filter(s=>/worker/i.test((s.id??"")+" "+(s.name??""))):undefined}));
           const accountSettings=await api("accounts/"+account+"/workers/account-settings");
           console.log(JSON.stringify({accountSettings:accountSettings.result}));
           const settings=await api("accounts/"+account+"/workers/scripts/setrik-cz/settings");
