@@ -41,6 +41,11 @@ describe("AppNav active state", () => {
     );
     expect(html).toMatch(/<a href="\/" class="[^"]*item[^"]*">Domů<\/a>/);
     expect(html).not.toMatch(/href="\/" aria-current="page"/);
+    expect(html).toContain(
+      'href="https://www.tiktok.com/@setrikcz" target="_blank" rel="noreferrer" aria-label="Šetřík na TikToku"',
+    );
+    expect(html).not.toContain("TikTok – připravujeme");
+    expect(html).not.toContain("<small>brzy</small>");
   });
 
   it("nepovažuje podobný prefix za podstránku Akcí", () => {
