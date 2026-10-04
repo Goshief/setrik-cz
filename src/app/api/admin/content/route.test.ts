@@ -56,6 +56,15 @@ describe("/api/admin/content", () => {
     requireAdminApi.mockResolvedValue({
       ok: true,
       user: { id: "u1", email: "admin@example.com" },
+      supabase: {
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: { role: "content" }, error: null }),
+            }),
+          }),
+        }),
+      },
     });
     upsertContentEntry.mockResolvedValue({ updatedAt: "2026-01-01T00:00:00.000Z" });
     const { POST } = await import("./route");

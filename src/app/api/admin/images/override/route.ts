@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireAdminApi } from "@/lib/admin-guard";
+import { requireAdminCapability } from "@/lib/requireAdminCapability";
 function cleanImageUrl(value: string | null | undefined): string | null {
   const t = String(value ?? "").trim();
   if (!t) return null;
@@ -15,7 +15,7 @@ function parseScope(raw: unknown): "offer" | "entity" | "product_type" | null {
 }
 
 export async function POST(request: Request) {
-  const guard = await requireAdminApi("/api/admin/images/override", request);
+  const guard = await requireAdminCapability("/api/admin/images/override", request, "media.write");
   if (!guard.ok) return guard.response;
   const admin = guard.supabase;
 
@@ -149,7 +149,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const guard = await requireAdminApi("/api/admin/images/override", request);
+  const guard = await requireAdminCapability("/api/admin/images/override", request, "media.write");
   if (!guard.ok) return guard.response;
   const admin = guard.supabase;
 

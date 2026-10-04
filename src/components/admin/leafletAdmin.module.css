@@ -44,6 +44,7 @@
 
 .form input,
 .form select,
+.form textarea,
 .form button,
 .filters button,
 .row button {
@@ -51,11 +52,13 @@
 }
 
 .form input,
-.form select {
+.form select,
+.form textarea {
   border: 1px solid #cfd8d3;
   border-radius: 10px;
   padding: 8px 10px;
   background: #fff;
+  font: inherit;
 }
 
 .dates {
@@ -155,9 +158,47 @@
   color: #8a5a00;
 }
 
-.expired {
+.expired,
+.archived {
   background: #f3f4f6;
   color: #4b5563;
+}
+
+.draft,
+.review {
+  background: #fff4d6;
+  color: #8a5a00;
+}
+
+.scheduled,
+.active {
+  background: #e5f6ec;
+  color: #146c43;
+}
+
+.history {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.history h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.history article {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid #e4ebe6;
+  border-radius: 12px;
+}
+
+.history span,
+.history p {
+  color: #52605a;
+  font-size: 0.86rem;
 }
 
 .error {

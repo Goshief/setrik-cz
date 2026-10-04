@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
-import { requireAdminApi } from "@/lib/admin-guard";
+import { requireAdminCapability } from "@/lib/requireAdminCapability";
 import { AdminAuditLog, extractRequestMetadata } from "@/lib/admin-audit-logger";
 import { createMediaAsset } from "@/lib/offerEditorial";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
@@ -32,7 +32,7 @@ function extensionFor(file: File) {
 
 export async function POST(request: Request) {
   const startedAt = Date.now();
-  const guard = await requireAdminApi("/api/admin/media/upload", request);
+  const guard = await requireAdminCapability("/api/admin/media/upload", request, "media.write");
   if (!guard.ok) return guard.response;
 
   try {

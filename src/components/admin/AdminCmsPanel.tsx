@@ -12,6 +12,10 @@ import { AdminImagesClient } from "@/components/admin/AdminImagesClient";
 import { AdminCmsNavEditor } from "@/components/admin/AdminCmsNavEditor";
 import { AdminCmsHomeBlocksEditor } from "@/components/admin/AdminCmsHomeBlocksEditor";
 import { AdminCmsSettingsEditor } from "@/components/admin/AdminCmsSettingsEditor";
+import { AdminP0Desk } from "@/components/admin/AdminP0Desk";
+import type { AdminRole } from "@/lib/adminPermissions";
+import { ADMIN_ROLE_LABELS } from "@/lib/adminPermissions";
+import type { QualityIssue } from "@/lib/offerQualityCheck";
 import styles from "./AdminCmsPanel.module.css";
 import {
   CMS_HOMEPAGE_OFFER_ORDER_KEY,
@@ -29,7 +33,8 @@ type TabId =
   | "taxonomy"
   | "settings"
   | "history"
-  | "leaflets";
+  | "leaflets"
+  | "operations";
 
 type Props = {
   adminEmail: string;
@@ -38,10 +43,13 @@ type Props = {
   contentLoadError?: string | null;
   editorData: AdminEditorData;
   dashboard: AdminCmsDashboard;
+  adminRole: AdminRole;
+  qualityIssues: QualityIssue[];
 };
 
 const TABS: { id: TabId; label: string; short: string; query: string }[] = [
   { id: "dashboard", label: "Dashboard", short: "Přehled", query: "prehled" },
+  { id: "operations", label: "Provoz", short: "Provoz", query: "provoz" },
   { id: "homepage", label: "Homepage", short: "Domů", query: "homepage" },
   { id: "offers", label: "Nabídky a produkty", short: "Nabídky", query: "nabidky" },
   { id: "content", label: "Stránky a obsah", short: "Obsah", query: "obsah" },
@@ -83,6 +91,9 @@ function tabFromQuery(raw: string | null): TabId | null {
     history: "history",
     letaky: "leaflets",
     leaflets: "leaflets",
+    provoz: "operations",
+    operations: "operations",
+    p0: "operations",
   };
   return aliases[normalized] ?? null;
 }
@@ -150,6 +161,7 @@ function ContentWorkspace({
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState<ContentAuditEntry[]>([]);
+  const [previewWidth, setPreviewWidth] = useState<"desktop" | "mobile">("desktop");
 
   function selectEntry(key: string) {
     const entry = available.find((item) => item.contentKey === key);
@@ -247,6 +259,17 @@ function ContentWorkspace({
         <span>Text</span>
         <textarea rows={6} value={value} onChange={(event) => setValue(event.target.value)} />
       </label>
+      <div className={styles.segmented}>
+        <button type="button" onClick={() => setPreviewWidth("desktop")} aria-pressed={previewWidth === "desktop"}>Náhled počítač</button>
+        <button type="button" onClick={() => setPreviewWidth("mobile")} aria-pressed={previewWidth === "mobile"}>Náhled mobil</button>
+      </div>
+      <div className={previewWidth === "mobile" ? styles.previewMobile : styles.previewDesktop}>
+        <div className={styles.serpPreview}>
+          <small>Koncept, ještě nemusí být na webu</small>
+          <strong>{value.trim().slice(0, 80) || "Prázdný text"}</strong>
+          <p>{value.trim().slice(80, 280)}</p>
+        </div>
+      </div>
       <div className={styles.actions}>
         <button disabled={busy} onClick={() => void save("draft")}>Uložit koncept</button>
         <button className={styles.primary} disabled={busy} onClick={() => void save("publish")}>Publikovat</button>
@@ -471,6 +494,8 @@ export function AdminCmsPanel({
   contentLoadError = null,
   editorData,
   dashboard,
+  adminRole,
+  qualityIssues,
 }: Props) {
   const searchParams = useSearchParams();
   const initialTab =
@@ -512,7 +537,7 @@ export function AdminCmsPanel({
       <aside className={styles.sidebar}>
         <div className={styles.brand}><span>Š</span><div><strong>Šetřík</strong><small>Administrace</small></div></div>
         <nav aria-label="Sekce administrace">{TABS.map((item) => <button key={item.id} className={tab === item.id ? styles.navActive : styles.navItem} onClick={() => openTab(item.id)}><span>{item.short}</span><small>{item.label}</small></button>)}</nav>
-        <div className={styles.account}><small>Přihlášena</small><strong>{adminEmail}</strong><Link href="/">Zobrazit web</Link></div>
+        <div className={styles.account}><small>{ADMIN_ROLE_LABELS[adminRole]}</small><strong>{adminEmail}</strong><Link href="/">Zobrazit web</Link></div>
       </aside>
       <main className={styles.main}>
         <header className={styles.topbar}>
@@ -540,6 +565,8 @@ export function AdminCmsPanel({
             </p>
           </section>
         ) : null}
+
+        {tab === "operations" ? <AdminP0Desk role={adminRole} issues={qualityIssues} /> : null}
 
         {tab === "dashboard" ? <div className={styles.stack}>
           <section className={styles.metrics}><Metric label="Zveřejněné nabídky" value={dashboard.publishedOffers} hint="Aktuálně dostupné na webu" /><Metric label="Koncepty obsahu" value={dashboard.contentDrafts} hint="Čekají na kontrolu" /><Metric label="Rozpracované položky" value={dashboard.workflowDrafts} hint="Produktový workflow" /><Metric label="Ke kontrole" value={dashboard.reviewItems} hint="Skutečné otevřené položky" /><Metric label="Média" value={dashboard.mediaAssets} hint="V knihovně obrázků" /></section>

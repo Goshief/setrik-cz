@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ADMIN_LEAFLET_RETAILERS } from "@/lib/adminLeafletInput";
+import { LEAFLET_PUBLICATION_LABELS, type LeafletPublicationState } from "@/lib/leafletPublication";
 import styles from "./leafletAdmin.module.css";
 
 type Visibility = "live" | "upcoming" | "expired";
@@ -17,6 +18,20 @@ type LeafletRow = {
   hasCover: boolean;
   hasPdfFile: boolean;
   sourceUrl: string | null;
+  publicationStatus: LeafletPublicationState;
+  summary: string;
+  locationLabel: string;
+  linkedOfferIds: string[];
+  pageCount: number;
+};
+
+type HistoryEntry = {
+  id: string;
+  field_group: "editorial" | "source_file" | "publication" | "links";
+  action: string;
+  actor_email: string | null;
+  created_at: string;
+  previous_payload: Record<string, unknown> | null;
 };
 
 const VISIBILITY_LABEL: Record<Visibility, string> = {
@@ -31,6 +46,17 @@ function retailerLabel(id: string): string {
   return RETAILER_LABEL.get(id) ?? id;
 }
 
+function publicationOrLegacy(row: Partial<LeafletRow>): LeafletPublicationState {
+  return row.publicationStatus ?? "active";
+}
+
+const GROUP_LABEL = {
+  editorial: "Text a platnost",
+  source_file: "Zdrojový soubor",
+  publication: "Publikace",
+  links: "Propojené nabídky",
+} as const;
+
 export function LeafletAdmin() {
   const [leaflets, setLeaflets] = useState<LeafletRow[]>([]);
   const [filter, setFilter] = useState<"all" | Visibility>("all");
@@ -39,16 +65,19 @@ export function LeafletAdmin() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [today, setToday] = useState("");
 
   async function reload() {
     const response = await fetch("/api/admin/letaky", { credentials: "same-origin" });
-    const payload = await response.json().catch(() => null) as { leaflets?: LeafletRow[]; error?: string } | null;
+    const payload = await response.json().catch(() => null) as { leaflets?: LeafletRow[]; error?: string; today?: string } | null;
     if (!response.ok || !payload?.leaflets) {
       setError(payload?.error ?? "Letáky se nepodařilo načíst.");
       setLoaded(true);
       return;
     }
     setLeaflets(payload.leaflets);
+    setToday(payload.today ?? "");
     setLoaded(true);
   }
 
@@ -56,7 +85,7 @@ export function LeafletAdmin() {
     let cancelled = false;
     fetch("/api/admin/letaky", { credentials: "same-origin" })
       .then(async (response) => {
-        const payload = await response.json().catch(() => null) as { leaflets?: LeafletRow[]; error?: string } | null;
+        const payload = await response.json().catch(() => null) as { leaflets?: LeafletRow[]; error?: string; today?: string } | null;
         if (cancelled) return;
         if (!response.ok || !payload?.leaflets) {
           setError(payload?.error ?? "Letáky se nepodařilo načíst.");
@@ -64,6 +93,7 @@ export function LeafletAdmin() {
           return;
         }
         setLeaflets(payload.leaflets);
+        setToday(payload.today ?? "");
         setLoaded(true);
       })
       .catch(() => {
@@ -95,8 +125,60 @@ export function LeafletAdmin() {
     }
     form.reset();
     setEditing(null);
-    setMessage(`${editing ? "Upraveno" : "Uloženo"}: ${payload?.title ?? "leták"}. Na /letaky je vidět ${payload?.validFrom ?? ""}–${payload?.validTo ?? ""}.`);
+    const stored = payload as { publicationStatus?: string; auditStored?: boolean; migrationRequired?: boolean } | null;
+    const published = stored?.publicationStatus === "active" || stored?.publicationStatus === "scheduled";
+    setMessage(
+      published
+        ? `${editing ? "Upraveno" : "Uloženo"}: ${payload?.title ?? "leták"}. Veřejně je vidět jen v zadané platnosti.`
+        : `Koncept „${payload?.title ?? "leták"}“ je uložený a na webu se neukáže, dokud ho nepublikujete.${stored?.migrationRequired ? " Část polí čeká na databázovou migraci P0." : ""}${stored?.auditStored === false ? " Historii autora se nepodařilo zapsat." : ""}`,
+    );
     await reload();
+  }
+
+  async function loadHistory(id: string) {
+    const response = await fetch(`/api/admin/letaky/workflow?id=${encodeURIComponent(id)}`, { credentials: "same-origin" });
+    const payload = await response.json().catch(() => null) as { history?: HistoryEntry[] } | null;
+    setHistory(Array.isArray(payload?.history) ? payload.history : []);
+  }
+
+  async function transition(row: LeafletRow, publicationStatus: LeafletPublicationState) {
+    setBusy(true);
+    setError(null);
+    const response = await fetch("/api/admin/letaky/workflow", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: row.id, action: "transition", publicationStatus }),
+    });
+    const payload = await response.json().catch(() => null) as { error?: string } | null;
+    setBusy(false);
+    if (!response.ok) {
+      setError(payload?.error ?? "Stav letáku se nepodařilo změnit.");
+      return;
+    }
+    setMessage(`Stav je teď ${LEAFLET_PUBLICATION_LABELS[publicationStatus]}.`);
+    await reload();
+    await loadHistory(row.id);
+  }
+
+  async function restore(row: LeafletRow, auditId: string) {
+    setBusy(true);
+    setError(null);
+    const response = await fetch("/api/admin/letaky/workflow", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: row.id, action: "restore", auditId }),
+    });
+    const payload = await response.json().catch(() => null) as { error?: string } | null;
+    setBusy(false);
+    if (!response.ok) {
+      setError(payload?.error ?? "Předchozí znění se nepodařilo vrátit.");
+      return;
+    }
+    setMessage("Předchozí text nebo stav je obnovený. Zdrojový soubor obchodu zůstal beze změny.");
+    await reload();
+    await loadHistory(row.id);
   }
 
   async function remove(row: LeafletRow) {
@@ -123,7 +205,7 @@ export function LeafletAdmin() {
   return (
     <div className={styles.desk}>
       <p className={styles.intro}>
-        Tady spravuješ letáky, které vidí lidé na <Link href="/letaky">/letaky</Link>. Vyber obchod, napiš název, nastav platnost a nahraj PDF, nebo vlož přímý odkaz na PDF z Albertu, Lidlu, Kauflandu, Billy nebo Tety. Mimo zadané dny se leták na webu neukáže.
+        Nový leták se uloží jako koncept a na <Link href="/letaky">/letaky</Link> se objeví až po kontrole a publikaci. Text, platnost a lokalita se upravují odděleně od PDF a obrázků obchodu. Nahrazený zdrojový soubor zůstává v historii.
       </p>
       <div className={styles.layout}>
         <section className={styles.card}>
@@ -145,6 +227,19 @@ export function LeafletAdmin() {
               <label>Platí do<input name="validTo" type="date" required defaultValue={editing?.validTo ?? ""} /></label>
             </div>
             <label>
+              Lokalita
+              <input name="locationLabel" maxLength={160} defaultValue={editing?.locationLabel ?? "Celá ČR"} placeholder="Celá ČR, kraj, město nebo prodejny" />
+            </label>
+            <label>
+              Popis na webu
+              <textarea name="summary" rows={3} maxLength={2000} defaultValue={editing?.summary ?? ""} placeholder="Krátký popis. Není to přepis zdrojového PDF." />
+            </label>
+            <label>
+              Propojené nabídky
+              <input name="linkedOfferIds" defaultValue={editing?.linkedOfferIds?.join(", ") ?? ""} placeholder="ID nabídek oddělená čárkou" />
+            </label>
+            <p className={styles.note}>Zdrojový soubor obchodu. Jeho výměna se zapíše zvlášť a starý soubor se nemaže.</p>
+            <label>
               PDF soubor
               <input name="pdf" type="file" accept="application/pdf,.pdf" />
             </label>
@@ -155,6 +250,10 @@ export function LeafletAdmin() {
             <label>
               Titulka (volitelné)
               <input name="cover" type="file" accept="image/jpeg,image/png,image/webp" />
+            </label>
+            <label>
+              Stránky jako obrázky
+              <input name="pages" type="file" accept="image/jpeg,image/png,image/webp" multiple />
             </label>
             {editing ? <p className={styles.note}>Když nenahraješ nové PDF ani nezměníš odkaz, zůstane současný soubor.</p> : null}
             <button className={styles.primary} type="submit" disabled={busy}>
@@ -182,18 +281,38 @@ export function LeafletAdmin() {
               <article key={row.id} className={styles.row}>
                 <div>
                   <strong>{retailerLabel(row.retailerId)}</strong>{" "}
+                  <span className={`${styles.badge} ${styles[publicationOrLegacy(row)]}`}>{LEAFLET_PUBLICATION_LABELS[publicationOrLegacy(row)]}</span>{" "}
                   <span className={`${styles.badge} ${styles[row.visibility]}`}>{VISIBILITY_LABEL[row.visibility]}</span>
                   <p>{row.title}</p>
-                  <p>{row.validFrom} – {row.validTo}{row.hasCover ? " · titulka" : ""}{row.hasPdfFile ? " · PDF" : ""}</p>
+                  <p>{row.validFrom} – {row.validTo} · {row.locationLabel || "Celá ČR"}{row.pageCount ? ` · ${row.pageCount} stránek` : ""}{row.hasCover ? " · titulka" : ""}{row.hasPdfFile ? " · PDF" : ""}</p>
+                  {row.linkedOfferIds?.length ? <p>Nabídky: {row.linkedOfferIds.map((offerId) => <Link key={offerId} href={`/admin/editor?offerId=${encodeURIComponent(offerId)}`}>{offerId} </Link>)}</p> : null}
                 </div>
                 <div className={styles.actions}>
                   {row.visibility === "live" ? <Link href={`/letaky/${row.id}`}>Otevřít</Link> : null}
-                  <button type="button" disabled={busy} onClick={() => { setEditing(row); setMessage(null); setError(null); }}>Upravit</button>
+                  <button type="button" disabled={busy} onClick={() => { setEditing(row); setMessage(null); setError(null); void loadHistory(row.id); }}>Upravit</button>
+                  {publicationOrLegacy(row) === "draft" ? <button type="button" disabled={busy} onClick={() => void transition(row, "review")}>Ke kontrole</button> : null}
+                  {publicationOrLegacy(row) === "review" ? <button type="button" disabled={busy} onClick={() => void transition(row, today && row.validFrom > today ? "scheduled" : "active")}>Publikovat</button> : null}
+                  {publicationOrLegacy(row) === "active" || publicationOrLegacy(row) === "scheduled" ? <button type="button" disabled={busy} onClick={() => void transition(row, "archived")}>Stáhnout z webu</button> : null}
+                  {publicationOrLegacy(row) === "archived" ? <button type="button" disabled={busy} onClick={() => void transition(row, "draft")}>Vrátit do konceptu</button> : null}
                   <button type="button" disabled={busy} onClick={() => void remove(row)}>Smazat</button>
                 </div>
               </article>
             ))}
           </div>
+          {editing && history.length ? (
+            <div className={styles.history}>
+              <h3>Historie oprav</h3>
+              {history.map((entry) => (
+                <article key={entry.id}>
+                  <strong>{GROUP_LABEL[entry.field_group] ?? entry.field_group}</strong>
+                  <span>{entry.actor_email ?? "Systém"} · {new Date(entry.created_at).toLocaleString("cs-CZ")}</span>
+                  {entry.field_group === "source_file" ? <p>Nahrazení zdrojového souboru je dohledatelné a samo se nevrací s textem.</p> : (
+                    <button type="button" disabled={busy} onClick={() => void restore(editing, entry.id)}>Vrátit tohle znění</button>
+                  )}
+                </article>
+              ))}
+            </div>
+          ) : null}
         </section>
       </div>
     </div>

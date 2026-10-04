@@ -27,7 +27,7 @@ async function readActiveLeafletRows(client: SupabaseClient, todayYmd: string): 
       .gte("valid_to", todayYmd)
       .not("storage_path", "is", null)
       .neq("storage_path", "")
-      .not("processing_status", "in", "(failed,error,rejected,cancelled)")
+      .not("processing_status", "in", "(failed,error,rejected,cancelled,draft,review,archived)")
       .order("created_at", { ascending: false })
       .limit(ACTIVE_LEAFLET_READ_LIMIT);
     if (error || !Array.isArray(data)) return null;

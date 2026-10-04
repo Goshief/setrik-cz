@@ -14,6 +14,7 @@ import {
   CMS_HOMEPAGE_OFFER_ORDER_LIMIT,
   parseHomepageOfferOrder,
 } from "@/lib/cmsHomepageOfferOrder";
+import { finiteCatalogNumber } from "@/lib/offerQualityCheck";
 
 export type AdminEditorOfferItem = {
   offerId: string;
@@ -30,6 +31,12 @@ export type AdminEditorOfferItem = {
   category: string | null;
   subcategory: string | null;
   isTestData: boolean;
+  packQuantity: number | null;
+  packUnit: string | null;
+  validTo: string | null;
+  unitPrice: number | null;
+  loyaltyPrice: number | null;
+  standardPrice: number | null;
 };
 
 function mapModel(
@@ -61,6 +68,12 @@ function mapModel(
     category,
     subcategory,
     isTestData: isInternalTestName(text),
+    packQuantity: finiteCatalogNumber(offer.pack_qty) ?? finiteCatalogNumber(offer.multipack_count),
+    packUnit: offer.pack_unit?.trim() || offer.unit_base?.trim() || null,
+    validTo: typeof offer.valid_to === "string" ? offer.valid_to.slice(0, 10) : null,
+    unitPrice: finiteCatalogNumber(offer.unit_price_value),
+    loyaltyPrice: finiteCatalogNumber(offer.price_with_loyalty_card),
+    standardPrice: finiteCatalogNumber(offer.price_standard),
   };
 }
 

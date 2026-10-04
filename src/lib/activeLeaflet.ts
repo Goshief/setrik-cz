@@ -1,3 +1,4 @@
+import { isLeafletPubliclyVisible } from "@/lib/leafletPublication";
 import { formatDateCs, parseOfferDateYmd } from "@/lib/offerDisplay";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 
@@ -71,7 +72,13 @@ export function parseActiveLeaflet(raw:unknown, todayYmd:string):ActiveLeafletDo
   const retailerId = String(row.retailer_id ?? "").trim().toLowerCase(); if (!retailerId) return null;
   const validFrom = parseOfferDateYmd(row.valid_from); const validTo = parseOfferDateYmd(row.valid_to);
   if (!validFrom || !validTo || !validYmd(validFrom) || !validYmd(validTo) || validFrom > validTo) return null;
-  if (!validYmd(todayYmd) || todayYmd < validFrom || todayYmd > validTo) return null;
+  if (!validYmd(todayYmd) || !isLeafletPubliclyVisible({
+    publicationStatus: row.publication_status,
+    processingStatus: row.processing_status,
+    validFrom,
+    validTo,
+    today: todayYmd,
+  })) return null;
   const filename = typeof row.filename === "string" && row.filename.trim() ? row.filename.trim() : null;
   const sourceUrl = typeof row.source_url === "string" && /^https?:\/\//i.test(row.source_url) ? row.source_url : null;
   const hasStoredDocument = row.has_stored_document === true;

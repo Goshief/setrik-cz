@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin-guard";
+import { requireAdminCapability } from "@/lib/requireAdminCapability";
 import {
   ContentConflictError,
   ContentValidationError,
@@ -80,7 +81,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const guard = await requireAdminApi("/api/admin/content", request);
+  const guard = await requireAdminCapability("/api/admin/content", request, "content.write");
   if (!guard.ok) return guard.response;
 
   let body: {

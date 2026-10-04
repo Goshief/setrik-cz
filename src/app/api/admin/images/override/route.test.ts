@@ -28,7 +28,18 @@ describe("/api/admin/images/override", () => {
       ok: true,
       user: { id: "admin-1", email: "admin@example.com" },
       supabase: {
-        from: vi.fn(() => queryMock()),
+        from: vi.fn((table: string) => {
+          if (table === "admin_users") {
+            return {
+              select: () => ({
+                eq: () => ({
+                  maybeSingle: async () => ({ data: { role: "owner" }, error: null }),
+                }),
+              }),
+            };
+          }
+          return queryMock();
+        }),
       },
     });
   });

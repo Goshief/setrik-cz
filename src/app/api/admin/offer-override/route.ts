@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin-guard";
+import { requireAdminCapability } from "@/lib/requireAdminCapability";
 import { loadOfferAdminOverrideDetail } from "@/lib/offerAdminOverrideDetail";
 import { upsertOfferAdminOverride } from "@/lib/offerAdminOverrides";
 import { upsertProductEditorialOverride } from "@/lib/offerEditorial";
@@ -76,7 +77,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const guard = await requireAdminApi("/api/admin/offer-override", request);
+  const guard = await requireAdminCapability("/api/admin/offer-override", request, "offers.write");
   if (!guard.ok) return guard.response;
 
   const body = (await request.json().catch(() => null)) as
