@@ -3,7 +3,7 @@ import { isActionLeaflet, leafletTitleValidity } from "@/lib/actionLeafletPolicy
 import { formatDateCs, parseOfferDateYmd } from "@/lib/offerDisplay";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 
-export const ACTIVE_LEAFLET_HOME_LIMIT = 8;
+export const ACTIVE_LEAFLET_HOME_LIMIT = 9;
 // Active weekly leaflets should stay well below this; the smaller cap bounds
 // direct fallback reads while the database is in recovery mode.
 export const ACTIVE_LEAFLET_READ_LIMIT = 50;
@@ -102,4 +102,3 @@ export function resolveActiveLeaflets(rows:unknown[], todayYmd:string, limit=ACT
   }
   return result;
 }
-
