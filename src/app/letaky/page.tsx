@@ -18,13 +18,10 @@ type Props = { searchParams: Promise<{ retailer?: string }> };
 const SUPPORTED_RETAILERS = [
   ["albert", "Albert"],
   ["billa", "Billa"],
-  ["dm", "Dm Drogerie"],
   ["globus", "Globus"],
   ["kaufland", "Kaufland"],
-  ["kosik", "Košík"],
   ["lidl", "Lidl"],
   ["penny", "Penny"],
-  ["rohlik", "Rohlík"],
   ["rossmann", "Rossmann"],
   ["tesco", "Tesco"],
   ["teta", "Teta"],
@@ -110,3 +107,4 @@ function filterStyle(active: boolean): CSSProperties {
 const bubbleStyle: CSSProperties = {
   width:32,height:32,borderRadius:"50%",display:"grid",placeItems:"center",background:"#ecfdf5",color:"#166534",fontWeight:900,fontSize:".78rem",
 };
+

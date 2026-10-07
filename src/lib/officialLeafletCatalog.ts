@@ -1,7 +1,7 @@
 import { isActionLeaflet, leafletTitleValidity } from "@/lib/actionLeafletPolicy";
 import { allowedCoverSource, allowedPdfSource, MAX_LEAFLET_PDF_BYTES } from "@/lib/leafletSourcePolicy";
 
-export const OFFICIAL_LEAFLET_RETAILERS = ["albert", "lidl", "kaufland"] as const;
+export const OFFICIAL_LEAFLET_RETAILERS = ["albert", "billa", "globus", "kaufland", "lidl", "penny", "rossmann", "tesco", "teta"] as const;
 
 export type OfficialLeafletDraft = {
   retailerId: string;

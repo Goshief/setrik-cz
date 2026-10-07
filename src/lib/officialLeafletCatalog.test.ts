@@ -57,8 +57,8 @@ describe("official leaflet catalog", () => {
   });
 
   it("asks only for retailers that are absent from the current catalog", () => {
-    expect(missingOfficialRetailers(["lidl"])).toEqual(["albert", "kaufland"]);
-    expect(missingOfficialRetailers(["albert", "lidl", "kaufland", "billa"])).toEqual([]);
+    expect(missingOfficialRetailers(["lidl"])).toEqual(["albert", "billa", "globus", "kaufland", "penny", "rossmann", "tesco", "teta"]);
+    expect(missingOfficialRetailers(["albert", "billa", "globus", "kaufland", "lidl", "penny", "rossmann", "tesco", "teta"])).toEqual([]);
   });
 });
 

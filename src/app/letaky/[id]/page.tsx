@@ -54,7 +54,7 @@ export default async function LeafletDetailPage({ params }: Props) {
               <a href={viewerHref} target="_blank" rel="noreferrer" style={{ fontWeight: 800 }}>Otevřít celý leták</a>
             </div>
           )}
-          <p style={{ margin: 0, color: "#64748b", fontSize: ".91rem" }}>V letáku můžeš listovat a přibližovat stránky. Pokud prohlížeč PDF nevykreslí, <a href={viewerHref} target="_blank" rel="noreferrer" style={{ fontWeight: 800 }}>otevři PDF samostatně</a>.</p>
+          <p style={{ margin: 0, color: "#64748b", fontSize: ".91rem" }}>V letáku můžeš listovat a přibližovat stránky. Pokud prohlížeč PDF nevykreslí, <a href={viewerHref} target="_blank" rel="noreferrer" style={{ fontWeight: 800 }}>otevři leták samostatně</a>.</p>
         </section>
       ) : (
         <p>Celý dokument je dočasně nedostupný.</p>
@@ -62,3 +62,4 @@ export default async function LeafletDetailPage({ params }: Props) {
     </main>
   );
 }
+
