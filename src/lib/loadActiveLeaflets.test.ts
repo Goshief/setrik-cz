@@ -58,7 +58,7 @@ function leaflet(id: string, retailerId: string) {
   return {
     id,
     retailer_id: retailerId,
-    filename: `${retailerId} leták.pdf`,
+    filename: `${retailerId} akční leták.pdf`,
     source_url: "https://assets.leaflets.schwarz/leaflets/pdfs/example/letak.pdf",
     valid_from: "2026-10-01",
     valid_to: "2026-10-06",
@@ -67,3 +67,4 @@ function leaflet(id: string, retailerId: string) {
     has_stored_document: true,
   };
 }
+

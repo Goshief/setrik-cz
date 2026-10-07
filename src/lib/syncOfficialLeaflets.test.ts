@@ -43,7 +43,7 @@ describe("syncOfficialLeaflets", () => {
         storage_path: "kaufland/weekly.pdf",
         internal_leaflet_key: "kaufland:weekly",
         source_url: "https://assets.leaflets.schwarz/leaflets/pdfs/weekly/letak.pdf",
-        valid_from: "2026-09-27",
+        valid_from: "2026-09-30",
         valid_to: "2026-10-06",
         processing_status: "downloaded",
         notification_status: "disabled",
@@ -63,3 +63,4 @@ describe("syncOfficialLeaflets", () => {
     expect(upsert).not.toHaveBeenCalled();
   });
 });
+
