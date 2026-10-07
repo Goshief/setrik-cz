@@ -1,0 +1,51 @@
+name: Read leaflet runtime diagnostics
+on:
+  push:
+    branches: [diagnostic/leaflet-runtime]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: a3ade7c4621e226f23fe0d3dae611ef6
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read only the diagnostic request's leaflet errors
+        run: |
+          node --input-type=module <<'NODE'
+          const root="https://api.cloudflare.com/client/v4/accounts/"+process.env.CLOUDFLARE_ACCOUNT_ID+"/workers/scripts/setrik-cz/tails";
+          const headers={Authorization:"Bearer "+process.env.CLOUDFLARE_API_TOKEN,"Content-Type":"application/json"};
+          const response=await fetch(root,{method:"POST",headers,body:"{}"});
+          const data=await response.json();
+          if(!response.ok||!data.success){console.log("tail unavailable",response.status);process.exit(1);}
+          const tail=data.result;
+          const nonce="leaflet-"+Date.now();
+          const socket=new WebSocket(tail.url,"trace-v1");
+          socket.addEventListener("message",async event=>{
+           try {
+            const raw=typeof event.data==="string"?event.data:await event.data.text();
+            const item=JSON.parse(raw);
+            if(!(item.event?.request?.url??"").includes(nonce))return;
+            console.log("request outcome",item.outcome);
+            for(const log of item.logs??[]){
+             const message=(log.message??[]).map(x=>typeof x==="string"?x:JSON.stringify(x)).join(" ");
+             if(message.startsWith("[letaky]"))console.log(message.slice(0,700));
+            }
+           }catch{}
+          });
+          try{
+           await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error("tail timeout")),15000);socket.addEventListener("open",()=>{clearTimeout(timer);socket.send(JSON.stringify({debug:false}));resolve();},{once:true});socket.addEventListener("error",()=>reject(Error("tail connection error")),{once:true});});
+           const result=await fetch("https://setrik.cz/api/letaky?limit=200&diagnostic="+nonce,{signal:AbortSignal.timeout(100000)});
+           const body=await result.json();
+           console.log("catalog result",JSON.stringify({http:result.status,unavailable:body.unavailable,stores:[...new Set((body.leaflets??[]).map(x=>x.retailerId))]}));
+           await new Promise(resolve=>setTimeout(resolve,3000));
+          }finally{
+           socket.close();
+           await fetch(root+"/"+tail.id,{method:"DELETE",headers});
+          }
+          NODE
