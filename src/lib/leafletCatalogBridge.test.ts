@@ -29,8 +29,17 @@ describe("leaflet catalog bridge",()=>{
   });
   it("fetches only the fixed catalog service and validates its response",async()=>{
     let requested="";
-    const drafts=await readCatalogBridge("billa","2026-10-07",(async(url)=>{requested=String(url);return Response.json(payload());}) as typeof fetch);
+    let options:RequestInit|undefined;
+    const drafts=await readCatalogBridge("billa","2026-10-07",(async(url,init)=>{requested=String(url);options=init;return Response.json(payload());}) as typeof fetch);
     expect(requested).toBe("https://leaflet-review-app.vercel.app/api/leaflet-catalog?retailer=billa");
     expect(drafts).toHaveLength(1);
+    expect(options?.redirect).toBe("manual");
+    expect(options?.cache).toBe("no-store");
+  });
+  it("rejects redirects instead of following them",async()=>{
+    let calls=0;
+    const drafts=await readCatalogBridge("billa","2026-10-07",(async()=>{calls++;return new Response(null,{status:302,headers:{location:"https://evil.example/"}});}) as typeof fetch);
+    expect(drafts).toEqual([]);
+    expect(calls).toBe(1);
   });
 });

@@ -33,7 +33,7 @@ export function parseCatalogBridge(retailerId: string, payload: unknown, today: 
 export async function readCatalogBridge(retailerId:string,today:string,fetchImpl:typeof fetch=fetch):Promise<OfficialLeafletDraft[]>{
   if(!RETAILERS.has(retailerId))return [];
   try{
-    const response=await fetchImpl(`${CATALOG_API}?retailer=${encodeURIComponent(retailerId)}`,{redirect:"error",signal:AbortSignal.timeout(55000),headers:{accept:"application/json"}});
+    const response=await fetchImpl(`${CATALOG_API}?retailer=${encodeURIComponent(retailerId)}`,{redirect:"manual",cache:"no-store",signal:AbortSignal.timeout(55000),headers:{accept:"application/json"}});
     if(!response.ok)throw new Error(`catalog_http_${response.status}`);
     const raw=await response.text(); if(raw.length>65536)throw new Error("catalog_response_too_large");
     return parseCatalogBridge(retailerId,JSON.parse(raw) as unknown,today);
