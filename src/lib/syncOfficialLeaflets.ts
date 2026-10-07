@@ -1,3 +1,4 @@
+import { readCatalogBridge } from "@/lib/leafletCatalogBridge";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   parseAlbertLeaflets,
@@ -36,7 +37,7 @@ async function readAlbert(fetchImpl: typeof fetch, todayYmd: string): Promise<Of
 async function readText(fetchImpl: typeof fetch, url: string): Promise<string> {
   const response = await fetchImpl(url, {
     headers: { accept: "text/html,application/json", "user-agent": "SetrikLeafletCatalog/1.0" },
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(25000),
     redirect: "follow",
   });
   if (!response.ok) throw new Error(`leaflet_source_http_${response.status}`);
@@ -55,7 +56,18 @@ export async function syncOfficialLeaflets(options: {
   if (missing.has("lidl")) jobs.push(readSchwarz(fetchImpl, "lidl", LIDL_OVERVIEW, options.todayYmd));
   if (missing.has("kaufland")) jobs.push(readSchwarz(fetchImpl, "kaufland", KAUFLAND_OVERVIEW, options.todayYmd));
   if (missing.has("albert")) jobs.push(readAlbert(fetchImpl, options.todayYmd));
-  const drafts = (await Promise.all(jobs)).flat();
+  for (const retailerId of ["billa", "globus", "penny", "rossmann", "tesco", "teta"]) {
+    if (missing.has(retailerId)) jobs.push(readCatalogBridge(retailerId, options.todayYmd, fetchImpl));
+  }
+  const results = await Promise.all(jobs);
+  // Albert may change its embedded listing shape. The catalog service uses
+  // structured JSON, and is also the fallback for direct source failures.
+  for (const retailerId of ["albert", "lidl", "kaufland"]) {
+    if (missing.has(retailerId) && !results.flat().some(draft => draft.retailerId === retailerId)) {
+      results.push(await readCatalogBridge(retailerId, options.todayYmd, fetchImpl));
+    }
+  }
+  const drafts = results.flat();
   if (drafts.length === 0) return 0;
 
   const rows = drafts.map((draft) => ({
@@ -78,3 +90,4 @@ export async function syncOfficialLeaflets(options: {
   if (error) throw new Error(error.message);
   return rows.length;
 }
+

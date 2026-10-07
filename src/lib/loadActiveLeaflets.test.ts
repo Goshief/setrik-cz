@@ -31,18 +31,18 @@ describe("loadActiveLeaflets", () => {
 
     expect(syncOfficialLeaflets).toHaveBeenCalledWith(expect.objectContaining({
       todayYmd: "2026-10-04",
-      missingRetailers: ["albert", "kaufland"],
+      missingRetailers: ["albert", "billa", "globus", "kaufland", "penny", "rossmann", "tesco", "teta"],
     }));
     expect(result.unavailable).toBe(false);
     expect(result.leaflets.map((item) => item.retailerId).sort()).toEqual(["albert", "kaufland", "lidl"]);
   });
 
-  it("does not write when the current catalog already has the official retailers", async () => {
+  it("refreshes other retailers even when the three original retailers are present", async () => {
     createPublicSupabaseClient.mockReturnValue({
       rpc: vi.fn(async () => ({ data: [lidl, albert, kaufland], error: null })),
     });
     const result = await loadActiveLeaflets({ todayYmd: "2026-10-04", limit: 2 });
-    expect(syncOfficialLeaflets).not.toHaveBeenCalled();
+    expect(syncOfficialLeaflets).toHaveBeenCalledWith(expect.objectContaining({ missingRetailers: ["billa", "globus", "penny", "rossmann", "tesco", "teta"] }));
     expect(result.leaflets).toHaveLength(2);
   });
 
@@ -58,7 +58,7 @@ function leaflet(id: string, retailerId: string) {
   return {
     id,
     retailer_id: retailerId,
-    filename: `${retailerId} leták.pdf`,
+    filename: `${retailerId} akční leták.pdf`,
     source_url: "https://assets.leaflets.schwarz/leaflets/pdfs/example/letak.pdf",
     valid_from: "2026-10-01",
     valid_to: "2026-10-06",
@@ -67,3 +67,4 @@ function leaflet(id: string, retailerId: string) {
     has_stored_document: true,
   };
 }
+

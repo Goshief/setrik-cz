@@ -2,6 +2,8 @@ import Link from "next/link";
 import { LeafletCover } from "@/components/LeafletCover";
 import type { OfferRow } from "@/lib/offerDisplay";
 import type { ActiveLeaflet } from "@/lib/activeLeaflet";
+import { selectHomeLeaflets } from "@/lib/homeLeaflets";
+import { todayYmdInPrague } from "@/lib/pragueDate";
 import type { ProductCardData } from "@/components/prehled/types";
 import { HomeRecommendedProductsLive } from "./HomeRecommendedProductsLive";
 import { HomeOfferCarousel } from "./HomeOfferCarousel";
@@ -31,14 +33,7 @@ export function HomeCategoriesBlock({ embedded = false }: { embedded?: boolean }
 }
 
 export function HomeLeafletsBlock({ leaflets, unavailable = false, loading = false }: { leaflets: ActiveLeaflet[]; unavailable?: boolean; loading?: boolean }) {
-  const bestByRetailer = new Map<string, ActiveLeaflet>();
-  for (const leaflet of leaflets) {
-    const current = bestByRetailer.get(leaflet.retailerId);
-    const currentPages = current?.pageCount ?? 0;
-    const candidatePages = leaflet.pageCount ?? 0;
-    if (!current || candidatePages > currentPages) bestByRetailer.set(leaflet.retailerId, leaflet);
-  }
-  const visibleLeaflets = [...bestByRetailer.values()].slice(0, 8);
+  const visibleLeaflets = selectHomeLeaflets(leaflets, todayYmdInPrague());
   const state = loading ? "loading" : unavailable ? "unavailable" : visibleLeaflets.length ? "live" : "empty";
   return (
     <section className={styles.section} aria-labelledby="home-leaflets-heading">

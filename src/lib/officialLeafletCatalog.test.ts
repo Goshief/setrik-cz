@@ -9,7 +9,7 @@ import {
 const TODAY = "2026-10-04";
 
 describe("official leaflet catalog", () => {
-  it("keeps published Lidl and Kaufland leaflets whose offer has not ended", () => {
+  it("keeps only action leaflets whose offers are valid today", () => {
     const lidl = parseSchwarzOverview("lidl", {
       flyers: [
         flyer("current", "2026-09-25", "2026-10-04", "2026-10-01", "2026-10-04", "Akční leták OD ČTVRTKA", "1. 10. - 4. 10. 2026"),
@@ -21,10 +21,9 @@ describe("official leaflet catalog", () => {
       ],
     }, TODAY);
 
-    expect(lidl.map((item) => item.internalLeafletKey)).toEqual(["lidl:current", "lidl:next"]);
-    expect(lidl[1]?.validFrom).toBe("2026-10-02");
-    expect(lidl[1]?.validTo).toBe("2026-10-11");
-    expect(lidl[1]?.filename).toContain("Akční leták OD PONDĚLÍ");
+    expect(lidl.map((item) => item.internalLeafletKey)).toEqual(["lidl:current"]);
+    expect(lidl[0]?.validFrom).toBe("2026-10-01");
+    expect(lidl[0]?.validTo).toBe("2026-10-04");
     expect(allowedPdfSource(lidl[0]?.sourceUrl)?.hostname).toBe("assets.leaflets.schwarz");
     expect(allowedCoverSource(lidl[0]?.coverUrl)?.hostname).toBe("imgproxy.leaflets.schwarz");
   });
@@ -58,8 +57,8 @@ describe("official leaflet catalog", () => {
   });
 
   it("asks only for retailers that are absent from the current catalog", () => {
-    expect(missingOfficialRetailers(["lidl"])).toEqual(["albert", "kaufland"]);
-    expect(missingOfficialRetailers(["albert", "lidl", "kaufland", "billa"])).toEqual([]);
+    expect(missingOfficialRetailers(["lidl"])).toEqual(["albert", "billa", "globus", "kaufland", "penny", "rossmann", "tesco", "teta"]);
+    expect(missingOfficialRetailers(["albert", "billa", "globus", "kaufland", "lidl", "penny", "rossmann", "tesco", "teta"])).toEqual([]);
   });
 });
 
@@ -88,3 +87,4 @@ function flyer(
     offerEndDate,
   };
 }
+

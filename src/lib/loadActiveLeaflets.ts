@@ -10,10 +10,22 @@ export type ActiveLeafletsLoadResult = { leaflets: ActiveLeaflet[]; unavailable:
 
 const LEAFLET_COLUMNS = "id,retailer_id,filename,source_url,valid_from,valid_to,page_count,created_at,storage_bucket,storage_path,processing_status";
 
+async function readViewerLeafletRows(client: SupabaseClient, todayYmd: string): Promise<unknown[]> {
+  // The legacy RPC only returns PDF storage paths. Penny uses an official viewer.
+  try {
+    const {data,error} = await client.from("leaflet_documents").select(LEAFLET_COLUMNS)
+      .eq("retailer_id","penny").like("storage_path","%.html")
+      .lte("valid_from",todayYmd).gte("valid_to",todayYmd)
+      .not("processing_status","in","(failed,error,rejected,cancelled,canceled,draft,archived)")
+      .order("created_at",{ascending:false}).limit(4);
+    return !error && Array.isArray(data) ? data.map(row => ({...row,has_stored_document:false})) : [];
+  } catch { return []; }
+}
+
 async function readActiveLeafletRows(client: SupabaseClient, todayYmd: string): Promise<unknown[] | null> {
   try {
     const { data, error } = await client.rpc("get_active_leaflet_documents");
-    if (!error && Array.isArray(data)) return data;
+    if (!error && Array.isArray(data)) return [...data, ...await readViewerLeafletRows(client,todayYmd)];
   } catch {}
 
   // Production safety net: if the RPC is temporarily broken after a schema change,
@@ -31,7 +43,7 @@ async function readActiveLeafletRows(client: SupabaseClient, todayYmd: string): 
       .order("created_at", { ascending: false })
       .limit(ACTIVE_LEAFLET_READ_LIMIT);
     if (error || !Array.isArray(data)) return null;
-    return data.map((row) => ({ ...row, has_stored_document: true }));
+    return data.map((row) => ({ ...row, has_stored_document: !String(row.storage_path ?? "").endsWith(".html") }));
   } catch {
     return null;
   }
@@ -74,3 +86,4 @@ export async function loadActiveLeaflets(options: { limit?: number; todayYmd?: s
 
   return { leaflets: resolveActiveLeaflets(rows, todayYmd, limit), unavailable: false };
 }
+

@@ -1,6 +1,7 @@
+import { isActionLeaflet, leafletTitleValidity } from "@/lib/actionLeafletPolicy";
 import { allowedCoverSource, allowedPdfSource, MAX_LEAFLET_PDF_BYTES } from "@/lib/leafletSourcePolicy";
 
-export const OFFICIAL_LEAFLET_RETAILERS = ["albert", "lidl", "kaufland"] as const;
+export const OFFICIAL_LEAFLET_RETAILERS = ["albert", "billa", "globus", "kaufland", "lidl", "penny", "rossmann", "tesco", "teta"] as const;
 
 export type OfficialLeafletDraft = {
   retailerId: string;
@@ -61,20 +62,16 @@ function storageId(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 }
 
-/**
- * A leaflet is browsable once the retailer has published it and the offer has not ended.
- * valid_from is the publication day when that is already today or earlier, so Monday's
- * leaflet can be opened on Sunday. valid_to stays the offer end.
- */
+/** Only offers that are valid today belong in the active catalog. */
 export function browsableValidity(
   todayYmd: string,
-  publicationFrom: string | null,
+  _publicationFrom: string | null,
   offerFrom: string | null,
   offerTo: string | null,
 ): { validFrom: string; validTo: string } | null {
   if (!validYmd(todayYmd) || !offerTo || !validYmd(offerTo) || todayYmd > offerTo) return null;
-  const from = publicationFrom && publicationFrom <= todayYmd ? publicationFrom : offerFrom;
-  if (!from || !validYmd(from) || from > todayYmd) return null;
+  const from = offerFrom;
+  if (!from || !validYmd(from) || from > todayYmd || from > offerTo) return null;
   return { validFrom: from, validTo: offerTo };
 }
 
@@ -142,18 +139,20 @@ export function parseSchwarzOverview(retailerId: "lidl" | "kaufland", payload: u
     const id = text(flyer.id);
     const pdfUrl = text(flyer.pdfUrl) || text(flyer.hiResPdfUrl);
     const pageUrl = text(flyer.flyerUrlAbsolute);
-    const validity = browsableValidity(
-      todayYmd,
-      isoDate(flyer.startDate),
-      isoDate(flyer.offerStartDate),
-      isoDate(flyer.offerEndDate),
-    );
-    if (!validity) continue;
     const name = text(flyer.name);
     const title = text(flyer.title);
     const label = retailerId === "kaufland"
       ? `Kaufland ${kauflandKind(pageUrl)} ${title}`.trim()
       : [name, title].filter(Boolean).join(" ").trim();
+    if (!isActionLeaflet(retailerId, label)) continue;
+    const titleValidity = leafletTitleValidity(label);
+    const validity = browsableValidity(
+      todayYmd,
+      isoDate(flyer.startDate),
+      titleValidity?.validFrom ?? isoDate(flyer.offerStartDate),
+      titleValidity?.validTo ?? isoDate(flyer.offerEndDate),
+    );
+    if (!validity) continue;
     const fileSize = Number(flyer.fileSize);
     const draft = draftFromPdf({
       retailerId,
@@ -198,3 +197,4 @@ export function parseAlbertLeaflets(html: string, todayYmd: string): OfficialLea
   }
   return items;
 }
+
