@@ -4,7 +4,7 @@ import { ACTIVE_LEAFLET_READ_LIMIT, resolveActiveLeaflets, type ActiveLeaflet } 
 import { missingOfficialRetailers } from "@/lib/officialLeafletCatalog";
 import { todayYmdInPrague } from "@/lib/pragueDate";
 import { syncOfficialLeaflets } from "@/lib/syncOfficialLeaflets";
-import { createPublicSupabaseClient } from "@/lib/supabase/public";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 export type ActiveLeafletsLoadResult = { leaflets: ActiveLeaflet[]; unavailable: boolean };
 
@@ -60,7 +60,9 @@ export async function loadActiveLeaflets(options: { limit?: number; todayYmd?: s
     return { leaflets, unavailable: leaflets.length === 0 };
   };
   let client: SupabaseClient;
-  try { client = options.client ?? createPublicSupabaseClient(); }
+  // This loader runs only in server pages/API routes. Publication and Penny's
+  // bounded viewer read require the server role; anonymous writes stay denied.
+  try { client = options.client ?? getSupabaseAdmin(); }
   catch { return recovery(); }
 
   let rows = await readActiveLeafletRows(client, todayYmd);
@@ -86,4 +88,3 @@ export async function loadActiveLeaflets(options: { limit?: number; todayYmd?: s
 
   return { leaflets: resolveActiveLeaflets(rows, todayYmd, limit), unavailable: false };
 }
-
