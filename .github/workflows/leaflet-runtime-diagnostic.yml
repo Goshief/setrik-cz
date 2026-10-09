@@ -40,9 +40,9 @@ jobs:
           });
           try{
            await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error("tail timeout")),15000);socket.addEventListener("open",()=>{clearTimeout(timer);socket.send(JSON.stringify({debug:false}));resolve();},{once:true});socket.addEventListener("error",()=>reject(Error("tail connection error")),{once:true});});
-           const result=await fetch("https://setrik.cz/api/letaky?limit=200&diagnostic="+nonce,{signal:AbortSignal.timeout(100000)});
-           const body=await result.json();
-           console.log("catalog result",JSON.stringify({http:result.status,unavailable:body.unavailable,stores:[...new Set((body.leaflets??[]).map(x=>x.retailerId))]}));
+           const result=await fetch("https://setrik-cz.klarka-konecna01.workers.dev/api/letaky/285ddbbd-ce5e-4f3a-a5bf-6e96c34086cd/file?diagnostic="+nonce,{signal:AbortSignal.timeout(100000)});
+           let bytes=0; for await(const chunk of result.body){bytes+=chunk.length;if(bytes>75000000)throw Error("size limit");}
+           console.log("PDF result",JSON.stringify({http:result.status,type:result.headers.get("content-type"),bytes}));
            await new Promise(resolve=>setTimeout(resolve,3000));
           }finally{
            socket.close();
