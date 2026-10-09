@@ -1,9 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getDatedRecoveryLeaflets } from "@/lib/leafletsDatedRecovery";
 import { ACTIVE_LEAFLET_READ_LIMIT, resolveActiveLeaflets, type ActiveLeaflet } from "@/lib/activeLeaflet";
-import { missingOfficialRetailers } from "@/lib/officialLeafletCatalog";
 import { todayYmdInPrague } from "@/lib/pragueDate";
-import { syncOfficialLeaflets } from "@/lib/syncOfficialLeaflets";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 export type ActiveLeafletsLoadResult = { leaflets: ActiveLeaflet[]; unavailable: boolean };
@@ -65,26 +63,12 @@ export async function loadActiveLeaflets(options: { limit?: number; todayYmd?: s
   try { client = options.client ?? getSupabaseAdmin(); }
   catch { return recovery(); }
 
-  let rows = await readActiveLeafletRows(client, todayYmd);
+  const rows = await readActiveLeafletRows(client, todayYmd);
   if (!rows) return recovery();
 
-  // The stored catalog expires every week. Refresh the official current PDFs
-  // once a required retailer is missing, then read again. Injected test clients
-  // stay read-only.
-  if (!options.client) {
-    const missing = missingOfficialRetailers(resolveActiveLeaflets(rows, todayYmd, ACTIVE_LEAFLET_READ_LIMIT).map((leaflet) => leaflet.retailerId));
-    if (missing.length > 0) {
-      try {
-        const inserted = await syncOfficialLeaflets({ todayYmd, missingRetailers: missing, client });
-        if (inserted > 0) {
-          const refreshed = await readActiveLeafletRows(client, todayYmd);
-          if (refreshed) rows = refreshed;
-        }
-      } catch (error) {
-        console.warn("[letaky] official leaflet sync failed:", error instanceof Error ? error.message : "unknown");
-      }
-    }
-  }
+  // Public pages only read published metadata. Scheduled catalog jobs in the
+  // review app refresh all retailers; a missing source must not start imports
+  // on every page refresh or compete with PDF readers for Worker resources.
 
   return { leaflets: resolveActiveLeaflets(rows, todayYmd, limit), unavailable: false };
 }

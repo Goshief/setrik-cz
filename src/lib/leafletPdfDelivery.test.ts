@@ -3,6 +3,13 @@ import { directGlobusPdfResponse, officialPdfResponse } from "@/lib/leafletPdfDe
 afterEach(() => vi.useRealTimers());
 const source = new URL("https://view.publitas.com/example/leaflet.pdf");
 describe("large leaflet PDF delivery", () => {
+  it("uses native streaming for a trusted uncompressed PDF with a bounded size", async () => {
+    const upstream = new Response("%PDF-1.7\n%%EOF",{headers:{"content-type":"application/pdf","content-length":"14"}});
+    const body = upstream.body;
+    const delivered = await officialPdfResponse(source,new Request("https://setrik.cz/file"),async()=>upstream);
+    expect(delivered!.body).toBe(body);
+    expect(await delivered!.text()).toContain("%%EOF");
+  });
   it("redirects only a validated official Globus PDF to its inline browser source", () => {
     const origin = new URL("https://gapi.globus.cz/OnlineAsset/3/asset?assetID=e06b9817-3ce1-49dc-9541-0455cb28b5f2");
     const direct = directGlobusPdfResponse(origin)!;
