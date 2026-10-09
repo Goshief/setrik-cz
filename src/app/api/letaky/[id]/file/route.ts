@@ -1,58 +1,14 @@
 import { NextResponse } from "next/server";
 import { isLeafletDocumentId } from "@/lib/activeLeaflet";
 import { loadLeafletDocumentForDelivery } from "@/lib/leafletDocumentRead";
-import { allowedPdfSource, MAX_LEAFLET_PDF_BYTES } from "@/lib/leafletSourcePolicy";
+import { allowedPdfSource } from "@/lib/leafletSourcePolicy";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+
+import { officialPdfResponse } from "@/lib/leafletPdfDelivery";
 
 type Props = { params: Promise<{ id: string }> };
 
 export const dynamic = "force-dynamic";
-
-// Only fetch official PDF hosts we explicitly support. Never proxy arbitrary URLs
-// stored in the database (which would turn this public route into an SSRF proxy).
-async function officialPdfResponse(source: URL, request: Request): Promise<Response | null> {
-  const range = request.headers.get("range");
-  const headers = new Headers({ Accept: "application/pdf" });
-  if (range && /^bytes=\d*-\d*$/.test(range)) headers.set("Range", range);
-
-  try {
-    const upstream = await fetch(source, {
-      headers,
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!upstream.ok || !upstream.body) {
-      await upstream.body?.cancel();
-      return null;
-    }
-    const length = Number(upstream.headers.get("content-length"));
-    if (Number.isFinite(length) && length > MAX_LEAFLET_PDF_BYTES) {
-      await upstream.body.cancel();
-      return null;
-    }
-    const type = upstream.headers.get("content-type") ?? "";
-    if (type && !/application\/pdf|application\/octet-stream/i.test(type)) {
-      await upstream.body.cancel();
-      return null;
-    }
-
-    const outgoing = new Headers({
-      "Content-Type": "application/pdf",
-      "Content-Disposition": "inline; filename=\"letak.pdf\"",
-      "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
-      "X-Content-Type-Options": "nosniff",
-    });
-    for (const name of ["content-range", "content-length", "accept-ranges"]) {
-      const value = upstream.headers.get(name);
-      if (value) outgoing.set(name, value);
-    }
-    return new Response(upstream.body, {
-      status: upstream.status,
-      headers: outgoing,
-    });
-  } catch {
-    return null;
-  }
-}
 
 export async function GET(request: Request, { params }: Props) {
   const { id } = await params;
