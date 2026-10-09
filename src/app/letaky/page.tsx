@@ -78,7 +78,7 @@ export default async function LetakyPage({ searchParams }: Props) {
 
       <section aria-label="Aktuální letáky" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:18}}>
         {visible.map((leaflet) => (
-          <Link key={leaflet.id} href={leaflet.href} style={{border:"1px solid #e2e8f0",borderRadius:18,overflow:"hidden",background:"#fff",color:"inherit",textDecoration:"none",boxShadow:"0 8px 26px rgba(15,23,42,.06)"}}>
+          <Link key={leaflet.id} href={leaflet.href} prefetch={false} style={{border:"1px solid #e2e8f0",borderRadius:18,overflow:"hidden",background:"#fff",color:"inherit",textDecoration:"none",boxShadow:"0 8px 26px rgba(15,23,42,.06)"}}>
             <div style={{aspectRatio:"3/4",display:"grid",placeItems:"center",background:"#fff",overflow:"hidden",position:"relative"}}>
               <LeafletCover id={leaflet.id} coverHref={leaflet.coverHref} retailerName={leaflet.retailerName} imageStyle={{width:"100%",height:"100%",objectFit:"contain",background:"#fff"}} />
               <span style={{position:"absolute",left:10,top:10,background:"rgba(255,255,255,.94)",border:"1px solid #e2e8f0",borderRadius:999,padding:"6px 9px",fontWeight:900,fontSize:".78rem"}}>{leaflet.retailerName}</span>

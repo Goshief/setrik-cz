@@ -13,6 +13,8 @@ describe("leaflet PDF preview and reader", () => {
     expect(cover).not.toContain("<iframe");
     expect(home).toContain("href={leaflet.href}");
     expect(home).toContain("<LeafletCover");
+    expect(home).toContain("href={leaflet.href} prefetch={false}");
+    expect(read("src/app/letaky/page.tsx")).toContain("href={leaflet.href} prefetch={false}");
   });
 
   it("streams the official current PDF inline when the stored file is gone", () => {
