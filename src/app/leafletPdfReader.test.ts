@@ -24,7 +24,8 @@ describe("leaflet PDF preview and reader", () => {
     expect(policy).toContain('"imgproxy.leaflets.schwarz"');
     expect(policy).toContain('"letaky.albert.cz"');
     expect(file).toContain('allowedPdfSource(row.source_url)');
-    expect(file).toContain('officialPdfResponse(leafletPdfTransportSource(source,id), request)');
+    expect(file).toContain('officialPdfResponse(source, request)');
+    expect(file).toContain('directGlobusPdfResponse(source)');
     expect(delivery).toContain('"Content-Disposition": "inline; filename=\\"letak.pdf\\""');
     expect(file).toContain('today < row.valid_from || today > row.valid_to');
     expect(cover).toContain("allowedCoverSource(coverPath)");

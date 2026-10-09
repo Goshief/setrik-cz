@@ -1,11 +1,11 @@
-import { MAX_LEAFLET_PDF_BYTES } from "@/lib/leafletSourcePolicy";
-import { isLeafletDocumentId } from "@/lib/activeLeaflet";
+import { allowedPdfSource, MAX_LEAFLET_PDF_BYTES } from "@/lib/leafletSourcePolicy";
 
-/** Globus times out (522) from Workers; use our fixed Node document service. */
-export function leafletPdfTransportSource(source: URL, id: string): URL {
-  return source.hostname === "gapi.globus.cz" && isLeafletDocumentId(id)
-    ? new URL(`https://leaflet-review-app.vercel.app/api/leaflet-file/${id}`)
-    : source;
+/** The verified inline Globus PDF works in browsers, but server fetches time out. */
+export function directGlobusPdfResponse(source: URL): Response | null {
+  const allowed = allowedPdfSource(source.href);
+  return allowed?.hostname === "gapi.globus.cz"
+    ? new Response(null, {status:302,headers:{Location:allowed.href,"Cache-Control":"no-store"}})
+    : null;
 }
 
 /** Header timeout must not abort an already-streaming large leaflet. */
