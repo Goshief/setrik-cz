@@ -1,8 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { officialPdfResponse } from "@/lib/leafletPdfDelivery";
+import { leafletPdfTransportSource, officialPdfResponse } from "@/lib/leafletPdfDelivery";
 afterEach(() => vi.useRealTimers());
 const source = new URL("https://view.publitas.com/example/leaflet.pdf");
 describe("large leaflet PDF delivery", () => {
+  it("routes Globus through a fixed document service without forwarding source parameters", () => {
+    const id = "285ddbbd-ce5e-4f3a-a5bf-6e96c34086cd";
+    const origin = new URL("https://gapi.globus.cz/OnlineAsset/3/asset?assetID=e06b9817-3ce1-49dc-9541-0455cb28b5f2");
+    expect(leafletPdfTransportSource(origin,id).href).toBe(`https://leaflet-review-app.vercel.app/api/leaflet-file/${id}`);
+    expect(leafletPdfTransportSource(source,id)).toBe(source);
+    expect(leafletPdfTransportSource(origin,"../arbitrary")).toBe(origin);
+  });
   it("keeps a slow body alive after upstream headers arrive", async () => {
     vi.useFakeTimers();
     let signal: AbortSignal | null | undefined;
