@@ -21,7 +21,7 @@ describe("loadActiveLeaflets", () => {
     getSupabaseAdmin.mockReset();
   });
 
-  it("refreshes official leaflets when a required retailer is missing", async () => {
+  it("does not import missing retailers during public page reads", async () => {
     const rpc = vi.fn()
       .mockResolvedValueOnce({ data: [lidl], error: null })
       .mockResolvedValueOnce({ data: [lidl, albert, kaufland], error: null });
@@ -30,21 +30,18 @@ describe("loadActiveLeaflets", () => {
 
     const result = await loadActiveLeaflets({ todayYmd: "2026-10-04" });
 
-    expect(syncOfficialLeaflets).toHaveBeenCalledWith(expect.objectContaining({
-      todayYmd: "2026-10-04",
-      client: serverClient,
-      missingRetailers: ["albert", "billa", "globus", "kaufland", "penny", "rossmann", "tesco", "teta"],
-    }));
+    expect(syncOfficialLeaflets).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledTimes(1);
     expect(result.unavailable).toBe(false);
-    expect(result.leaflets.map((item) => item.retailerId).sort()).toEqual(["albert", "kaufland", "lidl"]);
+    expect(result.leaflets.map((item) => item.retailerId)).toEqual(["lidl"]);
   });
 
-  it("refreshes other retailers even when the three original retailers are present", async () => {
+  it("does not import other retailers when the three original retailers are present", async () => {
     getSupabaseAdmin.mockReturnValue({
       rpc: vi.fn(async () => ({ data: [lidl, albert, kaufland], error: null })),
     });
     const result = await loadActiveLeaflets({ todayYmd: "2026-10-04", limit: 2 });
-    expect(syncOfficialLeaflets).toHaveBeenCalledWith(expect.objectContaining({ missingRetailers: ["billa", "globus", "penny", "rossmann", "tesco", "teta"] }));
+    expect(syncOfficialLeaflets).not.toHaveBeenCalled();
     expect(result.leaflets).toHaveLength(2);
   });
 

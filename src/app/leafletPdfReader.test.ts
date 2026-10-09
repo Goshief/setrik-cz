@@ -8,8 +8,9 @@ describe("leaflet PDF preview and reader", () => {
   it("keeps the homepage cover as page one and links to the full leaflet", () => {
     const cover = read("src/components/LeafletCover.tsx");
     const home = read("src/app/HomeCenitoBlocks.tsx");
-    expect(cover).toContain("leafletFileApiPath(id)");
-    expect(cover).toContain("#page=1&toolbar=0");
+    expect(cover).toContain("preparedLeafletCover(id)");
+    expect(cover).not.toContain("leafletFileApiPath");
+    expect(cover).not.toContain("<iframe");
     expect(home).toContain("href={leaflet.href}");
     expect(home).toContain("<LeafletCover");
   });

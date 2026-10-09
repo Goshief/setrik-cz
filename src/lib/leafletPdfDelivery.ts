@@ -43,6 +43,11 @@ export async function officialPdfResponse(source: URL, request: Request, fetchIm
     // fetch can decompress upstream bodies; copying compressed Content-Length
     // would make browsers treat a valid PDF as a truncated response.
     if (!upstream.headers.has("content-encoding") && upstream.headers.has("content-length")) outgoing.set("Content-Length", upstream.headers.get("content-length")!);
+    // Trusted, uncompressed PDFs with a validated size can use native streaming.
+    // Reading every chunk in JavaScript consumes Worker CPU for tens of MB.
+    if (!upstream.headers.has("content-encoding") && length > 0 && length <= MAX_LEAFLET_PDF_BYTES) {
+      return new Response(upstream.body, {status:upstream.status,headers:outgoing});
+    }
     const reader = upstream.body.getReader();
     let transferred = 0;
     const body = new ReadableStream<Uint8Array>({

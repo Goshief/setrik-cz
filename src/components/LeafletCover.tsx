@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
-import { leafletFileApiPath } from "@/lib/activeLeaflet";
+import { preparedLeafletCover } from "@/lib/leafletCoverAssets";
 
 type Props = {
   id: string;
@@ -12,18 +12,15 @@ type Props = {
 };
 
 export function LeafletCover({ id, coverHref, retailerName, imageClassName, imageStyle }: Props) {
-  const [coverFailed, setCoverFailed] = useState(false);
-  if (coverHref && !coverFailed) {
-    return <img src={coverHref} alt={`${retailerName} – první strana letáku`} className={imageClassName} style={imageStyle} loading="lazy" decoding="async" onError={() => setCoverFailed(true)} />;
+  const source = preparedLeafletCover(id) ?? coverHref;
+  const [failedSource, setFailedSource] = useState<string|null>(null);
+  if (source && failedSource !== source) {
+    return <img src={source} alt={`${retailerName} – první strana letáku`} className={imageClassName} style={imageStyle} loading="lazy" decoding="async" onError={() => setFailedSource(source)} />;
   }
   return (
-    <iframe
-      title={`${retailerName} – první strana letáku`}
-      src={`${leafletFileApiPath(id)}#page=1&toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
-      loading="lazy"
-      tabIndex={-1}
-      aria-hidden="true"
-      style={{ width: "100%", height: "100%", border: 0, pointerEvents: "none", background: "#fff" }}
-    />
+    <div className={imageClassName} style={{...imageStyle,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:12,background:"#f0fdf4",color:"#166534"}}>
+      <span style={{fontWeight:700,fontSize:24}}>{retailerName}</span>
+      <span>Otevřít celý leták</span>
+    </div>
   );
 }
