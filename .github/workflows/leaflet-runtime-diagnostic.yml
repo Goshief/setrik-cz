@@ -20,11 +20,12 @@ jobs:
           node --input-type=module <<'NODE'
           const root="https://api.cloudflare.com/client/v4/accounts/"+process.env.CLOUDFLARE_ACCOUNT_ID+"/workers/scripts/setrik-cz/tails";
           const headers={Authorization:"Bearer "+process.env.CLOUDFLARE_API_TOKEN,"Content-Type":"application/json"};
-          const response=await fetch(root,{method:"POST",headers,body:"{}"});
+          const response=await fetch(root,{method:"POST",headers,body:"{}",signal:AbortSignal.timeout(15000)});
           const data=await response.json();
           if(!response.ok||!data.success){console.log("tail unavailable",response.status);process.exit(1);}
           const tail=data.result;
-          const nonce="leaflet-"+Date.now();
+          const nonce="globus-delivery-20261009-check";
+          console.log("tail connected for scoped probe");
           const socket=new WebSocket(tail.url,"trace-v1");
           socket.addEventListener("message",async event=>{
            try {
@@ -40,12 +41,10 @@ jobs:
           });
           try{
            await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error("tail timeout")),15000);socket.addEventListener("open",()=>{clearTimeout(timer);socket.send(JSON.stringify({debug:false}));resolve();},{once:true});socket.addEventListener("error",()=>reject(Error("tail connection error")),{once:true});});
-           const result=await fetch("https://setrik-cz.klarka-konecna01.workers.dev/api/letaky/285ddbbd-ce5e-4f3a-a5bf-6e96c34086cd/file?diagnostic="+nonce,{signal:AbortSignal.timeout(100000)});
-           let bytes=0; for await(const chunk of result.body){bytes+=chunk.length;if(bytes>75000000)throw Error("size limit");}
-           console.log("PDF result",JSON.stringify({http:result.status,type:result.headers.get("content-type"),bytes}));
-           await new Promise(resolve=>setTimeout(resolve,3000));
+           await new Promise(resolve=>setTimeout(resolve,90000));
           }finally{
            socket.close();
-           await fetch(root+"/"+tail.id,{method:"DELETE",headers});
+           await fetch(root+"/"+tail.id,{method:"DELETE",headers,signal:AbortSignal.timeout(10000)});
+           console.log("tail removed");
           }
           NODE
