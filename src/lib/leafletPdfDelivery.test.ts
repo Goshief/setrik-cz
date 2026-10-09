@@ -1,14 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { leafletPdfTransportSource, officialPdfResponse } from "@/lib/leafletPdfDelivery";
+import { directGlobusPdfResponse, officialPdfResponse } from "@/lib/leafletPdfDelivery";
 afterEach(() => vi.useRealTimers());
 const source = new URL("https://view.publitas.com/example/leaflet.pdf");
 describe("large leaflet PDF delivery", () => {
-  it("routes Globus through a fixed document service without forwarding source parameters", () => {
-    const id = "285ddbbd-ce5e-4f3a-a5bf-6e96c34086cd";
+  it("redirects only a validated official Globus PDF to its inline browser source", () => {
     const origin = new URL("https://gapi.globus.cz/OnlineAsset/3/asset?assetID=e06b9817-3ce1-49dc-9541-0455cb28b5f2");
-    expect(leafletPdfTransportSource(origin,id).href).toBe(`https://leaflet-review-app.vercel.app/api/leaflet-file/${id}`);
-    expect(leafletPdfTransportSource(source,id)).toBe(source);
-    expect(leafletPdfTransportSource(origin,"../arbitrary")).toBe(origin);
+    const direct = directGlobusPdfResponse(origin)!;
+    expect(direct.status).toBe(302);
+    expect(direct.headers.get("location")).toBe(origin.href);
+    expect(direct.headers.get("cache-control")).toBe("no-store");
+    expect(directGlobusPdfResponse(source)).toBeNull();
+    expect(directGlobusPdfResponse(new URL("https://gapi.globus.cz/unknown"))).toBeNull();
+    expect(directGlobusPdfResponse(new URL("https://evil.example/a.pdf"))).toBeNull();
   });
   it("keeps a slow body alive after upstream headers arrive", async () => {
     vi.useFakeTimers();

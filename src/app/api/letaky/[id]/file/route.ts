@@ -4,7 +4,7 @@ import { loadLeafletDocumentForDelivery } from "@/lib/leafletDocumentRead";
 import { allowedPdfSource } from "@/lib/leafletSourcePolicy";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
-import { leafletPdfTransportSource, officialPdfResponse } from "@/lib/leafletPdfDelivery";
+import { directGlobusPdfResponse, officialPdfResponse } from "@/lib/leafletPdfDelivery";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -38,7 +38,9 @@ export async function GET(request: Request, { params }: Props) {
     // and the full, scrollable PDF viewer on /letaky/[id].
     const source = allowedPdfSource(row.source_url);
     if (source) {
-      const pdf = await officialPdfResponse(leafletPdfTransportSource(source,id), request);
+      const direct = directGlobusPdfResponse(source);
+      if (direct) return direct;
+      const pdf = await officialPdfResponse(source, request);
       if (pdf) return pdf;
     }
 
