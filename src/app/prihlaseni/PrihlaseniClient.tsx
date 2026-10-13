@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { useAuthOptional } from "@/components/AuthProvider";
 import styles from "./page.module.css";
 
 type Props = { supabaseConfigured: boolean };
@@ -51,6 +52,12 @@ export function PrihlaseniClient({ supabaseConfigured }: Props) {
     requestedNext?.startsWith("/") && !requestedNext.startsWith("//")
       ? requestedNext
       : "/hledani";
+  const auth = useAuthOptional();
+
+  useEffect(() => {
+    if (!auth || auth.loading || !auth.user || urlError) return;
+    router.replace(nextPath);
+  }, [auth?.loading, auth?.user, nextPath, router, urlError]);
 
   if (!supabaseConfigured) {
     return (
@@ -177,13 +184,15 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
   }
 
   const authErrorHint =
-    urlError === "auth"
-      ? urlMessage
+    urlError === "forbidden"
+      ? "Tento účet je přihlášený, ale nemá oprávnění k administraci."
+      : urlError === "auth"
         ? urlMessage
-        : "Nepodařilo se dokončit přihlášení (OAuth nebo odkaz z e-mailu). Zkontroluj Redirect URLs v Supabase (viz docs/AUTH_SETUP.md)."
-      : urlError === "config"
-        ? "Chybí konfigurace Supabase na serveru."
-        : null;
+          ? urlMessage
+          : "Nepodařilo se dokončit přihlášení (OAuth nebo odkaz z e-mailu). Zkontroluj Redirect URLs v Supabase (viz docs/AUTH_SETUP.md)."
+        : urlError === "config"
+          ? "Chybí konfigurace Supabase na serveru."
+          : null;
 
   return (
     <div className={styles.page}>
