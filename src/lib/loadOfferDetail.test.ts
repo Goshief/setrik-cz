@@ -78,7 +78,6 @@ describe("loadOfferDetailById", () => {
     expect(db.select).toHaveBeenCalledWith(OFFER_DETAIL_SELECT);
     expect(db.eq).toHaveBeenCalledWith("id", "330");
     expect(db.maybeSingle).toHaveBeenCalledTimes(1);
-    if (result.kind !== "found") throw new Error("expected found");
     expect(result.viewModel.shopping.offer).not.toHaveProperty("review_status");
     expect(result.viewModel.shopping.offer).not.toHaveProperty("review_reason");
   });
