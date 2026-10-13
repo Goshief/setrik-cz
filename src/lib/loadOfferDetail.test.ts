@@ -16,8 +16,8 @@ const db = vi.hoisted(() => ({
   maybeSingle: vi.fn(),
 }));
 
-vi.mock("@/lib/supabase/public", () => ({
-  createPublicSupabaseClient: () => ({
+vi.mock("@/lib/supabaseAdmin", () => ({
+  getSupabaseAdmin: () => ({
     from: db.from,
   }),
 }));
@@ -78,6 +78,8 @@ describe("loadOfferDetailById", () => {
     expect(db.select).toHaveBeenCalledWith(OFFER_DETAIL_SELECT);
     expect(db.eq).toHaveBeenCalledWith("id", "330");
     expect(db.maybeSingle).toHaveBeenCalledTimes(1);
+    expect(result.viewModel.shopping.offer).not.toHaveProperty("review_status");
+    expect(result.viewModel.shopping.offer).not.toHaveProperty("review_reason");
   });
 
   it("rozliší nenalezený řádek od DB chyby", async () => {

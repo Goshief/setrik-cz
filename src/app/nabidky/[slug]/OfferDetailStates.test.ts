@@ -32,7 +32,8 @@ describe("offer detail route states", () => {
     const loader = source("../../../lib/loadOfferDetail.ts");
     const comparable = source("../../../lib/fetchSameProductOffersForDetail.ts");
     const publicClient = source("../../../lib/supabase/public.ts");
-    expect(loader).toContain("createPublicSupabaseClient");
+    expect(loader).toContain("getSupabaseAdmin");
+    expect(loader).toContain("toPublicOffer");
     expect(loader).not.toContain("createServerSupabaseClient");
     expect(comparable).toContain("createPublicSupabaseClient");
     expect(comparable).toContain(".limit(candidateLimit)");

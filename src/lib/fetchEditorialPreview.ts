@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { getSupabase } from "@/lib/supabaseClient";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { applyOfferEditorial } from "@/lib/offerEditorial";
 import { buildOfferPresentationModel, type OfferPresentationModel } from "@/lib/buildOfferPresentationModel";
 import type { OfferRow } from "@/lib/offerDisplay";
@@ -83,7 +83,7 @@ async function mapPreviewRows(rows: OfferRow[]): Promise<AdminEditorialPreviewDT
 }
 
 async function fetchPreviewRows(limit: number): Promise<OfferRow[]> {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getSupabaseAdmin()
     .from("offers_visible")
     .select(EDITORIAL_PREVIEW_SELECT.join(", "))
     .eq("is_active_today", true)
@@ -103,7 +103,7 @@ async function fetchPreviewRowByLookup(
 ): Promise<OfferRow | null> {
   const entityKey = String(params.entityKey ?? "").trim();
   const queueItemId = String(params.queueItemId ?? "").trim();
-  const supabase = getSupabase();
+  const supabase = getSupabaseAdmin();
   const selectList = EDITORIAL_PREVIEW_SELECT.join(", ");
 
   const runLookup = async (
