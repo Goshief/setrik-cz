@@ -53,11 +53,13 @@ export function PrihlaseniClient({ supabaseConfigured }: Props) {
       ? requestedNext
       : "/hledani";
   const auth = useAuthOptional();
+  const authLoading = auth?.loading ?? true;
+  const authUser = auth?.user ?? null;
 
   useEffect(() => {
-    if (!auth || auth.loading || !auth.user || urlError) return;
+    if (authLoading || !authUser || urlError) return;
     router.replace(nextPath);
-  }, [auth?.loading, auth?.user, nextPath, router, urlError]);
+  }, [authLoading, authUser, nextPath, router, urlError]);
 
   if (!supabaseConfigured) {
     return (
