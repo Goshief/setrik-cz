@@ -1,7 +1,8 @@
 import { getOfferPipelineMode } from "@/domain/offers/env";
 import { guardUserFacingOffer } from "@/domain/offers/guards";
 import { resolveOfferPrice } from "@/domain/offers/priceModel";
-import { createPublicSupabaseClient } from "@/lib/supabase/public";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { toPublicOffer } from "@/lib/publicOfferApi";
 import { isSupabaseEnvComplete } from "@/lib/supabaseEnv";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { enrichOffersWithCardImageUrls } from "@/lib/mapOfferToProductCard";
@@ -145,7 +146,10 @@ export async function loadOfferDetailById(
   }
 
   try {
-    const supabase = createPublicSupabaseClient();
+    // The public view contains internal review fields and denies anon access.
+    // Read it only on the server with the service role, then project the row
+    // through the public DTO before returning anything to a page/client.
+    const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("offers_visible")
       .select(OFFER_DETAIL_SELECT)
@@ -199,7 +203,7 @@ export async function loadOfferDetailById(
         return {
           kind: "expired",
           viewModel: buildOfferDetailViewModel(
-            offer,
+            toPublicOffer(offer),
             "expired",
             todayYmd,
           ),
@@ -218,7 +222,7 @@ export async function loadOfferDetailById(
 
     return {
       kind: "found",
-      viewModel: buildOfferDetailViewModel(offer, "active", todayYmd),
+      viewModel: buildOfferDetailViewModel(toPublicOffer(offer), "active", todayYmd),
     };
   } catch (error) {
     return {
