@@ -513,7 +513,6 @@ export function AdminCmsPanel({
   adminEmail,
   initialContentEntries,
   contentUnavailable = false,
-  contentLoadError = null,
   editorData,
   editorDataDeferred = false,
   dashboard,
