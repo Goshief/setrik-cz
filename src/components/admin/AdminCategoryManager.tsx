@@ -46,6 +46,17 @@ export function AdminCategoryManager() {
       if(creating) choose(payload.category);
     }catch(e){setError(e instanceof Error?e.message:"Uložení se nezdařilo.");}
   }
+  async function archiveCategory() {
+    if (!selected || !window.confirm("Skrýt tuto kategorii? Žádné produkty se nesmažou.")) return;
+    setError(""); setMessage("");
+    try {
+      const response=await fetch("/api/admin/categories",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:selected})});
+      const payload=await response.json();
+      if(!response.ok) throw new Error(payload.error||"Kategorii se nepodařilo skrýt.");
+      setVisible(false);setMessage("Kategorie byla skryta. Produkty zůstávají zachované.");
+      await load();
+    } catch(e) {setError(e instanceof Error?e.message:"Kategorii se nepodařilo skrýt.");}
+  }
   const base={padding:"9px 12px",border:"1px solid #cadbd3",borderRadius:8,width:"100%",background:"white"} as const;
   return <section style={{display:"grid",gap:18}}>
     <div><h2>Kategorie</h2><p>Vytváření a úpravy kategorií. Nové kategorie jsou nejprve skryté. Veřejné zařazování nabídek zatím využívá původní katalog.</p></div>
@@ -70,6 +81,7 @@ export function AdminCategoryManager() {
           <label><input type="checkbox" checked={visible} onChange={e=>setVisible(e.target.checked)}/> Viditelná v katalogu spravovaných kategorií</label>
         </>}
         <button type="submit" disabled={loading} style={{padding:"12px 18px",borderRadius:9,background:"#13723d",color:"white"}}>{selected?"Uložit změny":"Vytvořit skrytou kategorii"}</button>
+        {selected&&visible&&<button type="button" onClick={()=>void archiveCategory()} disabled={loading} style={{padding:"10px",border:"1px solid #cc9d80",borderRadius:8}}>Skrýt kategorii bez smazání produktů</button>}
       </form>
     </div>
   </section>;
