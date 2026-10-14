@@ -551,7 +551,6 @@ export function AdminCmsPanel({
     entry.contentKey !== "chrome.footer.items" &&
     entry.contentKey !== "site.settings" &&
     entry.contentKey !== "home.blocks";
-  const categories = useMemo(() => [...new Set((editorData?.realItems ?? []).map((item) => item.category).filter(Boolean))].sort(), [editorData?.realItems]);
   const stores = useMemo(() => [...new Set((editorData?.realItems ?? []).map((item) => item.store).filter(Boolean))].sort(), [editorData?.realItems]);
   const loadBlocked = contentUnavailable || dashboard.contentUnavailable;
 
