@@ -68,3 +68,22 @@ export async function PATCH(request: Request) {
   await db.from("catalog_category_changes").insert({category_id:body.id,action:"update",before_data:before,after_data:updated,actor_id:guard.user.id});
   return NextResponse.json({ok:true,category:updated},{headers});
 }
+
+/** Archive rather than delete: existing product associations must never disappear. */
+export async function DELETE(request: Request) {
+  const guard = await requireAdminApi("/api/admin/categories", request);
+  if (!guard.ok) return guard.response;
+  const body = await request.json().catch(() => null);
+  if (!body || !validId(body.id)) return fail("Neplatná kategorie.", 400);
+  const db = getSupabaseAdmin();
+  const { data:before, error:readError } = await db.from("catalog_categories").select("*").eq("id", body.id).single();
+  if (readError || !before) return fail("Kategorie neexistuje.", 404);
+  const { data:children, error:childrenError } = await db.from("catalog_categories").select("id").eq("parent_id",body.id).eq("visible",true).limit(1);
+  if (childrenError) return fail("Nelze ověřit podkategorie.", 503);
+  if (children?.length) return fail("Nejprve skryjte nebo přesuňte viditelné podkategorie.", 409);
+  const { data:updated,error } = await db.from("catalog_categories").update({visible:false,updated_at:new Date().toISOString()}).eq("id",body.id).select("*").single();
+  if(error) return fail("Kategorii se nepodařilo skrýt.",503);
+  const audit = await db.from("catalog_category_changes").insert({category_id:body.id,action:"archive",before_data:before,after_data:updated,actor_id:guard.user.id});
+  if (audit.error) return fail("Kategorie byla skryta, ale zápis historie selhal. Kontaktujte správce.", 503);
+  return NextResponse.json({ok:true,category:updated},{headers});
+}
