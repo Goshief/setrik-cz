@@ -7,7 +7,6 @@ import { AdminCategoryManager } from "@/components/admin/AdminCategoryManager";
 import { AdminP0Desk } from "@/components/admin/AdminP0Desk";
 import { AdminCommandCenter } from "@/components/admin/AdminCommandCenter";
 import { AdminMarketingPanel } from "@/components/admin/AdminMarketingPanel";
-import { PUBLIC_RETAIL_CATEGORIES } from "@/domain/offers/publicRetailTaxonomy";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ResolvedContentEntry, ContentAuditEntry } from "@/lib/content";
 import type { AdminEditorData, AdminEditorOfferItem } from "@/lib/loadAdminEditorData";
