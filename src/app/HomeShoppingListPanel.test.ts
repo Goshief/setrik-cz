@@ -14,6 +14,9 @@ import {
 } from "./HomeShoppingListPanel";
 import { computeCartScenarios } from "@/lib/shoppingListScenarios";
 
+// The view tests do not mount the provider or need a Supabase client.
+vi.mock("@/hooks/useShoppingList", () => ({ useShoppingList: vi.fn() }));
+
 type ElementProps = {
   children?: ReactNode;
   href?: string;
@@ -77,6 +80,30 @@ const entry: ShoppingListEntry = {
 };
 
 describe("HomeShoppingListPanel", () => {
+  it.each([
+    ["Víno bílé", "vino_bile.png"],
+    ["Pivo světlé", "pivo.png"],
+    ["Mandarinky", "mandarinka.png"],
+    ["Zelí Bílé", "zeli.png"],
+    ["Kuřecí šunka", "sunka.png"],
+    ["Zelený čaj", "zeleny_caj.png"],
+    ["Černý čaj", "cerny_caj.png"],
+    ["Instantní káva", "instantni_kava.png"],
+  ])("zobrazí ilustrační obrázek %s i bez aktuální nabídky", (label, filename) => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    try {
+      const [row] = resolveHomeShoppingListRows([{ ...entry, label }], []);
+      expect(row.imageUrl).toBeNull();
+      expect(row.fallbackUrl).toBe(
+        `https://example.supabase.co/storage/v1/object/public/product-types/${filename}`,
+      );
+      expect(row.illustrationUrl).toMatch(/^\//);
+      expect(row.rowTotal).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("zobrazuje provider data, skutečnou quantity a řádkový součet", () => {
     const tree = HomeShoppingListPanelView({
       entries: [entry],
@@ -208,3 +235,4 @@ describe("HomeShoppingListPanel", () => {
     expect(panelSource).not.toMatch(/useState<ShoppingListEntry\[\]>/);
   });
 });
+
