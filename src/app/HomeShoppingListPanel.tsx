@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { OfferCardImageWithFallback } from "@/components/OfferCardImageWithFallback";
-import { offerCategoryIllustration } from "@/lib/offerCategoryIllustration";
+import { getProductTypeImageUrl, inferProductTypeImageKey } from "@/lib/product-types";
+import { shoppingListIllustration } from "@/lib/shoppingListIllustration";
 import { Check, Package, ShoppingBasket, Trash2 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useShoppingList } from "@/hooks/useShoppingList";
@@ -39,6 +40,7 @@ type PanelRow = {
   packaging: string | null;
   store: string | null;
   imageUrl: string | null;
+  fallbackUrl: string | null;
   illustrationUrl: string;
   rowTotal: number | null;
 };
@@ -132,7 +134,7 @@ export function HomeShoppingListPanelView({
       ) : (
         <>
           <ul className={styles.list}>
-            {rows.map(({ entry, title, packaging, store, rowTotal, imageUrl, illustrationUrl }) => {
+            {rows.map(({ entry, title, packaging, store, rowTotal, imageUrl, fallbackUrl, illustrationUrl }) => {
               const isChecked = checked.has(entry.listKey);
               return (
                 <li key={entry.listKey} className={styles.item}>
@@ -150,7 +152,7 @@ export function HomeShoppingListPanelView({
                     {isChecked ? <Check size={13} aria-hidden="true" /> : ""}
                   </button>
                   <span className={styles.itemVisual} aria-hidden="true">
-                    <OfferCardImageWithFallback primary={imageUrl} lastResort={illustrationUrl} alt={title} loading="lazy" placeholder={<Package size={18} />} />
+                    <OfferCardImageWithFallback primary={imageUrl} fallback={fallbackUrl} lastResort={illustrationUrl} alt={title} loading="lazy" placeholder={<Package size={18} />} />
                   </span>
                   <div className={styles.itemBody}>
                     <strong className={isChecked ? styles.itemTitleDone : styles.itemTitle}>
@@ -236,14 +238,19 @@ export function resolveHomeShoppingListRows(
     const presentation = offer
       ? getOfferPackagingPresentation(offer)
       : { name: entry.label, packaging: null };
+    const inferredImageKey = inferProductTypeImageKey(
+      entry.label, null, presentation.name, null, null, entry.category ?? null,
+    );
     return {
       entry,
       title: presentation.name,
       packaging: presentation.packaging,
       store: card?.store ?? null,
-      imageUrl: card?.imageUrl ?? card?.imageFallbackUrl ?? null,
-      illustrationUrl: offerCategoryIllustration(offer ?? { category: null, extracted_name: entry.label }),
+      imageUrl: card?.imageUrl ?? null,
+      fallbackUrl: card?.imageFallbackUrl ?? getProductTypeImageUrl(inferredImageKey),
+      illustrationUrl: shoppingListIllustration(entry.label, entry.category),
       rowTotal: unitPrice == null ? null : unitPrice * entry.quantity,
     };
   });
 }
+
