@@ -513,7 +513,6 @@ export function AdminCmsPanel({
   adminEmail,
   initialContentEntries,
   contentUnavailable = false,
-  contentLoadError = null,
   editorData,
   editorDataDeferred = false,
   dashboard,
@@ -592,10 +591,10 @@ export function AdminCmsPanel({
 
         {loadBlocked ? (
           <section className={styles.alert}>
-            <strong>CMS data se nepodařilo načíst</strong>
+            <strong>Správa obsahu je dočasně nedostupná</strong>
             <p>
-              {contentLoadError ||
-                "Chyba načtení není prázdná konfigurace — zápisy a veřejný fallback zůstávají bezpečné."}
+              Data se nyní nepodařilo získat. Změny proto raději neukládáme, dokud se spojení neobnoví.
+              Zkuste stránku znovu načíst. Pokud problém trvá, zkontrolujte stav Supabase a Cloudflare.
             </p>
           </section>
         ) : null}
