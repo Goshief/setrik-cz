@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { LeafletAdmin } from "@/components/admin/LeafletAdmin";
+import { AdminCategoryManager } from "@/components/admin/AdminCategoryManager";
 import { AdminP0Desk } from "@/components/admin/AdminP0Desk";
 import { AdminCommandCenter } from "@/components/admin/AdminCommandCenter";
 import { AdminMarketingPanel } from "@/components/admin/AdminMarketingPanel";
-import { PUBLIC_RETAIL_CATEGORIES } from "@/domain/offers/publicRetailTaxonomy";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ResolvedContentEntry, ContentAuditEntry } from "@/lib/content";
 import type { AdminEditorData, AdminEditorOfferItem } from "@/lib/loadAdminEditorData";
@@ -551,7 +551,6 @@ export function AdminCmsPanel({
     entry.contentKey !== "chrome.footer.items" &&
     entry.contentKey !== "site.settings" &&
     entry.contentKey !== "home.blocks";
-  const categories = useMemo(() => [...new Set((editorData?.realItems ?? []).map((item) => item.category).filter(Boolean))].sort(), [editorData?.realItems]);
   const stores = useMemo(() => [...new Set((editorData?.realItems ?? []).map((item) => item.store).filter(Boolean))].sort(), [editorData?.realItems]);
   const loadBlocked = contentUnavailable || dashboard.contentUnavailable;
 
@@ -645,7 +644,7 @@ export function AdminCmsPanel({
         ) : null}
         {tab === "media" ? <MediaWorkspace /> : null}
         {tab === "seo" && !loadBlocked ? <div className={styles.stack}><ContentWorkspace entries={initialContentEntries} filter={(entry) => entry.contentKey.includes(".meta.") || Boolean(entry.seoTitle || entry.seoDescription)} title="SEO" description="Metadata veřejných stránek včetně náhledu výsledku vyhledávání." /><div className={styles.blocked}><strong>Rozšířené SEO je BLOKOVANÉ</strong><p>SEO title, description, klíčová slova a náhled jsou funkční. Canonical, index/noindex, Open Graph obrázek, změny slugů a automatická kontrola odkazů jsou součástí Promptu 5.</p></div></div> : null}
-        {tab === "taxonomy" ? <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Kategorie</h2><p>Veřejné kategorie webu a hodnoty, které teď nesou publikované nabídky.</p></div></div><div className={styles.twoColumns}><div><h3>Katalog webu</h3>{PUBLIC_RETAIL_CATEGORIES.map((item) => <p key={item.id}><strong>{item.label}</strong> · {item.subcategories.map((sub) => sub.label).join(", ")}</p>)}</div><div><h3>V nabídkách</h3><div className={styles.chips}>{categories.map((item) => <span key={item}>{item}</span>)}</div></div></div><div className={styles.sectionHeading}><div><h3>Obchody v nabídkách</h3></div></div><div className={styles.chips}>{stores.map((item) => <span key={item}>{item}</span>)}</div><div className={styles.blocked}><strong>Přejmenování a slučování kategorií je blokované</strong><p>Kategorie webu jsou dané katalogem v aplikaci. Samostatné schéma pro pořadí, slučování a značky v databázi není, proto je tady jenom čtu.</p></div></section> : null}
+        {tab === "taxonomy" ? <section className={styles.workspace}><AdminCategoryManager /></section> : null}
         {tab === "marketing" ? <section className={styles.workspace}><AdminMarketingPanel /></section> : null}
         {tab === "stores" ? <section className={styles.workspace}><AdminCommandCenter section="obchody" /></section> : null}
         {tab === "users" ? <section className={styles.workspace}><AdminCommandCenter section="uzivatele" /></section> : null}
