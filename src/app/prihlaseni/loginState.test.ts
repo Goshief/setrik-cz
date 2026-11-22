@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AUTH_UNAVAILABLE, authFailureMessage, authNeedsServerFallback, safeLoginDestination } from "./loginState";
+import { AUTH_UNAVAILABLE, authFailureMessage, authNeedsServerFallback, registrationValidationMessage, safeLoginDestination } from "./loginState";
 
 describe("login state", () => {
   it.each([0, 402, 502, 503])("shows an outage for status %s", (status) => {
@@ -25,5 +25,19 @@ describe("login state", () => {
     expect(safeLoginDestination(null)).toBe("/hledani");
     expect(safeLoginDestination("//example.com")).toBe("/hledani");
     expect(safeLoginDestination("/\\example.com")).toBe("/hledani");
+  });
+});
+
+describe("registration validation", () => {
+  it("rejects a short password", () => {
+    expect(registrationValidationMessage("short", "short")).toContain("6 znaků");
+  });
+
+  it("rejects a mismatched confirmation", () => {
+    expect(registrationValidationMessage("test-password", "different")).toContain("neshodují");
+  });
+
+  it("accepts matching passwords", () => {
+    expect(registrationValidationMessage("test-password", "test-password")).toBeNull();
   });
 });

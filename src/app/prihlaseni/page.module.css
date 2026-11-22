@@ -88,3 +88,22 @@
   margin-bottom: 1rem;
 }
 
+
+.modeSwitch {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.modeSwitch a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+}
+
+.modeSwitch a[aria-current="page"] {
+  border-color: currentColor;
+  font-weight: 700;
+}

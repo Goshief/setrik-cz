@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { useAuthOptional } from "@/components/AuthProvider";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { authFailureMessage, authNeedsServerFallback, AUTH_UNAVAILABLE, safeLoginDestination } from "./loginState";
+import { authFailureMessage, authNeedsServerFallback, AUTH_UNAVAILABLE, registrationValidationMessage, safeLoginDestination } from "./loginState";
 import styles from "./page.module.css";
 
 type Props = { supabaseConfigured: boolean };
@@ -28,14 +28,22 @@ async function signInThroughServer(email: string, password: string) {
   }
 }
 
-export function PrihlaseniClient({ supabaseConfigured }: Props) {
+export function PrihlaseniClient(props: Props) {
+  const mode = useSearchParams().get("rezim");
+  return <AccountForm key={mode === "registrace" ? "signup" : "login"} {...props} />;
+}
+
+function AccountForm({ supabaseConfigured }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [confirmationSent, setConfirmationSent] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
+  const registering = searchParams.get("rezim") === "registrace";
   const urlError = searchParams.get("error");
   const nextPath = safeLoginDestination(searchParams.get("next"));
   const auth = useAuthOptional();
@@ -73,26 +81,35 @@ export function PrihlaseniClient({ supabaseConfigured }: Props) {
     }
   }
 
-  async function handleSignUp(form: HTMLFormElement | null) {
-    if (!form?.reportValidity()) return;
-    setMessage(null);
+  async function handleSignUp(e: React.FormEvent) {
+    e.preventDefault();
+    const validationError = registrationValidationMessage(password, confirmation);
+    setMessage(validationError);
+    if (validationError) return;
     setPending(true);
     try {
       const supabase = createBrowserSupabaseClient();
-      const { error } = await supabase.auth.signUp({
+      const callback = new URL("/auth/callback", window.location.origin);
+      callback.searchParams.set("next", nextPath);
+      const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: callback.toString(),
         },
       });
       if (error) {
         setMessage(authFailureMessage(error, "signup"));
         return;
       }
-      setMessage(
-        "Účet vytvořen. Pokud máš zapnuté potvrzení e-mailem, zkontroluj schránku.",
-      );
+      if (data.session) {
+        router.push(nextPath);
+        router.refresh();
+        return;
+      }
+      setPassword("");
+      setConfirmation("");
+      setConfirmationSent(true);
     } catch (err) {
       setMessage(authFailureMessage(err, "signup"));
     } finally {
@@ -113,7 +130,7 @@ export function PrihlaseniClient({ supabaseConfigured }: Props) {
     <div className={styles.page}>
       <Card>
         <CardHeader className="text-center">
-          <h1 className={styles.title}>Přihlášení</h1>
+          <h1 className={styles.title}>{registering ? "Vytvořit účet" : "Přihlášení"}</h1>
           <p className={styles.lead}>
             Synchronizujte nákupní seznam a sledované produkty mezi zařízeními.
           </p>
@@ -125,7 +142,25 @@ export function PrihlaseniClient({ supabaseConfigured }: Props) {
             </p>
           ) : null}
           {supabaseConfigured ? (
-            <form className={styles.form} onSubmit={handleSignIn} aria-busy={pending}>
+            <nav className={styles.modeSwitch} aria-label="Přístup k účtu">
+              <Link href={{ pathname: "/prihlaseni", query: { next: nextPath } }}
+                aria-current={!registering ? "page" : undefined}>
+                Přihlášení
+              </Link>
+              <Link href={{ pathname: "/prihlaseni", query: { rezim: "registrace", next: nextPath } }}
+                aria-current={registering ? "page" : undefined}>
+                Registrace
+              </Link>
+            </nav>
+          ) : null}
+          {supabaseConfigured && registering && confirmationSent ? (
+            <div role="status">
+              <h2 className="font-semibold">Zkontrolujte e-mail</h2>
+              <p>Pokud vám dorazí potvrzovací odkaz, otevřete ho a dokončete registraci.</p>
+            </div>
+          ) : null}
+          {supabaseConfigured && (!registering || !confirmationSent) ? (
+            <form className={styles.form} onSubmit={registering ? handleSignUp : handleSignIn} aria-busy={pending}>
               <label className={styles.label}>
                 E-mail
                 <input
@@ -141,26 +176,31 @@ export function PrihlaseniClient({ supabaseConfigured }: Props) {
                 Heslo
                 <input
                   type="password"
-                  autoComplete="current-password"
+                  autoComplete={registering ? "new-password" : "current-password"}
                   required
-                  minLength={6}
+                  minLength={registering ? 6 : undefined}
                   className={styles.input}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
               </label>
+              {registering ? (
+                <label className={styles.label}>
+                  Zopakujte heslo
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    className={styles.input}
+                    value={confirmation}
+                    onChange={(e) => setConfirmation(e.target.value)}
+                  />
+                </label>
+              ) : null}
               {message ? <p className={styles.msg} role="status">{message}</p> : null}
               <div className={styles.actions}>
                 <button type="submit" className={styles.primary} disabled={pending}>
-                  {pending ? "Čekejte…" : "Přihlásit"}
-                </button>
-                <button
-                  type="button"
-                  className={styles.secondary}
-                  disabled={pending}
-                  onClick={(event) => void handleSignUp(event.currentTarget.form)}
-                >
-                  Registrovat
+                  {pending ? "Čekejte…" : registering ? "Vytvořit účet" : "Přihlásit se"}
                 </button>
               </div>
             </form>

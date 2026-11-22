@@ -35,3 +35,9 @@ export function safeLoginDestination(value: string | null): string {
   }
   return "/hledani";
 }
+
+export function registrationValidationMessage(password: string, confirmation: string): string | null {
+  if (password.length < 6) return "Heslo musí mít alespoň 6 znaků.";
+  if (password !== confirmation) return "Zadaná hesla se neshodují.";
+  return null;
+}
