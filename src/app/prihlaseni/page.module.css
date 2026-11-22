@@ -4,12 +4,6 @@
   padding: 0 1rem;
 }
 
-.pageWide {
-  max-width: 560px;
-  margin: 2rem auto;
-  padding: 0 1rem 3rem;
-}
-
 .title {
   font-size: 1.5rem;
   font-weight: 800;
@@ -19,7 +13,6 @@
 .lead {
   font-size: 0.9rem;
   color: #6b7280;
-  margin-bottom: 1.5rem;
 }
 
 .form {
@@ -51,7 +44,7 @@
 .actions {
   display: flex;
   gap: 0.75rem;
-  flex-wrap: wrap;
+  flex-direction: column;
 }
 
 .primary {
@@ -64,7 +57,8 @@
   cursor: pointer;
 }
 
-.primary:disabled {
+.primary:disabled,
+.secondary:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -80,7 +74,8 @@
 }
 
 .footer {
-  margin-top: 1.5rem;
+  margin-top: 1rem;
+  text-align: center;
   font-size: 0.875rem;
 }
 
@@ -93,120 +88,3 @@
   margin-bottom: 1rem;
 }
 
-.setupBox {
-  margin-top: 0.75rem;
-  padding: 1.25rem 1.35rem;
-  border-radius: 12px;
-  border: 1px solid #fcd34d;
-  background: #fffbeb;
-}
-
-.setupLead {
-  margin: 0 0 1rem;
-  font-size: 0.95rem;
-  line-height: 1.5;
-  color: #78350f;
-}
-
-.setupSteps {
-  margin: 0 0 1rem;
-  padding-left: 1.25rem;
-  font-size: 0.9rem;
-  line-height: 1.55;
-  color: #44403c;
-}
-
-.setupSteps li {
-  margin-bottom: 0.5rem;
-}
-
-.setupLink {
-  color: #2563eb;
-  font-weight: 600;
-}
-
-.codeInline {
-  font-size: 0.88em;
-  padding: 0.1em 0.35em;
-  border-radius: 4px;
-  background: #f3f4f6;
-  color: #1f2937;
-}
-
-.envExample {
-  margin: 0 0 1rem;
-  padding: 0.85rem 1rem;
-  font-size: 0.78rem;
-  line-height: 1.45;
-  overflow-x: auto;
-  border-radius: 8px;
-  background: #1f2937;
-  color: #e5e7eb;
-  border: 1px solid #374151;
-}
-
-.setupHint {
-  margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: #78716c;
-}
-
-.setupNav {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
-}
-
-.setupNavBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.55rem 1rem;
-  border-radius: 8px;
-  background: #2563eb;
-  color: #fff;
-  font-weight: 600;
-  font-size: 0.9rem;
-  text-decoration: none;
-  text-align: center;
-}
-
-.setupNavBtn:hover {
-  background: #1d4ed8;
-}
-
-.setupNavLink {
-  font-size: 0.875rem;
-  color: #2563eb;
-  text-decoration: none;
-}
-
-.setupNavLink:hover {
-  text-decoration: underline;
-}
-
-@media (prefers-color-scheme: dark) {
-  .setupBox {
-    background: #422006;
-    border-color: #a16207;
-  }
-
-  .setupLead {
-    color: #fbbf24;
-  }
-
-  .setupSteps {
-    color: #e7e5e4;
-  }
-
-  .codeInline {
-    background: #1f2937;
-    color: #e5e7eb;
-  }
-
-  .setupHint {
-    color: #a8a29e;
-  }
-}
