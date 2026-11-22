@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { LeafletAdmin } from "@/components/admin/LeafletAdmin";
 import { AdminP0Desk } from "@/components/admin/AdminP0Desk";
+import { AdminAccounts } from "./AdminAccounts";
 import { AdminCommandCenter } from "@/components/admin/AdminCommandCenter";
 import { AdminMarketingPanel } from "@/components/admin/AdminMarketingPanel";
 import { PUBLIC_RETAIL_CATEGORIES } from "@/domain/offers/publicRetailTaxonomy";
@@ -648,7 +649,7 @@ export function AdminCmsPanel({
         {tab === "taxonomy" ? <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Kategorie</h2><p>Veřejné kategorie webu a hodnoty, které teď nesou publikované nabídky.</p></div></div><div className={styles.twoColumns}><div><h3>Katalog webu</h3>{PUBLIC_RETAIL_CATEGORIES.map((item) => <p key={item.id}><strong>{item.label}</strong> · {item.subcategories.map((sub) => sub.label).join(", ")}</p>)}</div><div><h3>V nabídkách</h3><div className={styles.chips}>{categories.map((item) => <span key={item}>{item}</span>)}</div></div></div><div className={styles.sectionHeading}><div><h3>Obchody v nabídkách</h3></div></div><div className={styles.chips}>{stores.map((item) => <span key={item}>{item}</span>)}</div><div className={styles.blocked}><strong>Přejmenování a slučování kategorií je blokované</strong><p>Kategorie webu jsou dané katalogem v aplikaci. Samostatné schéma pro pořadí, slučování a značky v databázi není, proto je tady jenom čtu.</p></div></section> : null}
         {tab === "marketing" ? <section className={styles.workspace}><AdminMarketingPanel /></section> : null}
         {tab === "stores" ? <section className={styles.workspace}><AdminCommandCenter section="obchody" /></section> : null}
-        {tab === "users" ? <section className={styles.workspace}><AdminCommandCenter section="uzivatele" /></section> : null}
+        {tab === "users" ? <section className={styles.workspace}><AdminAccounts /><AdminCommandCenter section="uzivatele" /></section> : null}
         {tab === "premium" ? <section className={styles.workspace}><AdminCommandCenter section="premium" /></section> : null}
         {tab === "beans" ? <section className={styles.workspace}><AdminCommandCenter section="zrnka" /></section> : null}
         {tab === "assistant" ? <section className={styles.workspace}><AdminCommandCenter section="asistent" /></section> : null}
