@@ -41,7 +41,8 @@ export function allowedCoverSource(value: unknown): URL | null {
     const url = new URL(value);
     return url.protocol === "https:" && !url.username && !url.password && !url.port &&
       COVER_SOURCE_HOSTS.has(url.hostname.toLowerCase()) &&
-      /\.(png|jpe?g|webp)$/i.test(url.pathname)
+      (/\.(png|jpe?g|webp)$/i.test(url.pathname) ||
+        (url.hostname === "action-offers.globus.cz" && /^\/[a-f0-9]{32}$/i.test(url.pathname)))
       ? url
       : null;
   } catch {
