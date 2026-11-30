@@ -38,10 +38,18 @@ export default async function LetakyPage({ searchParams }: Props) {
 
   return (
     <main style={{width:"min(1180px, calc(100% - 32px))",margin:"0 auto",padding:"30px 0 64px"}}>
-      <header style={{display:"grid",gap:10,marginBottom:28,maxWidth:760}}>
-        <p style={{margin:0,fontWeight:900,color:"#166534",textTransform:"uppercase",letterSpacing:".09em",fontSize:".78rem"}}>Letáky tento týden</p>
-        <h1 style={{margin:0,fontSize:"clamp(2rem,5vw,3.6rem)",lineHeight:1}}>Co je tento týden v akci?</h1>
-        <p style={{margin:0,color:"#64748b",fontSize:"1.05rem",lineHeight:1.55}}>Projdi si aktuální celé letáky obchodů, otevři konkrétní leták a listuj jím přímo na Šetříku.</p>
+      <header style={{position:"relative",isolation:"isolate",overflow:"hidden",borderRadius:24,background:"#173f2d",color:"#fff",padding:"clamp(22px,4vw,42px)",marginBottom:28,minHeight:230,display:"flex",alignItems:"center"}}>
+        <div style={{position:"relative",zIndex:1,width:"65%"}}>
+          <p style={{display:"inline-block",margin:"0 0 16px",border:"1px solid #ffffff35",borderRadius:99,padding:"6px 12px",fontSize:12,fontWeight:800,color:"#d9f9a9"}}>● ČERSTVÉ NABÍDKY</p>
+          <h1 style={{margin:0,color:"#fff",fontSize:"clamp(28px,5vw,56px)",fontWeight:900,letterSpacing:"-.04em",lineHeight:1.08}}>Nakupuj chytře.<br/><span style={{color:"#c7f36c"}}>Ušetři víc.</span></h1>
+          <p style={{color:"#d4e5d9",lineHeight:1.6,maxWidth:420,marginBottom:0}}>Všechny akční letáky. Dnešní nabídky i slevy, které teprve přijdou.</p>
+        </div>
+        <svg aria-hidden="true" viewBox="0 0 290 240" style={{position:"absolute",right:-22,bottom:-20,width:"min(42%, 330px)",height:"auto",pointerEvents:"none"}}>
+          <circle cx="200" cy="120" r="105" fill="#bcec70"/><circle cx="200" cy="120" r="124" fill="none" stroke="#bcec70" opacity=".35"/>
+          <g transform="translate(105 65) rotate(-17 45 65)"><rect width="90" height="125" rx="10" fill="#fcfbeb"/><rect x="9" y="12" width="72" height="22" rx="4" fill="#f79938"/><text x="45" y="28" fill="#fff" fontSize="15" fontWeight="900" textAnchor="middle">AKCE</text><rect x="9" y="43" width="72" height="34" rx="5" fill="#ecdcc9"/><rect x="9" y="84" width="33" height="31" rx="5" fill="#e7baaa"/><rect x="47" y="84" width="33" height="31" rx="5" fill="#f8de9b"/></g>
+          <g transform="translate(178 53) rotate(13 48 68)"><rect width="96" height="136" rx="10" fill="#fff"/><rect x="8" y="9" width="80" height="47" rx="6" fill="#e55737"/><text x="48" y="29" fontSize="12" fill="white" textAnchor="middle" fontWeight="700">SUPER</text><text x="48" y="48" fontSize="22" fill="#fff7b0" textAnchor="middle" fontWeight="900">CENY</text><rect x="8" y="63" width="38" height="30" rx="3" fill="#ffd88e"/><rect x="50" y="63" width="38" height="30" rx="3" fill="#c9e6a4"/></g>
+          <g transform="translate(110 167) rotate(-12)"><rect width="65" height="38" rx="19" fill="#f9a64b"/><text x="32" y="27" textAnchor="middle" fontSize="23" fontWeight="900" fill="#173f2d">%</text></g>
+        </svg>
       </header>
 
       <section aria-label="Vyber obchod" style={{marginBottom:28}}>
@@ -63,7 +71,7 @@ export default async function LetakyPage({ searchParams }: Props) {
       </section>
 
       <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:16,marginBottom:14}}>
-        <h2 style={{margin:0}}>Všechny aktivní letáky</h2>
+        <h2 style={{margin:0}}>Letáky podle obchodů</h2>
         <strong style={{color:"#166534"}}>{visible.length} {visible.length === 1 ? "aktivní leták" : "aktivních letáků"}</strong>
       </div>
 
@@ -76,9 +84,8 @@ export default async function LetakyPage({ searchParams }: Props) {
         </div>
       ) : null}
 
-      <section aria-label="Aktuální letáky" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))",gap:18}}>
-        {visible.map((leaflet) => (
-          <Link key={leaflet.id} href={leaflet.href} prefetch={false} style={{border:"1px solid #e2e8f0",borderRadius:18,overflow:"hidden",background:"#fff",color:"inherit",textDecoration:"none",boxShadow:"0 8px 26px rgba(15,23,42,.06)"}}>
+      {SUPPORTED_RETAILERS.filter(([id])=>visible.some(l=>l.retailerId===id)).map(([id,name])=>(<section key={id} aria-label={name} style={{marginBottom:28}}><h3 style={{display:"flex",alignItems:"center",gap:10,margin:"0 0 12px",fontSize:22,color:"#173f2d"}}><span style={bubbleStyle}>{name[0]}</span>{name}<small style={{fontSize:12,color:"#64748b",fontWeight:500}}>{visible.filter(l=>l.retailerId===id).length} letáků</small></h3><div style={{display:"flex",gap:14,overflowX:"auto",padding:"4px 2px 14px",scrollSnapType:"x proximity"}}>{visible.filter(l=>l.retailerId===id).map((leaflet) => (
+          <Link key={leaflet.id} href={leaflet.href} prefetch={false} style={{flex:"0 0 clamp(158px, 23vw, 210px)",scrollSnapAlign:"start",border:"1px solid #e2e8f0",borderRadius:14,overflow:"hidden",background:"#fff",color:"inherit",textDecoration:"none",boxShadow:"0 4px 14px rgba(15,23,42,.06)"}}>
             <div style={{aspectRatio:"3/4",display:"grid",placeItems:"center",background:"#fff",overflow:"hidden",position:"relative"}}>
               <LeafletCover id={leaflet.id} coverHref={leaflet.coverHref} retailerName={leaflet.retailerName} imageStyle={{width:"100%",height:"100%",objectFit:"contain",background:"#fff"}} />
               <span style={{position:"absolute",left:10,top:10,background:"rgba(255,255,255,.94)",border:"1px solid #e2e8f0",borderRadius:999,padding:"6px 9px",fontWeight:900,fontSize:".78rem"}}>{leaflet.retailerName}</span>
@@ -90,8 +97,7 @@ export default async function LetakyPage({ searchParams }: Props) {
               <b style={{color:"#166534"}}>Otevřít celý leták →</b>
             </div>
           </Link>
-        ))}
-      </section>
+        ))}</div></section>))}
     </main>
   );
 }
