@@ -27,7 +27,7 @@ export async function GET(_request: Request, { params }: Props) {
       month: "2-digit",
       day: "2-digit",
     }).format(new Date());
-    if (!row.valid_from || !row.valid_to || today < row.valid_from || today > row.valid_to) {
+    if (!row.valid_from || !row.valid_to || row.valid_from > row.valid_to || today > row.valid_to) {
       return NextResponse.json({ error: "leaflet_not_current" }, { status: 404 });
     }
 
