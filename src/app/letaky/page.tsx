@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { LeafletCover } from "@/components/LeafletCover";
-import { loadCatalogLeaflets } from "@/lib/loadCatalogLeaflets";
+import { loadCatalogLeaflets } from "@/lib/loadActiveLeaflets";
 
 // Active leaflet metadata changes far less often than page traffic. Cache the
 // catalog briefly so every visitor does not trigger another Supabase RPC.
