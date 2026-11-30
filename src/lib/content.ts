@@ -89,8 +89,8 @@ const getCachedContentRows = unstable_cache(
   { tags: ["setrik-cms-content"], revalidate: 300 },
 );
 
-const readContentEntries = cache(async (keys: string[], preview: boolean): Promise<ContentStoreSnapshot> => {
-  const requested = [...new Set(keys.filter(Boolean))].sort();
+const readContentEntries = cache(async (canonicalKeys: string, preview: boolean): Promise<ContentStoreSnapshot> => {
+  const requested = JSON.parse(canonicalKeys) as string[];
   if (requested.length === 0) {
     return { map: new Map(), unavailable: false, errorMessage: null };
   }
@@ -163,7 +163,8 @@ export async function resolveContentEntriesWithStatus(
   keys: string[],
   options?: { preview?: boolean },
 ): Promise<ContentResolveBundle> {
-  const snapshot = await readContentEntries(keys, Boolean(options?.preview));
+  // React cache compares arguments by identity. Canonical primitive keys deduplicate identical reads during one render.
+  const snapshot = await readContentEntries(JSON.stringify([...new Set(keys.filter(Boolean))].sort()), Boolean(options?.preview));
   const entries: Record<string, ResolvedContentEntry> = {};
 
   for (const contentKey of keys) {
