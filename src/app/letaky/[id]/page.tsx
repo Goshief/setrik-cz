@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { leafletFileApiPath } from "@/lib/activeLeaflet";
-import { loadCatalogLeaflets } from "@/lib/loadCatalogLeaflets";
+import { loadCatalogLeaflets } from "@/lib/loadActiveLeaflets";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
