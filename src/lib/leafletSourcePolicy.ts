@@ -12,6 +12,7 @@ export const PDF_SOURCE_HOSTS = new Set([
 ]);
 
 export const COVER_SOURCE_HOSTS = new Set([
+  "action-offers.globus.cz",
   "imgproxy.leaflets.schwarz",
   "letaky.albert.cz",
   "digitalcontent.api.tesco.com",
