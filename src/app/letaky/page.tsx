@@ -88,15 +88,15 @@ export default async function LetakyPage({ searchParams }: Props) {
         </div>
       ) : null}
 
-      {SUPPORTED_RETAILERS.filter(([id])=>visible.some(l=>l.retailerId===id)).map(([id,name])=>(<section key={id} aria-label={name} style={{marginBottom:28}}><h3 style={{display:"flex",alignItems:"center",gap:10,margin:"0 0 12px",fontSize:22,color:"#173f2d"}}><span style={bubbleStyle}>{name[0]}</span>{name}<small style={{fontSize:12,color:"#64748b",fontWeight:500}}>{visible.filter(l=>l.retailerId===id).length} letáků</small></h3><div style={{display:"flex",gap:14,overflowX:"auto",padding:"4px 2px 14px",scrollSnapType:"x proximity"}}>{visible.filter(l=>l.retailerId===id).map((leaflet) => (
-          <Link key={leaflet.id} href={leaflet.href} prefetch={false} style={{flex:"0 0 clamp(158px, 23vw, 210px)",scrollSnapAlign:"start",border:"1px solid #e2e8f0",borderRadius:14,overflow:"hidden",background:"#fff",color:"inherit",textDecoration:"none",boxShadow:"0 4px 14px rgba(15,23,42,.06)"}}>
+      {SUPPORTED_RETAILERS.filter(([id])=>visible.some(l=>l.retailerId===id)).map(([id,name])=>(<section key={id} aria-label={name} style={{marginBottom:18}}><h3 style={{display:"flex",alignItems:"center",gap:8,margin:"0 0 8px",fontSize:18,color:"#173f2d"}}><span style={bubbleStyle}>{name[0]}</span>{name}<small style={{fontSize:12,color:"#64748b",fontWeight:500}}>{visible.filter(l=>l.retailerId===id).length} letáků</small></h3><div style={{display:"flex",gap:10,overflowX:"auto",padding:"3px 2px 10px",scrollSnapType:"x proximity"}}>{visible.filter(l=>l.retailerId===id).map((leaflet) => (
+          <Link key={leaflet.id} href={leaflet.href} prefetch={false} style={{flex:"0 0 clamp(126px, 18vw, 154px)",scrollSnapAlign:"start",border:"1px solid #e2e8f0",borderRadius:14,overflow:"hidden",background:"#fff",color:"inherit",textDecoration:"none",boxShadow:"0 4px 14px rgba(15,23,42,.06)"}}>
             <div style={{aspectRatio:"3/4",display:"grid",placeItems:"center",background:"#fff",overflow:"hidden",position:"relative"}}>
               <LeafletCover id={leaflet.id} coverHref={leaflet.coverHref} retailerName={leaflet.retailerName} imageStyle={{width:"100%",height:"100%",objectFit:"contain",background:"#fff"}} />
-              <span style={{position:"absolute",left:10,top:10,background:"rgba(255,255,255,.94)",border:"1px solid #e2e8f0",borderRadius:999,padding:"6px 9px",fontWeight:900,fontSize:".78rem"}}>{leaflet.retailerName}</span>
+              <span style={{position:"absolute",left:6,top:6,background:"rgba(255,255,255,.94)",border:"1px solid #e2e8f0",borderRadius:999,padding:"3px 6px",fontWeight:800,fontSize:".65rem"}}>{leaflet.retailerName}</span>
             </div>
-            <div style={{display:"grid",gap:6,padding:14}}>
-              <span style={{fontSize:11,fontWeight:800,color:leaflet.validFrom>today?"#92400e":"#166534"}}>{leaflet.validFrom>today?"Již brzy":"Právě platí"}</span>
-              <strong style={{fontSize:"1.02rem"}}>{leaflet.title}</strong>
+            <div style={{display:"grid",gap:4,padding:9,fontSize:12,lineHeight:1.35}}>
+              <span style={{fontSize:10,fontWeight:800,color:leaflet.validFrom>today?"#92400e":"#166534"}}>{leaflet.validFrom>today?"Již brzy":"Právě platí"}</span>
+              <strong style={{fontSize:13}}>{leaflet.title}</strong>
               <span style={{color:"#64748b"}}>Platí {leaflet.validLabel}</span>
               {leaflet.pageCount ? <small>{leaflet.pageCount} stran</small> : null}
               <b style={{color:"#166534"}}>Otevřít celý leták →</b>
