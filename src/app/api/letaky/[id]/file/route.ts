@@ -4,13 +4,12 @@ import { loadLeafletDocumentForDelivery } from "@/lib/leafletDocumentRead";
 import { allowedPdfSource } from "@/lib/leafletSourcePolicy";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
-import { directGlobusPdfResponse, officialPdfResponse } from "@/lib/leafletPdfDelivery";
 
 type Props = { params: Promise<{ id: string }> };
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request, { params }: Props) {
+export async function GET(_request: Request, { params }: Props) {
   const { id } = await params;
   if (!isLeafletDocumentId(id)) return NextResponse.json({ error: "invalid_leaflet_id" }, { status: 400 });
 
@@ -32,20 +31,11 @@ export async function GET(request: Request, { params }: Props) {
       return NextResponse.json({ error: "leaflet_not_current" }, { status: 404 });
     }
 
-    // Existing Supabase Storage metadata can point at removed files after a quota
-    // incident. Serve the original official PDF inline instead of redirecting the
-    // browser to a broken signed Storage URL. This works for card page-one previews
-    // and the full, scrollable PDF viewer on /letaky/[id].
+    // Redirect directly to an allowlisted official PDF; never proxy large bodies through the Worker.
     const source = allowedPdfSource(row.source_url);
-    if (source) {
-      const direct = directGlobusPdfResponse(source);
-      if (direct) return direct;
-      const pdf = await officialPdfResponse(source, request);
-      if (pdf) return pdf;
-    }
+    if (source) return NextResponse.redirect(source.href, { status: 302, headers: { "Cache-Control": "no-store" } });
 
-    // Retain the original stored-PDF path for documents without a supported origin.
-    if (row.storage_bucket && row.storage_path) {
+    if (row.storage_bucket && row.storage_path && !row.storage_path.includes("/remote-catalog-")) {
       const { data: signed, error: signedError } = await admin.storage
         .from(row.storage_bucket)
         .createSignedUrl(row.storage_path, 300);
