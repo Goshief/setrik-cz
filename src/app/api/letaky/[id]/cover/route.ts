@@ -86,6 +86,11 @@ export async function GET(_request: Request, { params }: Props) {
     if (coverPath.startsWith("http://") || coverPath.startsWith("https://")) {
       const remote = allowedCoverSource(coverPath);
       if (!remote) return NextResponse.json({ error: "leaflet_cover_not_found" }, { status: 404 });
+      // Globus uses an official CDN with extensionless image identifiers.
+      // Let the browser negotiate the image directly instead of rejecting CDN redirects.
+      if (remote.hostname === "action-offers.globus.cz") {
+        return NextResponse.redirect(remote, { status: 307, headers: { "Cache-Control": "public, max-age=300" } });
+      }
       return fetchOfficialCover(remote);
     }
 
