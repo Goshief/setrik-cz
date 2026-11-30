@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { leafletFileApiPath } from "@/lib/activeLeaflet";
-import { loadActiveLeaflets } from "@/lib/loadActiveLeaflets";
+import { loadCatalogLeaflets } from "@/lib/loadCatalogLeaflets";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -11,7 +11,7 @@ type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const result = await loadActiveLeaflets();
+  const result = await loadCatalogLeaflets();
   const leaflet = result.leaflets.find((item) => item.id === id);
   if (!leaflet) return { title: "Leták | Šetřík" };
   return {
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function LeafletDetailPage({ params }: Props) {
   const { id } = await params;
-  const result = await loadActiveLeaflets();
+  const result = await loadCatalogLeaflets();
   const leaflet = result.leaflets.find((item) => item.id === id);
   if (!leaflet) notFound();
 
