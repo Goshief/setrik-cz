@@ -62,7 +62,11 @@ export async function middleware(request: NextRequest) {
     return maintenanceResponse(request);
   }
   // Never block homepage render on auth middleware.
-  if (request.nextUrl.pathname === "/") {
+  // Public leaflet asset handlers validate IDs and validity independently and
+  // never depend on a user session. Avoid an auth API call for each card image/PDF.
+  const publicLeafletAsset = (request.method === "GET" || request.method === "HEAD") &&
+    /^\/api\/letaky\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(?:cover|file)$/.test(request.nextUrl.pathname);
+  if (request.nextUrl.pathname === "/" || publicLeafletAsset) {
     return NextResponse.next();
   }
   return await updateSession(request);
