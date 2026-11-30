@@ -72,3 +72,23 @@ export async function loadActiveLeaflets(options: { limit?: number; todayYmd?: s
 
   return { leaflets: resolveActiveLeaflets(rows, todayYmd, limit), unavailable: false };
 }
+
+/** Catalog-only read; keep homepage and existing active API unchanged. */
+export async function loadCatalogLeaflets(): Promise<ActiveLeafletsLoadResult> {
+  const current = await loadActiveLeaflets();
+  const today = todayYmdInPrague();
+  const end = new Date(today + "T00:00:00Z");
+  end.setUTCDate(end.getUTCDate()+7);
+  try {
+    const client = getSupabaseAdmin();
+    const {data,error} = await client.from("leaflet_documents").select(LEAFLET_COLUMNS)
+      .gt("valid_from",today).lte("valid_from",end.toISOString().slice(0,10))
+      .gte("valid_to",today).not("storage_path","is",null).neq("storage_path","")
+      .in("processing_status",["downloaded","parsed","published"])
+      .order("valid_from",{ascending:true}).limit(ACTIVE_LEAFLET_READ_LIMIT);
+    if(error || !Array.isArray(data)) return current;
+    const future = data.flatMap(row=>resolveActiveLeaflets([{...row,has_stored_document:!String(row.storage_path).endsWith(".html")}],String(row.valid_from).slice(0,10),1));
+    const unique = future.filter((x,i,a)=>a.findIndex(y=>y.id===x.id || (y.retailerId===x.retailerId && y.sourceUrl===x.sourceUrl && y.validFrom===x.validFrom))===i);
+    return {leaflets:[...current.leaflets,...unique],unavailable:current.unavailable && !unique.length};
+  } catch { return current; }
+}
