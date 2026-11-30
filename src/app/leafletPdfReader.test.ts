@@ -17,20 +17,20 @@ describe("leaflet PDF preview and reader", () => {
     expect(read("src/app/letaky/page.tsx")).toContain("href={leaflet.href} prefetch={false}");
   });
 
-  it("streams the official current PDF inline when the stored file is gone", () => {
+  it("redirects to an allowlisted official PDF without proxying large files", () => {
     const policy = read("src/lib/leafletSourcePolicy.ts");
     const file = read("src/app/api/letaky/[id]/file/route.ts");
     const cover = read("src/app/api/letaky/[id]/cover/route.ts");
-    const delivery = read("src/lib/leafletPdfDelivery.ts");
     expect(policy).toContain('"view.publitas.com"');
     expect(policy).toContain('"assets.leaflets.schwarz"');
     expect(policy).toContain('"imgproxy.leaflets.schwarz"');
     expect(policy).toContain('"letaky.albert.cz"');
     expect(file).toContain('allowedPdfSource(row.source_url)');
-    expect(file).toContain('officialPdfResponse(source, request)');
-    expect(file).toContain('directGlobusPdfResponse(source)');
-    expect(delivery).toContain('"Content-Disposition": "inline; filename=\\"letak.pdf\\""');
-    expect(file).toContain('today < row.valid_from || today > row.valid_to');
+    expect(file).toContain("NextResponse.redirect(source.href");
+    expect(file).toContain("createSignedUrl(row.storage_path, 300)");
+    expect(file).not.toContain("officialPdfResponse(");
+    expect(file).not.toContain("arrayBuffer(");
+    expect(file).toContain("row.valid_from > row.valid_to || today > row.valid_to");
     expect(cover).toContain("allowedCoverSource(coverPath)");
     expect(cover).toContain('redirect: "manual"');
   });
