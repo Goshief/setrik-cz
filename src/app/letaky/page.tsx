@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { LeafletCover } from "@/components/LeafletCover";
-import { loadActiveLeaflets } from "@/lib/loadActiveLeaflets";
+import { loadCatalogLeaflets } from "@/lib/loadCatalogLeaflets";
 
 // Active leaflet metadata changes far less often than page traffic. Cache the
 // catalog briefly so every visitor does not trigger another Supabase RPC.
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/letaky" },
 };
 
-type Props = { searchParams: Promise<{ retailer?: string }> };
+type Props = { searchParams: Promise<{ retailer?: string; period?: string }> };
 
 const SUPPORTED_RETAILERS = [
   ["albert", "Albert"],
@@ -30,11 +30,14 @@ const SUPPORTED_RETAILERS = [
 export default async function LetakyPage({ searchParams }: Props) {
   const params = await searchParams;
   const selected = (params.retailer ?? "").trim().toLowerCase();
-  const result = await loadActiveLeaflets();
+  const result = await loadCatalogLeaflets();
+  const today = new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const period = params.period === "current" || params.period === "upcoming" ? params.period : "";
+  const filtered = result.leaflets.filter(l=>period==="current"?l.validFrom<=today:period==="upcoming"?l.validFrom>today:true);
   const counts = new Map<string, number>();
-  for (const leaflet of result.leaflets) counts.set(leaflet.retailerId, (counts.get(leaflet.retailerId) ?? 0) + 1);
+  for (const leaflet of filtered) counts.set(leaflet.retailerId, (counts.get(leaflet.retailerId) ?? 0) + 1);
   const validSelected = selected && SUPPORTED_RETAILERS.some(([id]) => id === selected) ? selected : "";
-  const visible = validSelected ? result.leaflets.filter((leaflet) => leaflet.retailerId === validSelected) : result.leaflets;
+  const visible = validSelected ? filtered.filter((leaflet) => leaflet.retailerId === validSelected) : filtered;
 
   return (
     <main style={{width:"min(1180px, calc(100% - 32px))",margin:"0 auto",padding:"30px 0 64px"}}>
@@ -55,14 +58,14 @@ export default async function LetakyPage({ searchParams }: Props) {
       <section aria-label="Vyber obchod" style={{marginBottom:28}}>
         <h2 style={{fontSize:"1rem",margin:"0 0 12px"}}>Vyber obchod</h2>
         <nav aria-label="Filtrovat letáky podle obchodu" style={{display:"flex",gap:10,flexWrap:"wrap"}}>
-          <Link href="/letaky" aria-current={!validSelected ? "page" : undefined} style={filterStyle(!validSelected)}>
+          <Link href={period?`/letaky?period=${period}`:"/letaky"} aria-current={!validSelected ? "page" : undefined} style={filterStyle(!validSelected)}>
             <span style={bubbleStyle}>Vše</span><span>Všechny obchody</span><b>{result.leaflets.length}</b>
           </Link>
           {SUPPORTED_RETAILERS.map(([id,name]) => {
             const active = validSelected === id;
             const count = counts.get(id) ?? 0;
             return (
-              <Link key={id} href={`/letaky?retailer=${encodeURIComponent(id)}`} aria-current={active ? "page" : undefined} style={filterStyle(active)}>
+              <Link key={id} href={`/letaky?retailer=${encodeURIComponent(id)}${period?`&period=${period}`:""}`} aria-current={active ? "page" : undefined} style={filterStyle(active)}>
                 <span style={bubbleStyle}>{name.slice(0,1)}</span><span>{name}</span><b>{count}</b>
               </Link>
             );
@@ -70,9 +73,10 @@ export default async function LetakyPage({ searchParams }: Props) {
         </nav>
       </section>
 
+      <nav aria-label="Platnost letáků" style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:24}}>{[["","Všechny"],["current","Právě platí"],["upcoming","Již brzy"]].map(([key,label])=><Link key={key} href={`/letaky?${new URLSearchParams({...validSelected?{retailer:validSelected}:{},...key?{period:key}:{}}).toString()}`} aria-current={period===key?"page":undefined} style={{...filterStyle(period===key),background:period===key?"#173f2d":"#fff",color:period===key?"#fff":"#173f2d"}}>{label}</Link>)}</nav>
       <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",gap:16,marginBottom:14}}>
         <h2 style={{margin:0}}>Letáky podle obchodů</h2>
-        <strong style={{color:"#166534"}}>{visible.length} {visible.length === 1 ? "aktivní leták" : "aktivních letáků"}</strong>
+        <strong style={{color:"#166534"}}>{visible.length} {visible.length === 1 ? "leták" : "letáků"}</strong>
       </div>
 
       {result.unavailable ? <p>Aktuální letáky jsou dočasně nedostupné.</p> : null}
@@ -91,6 +95,7 @@ export default async function LetakyPage({ searchParams }: Props) {
               <span style={{position:"absolute",left:10,top:10,background:"rgba(255,255,255,.94)",border:"1px solid #e2e8f0",borderRadius:999,padding:"6px 9px",fontWeight:900,fontSize:".78rem"}}>{leaflet.retailerName}</span>
             </div>
             <div style={{display:"grid",gap:6,padding:14}}>
+              <span style={{fontSize:11,fontWeight:800,color:leaflet.validFrom>today?"#92400e":"#166534"}}>{leaflet.validFrom>today?"Již brzy":"Právě platí"}</span>
               <strong style={{fontSize:"1.02rem"}}>{leaflet.title}</strong>
               <span style={{color:"#64748b"}}>Platí {leaflet.validLabel}</span>
               {leaflet.pageCount ? <small>{leaflet.pageCount} stran</small> : null}
