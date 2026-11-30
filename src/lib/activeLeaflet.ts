@@ -1,4 +1,4 @@
-import { allowedViewerSource } from "@/lib/leafletSourcePolicy";
+import { allowedPdfSource, allowedViewerSource } from "@/lib/leafletSourcePolicy";
 import { isActionLeaflet, leafletTitleValidity } from "@/lib/actionLeafletPolicy";
 import { formatDateCs, parseOfferDateYmd } from "@/lib/offerDisplay";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
@@ -87,7 +87,7 @@ export function parseActiveLeaflet(raw:unknown, todayYmd:string):ActiveLeafletDo
   }
   if (!validYmd(todayYmd) || validFrom > validTo || todayYmd < validFrom || todayYmd > validTo) return null;
   const pageCount = Number.isFinite(Number(row.page_count)) && Number(row.page_count)>0 ? Math.trunc(Number(row.page_count)) : null;
-  return { id, retailerId, retailerName, title, validFrom, validTo, validLabel:`${formatDateCs(validFrom)}–${formatDateCs(validTo)}`, pageCount, coverHref:(hasStoredDocument || allowedViewerSource(sourceUrl))?leafletCoverApiPath(id):null, href:leafletDetailPath(id), sourceUrl, mimeKind:mimeKind(filename,sourceUrl), hasStoredDocument, createdAt:typeof row.created_at === "string" ? row.created_at : null };
+  return { id, retailerId, retailerName, title, validFrom, validTo, validLabel:`${formatDateCs(validFrom)}–${formatDateCs(validTo)}`, pageCount, coverHref:(hasStoredDocument || allowedPdfSource(sourceUrl) || allowedViewerSource(sourceUrl))?leafletCoverApiPath(id):null, href:leafletDetailPath(id), sourceUrl, mimeKind:mimeKind(filename,sourceUrl), hasStoredDocument, createdAt:typeof row.created_at === "string" ? row.created_at : null };
 }
 
 export function resolveActiveLeaflets(rows:unknown[], todayYmd:string, limit=ACTIVE_LEAFLET_READ_LIMIT):ActiveLeaflet[] {
