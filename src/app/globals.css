@@ -58,6 +58,44 @@
   }
 }
 
+/* Restrained snowfall stays in the page gutters and never catches input. */
+.snowfall-sides {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout paint;
+}
+
+.snowfall-flake {
+  position: absolute;
+  top: -0.75rem;
+  display: block;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 92%);
+  box-shadow: 0 0 3px rgb(87 126 145 / 48%);
+  animation-name: snowfall-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@keyframes snowfall-fall {
+  from {
+    transform: translate3d(0, -10vh, 0);
+  }
+  to {
+    transform: translate3d(var(--snow-drift), 110vh, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall-sides {
+    display: none;
+  }
+}
+
 /* Location picker — compact controls, dominant map surface. */
 .locationPickerShell {
   width: 100% !important;
