@@ -10,6 +10,7 @@ export function getDatedRecoveryLeaflets(todayYmd: string, limit = 8): ActiveLea
   const rows = data.leaflets.map((item) => ({
     ...item,
     has_stored_document: false,
+    coverHref: null,
   }));
   return resolveActiveLeaflets(rows, todayYmd, limit);
 }
