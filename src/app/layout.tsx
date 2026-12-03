@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppNav } from "@/components/AppNav";
@@ -25,6 +26,27 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
+
+function SnowfallSides() {
+  return (
+    <div className="snowfall-sides" aria-hidden="true">
+      {Array.from({ length: 30 }, (_, index) => {
+        const onLeft = index % 2 === 0;
+        const position = (index * 37 + 13) % 46;
+        const style: CSSProperties & { "--snow-drift": string } = {
+          [onLeft ? "left" : "right"]: `${position}%`,
+          width: 2 + ((index * 3) % 4),
+          height: 2 + ((index * 3) % 4),
+          opacity: 0.42 + ((index % 5) * 0.1),
+          animationDuration: `${14 + ((index * 7) % 15)}s`,
+          animationDelay: `-${(index * 11) % 27}s`,
+          "--snow-drift": `${((index % 7) - 3) * 8}px`,
+        };
+        return <span className="snowfall-flake" key={index} style={style} />;
+      })}
+    </div>
+  );
+}
 
 /**
  * Emergency DB circuit breaker.
@@ -80,6 +102,7 @@ export default function RootLayout({
       >
         <AuthProvider>
           <ShoppingListProvider>
+            <SnowfallSides />
             <AppNav dbConfigured={dbConfigured} navItems={navItems} />
             <main className="flex min-h-0 flex-1 flex-col">{children}</main>
             <SiteFooter links={footerLinks} />
