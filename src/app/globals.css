@@ -68,6 +68,21 @@
   contain: layout paint;
 }
 
+.snowfall-rail {
+  position: absolute;
+  inset-block: 0;
+  width: clamp(2rem, 7vw, 6.5rem);
+  overflow: hidden;
+}
+
+.snowfall-rail--left {
+  left: 0;
+}
+
+.snowfall-rail--right {
+  right: 0;
+}
+
 .snowfall-flake {
   position: absolute;
   top: -0.75rem;
