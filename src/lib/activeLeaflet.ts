@@ -1,4 +1,4 @@
-import { allowedPdfSource, allowedViewerSource } from "@/lib/leafletSourcePolicy";
+import { allowedViewerSource } from "@/lib/leafletSourcePolicy";
 import { isActionLeaflet, leafletTitleValidity } from "@/lib/actionLeafletPolicy";
 import { formatDateCs, parseOfferDateYmd } from "@/lib/offerDisplay";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
