@@ -6,7 +6,7 @@ import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 export type ActiveLeafletsLoadResult = { leaflets: ActiveLeaflet[]; unavailable: boolean };
 
-const LEAFLET_COLUMNS = "id,retailer_id,filename,source_url,valid_from,valid_to,page_count,created_at,storage_bucket,storage_path,processing_status";
+const LEAFLET_COLUMNS = "id,retailer_id,filename,source_url,valid_from,valid_to,page_count,created_at,storage_bucket,storage_path,cover_storage_path,processing_status";
 
 async function readViewerLeafletRows(client: SupabaseClient, todayYmd: string): Promise<unknown[]> {
   // The legacy RPC only returns PDF storage paths. Penny uses an official viewer.
@@ -22,7 +22,7 @@ async function readViewerLeafletRows(client: SupabaseClient, todayYmd: string): 
 
 async function readActiveLeafletRows(client: SupabaseClient, todayYmd: string): Promise<unknown[] | null> {
   try {
-    const { data, error } = await client.rpc("get_active_leaflet_documents");
+    const { data, error } = await client.rpc("get_active_leaflet_documents_with_covers");
     if (!error && Array.isArray(data)) return [...data, ...await readViewerLeafletRows(client,todayYmd)];
   } catch {}
 
