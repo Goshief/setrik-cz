@@ -36,7 +36,7 @@ function SnowfallSides() {
         const edgeEmphasis = Math.max(0, 1 - edgeDistance / 55);
         const style: CSSProperties & { "--snow-drift": string } = {
           left: `${position}%`,
-          fontSize: index % 4 === 0 ? `${20 + ((index * 3) % 8)}px` : `${8 + ((index * 5) % 8)}px`,
+          fontSize: index % 4 === 0 ? `${36 + ((index * 3) % 13)}px` : `${8 + ((index * 5) % 8)}px`,
           opacity: index % 4 === 0 ? 0.72 + edgeEmphasis * 0.16 : 0.28 + edgeEmphasis * 0.35 + ((index % 3) * 0.06),
           animationDuration: `${18 + ((index * 7) % 14)}s`,
           animationDelay: `-${(index * 11) % 29}s`,
