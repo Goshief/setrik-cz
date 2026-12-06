@@ -78,7 +78,9 @@ function offerMatchesCampaign(offer: OfferRow, row: SponsoredCampaignRow): boole
   return ek === pk || ek === ck;
 }
 
-export async function fetchActiveHomepageSponsoredCampaigns(now = new Date()): Promise<SponsoredCampaignRow[]> {
+let campaignCache: { expires: number; rows: Promise<SponsoredCampaignRow[]> } | undefined;
+
+async function readHomepageCampaigns(): Promise<SponsoredCampaignRow[]> {
   try {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
@@ -91,10 +93,17 @@ export async function fetchActiveHomepageSponsoredCampaigns(now = new Date()): P
       .eq("placement_type", "homepage_slot");
 
     if (error) return [];
-    return parseCampaignRows(data).filter((row) => campaignActiveNow(row, now));
+    return parseCampaignRows(data);
   } catch {
     return [];
   }
+}
+
+export async function fetchActiveHomepageSponsoredCampaigns(now = new Date()): Promise<SponsoredCampaignRow[]> {
+  if (!campaignCache || campaignCache.expires <= Date.now()) {
+    campaignCache = { expires: Date.now() + 300_000, rows: readHomepageCampaigns() };
+  }
+  return (await campaignCache.rows).filter(row => campaignActiveNow(row, now));
 }
 
 export function resolveCampaignForOffer(
