@@ -58,7 +58,7 @@
   }
 }
 
-/* Restrained snowfall stays in the page gutters and never catches input. */
+/* Lightweight snowfall inspired by Winter Run. CSS only, with no network assets. */
 .snowfall-sides {
   position: fixed;
   z-index: 40;
@@ -68,40 +68,26 @@
   contain: layout paint;
 }
 
-.snowfall-rail {
-  position: absolute;
-  inset-block: 0;
-  width: clamp(2rem, 7vw, 6.5rem);
-  overflow: hidden;
-}
-
-.snowfall-rail--left {
-  left: 0;
-}
-
-.snowfall-rail--right {
-  right: 0;
-}
-
 .snowfall-flake {
   position: absolute;
-  top: -0.75rem;
+  top: -1.25rem;
   display: block;
-  border-radius: 9999px;
-  background: rgb(255 255 255 / 92%);
-  box-shadow: 0 0 3px rgb(87 126 145 / 48%);
+  line-height: 1;
+  color: rgb(255 255 255 / 94%);
+  text-shadow: 0 0 2px rgb(27 68 48 / 72%), 0 0 8px rgb(46 92 64 / 26%);
   animation-name: snowfall-fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
   will-change: transform;
+  user-select: none;
 }
 
 @keyframes snowfall-fall {
   from {
-    transform: translate3d(0, -10vh, 0);
+    transform: translate3d(0, -12vh, 0) rotate(0deg);
   }
   to {
-    transform: translate3d(var(--snow-drift), 110vh, 0);
+    transform: translate3d(var(--snow-drift), 112vh, 0) rotate(250deg);
   }
 }
 
