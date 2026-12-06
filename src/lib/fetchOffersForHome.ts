@@ -4,6 +4,7 @@ import { fetchAllOffersForHome } from "@/lib/fetchOffersVisible";
 import { isOfferRowActiveForFeed } from "@/lib/offerActiveEligibility";
 
 const HOME_DEFAULT_LIMIT = 100;
+const homeReads = new Map<number, { expires: number; rows: Promise<OfferRow[]> }>();
 
 function toErrorMessage(error: unknown): string {
   if (error && typeof error === "object" && "message" in error) {
@@ -17,7 +18,7 @@ function normalizeHomeRows(rows: OfferRow[]): OfferRow[] {
 }
 
 /** Uncached homepage fallback fetch — always hits Supabase live. */
-export async function fetchOffersForHomeRaw(
+async function readOffersForHomeRaw(
   limit = HOME_DEFAULT_LIMIT,
 ): Promise<OfferRow[]> {
   const safeLimit = Math.min(Math.max(1, limit), HOME_DEFAULT_LIMIT);
@@ -50,7 +51,20 @@ export async function fetchOffersForHomeRaw(
   }
 }
 
-/** @deprecated Use fetchOffersForHomeRaw — kept for imports; no Next.js data cache. */
+/** Coalesce public feed reads within a warm runtime; do not cache failures. */
+export async function fetchOffersForHomeRaw(limit = HOME_DEFAULT_LIMIT): Promise<OfferRow[]> {
+  const key = Math.min(Math.max(1, Math.trunc(limit) || 1), HOME_DEFAULT_LIMIT);
+  const hit = homeReads.get(key);
+  if (hit && hit.expires > Date.now()) return (await hit.rows).map(row => ({ ...row }));
+  const rows = readOffersForHomeRaw(key).catch(error => {
+    if (homeReads.get(key)?.rows === rows) homeReads.delete(key);
+    throw error;
+  });
+  homeReads.set(key, { expires: Date.now() + 60_000, rows });
+  return (await rows).map(row => ({ ...row }));
+}
+
+/** @deprecated Use fetchOffersForHomeRaw. */
 export async function fetchOffersForHome(): Promise<OfferRow[]> {
   return fetchOffersForHomeRaw(HOME_DEFAULT_LIMIT);
 }
