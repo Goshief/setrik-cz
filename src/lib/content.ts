@@ -83,11 +83,25 @@ async function fetchContentRows(requested: string[]): Promise<ContentEntryRecord
     return (data ?? []) as ContentEntryRecord[];
 }
 
-const getCachedContentRows = unstable_cache(
+const getPersistentContentRows = unstable_cache(
   fetchContentRows,
   ["setrik-cms-content-v2"],
   { tags: ["setrik-cms-content"], revalidate: 300 },
 );
+
+const contentMemory = new Map<string, { expires: number; rows: Promise<ContentEntryRecord[]> }>();
+function getCachedContentRows(keys: string[]): Promise<ContentEntryRecord[]> {
+  const key = JSON.stringify(keys);
+  const existing = contentMemory.get(key);
+  if (existing && existing.expires > Date.now()) return existing.rows;
+  if (contentMemory.size >= 64) contentMemory.clear();
+  const rows = getPersistentContentRows(keys).catch(error => {
+    if (contentMemory.get(key)?.rows === rows) contentMemory.delete(key);
+    throw error;
+  });
+  contentMemory.set(key, { expires: Date.now() + 300_000, rows });
+  return rows;
+}
 
 const readContentEntries = cache(async (canonicalKeys: string, preview: boolean): Promise<ContentStoreSnapshot> => {
   const requested = JSON.parse(canonicalKeys) as string[];
@@ -300,6 +314,7 @@ export async function upsertContentEntry(params: {
   }
 
   // Publishing, drafts and overrides must not keep serving the previous CMS snapshot.
+  contentMemory.clear();
   revalidateTag("setrik-cms-content", { expire: 0 });
 
   const previousValue =
@@ -372,6 +387,7 @@ export async function setContentSeo(params: {
     throw new Error(`content_entries seo upsert failed: ${error.message}`);
   }
 
+  contentMemory.clear();
   revalidateTag("setrik-cms-content", { expire: 0 });
 
   const auditInsert = await supabase.from("content_entry_audit").insert({
