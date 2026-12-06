@@ -12,10 +12,10 @@ type Props = {
 };
 
 export function LeafletCover({ id, coverHref, retailerName, imageClassName, imageStyle }: Props) {
-  const source = preparedLeafletCover(id) ?? coverHref;
-  const [failedSource, setFailedSource] = useState<string|null>(null);
-  if (source && failedSource !== source) {
-    return <img src={source} alt={`${retailerName} – první strana letáku`} className={imageClassName} style={imageStyle} loading="lazy" decoding="async" onError={() => setFailedSource(source)} />;
+  const [failedSources, setFailedSources] = useState<string[]>([]);
+  const source = [preparedLeafletCover(id), coverHref].find((candidate): candidate is string => Boolean(candidate && !failedSources.includes(candidate)));
+  if (source) {
+    return <img src={source} alt={`${retailerName} – první strana letáku`} className={imageClassName} style={imageStyle} loading="lazy" decoding="async" onError={() => setFailedSources(previous => [...previous, source])} />;
   }
   return (
     <div className={imageClassName} style={{...imageStyle,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:12,background:"#f0fdf4",color:"#166534"}}>
