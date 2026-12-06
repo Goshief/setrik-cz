@@ -248,3 +248,14 @@
     max-width: none !important;
   }
 }
+
+/* Shared public page canvas — exact original home gradient. */
+body > main {
+  background: radial-gradient(circle at 6% 2%,rgba(126,234,169,.18),transparent 460px),linear-gradient(#f2f9f7,#f7fafb);
+}
+
+/* Route shells must not cover the shared canvas; cards retain their own backgrounds. */
+body > main > [class*="page_page__"],
+body > main > [data-testid="shopping-list-exact-shell"] {
+  background: transparent !important;
+}
