@@ -30,23 +30,24 @@ const geistMono = Geist_Mono({
 function SnowfallSides() {
   return (
     <div className="snowfall-sides" aria-hidden="true">
-      {(["left", "right"] as const).map((side) => (
-        <div className={`snowfall-rail snowfall-rail--${side}`} key={side}>
-          {Array.from({ length: 16 }, (_, index) => {
-            const position = (index * 37 + 13) % 100;
-            const style: CSSProperties & { "--snow-drift": string } = {
-              left: `${position}%`,
-              width: 2 + ((index * 3) % 4),
-              height: 2 + ((index * 3) % 4),
-              opacity: 0.42 + ((index % 5) * 0.1),
-              animationDuration: `${14 + ((index * 7) % 15)}s`,
-              animationDelay: `-${(index * 11) % 27}s`,
-              "--snow-drift": `${((index % 7) - 3) * 8}px`,
-            };
-            return <span className="snowfall-flake" key={index} style={style} />;
-          })}
-        </div>
-      ))}
+      {Array.from({ length: 22 }, (_, index) => {
+        const position = (index * 47 + 13) % 100;
+        const edgeDistance = Math.min(position, 100 - position);
+        const edgeEmphasis = Math.max(0, 1 - edgeDistance / 55);
+        const style: CSSProperties & { "--snow-drift": string } = {
+          left: `${position}%`,
+          fontSize: `${8 + ((index * 5) % 8)}px`,
+          opacity: 0.28 + edgeEmphasis * 0.35 + ((index % 3) * 0.06),
+          animationDuration: `${18 + ((index * 7) % 14)}s`,
+          animationDelay: `-${(index * 11) % 29}s`,
+          "--snow-drift": `${((index % 7) - 3) * 12}px`,
+        };
+        return (
+          <span className="snowfall-flake" key={index} style={style}>
+            {index % 4 === 0 ? "❄" : "·"}
+          </span>
+        );
+      })}
     </div>
   );
 }
