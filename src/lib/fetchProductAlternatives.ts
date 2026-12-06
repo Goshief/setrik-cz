@@ -13,7 +13,7 @@ import type { OfferRow } from "@/lib/offerDisplay";
 import { filterOffersForPublicSearch } from "@/lib/offerInternalTestFilter";
 import { normalizeDatabaseOfferId } from "@/lib/offerId";
 import { enrichOffersWithCardImageUrls } from "@/lib/mapOfferToProductCard";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { isSupabaseEnvComplete } from "@/lib/supabaseEnv";
 import { todayYmdInPrague } from "@/lib/pragueDate";
 
@@ -137,7 +137,7 @@ export async function fetchProductAlternatives(
   if (!canUseComparisonGroupForSubstitution(groupPolicy)) return [];
 
   try {
-    const supabase = await createServerSupabaseClient();
+    const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("offers_visible")
       .select(ALTERNATIVE_SELECT)
