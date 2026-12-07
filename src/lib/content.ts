@@ -59,7 +59,7 @@ export type ContentResolveBundle = {
 };
 
 const CONTENT_KEY_SET = new Set(CONTENT_DEFINITIONS.map((item) => item.key));
-const CMS_CONTENT_CACHE_TTL_MS = 60 * 60 * 1000;
+const CMS_CONTENT_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 function toStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -87,7 +87,7 @@ async function fetchContentRows(requested: string[]): Promise<ContentEntryRecord
 const getPersistentContentRows = unstable_cache(
   fetchContentRows,
   ["setrik-cms-content-v2"],
-  { tags: ["setrik-cms-content"], revalidate: 60 * 60 },
+  { tags: ["setrik-cms-content"], revalidate: 24 * 60 * 60 },
 );
 
 const contentMemory = new Map<string, { expires: number; rows: Promise<ContentEntryRecord[]> }>();
