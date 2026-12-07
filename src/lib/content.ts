@@ -83,10 +83,11 @@ async function fetchContentRows(requested: string[]): Promise<ContentEntryRecord
     return (data ?? []) as ContentEntryRecord[];
 }
 
+// CMS content stays cached until an app write invalidates this tag.
 const getPersistentContentRows = unstable_cache(
   fetchContentRows,
   ["setrik-cms-content-v2"],
-  { tags: ["setrik-cms-content"], revalidate: 300 },
+  { tags: ["setrik-cms-content"], revalidate: false },
 );
 
 const contentMemory = new Map<string, { expires: number; rows: Promise<ContentEntryRecord[]> }>();
