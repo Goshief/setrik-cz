@@ -98,7 +98,7 @@ export function resolveActiveLeaflets(rows:unknown[], todayYmd:string, limit=ACT
   for (const doc of docs) {
     const key = `${doc.retailerId}:${doc.validFrom}:${doc.validTo}:${doc.sourceUrl ?? doc.id}`;
     if (seen.has(key)) continue; seen.add(key);
-    const { createdAt:_createdAt, ...publicDoc } = doc; result.push(publicDoc);
+    const { createdAt, ...publicDoc } = doc; void createdAt; result.push(publicDoc);
     if (result.length >= Math.max(0,limit)) break;
   }
   return result;

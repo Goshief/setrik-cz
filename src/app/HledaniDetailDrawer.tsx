@@ -136,7 +136,7 @@ export function HledaniDetailDrawer({
         <OfferShoppingActions offer={offer} layout="card" />
 
         <section className={styles.detailBlock}>
-          <h3>Esterka doporučuje</h3>
+          <h3>Přehled Esterky</h3>
           <ul>
             {esterkaBullets.map((b) => (
               <li key={b}>{b}</li>

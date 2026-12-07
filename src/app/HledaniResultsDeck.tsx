@@ -175,20 +175,16 @@ export function HledaniResultsDeck({
   const disabledBulk = selectedCount === 0;
   const hasSticky = working.length > 0;
 
-  const { top, sponsored, partner, rest, negative } = useMemo(() => {
+  const { top, rest, negative } = useMemo(() => {
     if (working.length === 0) {
       return {
         top: null as OfferRow | null,
-        sponsored: null as OfferRow | null,
-        partner: null as OfferRow | null,
         rest: [] as OfferRow[],
         negative: null as OfferRow | null,
       };
     }
     const top = working[0] ?? null;
-    const sponsored = working.length > 1 ? working[1]! : null;
-    const partner = working.length > 2 ? working[2]! : null;
-    let rest = working.slice(3);
+    let rest = working.slice(1);
     let negative: OfferRow | null = null;
     const negIdx = rest.findIndex(
       (o) =>
@@ -199,7 +195,7 @@ export function HledaniResultsDeck({
       negative = rest[negIdx]!;
       rest = rest.filter((_, i) => i !== negIdx);
     }
-    return { top, sponsored, partner, rest, negative };
+    return { top, rest, negative };
   }, [working, statusDateYmd, productCardsByOfferId]);
 
   if (working.length === 0) {
@@ -222,38 +218,13 @@ export function HledaniResultsDeck({
             productCardsByOfferId={productCardsByOfferId}
           />
         ) : null}
-        {sponsored ? (
-          <SponsoredCard
-            offer={sponsored}
-            statusDateYmd={statusDateYmd}
-            detailBaseHref={detailBaseHref}
-            productCardsByOfferId={productCardsByOfferId}
-          />
-        ) : null}
-        {sponsored ? (
-          <div className={h.microBubble} role="note">
-            <span className={h.microBubbleEmoji} aria-hidden="true">
-              🤖
-            </span>
-            <p className={h.microBubbleText}>{HLEDANI_PAGE.microBubbleWait}</p>
-          </div>
-        ) : null}
-        {partner ? (
-          <PartnerCard
-            offer={partner}
-            statusDateYmd={statusDateYmd}
-            onAdd={() => addProductFromOffer(partner)}
-            detailBaseHref={detailBaseHref}
-            productCardsByOfferId={productCardsByOfferId}
-          />
-        ) : null}
         {rest.length > 0 ? (
           <ul className={styles.cardList}>
             {rest.map((offer, index) => (
               <CompactRow
                 key={`${String(offer.id)}-r-${index}`}
                 offer={offer}
-                index={index + 3}
+                index={index + 1}
                 statusDateYmd={statusDateYmd}
                 selected={selected}
                 toggleSelected={toggleSelected}
@@ -389,114 +360,6 @@ function FeaturedTopCard({
   );
 }
 
-function SponsoredCard({
-  offer,
-  statusDateYmd,
-  detailBaseHref,
-  productCardsByOfferId,
-}: {
-  offer: OfferRow;
-  statusDateYmd: string;
-  detailBaseHref: string;
-  productCardsByOfferId?: Record<string, ProductCardData>;
-}) {
-  const card = cardForOfferFromServerMap(
-    offer,
-    1,
-    statusDateYmd,
-    productCardsByOfferId,
-  );
-  const href = card.detailSlug
-    ? `${detailBaseHref}${detailBaseHref.includes("?") ? "&" : "?"}nabidka=${encodeURIComponent(card.detailSlug)}`
-    : card.detailPath;
-  if (!href) return null;
-  const title = formatOfferHeadingSubtitle(offer);
-  const savings = savingsVersusReferenceKc(offer);
-
-  return (
-    <article className={h.cardSponsored}>
-      <div className={h.cardSponsoredBadge}>{HLEDANI_PAGE.sponsoredBadge}</div>
-      <p className={h.cardSponsoredNote}>{HLEDANI_PAGE.sponsoredFormatNote}</p>
-      <div className={h.cardSponsoredBody}>
-        <h3 className={h.cardTopTitle}>{title}</h3>
-        <p className={h.cardTopStore}>{storeLocalityLine(offer, card)}</p>
-        <div className={h.priceRow}>
-          <span className={h.priceToday}>
-            {HLEDANI_PAGE.actionLabel}: {formatKcWhole(card.currentPrice)}
-          </span>
-          {savings > 0 ? (
-            <span className={h.refPrice}>
-              {HLEDANI_PAGE.saveLabel} ~{formatKcWhole(savings)}
-            </span>
-          ) : null}
-        </div>
-        <div className={h.ctaRow}>
-          <span className={h.btnGhost}>{HLEDANI_PAGE.sponsoredCta}</span>
-          <Link href={href} className={h.btnGhost}>
-            {HLEDANI_PAGE.detailCta}
-          </Link>
-        </div>
-        <p className={styles.cardMicro}>{HLEDANI_RESULTS_CARDS.cardMicro}</p>
-      </div>
-    </article>
-  );
-}
-
-function PartnerCard({
-  offer,
-  statusDateYmd,
-  onAdd,
-  detailBaseHref,
-  productCardsByOfferId,
-}: {
-  offer: OfferRow;
-  statusDateYmd: string;
-  onAdd: () => void;
-  detailBaseHref: string;
-  productCardsByOfferId?: Record<string, ProductCardData>;
-}) {
-  const card = cardForOfferFromServerMap(
-    offer,
-    2,
-    statusDateYmd,
-    productCardsByOfferId,
-  );
-  const href = card.detailSlug
-    ? `${detailBaseHref}${detailBaseHref.includes("?") ? "&" : "?"}nabidka=${encodeURIComponent(card.detailSlug)}`
-    : card.detailPath;
-  if (!href) return null;
-  const title = formatOfferHeadingSubtitle(offer);
-  const savings = savingsVersusReferenceKc(offer);
-
-  return (
-    <article className={h.cardPartner}>
-      <div className={h.cardLinkBlock}>
-        <span className={h.cardPartnerBadge}>{HLEDANI_PAGE.partnerBadge}</span>
-        <p className={h.cardPartnerNote}>{HLEDANI_PAGE.partnerFormatNote}</p>
-        <h3 className={h.cardTopTitle}>{title}</h3>
-        <p className={h.cardTopStore}>{storeLocalityLine(offer, card)}</p>
-        <div className={h.priceRow}>
-          <span className={h.priceToday}>
-            {HLEDANI_PAGE.todayLabel}: {formatKcWhole(card.currentPrice)}
-          </span>
-          {savings > 0 ? (
-            <span className={h.savePill}>+ {formatKcWhole(savings)}</span>
-          ) : null}
-        </div>
-        <div className={h.ctaRow}>
-          <span className={h.btnGhost}>{HLEDANI_PAGE.partnerPrimaryCta}</span>
-          <button type="button" className={h.btnGhost} onClick={onAdd}>
-            {HLEDANI_PAGE.addToCart}
-          </button>
-          <Link href={href} className={h.btnGhost}>
-            {HLEDANI_PAGE.detailCta}
-          </Link>
-        </div>
-        <p className={styles.cardMicro}>{HLEDANI_RESULTS_CARDS.cardMicro}</p>
-      </div>
-    </article>
-  );
-}
 
 function CompactRow({
   offer,
@@ -538,7 +401,7 @@ function CompactRow({
   const { emoji, label } = statusEmojiLabel(card.status);
   const statusLine =
     card.status === "wait" && waitDays != null && waitDays > 0
-      ? `${emoji} Počkej ${waitDays} d.`
+      ? `${emoji} Platí za ${waitDays} d.`
       : `${emoji} ${label}`;
 
   const mainLine =
@@ -635,3 +498,4 @@ function NegativeCard({
     </article>
   );
 }
+

@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { LeafletCover } from "@/components/LeafletCover";
 import type { OfferRow } from "@/lib/offerDisplay";

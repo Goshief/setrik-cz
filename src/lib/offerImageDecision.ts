@@ -61,11 +61,6 @@ function parseConfidence(value: unknown): number | null {
   return null;
 }
 
-function isPublicImageUrl(value: string | null): boolean {
-  if (!value) return false;
-  return /^https?:\/\//i.test(value);
-}
-
 function isPlaceholderImageUrl(value: string | null): boolean {
   if (!value) return false;
   return /(^https?:\/\/)?placehold\.co\//i.test(value) || /[?&]text=placeholder\b/i.test(value);

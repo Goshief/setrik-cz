@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_AKCE_FILTERS } from "@/lib/akceOffersPage";
-import type { OfferRow } from "@/lib/offerDisplay";
 
 const loadAkceOffersPage = vi.fn();
 
@@ -41,12 +40,7 @@ describe("leaflet-only /akce source contract", () => {
   });
 
   it("never falls back to test or general catalog rows", () => {
-    expect(shouldFallbackToPublicAkceCatalog([])).toBe(false);
-    expect(
-      shouldFallbackToPublicAkceCatalog([
-        { id: "42", source_type: "leaflet" } as OfferRow,
-      ]),
-    ).toBe(false);
+    expect(shouldFallbackToPublicAkceCatalog()).toBe(false);
   });
 });
 

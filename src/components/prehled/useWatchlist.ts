@@ -21,6 +21,7 @@ export function useWatchlist() {
 
   const session = auth?.session ?? null;
   const authLoading = auth?.loading ?? false;
+  const userId = session?.user?.id;
 
   useEffect(() => {
     if (authLoading) {
@@ -28,7 +29,7 @@ export function useWatchlist() {
       return;
     }
 
-    if (!isSupabaseConfigured() || !session?.user) {
+    if (!isSupabaseConfigured() || !userId) {
       setIds(getWatchlistIds());
       const onStorage = (e: StorageEvent) => {
         if (e.key === WATCHLIST_STORAGE_KEY || e.key === null) {
@@ -54,7 +55,7 @@ export function useWatchlist() {
         const local = getWatchlistIds();
         const merged = [...new Set([...remote, ...local])];
 
-        const uid = session.user.id;
+        const uid = userId;
         for (const key of merged) {
           if (!remote.includes(key)) {
             await supabase.from("user_watchlist").insert({
@@ -74,14 +75,14 @@ export function useWatchlist() {
     return () => {
       cancelled = true;
     };
-  }, [session?.user?.id, authLoading]);
+  }, [userId, authLoading]);
 
   const toggle = useCallback(
     (id: string) => {
-      if (isSupabaseConfigured() && session?.user) {
+      if (isSupabaseConfigured() && userId) {
         try {
           const supabase = createBrowserSupabaseClient();
-          const uid = session.user.id;
+          const uid = userId;
           setIds((prev) => {
             const willRemove = prev.includes(id);
             void (async () => {
@@ -128,7 +129,7 @@ export function useWatchlist() {
         return next;
       });
     },
-    [session?.user],
+    [userId],
   );
 
   const has = useCallback(
@@ -138,3 +139,4 @@ export function useWatchlist() {
 
   return { ids, count: ids.length, toggle, has };
 }
+

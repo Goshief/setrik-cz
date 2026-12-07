@@ -24,21 +24,21 @@ export function buildEsterkaSaysBullets(
   const out: string[] = [];
   const best = bestPayableOfferKc(offer);
   if (best != null && best > 0) {
-    const rounded = Math.ceil(best);
-    out.push(`Kupuj pod ${rounded} Kč — orientační hranice z dostupných dat.`);
+    const price = best.toLocaleString("cs-CZ", { maximumFractionDigits: 2 });
+    out.push(`Aktuální doložená cena je ${price} Kč.`);
   }
   if (card.oftenDiscounted) {
     out.push("Tahle sleva se v podobných akcích opakuje.");
   }
   switch (card.status) {
     case "wait":
-      out.push("Dnes se nevyplatí spěchat.");
+      out.push("V datech je nabídka označená pro porovnání s dalšími možnostmi.");
       break;
     case "buy":
-      out.push("Dnes může dávat smysl řešit aktuální leták.");
+      out.push("Nabídka má v datech aktuální akční cenu.");
       break;
     default:
-      out.push("Srovnej podobné nabídky v přehledu.");
+      out.push("Podobné nabídky jsou dostupné v přehledu.");
   }
   return out.slice(0, 3);
 }
@@ -88,10 +88,10 @@ export function premiumUnderKcHint(offer: OfferRow): string {
   const loyalty = parsePrice(offer.price_with_loyalty_card);
   const hasLoyalty = isDbTrue(offer.has_loyalty_card_price);
   if (hasLoyalty && loyalty != null && loyalty > 0) {
-    return `${Math.ceil(loyalty)} Kč`;
+    return `${loyalty.toLocaleString("cs-CZ", { maximumFractionDigits: 2 })} Kč`;
   }
   if (best != null && best > 0) {
-    return `${Math.ceil(best)} Kč`;
+    return `${best.toLocaleString("cs-CZ", { maximumFractionDigits: 2 })} Kč`;
   }
   return "aktuální akční hladinu";
 }
@@ -103,3 +103,4 @@ export function premiumQuoteForOffer(offer: OfferRow): string {
   }
   return NABIDKA_DETAIL_PAGE.premiumQuoteTemplate(hint);
 }
+

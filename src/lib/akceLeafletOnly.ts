@@ -41,9 +41,7 @@ export function isLeafletOffer(row: Pick<OfferRow, "source_type">): boolean {
  * /akce is a leaflet-only surface. Never substitute test, seed, e-shop, or
  * ordinary catalog rows when no validated leaflet is currently active.
  */
-export function shouldFallbackToPublicAkceCatalog(
-  _leafletPublicOffers: OfferRow[],
-): boolean {
+export function shouldFallbackToPublicAkceCatalog(): boolean {
   return false;
 }
 
@@ -105,7 +103,7 @@ export async function loadLeafletAkceOffersPage(
   }
 
   const prepared = prepareAkcePublicOffers(raw, todayYmd);
-  if (shouldFallbackToPublicAkceCatalog(prepared.offers)) {
+  if (shouldFallbackToPublicAkceCatalog()) {
     return loadAkceOffersPage(filters, todayYmd);
   }
 

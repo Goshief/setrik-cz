@@ -34,6 +34,7 @@ export function useBeans() {
   const auth = useAuthOptional();
   const session = auth?.session ?? null;
   const authLoading = auth?.loading ?? false;
+  const userId = session?.user?.id;
 
   const [snapshot, setSnapshot] = useState<UserBeansSnapshot | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -41,7 +42,7 @@ export function useBeans() {
   const [mode, setMode] = useState<"local" | "remote">("local");
 
   const loadRemote = useCallback(async () => {
-    if (!isSupabaseConfigured() || !session?.user) return;
+    if (!isSupabaseConfigured() || !userId) return;
     setLoading(true);
     try {
       const supabase = createBrowserSupabaseClient();
@@ -57,7 +58,7 @@ export function useBeans() {
         .select(
           "total_beans, current_streak, longest_streak, last_daily_bonus_ymd, last_watchlist_bean_ymd",
         )
-        .eq("user_id", session.user.id)
+        .eq("user_id", userId)
         .maybeSingle();
 
       if (error) throw error;
@@ -108,12 +109,12 @@ export function useBeans() {
       setLoading(false);
       setHydrated(true);
     }
-  }, [session?.user?.id]);
+  }, [userId]);
 
   useEffect(() => {
     if (authLoading) return;
 
-    if (!isSupabaseConfigured() || !session?.user) {
+    if (!isSupabaseConfigured() || !userId) {
       const raw = loadBeansGameState();
       const next = applyDailyVisitAndBonus(raw);
       saveBeansGameState(next);
@@ -131,7 +132,7 @@ export function useBeans() {
     }
 
     void loadRemote();
-  }, [authLoading, session?.user?.id, loadRemote]);
+  }, [authLoading, userId, loadRemote]);
 
   const reloadLocalSnapshot = useCallback(() => {
     const raw = loadBeansGameState();
@@ -147,7 +148,7 @@ export function useBeans() {
 
   useEffect(() => {
     const onRefresh = () => {
-      if (!isSupabaseConfigured() || !session?.user) {
+      if (!isSupabaseConfigured() || !userId) {
         reloadLocalSnapshot();
       } else {
         void loadRemote();
@@ -155,7 +156,7 @@ export function useBeans() {
     };
     window.addEventListener(BEANS_REFRESH_EVENT, onRefresh);
     return () => window.removeEventListener(BEANS_REFRESH_EVENT, onRefresh);
-  }, [loadRemote, session?.user?.id, reloadLocalSnapshot]);
+  }, [loadRemote, userId, reloadLocalSnapshot]);
 
   const todayYmd = useMemo(() => todayUtcYmd(), []);
 
@@ -188,3 +189,4 @@ export function useBeans() {
     refetch: loadRemote,
   };
 }
+

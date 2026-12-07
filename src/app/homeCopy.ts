@@ -184,14 +184,14 @@ export const HLEDANI_STICKY_CTA = {
 } as const;
 
 export const HLEDANI_ESTERKA = {
-  topTitle: "Esterka doporučuje",
+  topTitle: "Přehled Esterky",
   topQuote:
-    "„U této položky se může výhodnější nabídka objevit během několika dní.“",
-  topCta: "Zobrazit detail doporučení",
+    "„Výsledky porovnávají aktuálně dostupné nabídky. Ceny a podmínky najdeš v jejich detailu.“",
+  topCta: "Zobrazit možnosti Esterky",
   /** Pod odkazem v horním pásu — L5 */
   topMicro: LEGAL_L5_ESTERKA_DISCLAIMER,
   betweenLead: "Esterka",
-  betweenQuote: "„Podle databáze se tyto nabídky opakují.“",
+  betweenQuote: "„Přehled vychází z aktuálně dostupných letákových dat.“",
   betweenMicro: LEGAL_L5_ESTERKA_DISCLAIMER,
 } as const;
 
@@ -220,16 +220,7 @@ export const HLEDANI_PAGE = {
   todayLabel: "Dnes",
   actionLabel: "Akce",
   saveLabel: "Ušetříš",
-  sponsoredBadge: "Sponzorováno: Esterka doporučuje!",
-  sponsoredFormatNote:
-    "Formát ukázky — u placeného umístění bude vždy jasně označeno jako reklama.",
-  partnerBadge: "Partner nabídka",
-  partnerFormatNote:
-    "Formát ukázky — dlouhodobá spolupráce s řetězcem po smluvním napojení.",
-  microBubbleWait: "Počkej pár dní… v datech může být výhodněji.",
   detailCta: "Detail",
-  sponsoredCta: "Sponzorováno",
-  partnerPrimaryCta: "Partner nabídka",
   addToCart: "Přidat do košíku",
   negativePrefix: "Nevyplatí se:",
   negativeButton: "Nevyplatí se",
@@ -258,8 +249,8 @@ export const NABIDKA_DETAIL_PAGE = {
   decisionWaitLine: (days: number) =>
     `když počkáš ${days} ${days === 1 ? "den" : days >= 2 && days <= 4 ? "dny" : "dní"}`,
   decisionWaitLineGeneric: "v datech se může objevit výhodnější nabídka",
-  badgeWait: "Počkej",
-  badgeBuy: "Kup teď",
+  badgeWait: "Cena k porovnání",
+  badgeBuy: "Aktuální akční cena",
   badgeNotWorth: "Nevyplatí se",
   decisionLegalMicro:
     "Uvádíme orientační rozdíl z dostupných letákových dat — ne záruku ceny v prodejně ani budoucího vývoje.",
@@ -272,10 +263,10 @@ export const NABIDKA_DETAIL_PAGE = {
   loyaltyExplainerGeneric: "Platí s věrnostní kartou řetězce",
   esterkaSaysTitle: "Esterka říká:",
   premiumCardTitle: "Esterka",
-  premiumQuoteTemplate: (underKc: string) =>
-    `„Tenhle typ nabídky se v datech opakuje. Kupuj orientačně pod ${underKc}.“`,
+  premiumQuoteTemplate: (priceText: string) =>
+    `„Cena uvedená u této nabídky je ${priceText}. Platnost a případné podmínky najdeš v detailu.“`,
   premiumQuoteFallback:
-    "„V datech se podobné nabídky vracejí — hlubší časování a kontext v Premium.“",
+    "„Pro tuto nabídku nemáme doloženou aktuální cenu. Podrobnosti jsou dostupné v detailu.“",
   premiumCta: "Odemknout doporučení Esterky",
   premiumBadge: "PREMIUM",
   premiumMicro: LEGAL_L5_ESTERKA_DISCLAIMER,
@@ -522,13 +513,13 @@ export const NABIDKOVA_KOSIK_PAGE = {
     return `${n} ${w} v plánu`;
   },
   scenarioSplitUnavailable: "V datech zatím dominuje jeden řetězec",
-  esterkaLead: "🤖 Esterka doporučuje",
+  esterkaLead: "🤖 Přehled Esterky",
   esterkaQuoteWait:
-    "„Počkej pár dní. Většina položek může vyjít výhodněji v dalších letácích.“",
+    "„Budoucí nabídky mají vlastní termín platnosti. Přehled uvádí doložené ceny a podmínky.“",
   esterkaQuoteBuy:
-    "„Dnes dává smysl vzít vše v jednom kole — podle aktuálních dat.“",
+    "„Aktuální nabídky lze porovnat podle doložené ceny a obchodu.“",
   esterkaQuoteMix:
-    "„Zkombinuj scénáře: část dnes, část až po další akci.“",
+    "„Přehled porovnává aktuální a budoucí nabídky podle dostupných dat.“",
   esterkaCta: "🔒 Optimalizovat s Esterkou",
   esterkaMicro: LEGAL_L5_ESTERKA_DISCLAIMER,
   itemsSectionTitle: "Položky v plánu",
@@ -855,3 +846,4 @@ export const PREMIUM_PRICING_P = {
     preferred: ["lepší přehled", "orientace v datech"] as const,
   },
 } as const;
+

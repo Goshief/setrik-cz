@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useShoppingList } from "@/hooks/useShoppingList";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { PlanNakupuClient } from "@/app/plan-nakupu/PlanNakupuClient";
@@ -10,9 +10,13 @@ export function ShoppingPlanInline() {
   const [offers, setOffers] = useState<OfferRow[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const requestInFlight = useRef(false);
+  const planLoaded = useRef(false);
+  const autoLoadAttempted = useRef(false);
 
-  async function loadPlan() {
-    if (loading || offers) return;
+  const loadPlan = useCallback(async () => {
+    if (requestInFlight.current || planLoaded.current) return;
+    requestInFlight.current = true;
     setLoading(true);
     setError(null);
     try {
@@ -23,17 +27,22 @@ export function ShoppingPlanInline() {
       const payload = (await response.json()) as { offers?: OfferRow[] };
       if (!response.ok) throw new Error("plan_offers_unavailable");
       setOffers(Array.isArray(payload.offers) ? payload.offers : []);
+      planLoaded.current = true;
     } catch {
       setError("Plán se teď nepodařilo načíst. Zkuste to prosím znovu.");
     } finally {
+      requestInFlight.current = false;
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    if (entries.length === 0) return;
-    if (window.location.hash === "#plan-nakupu") void loadPlan();
-  }, [entries.length]);
+    if (entries.length === 0 || autoLoadAttempted.current) return;
+    if (window.location.hash === "#plan-nakupu") {
+      autoLoadAttempted.current = true;
+      void loadPlan();
+    }
+  }, [entries.length, loadPlan]);
 
   return (
     <section

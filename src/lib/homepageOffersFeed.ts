@@ -6,11 +6,6 @@ import type {
   HomepageSortMode,
 } from "@/lib/homepageOffersQuery";
 import { HOMEPAGE_MAX_PAGE_SIZE } from "@/lib/homepageOffersQuery";
-import {
-  getProductTypeImageUrl,
-  inferProductTypeImageKey,
-  isTrustedProductTypeStorageKey,
-} from "@/lib/product-types";
 import { applyOfferEditorial } from "@/lib/offerEditorial";
 import { buildOfferPresentationModel } from "@/lib/buildOfferPresentationModel";
 import { resolveOfferDetailHref } from "@/lib/resolveOfferDetailHref";
@@ -145,72 +140,6 @@ function compareNullableNumbers(
   return asc ? a - b : b - a;
 }
 
-function getOfferImageUrl(offer: AnyOffer): string | null {
-  const resolved = resolveOfferImageDecision(offer as OfferRow);
-  if (resolved.primaryUrl) return resolved.primaryUrl;
-
-  const directUrl = pickFirstString(offer, [
-    "image_url",
-    "card_image_url",
-    "candidate_image_url",
-    "card_image_fallback_url",
-    "image",
-    "photo",
-    "thumbnail_url",
-  ]);
-
-  if (directUrl) return directUrl;
-
-  const approvedKey = String(
-    (offer as Record<string, unknown>).approved_image_key ?? "",
-  ).trim();
-  if (approvedKey && approvedKey !== "placeholder") {
-    const url = getProductTypeImageUrl(approvedKey);
-    if (url) return url;
-  }
-
-  const suggestedKey = String(
-    (offer as Record<string, unknown>).suggested_image_key ?? "",
-  ).trim();
-  if (suggestedKey && suggestedKey !== "placeholder") {
-    const url = getProductTypeImageUrl(suggestedKey);
-    if (url) return url;
-  }
-
-  const imageKey = String(
-    (offer as Record<string, unknown>).image_key ?? "",
-  ).trim();
-  if (imageKey && imageKey !== "placeholder") {
-    const url = getProductTypeImageUrl(imageKey);
-    if (url) return url;
-  }
-
-  const candidateKey = String(
-    (offer as Record<string, unknown>).candidate_image_key ?? "",
-  ).trim();
-  if (candidateKey && candidateKey !== "placeholder") {
-    const url = getProductTypeImageUrl(candidateKey);
-    if (url) return url;
-  }
-
-  const inferred = inferProductTypeImageKey(
-    getDisplayTitle(offer as OfferRow),
-    typeof offer.brand === "string" ? offer.brand : null,
-    typeof offer.normalized_name === "string" ? offer.normalized_name : null,
-    [
-      (offer as Record<string, unknown>).product_family_key,
-      (offer as Record<string, unknown>).comparable_group_key,
-      (offer as Record<string, unknown>).duplicate_candidate_key,
-      (offer as Record<string, unknown>).editorial_matching_key,
-    ].filter(Boolean).join(" "),
-  );
-  if (inferred && isTrustedProductTypeStorageKey(inferred)) {
-    const url = getProductTypeImageUrl(inferred);
-    if (url) return url;
-  }
-
-  return null;
-}
 
 export function getHomepageOfferView(offer: OfferRow): HomepageOfferView {
   const presentation = buildOfferPresentationModel(offer);
