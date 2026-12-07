@@ -14,7 +14,7 @@ describe("Supabase free-tier usage guards", () => {
 
   it("reuses successful CMS reads and invalidates on CMS edits", () => {
     const source = read("src/lib/content.ts");
-    expect(source).toContain('tags: ["setrik-cms-content"], revalidate: 300');
+    expect(source).toContain('tags: ["setrik-cms-content"], revalidate: false');
     expect(source.match(/revalidateTag\("setrik-cms-content", \{ expire: 0 \}\)/g)).toHaveLength(2);
     expect(source).toContain("if (error) throw new Error(error.message)");
   });
