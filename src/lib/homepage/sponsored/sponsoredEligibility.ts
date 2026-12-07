@@ -78,9 +78,17 @@ function offerMatchesCampaign(offer: OfferRow, row: SponsoredCampaignRow): boole
   return ek === pk || ek === ck;
 }
 
-let campaignCache: { expires: number; rows: Promise<SponsoredCampaignRow[]> } | undefined;
+const CAMPAIGN_CACHE_TTL_MS = 300_000;
+const MISSING_CAMPAIGN_TABLE_CACHE_TTL_MS = 86_400_000;
 
-async function readHomepageCampaigns(): Promise<SponsoredCampaignRow[]> {
+type HomepageCampaignRead = {
+  rows: SponsoredCampaignRow[];
+  cacheTtlMs: number;
+};
+
+let campaignCache: { expires: number; rows: Promise<HomepageCampaignRead> } | undefined;
+
+async function readHomepageCampaigns(): Promise<HomepageCampaignRead> {
   try {
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
@@ -92,18 +100,30 @@ async function readHomepageCampaigns(): Promise<SponsoredCampaignRow[]> {
       .eq("campaign_type", "homepage")
       .eq("placement_type", "homepage_slot");
 
-    if (error) return [];
-    return parseCampaignRows(data);
+    if (error) {
+      // PostgREST PGRST205 means this optional campaign table is not present.
+      // Remember that schema result for a day; keep other transient failures short.
+      return {
+        rows: [],
+        cacheTtlMs: error.code === "PGRST205"
+          ? MISSING_CAMPAIGN_TABLE_CACHE_TTL_MS
+          : CAMPAIGN_CACHE_TTL_MS,
+      };
+    }
+    return { rows: parseCampaignRows(data), cacheTtlMs: CAMPAIGN_CACHE_TTL_MS };
   } catch {
-    return [];
+    return { rows: [], cacheTtlMs: CAMPAIGN_CACHE_TTL_MS };
   }
 }
 
 export async function fetchActiveHomepageSponsoredCampaigns(now = new Date()): Promise<SponsoredCampaignRow[]> {
   if (!campaignCache || campaignCache.expires <= Date.now()) {
-    campaignCache = { expires: Date.now() + 300_000, rows: readHomepageCampaigns() };
+    campaignCache = { expires: Date.now() + CAMPAIGN_CACHE_TTL_MS, rows: readHomepageCampaigns() };
   }
-  return (await campaignCache.rows).filter(row => campaignActiveNow(row, now));
+  const entry = campaignCache;
+  const result = await entry.rows;
+  entry.expires = Date.now() + result.cacheTtlMs;
+  return result.rows.filter(row => campaignActiveNow(row, now));
 }
 
 export function resolveCampaignForOffer(
