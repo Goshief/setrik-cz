@@ -59,7 +59,6 @@ export type ContentResolveBundle = {
 };
 
 const CONTENT_KEY_SET = new Set(CONTENT_DEFINITIONS.map((item) => item.key));
-const CMS_CONTENT_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 function toStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -84,10 +83,11 @@ async function fetchContentRows(requested: string[]): Promise<ContentEntryRecord
     return (data ?? []) as ContentEntryRecord[];
 }
 
+// CMS content stays cached until an app write invalidates this tag.
 const getPersistentContentRows = unstable_cache(
   fetchContentRows,
   ["setrik-cms-content-v2"],
-  { tags: ["setrik-cms-content"], revalidate: 24 * 60 * 60 },
+  { tags: ["setrik-cms-content"], revalidate: false },
 );
 
 const contentMemory = new Map<string, { expires: number; rows: Promise<ContentEntryRecord[]> }>();
@@ -100,7 +100,7 @@ function getCachedContentRows(keys: string[]): Promise<ContentEntryRecord[]> {
     if (contentMemory.get(key)?.rows === rows) contentMemory.delete(key);
     throw error;
   });
-  contentMemory.set(key, { expires: Date.now() + CMS_CONTENT_CACHE_TTL_MS, rows });
+  contentMemory.set(key, { expires: Date.now() + 300_000, rows });
   return rows;
 }
 
