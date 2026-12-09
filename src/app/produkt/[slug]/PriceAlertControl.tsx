@@ -45,6 +45,15 @@ function writeStoredAlert(productKey: string, alert: StoredAlert): void {
   window.localStorage.setItem(storageKey(productKey), JSON.stringify(alert));
 }
 
+async function showBrowserNotification(title: string, options: NotificationOptions) {
+  const registration = await navigator.serviceWorker?.getRegistration();
+  if (registration?.active) {
+    await registration.showNotification(title, options);
+  } else {
+    new Notification(title, options);
+  }
+}
+
 export function PriceAlertControl({ productKey, productName, currentPrice }: Props) {
   const [targetPrice, setTargetPrice] = useState<string>("");
   const [savedTarget, setSavedTarget] = useState<number | null>(null);
@@ -89,13 +98,7 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
       };
 
       try {
-        const registration = await navigator.serviceWorker?.getRegistration();
-        if (cancelled) return;
-        if (registration?.active) {
-          await registration.showNotification(`Šetřík: ${productName}`, options);
-        } else {
-          new Notification(`Šetřík: ${productName}`, options);
-        }
+        await showBrowserNotification(`Šetřík: ${productName}`, options);
         if (!cancelled) {
           writeStoredAlert(productKey, { ...savedAlert, lastNotifiedPrice: price });
         }
@@ -170,6 +173,27 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
     }
   }
 
+  async function testBrowserNotification() {
+    if (!("Notification" in window)) {
+      setStatus("Tento prohlížeč oznámení nepodporuje.");
+      return;
+    }
+    if (Notification.permission !== "granted") {
+      setStatus("Nejdřív povol oznámení pro Šetřík.");
+      return;
+    }
+    try {
+      await showBrowserNotification("Šetřík: test upozornění", {
+        body: "Takhle vypadá upozornění hlídače ceny.",
+        icon: "/pwa-icon.svg",
+        tag: "setrik-price-alert-test",
+      });
+      setStatus("Prohlížeč test přijal. Pokud se banner neukázal, zkontroluj oznámení pro Chrome ve Windows.");
+    } catch {
+      setStatus("Prohlížeč testovací oznámení odmítl.");
+    }
+  }
+
   return (
     <section className={styles.priceAlertBox} aria-labelledby="price-alert-title" data-testid="price-alert">
       <div>
@@ -202,6 +226,7 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
       ) : null}
       <div className={styles.priceAlertFooter}>
         <button type="button" className={styles.priceAlertLink} onClick={enableBrowserNotification}>Povolit oznámení v prohlížeči</button>
+        <button type="button" className={styles.priceAlertLink} onClick={testBrowserNotification}>Otestovat oznámení</button>
         <small>Bez účtu a bez placené služby. Hlídač je uložen jen v tomto prohlížeči.</small>
       </div>
       {status || reachedStatus ? <p className={styles.priceAlertStatus} role="status">{status || reachedStatus}</p> : null}
