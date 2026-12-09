@@ -1017,3 +1017,15 @@
 @media (max-width: 349px) {
   .currentOffers .carousel { grid-template-columns: minmax(0, 1fr); }
 }
+
+.cardPriceAndStore {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}
+.cardShoppingAction {
+  display: grid;
+  gap: 0.35rem;
+}

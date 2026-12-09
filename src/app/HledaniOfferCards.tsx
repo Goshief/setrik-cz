@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
+import { OfferShoppingActions } from "@/components/shopping/OfferShoppingActions";
 import { OfferCardImageWithFallback } from "@/components/OfferCardImageWithFallback";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { formatPrice } from "@/lib/offerDisplay";
@@ -171,7 +172,7 @@ export function HledaniOfferCards({
                     }
                   />
                 </div>
-                <Link href={href} className={styles.cardLink}>
+                <div className={styles.cardLink}>
                   <h3 className={styles.cardTitle}>{heading}</h3>
                   <p
                     className={
@@ -186,13 +187,18 @@ export function HledaniOfferCards({
                     {emoji} {label}
                   </p>
                   <p className={styles.cardHint}>{hintForStatus(card.status)}</p>
-                  <p className={styles.cardStoreLine}>
-                    {storeLocalityLine(offer, card)}
-                  </p>
+                  <div className={styles.cardPriceAndStore}>
+                    <strong>{formatPrice(card.currentPrice)} Kč</strong>
+                    <span>{storeLocalityLine(offer, card)}</span>
+                  </div>
                   <p className={styles.cardMicro}>
                     {HLEDANI_RESULTS_CARDS.cardMicro}
                   </p>
-                </Link>
+                  <div className={styles.cardActions}>
+                    <OfferShoppingActions offer={offer} labelAdd="Přidat" labelInList="V seznamu" />
+                    <Link href={href} className={styles.cardCompare}>Porovnat obchody</Link>
+                  </div>
+                </div>
               </div>
             </li>
           );

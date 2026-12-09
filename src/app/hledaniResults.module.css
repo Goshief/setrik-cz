@@ -402,3 +402,13 @@
   color: #64748b;
   line-height: 1.35;
 }
+
+.cardActions, .cardPriceAndStore {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+}
+.cardActions { margin-top: 0.5rem; }
+.cardPriceAndStore { color: #145834; }
+.cardCompare { color: #145834; font-weight: 700; text-underline-offset: 0.2em; }

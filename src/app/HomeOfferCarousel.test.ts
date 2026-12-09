@@ -212,7 +212,7 @@ describe("HomeOfferCarousel shopping action", () => {
     expect(link!.attributes.get("href")).toBe(
       "/nabidky/test-produkt-lidl-1",
     );
-    expect(nodeText(link!)).toContain("Zobrazit akci");
+    expect(nodeText(link!)).toContain("Porovnat obchody");
     expect(nodeText(container)).toContain("99,80 Kč / kg");
     expect(imageRendering.props.at(-1)?.illustrativeLabel).toBe(
       "Ilustrační foto",
