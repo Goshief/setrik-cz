@@ -3,6 +3,8 @@ import {
   type UserFeedBundle,
 } from "@/lib/fetchOffersUserFeed";
 import { cache } from "react";
+import { cheapestComparableOffers } from "@/lib/cheapestComparableOffers";
+import { todayYmdInPrague } from "@/lib/pragueDate";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
 import type { OfferRow } from "@/lib/offerDisplay";
 import {
@@ -182,7 +184,7 @@ export async function loadHomeOffersFeedUncached(
     }
 
     const bundle = await loadOffersWithRetry(search, sqlSort, rowLimit);
-    offers = sortOffersForFeedMode(bundle.offers, feedSort);
+    offers = sortOffersForFeedMode(cheapestComparableOffers(bundle.offers, todayYmdInPrague()), feedSort);
     if (page === "home") {
       offers = prioritizeHomepageOffers(offers).slice(0, HOME_DISPLAY_LIMIT);
     } else if (feedSort === "savings_desc") {
