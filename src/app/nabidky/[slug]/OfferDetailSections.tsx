@@ -4,6 +4,8 @@ import {
   Tag,
 } from "lucide-react";
 import Link from "next/link";
+import { OfferShoppingActions } from "@/components/shopping/OfferShoppingActions";
+import type { OfferRow } from "@/lib/offerDisplay";
 import { formatDateCs } from "@/lib/offerDisplay";
 import type {
   OfferDetailContext,
@@ -16,6 +18,7 @@ import styles from "./page.module.css";
 type Props = {
   viewModel: OfferDetailViewModel;
   context: OfferDetailContext;
+  shoppingOffers?: OfferRow[];
 };
 
 function formatKc(value: number, fixedDecimals = false): string {
@@ -30,7 +33,8 @@ function formatUnitPrice(card: OfferDetailContextCard): string | null {
   return `${formatKc(card.unitPriceKc, true)} ${card.unitLabel.replace("Kč ", "")}`;
 }
 
-export function OfferDetailSections({ viewModel: vm, context }: Props) {
+export function OfferDetailSections({ viewModel: vm, context, shoppingOffers = [] }: Props) {
+  const offersById = new Map(shoppingOffers.map((offer) => [String(offer.id), offer]));
   const hasPriceEvidence =
     vm.pricing.mainPriceKc != null &&
     vm.pricing.referencePriceKc != null &&
@@ -126,7 +130,9 @@ export function OfferDetailSections({ viewModel: vm, context }: Props) {
                 <span role="columnheader">Za jednotku</span>
                 <span role="columnheader">Platnost a detail</span>
               </div>
-              {context.comparableOffers.map((card) => (
+              {context.comparableOffers.map((card) => {
+                const shoppingOffer = offersById.get(card.offerId);
+                return (
                 <div
                   className={styles.comparisonRow}
                   role="row"
@@ -158,7 +164,7 @@ export function OfferDetailSections({ viewModel: vm, context }: Props) {
                     ) : null}
                   </span>
                   <span role="cell">{formatUnitPrice(card) ?? "—"}</span>
-                  <span className={styles.comparisonAction} role="cell">
+                  <div className={styles.comparisonAction} role="cell">
                     {card.validFrom || card.validTo ? (
                       <small>
                         {card.validFrom ? `Od ${formatDateCs(card.validFrom)}` : ""}
@@ -166,10 +172,16 @@ export function OfferDetailSections({ viewModel: vm, context }: Props) {
                         {card.validTo ? `do ${formatDateCs(card.validTo)}` : ""}
                       </small>
                     ) : null}
-                    <Link href={card.canonicalPath}>Zobrazit</Link>
-                  </span>
+                    <div className={styles.comparisonButtons}>
+                      <Link href={card.canonicalPath}>Zobrazit</Link>
+                      {shoppingOffer ? (
+                        <OfferShoppingActions offer={shoppingOffer} labelAdd="Přidat" labelInList="V seznamu" />
+                      ) : null}
+                    </div>
+                  </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <p className={styles.comparisonEmpty} data-testid="offer-comparison-empty">

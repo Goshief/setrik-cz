@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useShoppingList } from "@/hooks/useShoppingList";
+import { shoppingEntriesHaveSameIdentity } from "@/lib/shoppingListTypes";
 import type { OfferRow } from "@/lib/offerDisplay";
 import styles from "./OfferShoppingActions.module.css";
 
@@ -34,7 +35,9 @@ export function OfferShoppingActions({
     [offer, previewKeyForOffer],
   );
 
-  const inList = entries.some((e) => e.listKey === productKey);
+  const inList = entries.some((entry) => entry.listKey === productKey ||
+    shoppingEntriesHaveSameIdentity(entry, { type: "product", offerId: String(offer.id), label: "" }),
+  );
 
   const wrapClass =
     layout === "card" ? `${styles.wrap} ${styles.wrapCard}` : styles.wrap;
