@@ -4,7 +4,7 @@ Profily v `.codex/agents/*.toml` jsou místní Codex subagenti převedení z pů
 
 ## Použití
 
-Otevři tento repozitář v Codexu a napiš například: „Použij `setrik_traffic_cost_optimizer` a pouze zkontroluj opakovaná volání Supabase.“ Codex je spustí jako pomocníka a vrátí výsledek do hlavní konverzace.
+Otevři tento repozitář v Codexu a napiš například: „Použij `setrik-traffic-cost-optimizer` a pouze zkontroluj opakovaná volání Supabase.“ Codex je spustí jako pomocníka a vrátí výsledek do hlavní konverzace.
 
 ## Oprávnění
 
