@@ -1,9 +1,9 @@
 "use client";
 
 import { Check, ListPlus, Minus, Plus, Trash2 } from "lucide-react";
-import { useMemo } from "react";
 import { useShoppingList } from "@/hooks/useShoppingList";
 import type { OfferRow } from "@/lib/offerDisplay";
+import { shoppingEntriesHaveSameIdentity } from "@/lib/shoppingListTypes";
 import styles from "./OfferDetailShoppingControls.module.css";
 
 type Props = {
@@ -20,10 +20,13 @@ export function OfferDetailShoppingControls({ offer, listKey }: Props) {
     removeEntry,
   } = useShoppingList();
 
-  const entry = useMemo(
-    () => entries.find((item) => item.listKey === listKey) ?? null,
-    [entries, listKey],
-  );
+  const entry = entries.find((item) => item.listKey === listKey) ??
+    entries.find((item) => shoppingEntriesHaveSameIdentity(item, {
+      type: "product",
+      offerId: String(offer.id),
+      label: "",
+    }));
+  const entryKey = entry?.listKey ?? listKey;
   const quantity = entry?.quantity ?? 1;
   const inList = entry != null;
 
@@ -34,7 +37,7 @@ export function OfferDetailShoppingControls({ offer, listKey }: Props) {
           type="button"
           aria-label="Snížit množství"
           disabled={!inList || quantity <= 1}
-          onClick={() => decrementQuantity(listKey)}
+          onClick={() => decrementQuantity(entryKey)}
         >
           <Minus aria-hidden="true" size={21} strokeWidth={2.2} />
         </button>
@@ -43,7 +46,7 @@ export function OfferDetailShoppingControls({ offer, listKey }: Props) {
           type="button"
           aria-label="Zvýšit množství"
           disabled={!inList}
-          onClick={() => incrementQuantity(listKey)}
+          onClick={() => incrementQuantity(entryKey)}
         >
           <Plus aria-hidden="true" size={21} strokeWidth={2.2} />
         </button>
@@ -67,7 +70,7 @@ export function OfferDetailShoppingControls({ offer, listKey }: Props) {
         <button
           type="button"
           className={styles.removeButton}
-          onClick={() => removeEntry(listKey)}
+          onClick={() => removeEntry(entryKey)}
         >
           <Trash2 aria-hidden="true" size={17} />
           Odebrat ze seznamu

@@ -5,7 +5,7 @@ import type { OfferRow } from "@/lib/offerDisplay";
 import { OfferDetailShoppingControls } from "./OfferDetailShoppingControls";
 
 const shopping = vi.hoisted(() => ({
-  entries: [] as Array<{ listKey: string; quantity: number }>,
+  entries: [] as Array<{ listKey: string; quantity: number; type?: "product"; offerId?: string }>,
   addProductFromOffer: vi.fn(),
   incrementQuantity: vi.fn(),
   decrementQuantity: vi.fn(),
@@ -68,5 +68,20 @@ describe("OfferDetailShoppingControls", () => {
     expect(html).toContain("V seznamu");
     expect(html).toContain("Odebrat ze seznamu");
     expect(html).not.toContain('aria-label="Zvýšit množství" disabled=""');
+  });
+  it("finds an existing Kaufland offer even after its label and list key change", () => {
+    shopping.entries = [
+      { listKey: "p:1002:demo-store-b:test – banán", quantity: 2, type: "product", offerId: "1002" },
+    ];
+    const html = renderToStaticMarkup(
+      createElement(OfferDetailShoppingControls, {
+        offer: { ...offer, id: "1002", store_id: "kaufland" },
+        listKey: "p:1002:kaufland:banán – ukázka, fiktivní cena",
+      }),
+    );
+
+    expect(html).toContain("V seznamu");
+    expect(html).toContain("2 ks");
+    expect(html).not.toContain("Přidat do seznamu");
   });
 });

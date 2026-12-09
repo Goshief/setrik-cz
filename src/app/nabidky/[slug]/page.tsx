@@ -18,6 +18,7 @@ import { buildOfferDetailMetadata } from "@/lib/offerDetailSeo";
 import { todayYmdInPrague } from "@/lib/pragueDate";
 import { PriceAlertControl } from "@/app/produkt/[slug]/PriceAlertControl";
 import { OfferDetailHero } from "./OfferDetailHero";
+import { toPublicOffer } from "@/lib/publicOfferApi";
 import { OfferDetailSections } from "./OfferDetailSections";
 import { OfferDetailInsights } from "./OfferDetailInsights";
 import { OfferDetailStructuredData } from "./OfferDetailStructuredData";
@@ -116,7 +117,7 @@ export default async function NabidkyDetailPage({ params }: PageProps) {
             currentPrice={vm.pricing.mainPriceKc}
           />
         ) : null}
-        <OfferDetailSections viewModel={vm} context={context} />
+        <OfferDetailSections viewModel={vm} context={context} shoppingOffers={comparableOffers.map(toPublicOffer)} />
         {!expired ? (
           <OfferDetailInsights
             productName={vm.identity.name}
