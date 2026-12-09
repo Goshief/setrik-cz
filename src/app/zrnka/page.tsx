@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import styles from "./page.module.css";
 import { BeansGameClient } from "./BeansGameClient";
 
 export const metadata: Metadata = {
@@ -7,5 +8,13 @@ export const metadata: Metadata = {
 };
 
 export default function ZrnkaPage() {
-  return <BeansGameClient />;
+  return (
+    <main className={styles.page}>
+      <header className={styles.heading}>
+        <h1>Tvoje zrnka</h1>
+        <p>Zrnka získáváš za návštěvy a ukládání produktů. Přehled ukazuje i tvoji denní sérii.</p>
+      </header>
+      <BeansGameClient embedded />
+    </main>
+  );
 }

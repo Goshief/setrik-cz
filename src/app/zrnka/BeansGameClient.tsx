@@ -19,7 +19,8 @@ const COMING_ACTIONS = [
   "Týdenní výzvy",
 ] as const;
 
-export function BeansGameClient() {
+export function BeansGameClient({ embedded = false }: { embedded?: boolean } = {}) {
+  const Container = embedded ? "div" : "main";
   const auth = useAuthOptional();
   const {
     beans,
@@ -35,10 +36,10 @@ export function BeansGameClient() {
 
   if (loading || !hydrated) {
     return (
-      <main className={styles.loading} aria-busy="true" aria-live="polite">
+      <Container className={styles.loading} aria-busy="true" aria-live="polite">
         <span className={styles.spinner} aria-hidden="true" />
         <p>Načítáme tvoje zrnka…</p>
-      </main>
+      </Container>
     );
   }
 
@@ -49,14 +50,14 @@ export function BeansGameClient() {
   const remaining = Math.max(0, nextReward.need - beans);
 
   return (
-    <main className={styles.page}>
-      <header className={styles.heading}>
+    <Container className={embedded ? undefined : styles.page}>
+      {!embedded ? <header className={styles.heading}>
         <p className={styles.eyebrow}>Věrnostní přehled</p>
         <h1>Tvoje zrnka</h1>
         <p>
           Sleduj aktivitu a cestu k připravovaným odměnám na jednom místě.
         </p>
-      </header>
+      </header> : null}
 
       {mode === "local" && auth && !auth.loading ? (
         <p className={styles.localNotice}>
@@ -195,6 +196,6 @@ export function BeansGameClient() {
           ))}
         </ul>
       </section>
-    </main>
+    </Container>
   );
 }

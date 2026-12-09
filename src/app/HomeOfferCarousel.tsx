@@ -216,7 +216,6 @@ export function HomeOfferCarousel({
                 />
               </div>
               <div className={landing.cardBody}>
-                <p className={landing.cardStore}>{storeLine(offer, card)}</p>
                 <h3 className={landing.cardTitle}>{card.name}</h3>
                 {packaging ? (
                   <p
@@ -235,7 +234,10 @@ export function HomeOfferCarousel({
 
                 <div className={landing.cardPriceBlock}>
                   {variant === "recommended" && savings != null ? <span className={landing.recommendedPriceLabel}>Akční cena</span> : null}
-                  <p className={landing.cardPrice}>{formatKc(mainPrice)}</p>
+                  <div className={landing.cardPriceAndStore}>
+                    <p className={landing.cardPrice}>{formatKc(mainPrice)}</p>
+                    <p className={landing.cardStore}>{storeLine(offer, card)}</p>
+                  </div>
                   {referencePrice != null ? (
                     <p className={landing.cardReferencePrice}>
                       Běžně <s>{formatKc(referencePrice)}</s>
@@ -268,9 +270,6 @@ export function HomeOfferCarousel({
                   <p className={landing.cardRecommendation}>Sleva {savingsPercent} % proti běžné ceně v letáku</p>
                 ) : null}
 
-                <Link href={href} className={landing.cardDetailCta}>
-                  Zobrazit akci
-                </Link>
               </div>
               <div className={landing.cardShoppingAction}>
                 <OfferShoppingActions
@@ -279,6 +278,7 @@ export function HomeOfferCarousel({
                   labelAdd="Přidat"
                   labelInList="V seznamu"
                 />
+                <Link href={href} className={landing.cardDetailCta}>Porovnat obchody</Link>
               </div>
             </li>
           );
