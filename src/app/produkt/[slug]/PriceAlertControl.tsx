@@ -49,6 +49,7 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
   const [targetPrice, setTargetPrice] = useState<string>("");
   const [savedTarget, setSavedTarget] = useState<number | null>(null);
   const [status, setStatus] = useState<string>("");
+  const [notificationAttempt, setNotificationAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -77,20 +78,34 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
     if (!stored) return;
     if (stored.lastNotifiedPrice != null && Math.abs(stored.lastNotifiedPrice - currentPrice) < 0.01) return;
 
-    try {
-      new Notification(`Šetřík: ${productName}`, {
-        body: `Cena klesla na ${formatKc(currentPrice)} a dosáhla vašeho limitu ${formatKc(stored.targetPrice)}.`,
+    const price = currentPrice;
+    const savedAlert = stored;
+    let cancelled = false;
+    async function notify() {
+      const options = {
+        body: `Cena dosáhla ${formatKc(price)}. Tvůj limit je ${formatKc(savedAlert.targetPrice)}.`,
         icon: "/pwa-icon.svg",
         tag: `setrik-price-alert-${productKey}`,
-      });
-      writeStoredAlert(productKey, {
-        ...stored,
-        lastNotifiedPrice: currentPrice,
-      });
-    } catch {
-      // Notification support differs by browser; inline status remains available.
+      };
+
+      try {
+        const registration = await navigator.serviceWorker?.getRegistration();
+        if (cancelled) return;
+        if (registration?.active) {
+          await registration.showNotification(`Šetřík: ${productName}`, options);
+        } else {
+          new Notification(`Šetřík: ${productName}`, options);
+        }
+        if (!cancelled) {
+          writeStoredAlert(productKey, { ...savedAlert, lastNotifiedPrice: price });
+        }
+      } catch {
+        if (!cancelled) setStatus("Systémové oznámení se nepodařilo zobrazit. Dosažení ceny vidíš zde.");
+      }
     }
-  }, [currentPrice, productKey, productName, reached]);
+    void notify();
+    return () => { cancelled = true; };
+  }, [currentPrice, notificationAttempt, productKey, productName, reached, savedTarget]);
 
   const reachedStatus =
     reached && currentPrice != null
@@ -110,13 +125,28 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
       updatedAt: new Date().toISOString(),
       lastNotifiedPrice: null,
     };
-    writeStoredAlert(productKey, payload);
+    if (value <= 0) {
+      setStatus("Zadejte cílovou cenu alespoň 0,01 Kč.");
+      return;
+    }
+    try {
+      writeStoredAlert(productKey, payload);
+    } catch {
+      setStatus("Hlídač se nepodařilo uložit. Zkontroluj, jestli prohlížeč dovoluje ukládání dat webu.");
+      return;
+    }
     setSavedTarget(value);
+    setNotificationAttempt((attempt) => attempt + 1);
     setStatus(`Hlídač uložen pro cenu ${formatKc(value)}.`);
   }
 
   function removeAlert() {
-    window.localStorage.removeItem(storageKey(productKey));
+    try {
+      window.localStorage.removeItem(storageKey(productKey));
+    } catch {
+      setStatus("Hlídač se nepodařilo zrušit. Prohlížeč blokuje přístup k uloženým datům.");
+      return;
+    }
     setSavedTarget(null);
     setTargetPrice("");
     setStatus("Hlídač byl zrušen.");
@@ -127,12 +157,17 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
       setStatus("Tento prohlížeč oznámení nepodporuje.");
       return;
     }
-    const permission = await Notification.requestPermission();
-    if (permission !== "granted") {
-      setStatus("Oznámení nebyla povolena.");
-      return;
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        setStatus("Oznámení nejsou povolená. Zkontroluj oprávnění tohoto webu v prohlížeči.");
+        return;
+      }
+      setNotificationAttempt((attempt) => attempt + 1);
+      setStatus("Oznámení jsou povolená. Cena se kontroluje při návštěvě detailu.");
+    } catch {
+      setStatus("Prohlížeč žádost o oznámení nepřijal.");
     }
-    setStatus("Oznámení jsou povolena. Šetřík vás upozorní při dosažení cílové ceny během návštěvy webu.");
   }
 
   return (
