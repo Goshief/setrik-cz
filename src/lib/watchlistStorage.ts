@@ -23,12 +23,3 @@ export function setWatchlistIds(ids: string[]): void {
     /* quota / private mode */
   }
 }
-
-export function toggleWatchlistId(id: string): string[] {
-  const cur = getWatchlistIds();
-  const next = cur.includes(id)
-    ? cur.filter((x) => x !== id)
-    : [...cur, id];
-  setWatchlistIds(next);
-  return next;
-}

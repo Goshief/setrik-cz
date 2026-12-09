@@ -90,20 +90,6 @@ export type HomeOffersSort =
 
 const DEFAULT_SORT: HomeOffersSort = "date_desc";
 
-export function parseHomeOffersSort(raw: string | undefined): HomeOffersSort {
-  if (
-    raw === "date_desc" ||
-    raw === "date_asc" ||
-    raw === "price_asc" ||
-    raw === "price_desc" ||
-    raw === "valid_to_asc" ||
-    raw === "store_asc"
-  ) {
-    return raw;
-  }
-  return DEFAULT_SORT;
-}
-
 /** Filtr typu značky v `offers_visible.brand_type` — query `?brand_type=` */
 export type HomeBrandTypeFilter =
   | ""
