@@ -5,7 +5,15 @@ import { isStoppedSupabaseUrl } from "@/lib/productionTrafficStop";
 /**
  * Obnoví auth session z cookies (Supabase + Next.js).
  */
-export async function updateSession(request: NextRequest) {
+function authenticationRequired(request: NextRequest) {
+  const response = request.nextUrl.pathname.startsWith("/api/")
+    ? NextResponse.json({ error: "authentication_required" }, { status: 401 })
+    : NextResponse.redirect(new URL("/prihlaseni", request.url));
+  response.headers.set("cache-control", "private, no-store");
+  return response;
+}
+
+export async function updateSession(request: NextRequest, requireUser = false) {
   let supabaseResponse = NextResponse.next({
     request,
   });
@@ -16,7 +24,10 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY;
 
   if (!url || !key || isStoppedSupabaseUrl(url)) {
-    return supabaseResponse;
+    return requireUser ? authenticationRequired(request) : supabaseResponse;
+  }
+  if (requireUser && !request.cookies.getAll().some(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name))) {
+    return authenticationRequired(request);
   }
 
   const supabase = createServerClient(url, key, {
@@ -39,6 +50,17 @@ export async function updateSession(request: NextRequest) {
       },
     },
   });
+
+  if (requireUser) {
+    const claims = await supabase.auth.getClaims().catch(() => null);
+    if (claims?.error || !claims?.data?.claims.sub) {
+      const response = authenticationRequired(request);
+      supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
+      return response;
+    }
+    supabaseResponse.headers.set("cache-control", "private, no-store");
+    return supabaseResponse;
+  }
 
   // Auth refresh nesmí blokovat render veřejných stránek (např. "/").
   // Když Supabase chvíli neodpovídá, pokračujeme fail-open.

@@ -51,3 +51,27 @@ describe("maintenance middleware", () => {
     });
   });
 });
+
+describe("temporary registered-only mode", () => {
+  const previous = process.env.SETRIK_REGISTERED_ONLY;
+
+  afterEach(() => {
+    if (previous == null) delete process.env.SETRIK_REGISTERED_ONLY;
+    else process.env.SETRIK_REGISTERED_ONLY = previous;
+  });
+
+  it("redirects an anonymous homepage visit without caching it", async () => {
+    process.env.SETRIK_REGISTERED_ONLY = "true";
+    const response = await middleware(new NextRequest("https://setrik.cz/"));
+    expect(response.headers.get("location")).toBe("https://setrik.cz/prihlaseni");
+    expect(response.headers.get("cache-control")).toContain("no-store");
+  });
+
+  it("protects catalog APIs and keeps sign-in reachable", async () => {
+    process.env.SETRIK_REGISTERED_ONLY = "true";
+    const response = await middleware(new NextRequest("https://setrik.cz/api/home/offers"));
+    expect(response.status).toBe(401);
+    expect((await middleware(new NextRequest("https://setrik.cz/prihlaseni"))).status).toBe(200);
+    expect((await middleware(new NextRequest("https://setrik.cz/auth/callback"))).status).toBe(200);
+  });
+});

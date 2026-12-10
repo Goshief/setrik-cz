@@ -53,6 +53,22 @@ function maintenanceResponse(request: NextRequest): NextResponse {
   });
 }
 
+const PRIVATE_MODE_PUBLIC_PATHS = new Set([
+  "/prihlaseni",
+  "/prihlaseni.html",
+  "/auth/callback",
+  "/api/auth/login",
+  "/api/health",
+  "/api/import",
+  "/api/import/last",
+  "/podminky",
+  "/ochrana-osobnich-udaju",
+  "/zasady-pouzivani-cookies",
+  "/manifest.webmanifest",
+  "/sw.js",
+  "/robots.txt",
+]);
+
 export async function middleware(request: NextRequest) {
   const canonicalRedirect = canonicalHostRedirect(request);
   if (canonicalRedirect) {
@@ -60,6 +76,13 @@ export async function middleware(request: NextRequest) {
   }
   if (isProductionTrafficStopped()) {
     return maintenanceResponse(request);
+  }
+  if (process.env.SETRIK_REGISTERED_ONLY === "true") {
+    const pathname = request.nextUrl.pathname.replace(/\/$/, "") || "/";
+    if (!PRIVATE_MODE_PUBLIC_PATHS.has(pathname)) {
+      return updateSession(request, true);
+    }
+    return NextResponse.next();
   }
   // Never block homepage render on auth middleware.
   // Public leaflet asset handlers validate IDs and validity independently and

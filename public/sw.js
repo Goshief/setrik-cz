@@ -1,4 +1,4 @@
-const CACHE = "setrik-shell-v4";
+const CACHE = "setrik-shell-v5";
 const SHELL = ["/manifest.webmanifest", "/setrik-pwa-logo.svg"];
 
 self.addEventListener("install", (event) => {
@@ -27,10 +27,7 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request, { cache: "no-store" }).catch(async () => {
-        const cached = await caches.match("/");
-        return cached || Response.error();
-      }),
+      fetch(request, { cache: "no-store" }).catch(() => Response.error()),
     );
     return;
   }
