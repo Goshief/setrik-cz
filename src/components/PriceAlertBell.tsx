@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { PriceAlertPushControls } from "@/components/PriceAlertPushControls";
 import { useAuthOptional } from "@/components/AuthProvider";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
@@ -73,6 +74,7 @@ function AccountPriceAlertBell() {
       </summary>
       <div className="absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-emerald-200 bg-white p-4 shadow-lg">
         {error ? <p role="status">Upozornění se nepodařilo načíst nebo uložit.</p> : null}
+        <PriceAlertPushControls />
         {!loaded ? <p role="status">Načítám upozornění…</p> : null}
         {loaded && !error && alerts.length === 0 ? <p>Zatím nemáš žádná upozornění.</p> : null}
         {alerts.length > 0 ? (
