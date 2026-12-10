@@ -259,3 +259,9 @@ body > main > [class*="page_page__"],
 body > main > [data-testid="shopping-list-exact-shell"] {
   background: transparent !important;
 }
+
+@keyframes price-alert-swing {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-6px); }
+  65% { transform: translateX(6px); }
+}
