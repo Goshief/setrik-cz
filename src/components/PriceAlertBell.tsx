@@ -33,7 +33,7 @@ export function PriceAlertBell() {
 
 function AccountPriceAlertBell() {
   const pathname = usePathname();
-  const [dismissed, setDismissed] = useState<number[]>([]);
+  const [dismissed, setDismissed] = useState<number | null>(null);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [error, setError] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -57,7 +57,8 @@ function AccountPriceAlertBell() {
   }, [pathname, refresh]);
 
   const unread = alerts.filter((alert) => alert.read_at == null);
-  const homepageAlert = pathname === "/" ? unread.find((alert) => !dismissed.includes(alert.id)) : undefined;
+  const newestUnread = unread[0];
+  const homepageAlert = pathname === "/" && newestUnread?.id !== dismissed ? newestUnread : undefined;
 
   async function markRead() {
     setMarking(true);
@@ -76,7 +77,7 @@ function AccountPriceAlertBell() {
   return (
     <>
       {homepageAlert ? (
-        <HomepagePriceAlert alert={homepageAlert} onDismiss={() => setDismissed((ids) => [...ids, homepageAlert.id])} />
+        <HomepagePriceAlert alert={homepageAlert} onDismiss={() => setDismissed(homepageAlert.id)} />
       ) : null}
     <details className="relative mx-4 my-2 self-end text-sm" onToggle={(event) => {
       if (event.currentTarget.open) void refresh();
@@ -126,6 +127,7 @@ function HomepagePriceAlert({ alert, onDismiss }: { alert: Alert; onDismiss: () 
         <OfferCardImageWithFallback
           primary={alert.image_url}
           alt=""
+          placeholder={<Bell size={24} aria-hidden="true" />}
           className="h-16 w-16 shrink-0 rounded-lg object-contain"
         />
       ) : <Bell size={24} aria-hidden="true" />}
