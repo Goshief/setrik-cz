@@ -7,6 +7,7 @@ import { PrivacyConsent } from "@/components/PrivacyConsent";
 import { PwaInstall } from "@/components/PwaInstall";
 import { SetrikAssistant } from "@/components/SetrikAssistant";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
+import { PriceAlertBell } from "@/components/PriceAlertBell";
 import { AuthProvider } from "@/components/AuthProvider";
 import { ShoppingListProvider } from "@/hooks/useShoppingList";
 import { HOME_SEO } from "./homeCopy";
@@ -107,6 +108,7 @@ export default function RootLayout({
           <ShoppingListProvider>
             <SnowfallSides />
             <AppNav dbConfigured={dbConfigured} navItems={navItems} />
+            <PriceAlertBell />
             <main className="flex min-h-0 flex-1 flex-col">{children}</main>
             <SiteFooter links={footerLinks} />
             <PrivacyConsent />

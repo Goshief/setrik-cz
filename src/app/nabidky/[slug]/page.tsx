@@ -113,6 +113,7 @@ export default async function NabidkyDetailPage({ params }: PageProps) {
         {!expired ? (
           <PriceAlertControl
             productKey={productKey}
+            comparisonKey={vm.shopping.offer.comparable_group_key}
             productName={vm.identity.name}
             currentPrice={vm.pricing.mainPriceKc}
           />
