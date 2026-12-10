@@ -144,6 +144,9 @@ export function ProductDetailView({
             comparisonKey={vm.shopping.offer.comparable_group_key}
         productName={vm.identity.name}
         currentPrice={best?.mainPriceKc ?? null}
+        storeName={best?.storeName}
+        imageUrl={best?.imageUrl ?? vm.identity.imageUrl}
+        validTo={best?.validTo}
       />
 
       <section className={styles.panel} aria-labelledby="price-history-title" data-testid="price-history">
