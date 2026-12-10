@@ -49,6 +49,13 @@ function writeStoredAlert(productKey: string, alert: StoredAlert): void {
   window.localStorage.setItem(storageKey(productKey), JSON.stringify(alert));
 }
 
+const notificationPrice = new Intl.NumberFormat("cs-CZ", {
+  style: "currency",
+  currency: "CZK",
+  maximumFractionDigits: 2,
+  minimumFractionDigits: 0,
+});
+
 async function showBrowserNotification(title: string, options: NotificationOptions) {
   const registration = await navigator.serviceWorker?.getRegistration();
   if (registration?.active) {
@@ -97,13 +104,13 @@ export function PriceAlertControl({ productKey, comparisonKey, productName, curr
     let cancelled = false;
     async function notify() {
       const options = {
-        body: `Cena dosáhla ${formatKc(price)}. Tvůj limit je ${formatKc(savedAlert.targetPrice)}.`,
-        icon: "/pwa-icon.svg",
+        body: `${productName} · tvůj limit ${notificationPrice.format(savedAlert.targetPrice)}`,
+        icon: "/setrik-pwa-logo.svg",
         tag: `setrik-price-alert-${productKey}`,
       };
 
       try {
-        await showBrowserNotification(`Šetřík: ${productName}`, options);
+        await showBrowserNotification(`Hlídač ceny · ${notificationPrice.format(price)}`, options);
         if (!cancelled) {
           writeStoredAlert(productKey, { ...savedAlert, lastNotifiedPrice: price });
         }
@@ -189,8 +196,8 @@ export function PriceAlertControl({ productKey, comparisonKey, productName, curr
     }
     try {
       await showBrowserNotification("Šetřík: test upozornění", {
-        body: "Takhle vypadá upozornění hlídače ceny.",
-        icon: "/pwa-icon.svg",
+        body: "Až nabídka dosáhne tvého limitu, upozorníme tě tady.",
+        icon: "/setrik-pwa-logo.svg",
         tag: "setrik-price-alert-test",
       });
       setStatus("Prohlížeč test přijal. Pokud se banner neukázal, zkontroluj oznámení pro Chrome ve Windows.");

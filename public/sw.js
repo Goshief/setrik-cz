@@ -61,9 +61,9 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  event.waitUntil(self.registration.showNotification("Šetřík: dosažená cílová cena", {
-    body: "Novou cenu najdeš pod zvonečkem v Šetříku.",
-    icon: "/pwa-icon.svg",
+  event.waitUntil(self.registration.showNotification("Hlídač ceny · limit dosažen", {
+    body: "Nová nabídka je pod zvonečkem. Klepni pro otevření Šetříku.",
+    icon: "/setrik-pwa-logo.svg",
     tag: "setrik-account-price-alert",
     data: { path: "/" },
   }));
