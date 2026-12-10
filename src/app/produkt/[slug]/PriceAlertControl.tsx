@@ -68,6 +68,7 @@ export function PriceAlertControl({ productKey, comparisonKey, productName, curr
   const [status, setStatus] = useState<string>("");
   const [notificationAttempt, setNotificationAttempt] = useState(0);
   const user = useAuthOptional()?.user;
+  const accountWatch = user != null && Boolean(comparisonKey);
 
   useEffect(() => {
     let cancelled = false;
@@ -208,7 +209,7 @@ export function PriceAlertControl({ productKey, comparisonKey, productName, curr
     <section className={styles.priceAlertBox} aria-labelledby="price-alert-title" data-testid="price-alert">
       <div>
         <h3 id="price-alert-title">Hlídač ceny</h3>
-        <p>Nastavte cenu, při které vás má Šetřík upozornit při další návštěvě produktu.</p>
+        <p>{accountWatch ? "Při dosažení limitu dostaneš upozornění pod zvonečkem i na úvodní stránce." : "Nastavte cenu, při které vás má Šetřík upozornit při další návštěvě produktu."}</p>
       </div>
       <div className={styles.priceAlertForm}>
         <label>
@@ -224,25 +225,27 @@ export function PriceAlertControl({ productKey, comparisonKey, productName, curr
             <span>Kč</span>
           </span>
         </label>
-        <button type="button" onClick={saveAlert}>Uložit hlídač</button>
-        {savedTarget != null ? <button type="button" className={styles.priceAlertSecondary} onClick={removeAlert}>Zrušit</button> : null}
+        {user && comparisonKey ? (
+          <AccountPriceWatch key={user.id + comparisonKey} comparisonKey={comparisonKey} targetPrice={targetPrice} />
+        ) : (
+          <>
+            <button type="button" onClick={saveAlert}>Uložit hlídač</button>
+            {savedTarget != null ? <button type="button" className={styles.priceAlertSecondary} onClick={removeAlert}>Zrušit</button> : null}
+          </>
+        )}
       </div>
-      {savedTarget != null ? (
+      {!accountWatch && savedTarget != null ? (
         <p className={reached ? styles.priceAlertReached : styles.priceAlertSaved}>
           {reached
             ? `Cílová cena ${formatKc(savedTarget)} je dosažena.`
             : `Hlídáme pokles na ${formatKc(savedTarget)} nebo níže.`}
         </p>
       ) : null}
-      {comparisonKey ? (user ? (
-        <AccountPriceWatch key={user.id + comparisonKey} comparisonKey={comparisonKey} targetPrice={targetPrice} />
-      ) : (
-        <p><Link href="/prihlaseni">Přihlásit se</Link> pro upozornění pod zvonečkem.</p>
-      )) : null}
+      {comparisonKey && !user ? <p><Link href="/prihlaseni">Přihlásit se</Link> pro upozornění pod zvonečkem.</p> : null}
       <div className={styles.priceAlertFooter}>
         <button type="button" className={styles.priceAlertLink} onClick={enableBrowserNotification}>Povolit oznámení v prohlížeči</button>
         <button type="button" className={styles.priceAlertLink} onClick={testBrowserNotification}>Otestovat oznámení</button>
-        <small>Bez účtu a bez placené služby. Hlídač je uložen jen v tomto prohlížeči.</small>
+        {!accountWatch ? <small>Hlídač je uložen jen v tomto prohlížeči.</small> : null}
       </div>
       {status || reachedStatus ? <p className={styles.priceAlertStatus} role="status">{status || reachedStatus}</p> : null}
     </section>
@@ -308,7 +311,7 @@ function AccountPriceWatch({ comparisonKey, targetPrice }: { comparisonKey: stri
 
   return (
     <div className={styles.priceAlertFooter}>
-      <button type="button" className={styles.priceAlertLink} disabled={busy} onClick={save}>Uložit k účtu</button>
+      <button type="button" disabled={busy} onClick={save}>Uložit hlídač</button>
       {saved != null ? (
         <>
           <span>Limit u účtu: {formatKc(saved)}</span>
