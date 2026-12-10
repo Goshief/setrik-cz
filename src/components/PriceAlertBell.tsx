@@ -28,12 +28,16 @@ const price = new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK
 
 export function PriceAlertBell() {
   const user = useAuthOptional()?.user;
-  return user ? <AccountPriceAlertBell key={user.id} /> : null;
+  return user ? <AccountPriceAlertBell key={user.id} userId={user.id} /> : null;
 }
 
-function AccountPriceAlertBell() {
+function AccountPriceAlertBell({ userId }: { userId: string }) {
+  const dismissalKey = `setrik:price-alert-dismissed:${userId}`;
   const pathname = usePathname();
-  const [dismissed, setDismissed] = useState<number | null>(null);
+  const [dismissed, setDismissed] = useState<number | null>(() => {
+    try { return Number(window.sessionStorage.getItem(dismissalKey)) || null; }
+    catch { return null; }
+  });
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [error, setError] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -58,7 +62,14 @@ function AccountPriceAlertBell() {
 
   const unread = alerts.filter((alert) => alert.read_at == null);
   const newestUnread = unread[0];
-  const homepageAlert = pathname === "/" && newestUnread?.id !== dismissed ? newestUnread : undefined;
+  const showHomepageAlerts = pathname === "/" && newestUnread != null && newestUnread.id !== dismissed;
+
+  function dismissHomepageAlerts() {
+    if (!newestUnread) return;
+    setDismissed(newestUnread.id);
+    try { window.sessionStorage.setItem(dismissalKey, String(newestUnread.id)); }
+    catch { /* Dismissal still works until reload. */ }
+  }
 
   async function markRead() {
     setMarking(true);
@@ -76,8 +87,8 @@ function AccountPriceAlertBell() {
 
   return (
     <>
-      {homepageAlert ? (
-        <HomepagePriceAlert alert={homepageAlert} onDismiss={() => setDismissed(homepageAlert.id)} />
+      {showHomepageAlerts ? (
+        <HomepagePriceAlerts alerts={unread} marking={marking} onMarkRead={markRead} onDismiss={dismissHomepageAlerts} />
       ) : null}
     <details className="relative mx-4 my-2 self-end text-sm" onToggle={(event) => {
       if (event.currentTarget.open) void refresh();
@@ -118,28 +129,41 @@ function AccountPriceAlertBell() {
   );
 }
 
-function HomepagePriceAlert({ alert, onDismiss }: { alert: Alert; onDismiss: () => void }) {
-  const watch = Array.isArray(alert.price_watches) ? alert.price_watches[0] : alert.price_watches;
-  const store = alert.store_id ? formatStoreDisplayName(alert.store_id) : null;
+export function HomepagePriceAlerts({ alerts, marking, onMarkRead, onDismiss }: {
+  alerts: Alert[];
+  marking: boolean;
+  onMarkRead: () => void;
+  onDismiss: () => void;
+}) {
   return (
-    <aside className="fixed bottom-20 left-4 right-4 z-40 flex max-w-sm gap-3 rounded-2xl border border-emerald-200 bg-white p-4 text-emerald-950 shadow-xl sm:left-auto" aria-label="Upozornění hlídače ceny">
-      {alert.image_url ? (
-        <OfferCardImageWithFallback
-          primary={alert.image_url}
-          alt=""
-          placeholder={<Bell size={24} aria-hidden="true" />}
-          className="h-16 w-16 shrink-0 rounded-lg object-contain"
-        />
-      ) : <Bell size={24} aria-hidden="true" />}
-      <div className="min-w-0 flex-1">
-        <div role="status">
-          <p className="text-sm font-semibold">Cílová cena dosažena</p>
-          <p className="font-bold">{watch?.product_name ?? "Sledovaná nabídka"} · {price.format(alert.observed_price)}</p>
-          <p className="text-sm">{[store, alert.valid_to ? `Platí do ${formatDateCs(alert.valid_to)}` : null].filter(Boolean).join(" · ")}</p>
-        </div>
-        <Link href={`/nabidka/${encodeURIComponent(String(alert.offer_id))}`} className="text-sm font-semibold underline" onClick={onDismiss}>Zobrazit nabídku</Link>
+    <aside className="fixed left-4 right-4 top-28 z-40 max-w-sm rounded-2xl border border-emerald-200 bg-white p-4 text-emerald-950 shadow-xl sm:left-auto" aria-label="Upozornění hlídače ceny">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="font-bold">
+          {alerts.length === 1 ? "Cílová cena dosažena" : `Dosažené cílové ceny (${alerts.length})`}
+        </h2>
+        <button type="button" onClick={onDismiss} className="rounded px-2 text-xl hover:bg-emerald-50" aria-label="Skrýt upozornění">×</button>
       </div>
-      <button type="button" onClick={onDismiss} className="self-start text-xl leading-none" aria-label="Skrýt upozornění">×</button>
+      <ul className="max-h-[45vh] divide-y divide-emerald-100 overflow-y-auto">
+        {alerts.map((alert) => {
+          const watch = Array.isArray(alert.price_watches) ? alert.price_watches[0] : alert.price_watches;
+          const store = alert.store_id ? formatStoreDisplayName(alert.store_id) : null;
+          return (
+            <li key={alert.id} className="flex items-center gap-3 py-2">
+              <OfferCardImageWithFallback primary={alert.image_url} alt=""
+                placeholder={<Bell size={24} aria-hidden="true" />}
+                className="h-14 w-14 shrink-0 rounded-lg object-contain" />
+              <div className="min-w-0">
+                <p className="font-bold">{watch?.product_name ?? "Sledovaná nabídka"} · {price.format(alert.observed_price)}</p>
+                <p className="text-sm">{[store, alert.valid_to ? `Platí do ${formatDateCs(alert.valid_to)}` : null].filter(Boolean).join(" · ")}</p>
+                <Link href={`/nabidka/${encodeURIComponent(String(alert.offer_id))}`} className="text-sm font-semibold underline" onClick={onDismiss}>Zobrazit nabídku</Link>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" disabled={marking} onClick={onMarkRead} className="mt-3 rounded-lg bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-950 hover:bg-emerald-200">
+        Označit zobrazená jako přečtená
+      </button>
     </aside>
   );
 }
