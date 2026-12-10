@@ -116,6 +116,9 @@ export default async function NabidkyDetailPage({ params }: PageProps) {
             comparisonKey={vm.shopping.offer.comparable_group_key}
             productName={vm.identity.name}
             currentPrice={vm.pricing.mainPriceKc}
+            storeName={vm.identity.storeName}
+            imageUrl={vm.identity.imageUrl}
+            validTo={vm.validity.validTo}
           />
         ) : null}
         <OfferDetailSections viewModel={vm} context={context} shoppingOffers={comparableOffers.map(toPublicOffer)} />

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuthOptional } from "@/components/AuthProvider";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { priceAlertNotification } from "@/lib/priceAlertNotification";
 import styles from "./page.module.css";
 
 type Props = {
@@ -11,6 +12,9 @@ type Props = {
   comparisonKey?: string | null;
   productName: string;
   currentPrice: number | null;
+  storeName?: string | null;
+  imageUrl?: string | null;
+  validTo?: string | null;
 };
 
 type StoredAlert = {
@@ -49,13 +53,6 @@ function writeStoredAlert(productKey: string, alert: StoredAlert): void {
   window.localStorage.setItem(storageKey(productKey), JSON.stringify(alert));
 }
 
-const notificationPrice = new Intl.NumberFormat("cs-CZ", {
-  style: "currency",
-  currency: "CZK",
-  maximumFractionDigits: 2,
-  minimumFractionDigits: 0,
-});
-
 async function showBrowserNotification(title: string, options: NotificationOptions) {
   const registration = await navigator.serviceWorker?.getRegistration();
   if (registration?.active) {
@@ -65,7 +62,7 @@ async function showBrowserNotification(title: string, options: NotificationOptio
   }
 }
 
-export function PriceAlertControl({ productKey, comparisonKey, productName, currentPrice }: Props) {
+export function PriceAlertControl({ productKey, comparisonKey, productName, currentPrice, storeName, imageUrl, validTo }: Props) {
   const [targetPrice, setTargetPrice] = useState<string>("");
   const [savedTarget, setSavedTarget] = useState<number | null>(null);
   const [status, setStatus] = useState<string>("");
@@ -103,14 +100,12 @@ export function PriceAlertControl({ productKey, comparisonKey, productName, curr
     const savedAlert = stored;
     let cancelled = false;
     async function notify() {
-      const options = {
-        body: `${productName} · tvůj limit ${notificationPrice.format(savedAlert.targetPrice)}`,
-        icon: "/setrik-pwa-logo.svg",
-        tag: `setrik-price-alert-${productKey}`,
-      };
+      const banner = priceAlertNotification({
+        productName, currentPrice: price, targetPrice: savedAlert.targetPrice, storeName, imageUrl, validTo,
+      });
 
       try {
-        await showBrowserNotification(`Hlídač ceny · ${notificationPrice.format(price)}`, options);
+        await showBrowserNotification(banner.title, { ...banner.options, tag: `setrik-price-alert-${productKey}` });
         if (!cancelled) {
           writeStoredAlert(productKey, { ...savedAlert, lastNotifiedPrice: price });
         }
@@ -120,7 +115,7 @@ export function PriceAlertControl({ productKey, comparisonKey, productName, curr
     }
     void notify();
     return () => { cancelled = true; };
-  }, [currentPrice, notificationAttempt, productKey, productName, reached, savedTarget]);
+  }, [currentPrice, imageUrl, notificationAttempt, productKey, productName, reached, savedTarget, storeName, validTo]);
 
   const reachedStatus =
     reached && currentPrice != null
@@ -195,9 +190,12 @@ export function PriceAlertControl({ productKey, comparisonKey, productName, curr
       return;
     }
     try {
-      await showBrowserNotification("Šetřík: test upozornění", {
-        body: "Až nabídka dosáhne tvého limitu, upozorníme tě tady.",
-        icon: "/setrik-pwa-logo.svg",
+      const banner = currentPrice != null ? priceAlertNotification({
+        productName, currentPrice, targetPrice: savedTarget ?? currentPrice, storeName, imageUrl, validTo,
+      }) : null;
+      await showBrowserNotification(banner?.title ?? "Šetřík: test upozornění", {
+        body: banner?.options.body ?? "Zkušební oznámení hlídače ceny.",
+        icon: banner?.options.icon ?? "/setrik-pwa-logo.svg",
         tag: "setrik-price-alert-test",
       });
       setStatus("Prohlížeč test přijal. Pokud se banner neukázal, zkontroluj oznámení pro Chrome ve Windows.");
