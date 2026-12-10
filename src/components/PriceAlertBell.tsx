@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { OfferCardImageWithFallback } from "@/components/OfferCardImageWithFallback";
+import { formatDateCs } from "@/lib/offerDisplay";
+import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 import { Bell } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { PriceAlertPushControls } from "@/components/PriceAlertPushControls";
@@ -12,6 +16,9 @@ type Alert = {
   offer_id: number;
   observed_price: number;
   target_price: number;
+  store_id: string | null;
+  image_url: string | null;
+  valid_to: string | null;
   read_at: string | null;
   price_watches: { product_name: string } | { product_name: string }[] | null;
 };
@@ -25,6 +32,8 @@ export function PriceAlertBell() {
 }
 
 function AccountPriceAlertBell() {
+  const pathname = usePathname();
+  const [dismissed, setDismissed] = useState<number[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [error, setError] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -33,7 +42,7 @@ function AccountPriceAlertBell() {
   const refresh = useCallback(async () => {
     const { data, error } = await createBrowserSupabaseClient()
       .from("price_watch_inbox")
-      .select("id,offer_id,observed_price,target_price,read_at,price_watches(product_name)")
+      .select("id,offer_id,observed_price,target_price,store_id,image_url,valid_to,read_at,price_watches(product_name)")
       .order("read_at", { ascending: false, nullsFirst: true })
       .order("created_at", { ascending: false })
       .limit(limit);
@@ -45,9 +54,10 @@ function AccountPriceAlertBell() {
   useEffect(() => {
     const task = window.setTimeout(() => { void refresh(); }, 0);
     return () => window.clearTimeout(task);
-  }, [refresh]);
+  }, [pathname, refresh]);
 
   const unread = alerts.filter((alert) => alert.read_at == null);
+  const homepageAlert = pathname === "/" ? unread.find((alert) => !dismissed.includes(alert.id)) : undefined;
 
   async function markRead() {
     setMarking(true);
@@ -64,6 +74,10 @@ function AccountPriceAlertBell() {
   }
 
   return (
+    <>
+      {homepageAlert ? (
+        <HomepagePriceAlert alert={homepageAlert} onDismiss={() => setDismissed((ids) => [...ids, homepageAlert.id])} />
+      ) : null}
     <details className="relative mx-4 my-2 self-end text-sm" onToggle={(event) => {
       if (event.currentTarget.open) void refresh();
     }}>
@@ -99,5 +113,31 @@ function AccountPriceAlertBell() {
         ) : null}
       </div>
     </details>
+    </>
+  );
+}
+
+function HomepagePriceAlert({ alert, onDismiss }: { alert: Alert; onDismiss: () => void }) {
+  const watch = Array.isArray(alert.price_watches) ? alert.price_watches[0] : alert.price_watches;
+  const store = alert.store_id ? formatStoreDisplayName(alert.store_id) : null;
+  return (
+    <aside className="fixed bottom-20 left-4 right-4 z-40 flex max-w-sm gap-3 rounded-2xl border border-emerald-200 bg-white p-4 text-emerald-950 shadow-xl sm:left-auto" aria-label="Upozornění hlídače ceny">
+      {alert.image_url ? (
+        <OfferCardImageWithFallback
+          primary={alert.image_url}
+          alt=""
+          className="h-16 w-16 shrink-0 rounded-lg object-contain"
+        />
+      ) : <Bell size={24} aria-hidden="true" />}
+      <div className="min-w-0 flex-1">
+        <div role="status">
+          <p className="text-sm font-semibold">Cílová cena dosažena</p>
+          <p className="font-bold">{watch?.product_name ?? "Sledovaná nabídka"} · {price.format(alert.observed_price)}</p>
+          <p className="text-sm">{[store, alert.valid_to ? `Platí do ${formatDateCs(alert.valid_to)}` : null].filter(Boolean).join(" · ")}</p>
+        </div>
+        <Link href={`/nabidka/${encodeURIComponent(String(alert.offer_id))}`} className="text-sm font-semibold underline" onClick={onDismiss}>Zobrazit nabídku</Link>
+      </div>
+      <button type="button" onClick={onDismiss} className="self-start text-xl leading-none" aria-label="Skrýt upozornění">×</button>
+    </aside>
   );
 }
