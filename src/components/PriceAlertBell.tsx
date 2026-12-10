@@ -100,7 +100,7 @@ function AccountPriceAlertBell({ userId }: { userId: string }) {
 
   return (
     <>
-      <style>{`@keyframes price-alert-swing { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-15deg); } 65% { transform: rotate(15deg); } }`}</style>
+
       {showHomepageAlerts ? (
         <HomepagePriceAlerts alerts={unread} marking={marking} onMarkRead={() => markRead(unread.map(({ id }) => id))} onOpenOffer={(id) => markRead([id])} onDismiss={dismissHomepageAlerts} />
       ) : null}
