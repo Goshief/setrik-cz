@@ -141,6 +141,7 @@ export function ProductDetailView({
 
       <PriceAlertControl
         productKey={productKey}
+            comparisonKey={vm.shopping.offer.comparable_group_key}
         productName={vm.identity.name}
         currentPrice={best?.mainPriceKc ?? null}
       />

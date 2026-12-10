@@ -206,3 +206,48 @@ end;
 $$;
 revoke execute on function public.process_price_watch_queue() from public, anon, authenticated;
 grant execute on function public.process_price_watch_queue() to service_role;
+
+-- Resolve the public offer on the server. Browser clients cannot write to the
+-- settings table directly or add an unlimited number of watched groups.
+revoke insert (product_key, product_name, target_price) on public.price_watches from authenticated;
+revoke update (product_name, target_price) on public.price_watches from authenticated;
+
+create function public.save_price_watch(watch_product_key text, watch_target numeric)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  owner_id uuid := auth.uid();
+  public_name text;
+begin
+  if owner_id is null then raise exception 'Sign in to save a price watch'; end if;
+  if watch_target is null or watch_target <= 0 or watch_target > 9999999999.99
+    or round(watch_target, 2) <> watch_target
+    or coalesce(char_length(btrim(watch_product_key)), 0) not between 1 and 240 then
+    raise exception 'Invalid watch target';
+  end if;
+
+  select left(o.extracted_name, 240) into public_name
+  from public.offers_visible o
+  where o.comparable_group_key = watch_product_key and o.is_active_today
+    and not coalesce(o.price_public_blocked, false)
+    and o.price_anomaly_severity is distinct from 'critical'
+  order by o.id limit 1;
+  if public_name is null then raise exception 'Active comparable offer required'; end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(owner_id::text, 162));
+  if not exists(select 1 from public.price_watches w
+                where w.user_id = owner_id and w.product_key = watch_product_key)
+     and (select count(*) from public.price_watches w where w.user_id = owner_id) >= 20 then
+    raise exception 'Maximum 20 price watches per account';
+  end if;
+
+  insert into public.price_watches(user_id, product_key, product_name, target_price)
+  values(owner_id, watch_product_key, public_name, watch_target)
+  on conflict (user_id, product_key) do update
+    set product_name = excluded.product_name, target_price = excluded.target_price;
+end;
+$$;
+
+revoke execute on function public.save_price_watch(text, numeric) from public, anon;
+grant execute on function public.save_price_watch(text, numeric) to authenticated;

@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useAuthOptional } from "@/components/AuthProvider";
+import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import styles from "./page.module.css";
 
 type Props = {
   productKey: string;
+  comparisonKey?: string | null;
   productName: string;
   currentPrice: number | null;
 };
@@ -54,11 +58,12 @@ async function showBrowserNotification(title: string, options: NotificationOptio
   }
 }
 
-export function PriceAlertControl({ productKey, productName, currentPrice }: Props) {
+export function PriceAlertControl({ productKey, comparisonKey, productName, currentPrice }: Props) {
   const [targetPrice, setTargetPrice] = useState<string>("");
   const [savedTarget, setSavedTarget] = useState<number | null>(null);
   const [status, setStatus] = useState<string>("");
   const [notificationAttempt, setNotificationAttempt] = useState(0);
+  const user = useAuthOptional()?.user;
 
   useEffect(() => {
     let cancelled = false;
@@ -224,6 +229,11 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
             : `Hlídáme pokles na ${formatKc(savedTarget)} nebo níže.`}
         </p>
       ) : null}
+      {comparisonKey ? (user ? (
+        <AccountPriceWatch key={user.id + comparisonKey} comparisonKey={comparisonKey} targetPrice={targetPrice} />
+      ) : (
+        <p><Link href="/prihlaseni">Přihlásit se</Link> pro upozornění pod zvonečkem.</p>
+      )) : null}
       <div className={styles.priceAlertFooter}>
         <button type="button" className={styles.priceAlertLink} onClick={enableBrowserNotification}>Povolit oznámení v prohlížeči</button>
         <button type="button" className={styles.priceAlertLink} onClick={testBrowserNotification}>Otestovat oznámení</button>
@@ -231,5 +241,76 @@ export function PriceAlertControl({ productKey, productName, currentPrice }: Pro
       </div>
       {status || reachedStatus ? <p className={styles.priceAlertStatus} role="status">{status || reachedStatus}</p> : null}
     </section>
+  );
+}
+
+function AccountPriceWatch({ comparisonKey, targetPrice }: { comparisonKey: string; targetPrice: string }) {
+  const [saved, setSaved] = useState<number | null>(null);
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      const { data, error } = await createBrowserSupabaseClient()
+        .from("price_watches").select("target_price").eq("product_key", comparisonKey).maybeSingle();
+      if (cancelled) return;
+      if (error) setStatus("Limit z účtu se nepodařilo načíst.");
+      else if (data) setSaved(Number(data.target_price));
+    }
+    void load();
+    return () => { cancelled = true; };
+  }, [comparisonKey]);
+
+  async function save() {
+    const value = Math.round(Number(targetPrice.replace(",", ".")) * 100) / 100;
+    if (!Number.isFinite(value) || value <= 0 || value > 9999999999.99) {
+      setStatus("Zadej platnou cílovou cenu.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await createBrowserSupabaseClient().rpc("save_price_watch", {
+        watch_product_key: comparisonKey,
+        watch_target: value,
+      });
+      if (error) {
+        setStatus(error.message.includes("Maximum 20") ? "Můžeš sledovat nejvýše 20 produktů." : "Limit se nepodařilo uložit k účtu.");
+        return;
+      }
+      setSaved(value);
+      setStatus("Limit je uložený k účtu. Upozornění najdeš pod zvonečkem.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    setBusy(true);
+    try {
+      const { error } = await createBrowserSupabaseClient()
+        .from("price_watches").delete().eq("product_key", comparisonKey);
+      if (error) {
+        setStatus("Hlídání u účtu se nepodařilo zrušit.");
+        return;
+      }
+      setSaved(null);
+      setStatus("Hlídání u účtu je zrušené.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className={styles.priceAlertFooter}>
+      <button type="button" className={styles.priceAlertLink} disabled={busy} onClick={save}>Uložit k účtu</button>
+      {saved != null ? (
+        <>
+          <span>Limit u účtu: {formatKc(saved)}</span>
+          <button type="button" className={styles.priceAlertLink} disabled={busy} onClick={remove}>Zrušit hlídání u účtu</button>
+        </>
+      ) : null}
+      {status ? <span role="status">{status}</span> : null}
+    </div>
   );
 }
