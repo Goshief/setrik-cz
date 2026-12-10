@@ -66,23 +66,26 @@ jobs:
           set -euo pipefail
           WORKER="https://setrik-cz.klarka-konecna01.workers.dev"
           fail() { echo "::error::$1"; exit 1; }
-          expect_gone() {
+          expect_locked() {
             local path="$1" code
-            code=$(curl --silent --show-error --max-time 30 --output /tmp/p0-api-body --write-out '%{http_code}' "$WORKER$path?__p0=$GITHUB_RUN_ID")
-            [[ "$code" == "410" ]] || { head -c 1000 /tmp/p0-api-body || true; fail "$path returned HTTP $code, expected 410"; }
-            jq -e '.offers == [] or (.error != null)' /tmp/p0-api-body >/dev/null || fail "$path did not fail closed"
+            code=$(curl --silent --show-error --max-time 30 --output /tmp/p0-lock --write-out '%{http_code}' "$WORKER$path?__p0=$GITHUB_RUN_ID")
+            [[ "$code" == "401" ]] || fail "$path returned HTTP $code, expected 401 for signed-out visitors"
+            if [[ "$path" == /api/* ]]; then
+              jq -e 'has("error") and (has("offers") | not)' /tmp/p0-lock >/dev/null || fail "$path leaked catalog data"
+            else
+              grep -q 'Šetřík je dočasně uzamčený' /tmp/p0-lock || fail "$path did not show the lock screen"
+            fi
           }
-          expect_gone "/api/shopping-list/offers"
-          expect_gone "/api/plan-nakupu/offers"
-          expect_gone "/api/offers/export"
-
-          code=$(curl --silent --show-error --max-time 30 --output /tmp/p0-deep-page --write-out '%{http_code}' "$WORKER/api/akce/offers?page=999")
-          [[ "$code" == "416" ]] || fail "/api/akce/offers?page=999 returned HTTP $code, expected 416"
-
-          code=$(curl --silent --show-error --max-time 30 --output /tmp/p0-home --write-out '%{http_code}' "$WORKER/api/home/offers?__p0=$GITHUB_RUN_ID")
-          [[ "$code" == "200" || "$code" == "503" ]] || fail "Home API unexpected HTTP $code"
-          # Match PUBLIC_HOME_API_MAX_OFFERS in src/lib/publicOfferApi.ts.
-          jq -e '(.offers | type == "array") and (.offers | length <= 25) and ([.offers[] | has("import_id") or has("review_reason") or has("price_anomaly_reason_json")] | any | not)' /tmp/p0-home >/dev/null || fail "Home API leaked bulk/internal rows"
+          expect_locked "/"
+          expect_locked "/letaky"
+          expect_locked "/api/letaky"
+          expect_locked "/api/akce/offers"
+          expect_locked "/api/home/offers"
+          expect_locked "/api/offers/export"
+          expect_locked "/api/shopping-list/offers"
+          expect_locked "/api/plan-nakupu/offers"
+          code=$(curl --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' "$WORKER/prihlaseni")
+          [[ "$code" == "200" ]] || fail "Sign-in returned HTTP $code"
 
           for path in "offers_visible?select=id&limit=1" "rpc/get_active_leaflet_offers?select=id&limit=1" "offer_price_snapshots?select=offers_raw_id&limit=1"; do
             code=$(curl --silent --show-error --max-time 30 --header "apikey: $NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY" --header "Authorization: Bearer $NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY" --output /tmp/p0-supabase --write-out '%{http_code}' "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/$path")

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, beforeEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { middleware } from "@/middleware";
 
@@ -49,5 +49,44 @@ describe("maintenance middleware", () => {
       ok: false,
       supabase: "stopped",
     });
+  });
+});
+
+const auth = vi.hoisted(() => ({ getUser: vi.fn() }));
+vi.mock("@supabase/ssr", () => ({ createServerClient: () => ({ auth }) }));
+
+describe("verified email gate", () => {
+  beforeEach(() => {
+    vi.stubEnv("SETRIK_REQUIRE_VERIFIED_EMAIL", "true");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://test.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "test-key");
+    auth.getUser.mockReset();
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(["/", "/letaky", "/nabidky/banan", "/leaflet-covers/example.jpg"])("covers %s without Supabase calls for guests", async (path) => {
+    const response = await middleware(new NextRequest("https://setrik.cz" + path));
+    expect(response.status).toBe(401);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(await response.text()).toContain("Šetřík je dočasně uzamčený");
+    expect(auth.getUser).not.toHaveBeenCalled();
+  });
+
+  it.each(["/api", "/api/home/offers", "/api/letaky/example/file"])("rejects unauthenticated data access at %s", async (path) => {
+    const response = await middleware(new NextRequest("https://setrik.cz" + path));
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: "Vyžaduje se účet s ověřeným e-mailem." });
+  });
+
+  it.each(["/prihlaseni", "/auth/callback", "/api/auth/login"])("leaves %s reachable", async (path) => {
+    const response = await middleware(new NextRequest("https://setrik.cz" + path));
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it.each([[null, 401], ["2026-12-10T00:00:00Z", 200]])("checks email confirmation (%s)", async (confirmation, status) => {
+    auth.getUser.mockResolvedValue({ data: { user: { email: "test@example.com", email_confirmed_at: confirmation } }, error: null });
+    const response = await middleware(new NextRequest("https://setrik.cz/", { headers: { cookie: "sb-test-auth-token=test" } }));
+    expect(response.status).toBe(status);
+    expect(response.headers.get("cache-control")).toContain("no-store");
   });
 });

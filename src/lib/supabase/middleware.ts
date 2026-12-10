@@ -5,7 +5,7 @@ import { isStoppedSupabaseUrl } from "@/lib/productionTrafficStop";
 /**
  * Obnoví auth session z cookies (Supabase + Next.js).
  */
-export async function updateSession(request: NextRequest) {
+export async function checkSession(request: NextRequest, requireVerified = false) {
   let supabaseResponse = NextResponse.next({
     request,
   });
@@ -16,7 +16,11 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY;
 
   if (!url || !key || isStoppedSupabaseUrl(url)) {
-    return supabaseResponse;
+    return { response: supabaseResponse, verified: false };
+  }
+
+  if (requireVerified && !request.cookies.getAll().some(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name))) {
+    return { response: supabaseResponse, verified: false };
   }
 
   const supabase = createServerClient(url, key, {
@@ -40,16 +44,18 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Auth refresh nesmí blokovat render veřejných stránek (např. "/").
-  // Když Supabase chvíli neodpovídá, pokračujeme fail-open.
-  await Promise.race([
-    supabase.auth.getUser(),
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("middleware auth timeout")), 1500),
-    ),
-  ]).catch(() => {
-    // ignore: keep request flowing even when auth refresh is slow/unavailable
-  });
-
-  return supabaseResponse;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const { data, error } = await Promise.race([
+      supabase.auth.getUser(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("middleware auth timeout")), 1500);
+      }),
+    ]);
+    return { response: supabaseResponse, verified: !error && Boolean(data.user?.email && data.user.email_confirmed_at) };
+  } catch {
+    return { response: supabaseResponse, verified: false };
+  } finally {
+    clearTimeout(timer);
+  }
 }

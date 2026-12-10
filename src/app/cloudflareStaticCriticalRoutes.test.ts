@@ -12,14 +12,15 @@ describe("Cloudflare critical-route CPU guard", () => {
     expect(read("src/app/akce/page.tsx")).toContain('export const dynamic = "force-static"');
   });
 
-  it("publishes prerendered HTML through asset-first routing", () => {
+  it("runs the access gate before serving prerendered HTML", () => {
     const packageJson = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
     const wrangler = read("wrangler.jsonc");
     const publisher = read("scripts/publish-cloudflare-static-routes.mjs");
     const assetHeaders = read("public/_headers");
 
     expect(packageJson.scripts["cf:build"]).toContain("publish-cloudflare-static-routes.mjs");
-    expect(wrangler).toContain('"run_worker_first": false');
+    const config = JSON.parse(wrangler);
+    expect(config.assets.run_worker_first).toEqual(expect.arrayContaining(["/*", "!/_next/static/*"]));
     expect(wrangler).toContain('"html_handling": "auto-trailing-slash"');
     for (const route of ["index", "prihlaseni", "slevy", "poloha", "akce", "zrnka", "podminky"]) {
       expect(publisher).toContain(`["${route}.html", "${route}.html"]`);
