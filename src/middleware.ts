@@ -4,7 +4,36 @@ import {
   isProductionTrafficStopped,
   MAINTENANCE_HTML,
 } from "@/lib/productionTrafficStop";
-import { updateSession } from "@/lib/supabase/middleware";
+import { checkSession } from "@/lib/supabase/middleware";
+
+const PUBLIC_ACCESS_PATHS = new Set([
+  "/prihlaseni", "/auth/callback", "/api/auth/login",
+  "/favicon.ico", "/setrik-logo.svg", "/setrik-pwa-logo.svg",
+  "/manifest.webmanifest", "/sw.js",
+]);
+
+function lockedResponse(request: NextRequest) {
+  const headers = { "cache-control": "private, no-store", "x-robots-tag": "noindex" };
+  const { pathname, search } = request.nextUrl;
+  if (pathname === "/api" || pathname.startsWith("/api/") || request.headers.has("rsc") || !["GET", "HEAD"].includes(request.method)) {
+    return NextResponse.json({ error: "Vyžaduje se účet s ověřeným e-mailem." }, { status: 401, headers });
+  }
+
+  const next = encodeURIComponent(pathname + search);
+  const login = "/prihlaseni?next=" + next;
+  const registration = "/prihlaseni?registrace=1&amp;next=" + next;
+  return new NextResponse(`<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Přístup do Šetříku</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#edf7f1;color:#173a2b;font:16px system-ui,sans-serif}
+main{box-sizing:border-box;width:min(92%,33rem);padding:2rem;background:#fff;border:1px solid #c9e4d4;border-radius:20px;box-shadow:0 14px 40px #133f2514}
+img{width:48px;height:48px}h1{font-size:clamp(1.6rem,5vw,2.2rem);line-height:1.2}p{line-height:1.5}
+nav{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.5rem}a{border:1px solid #11743f;border-radius:10px;padding:.65rem 1rem;color:#0d5e34;font-weight:700;text-decoration:none}a:first-child{background:#11743f;color:white}a:focus-visible{outline:3px solid #16854a;outline-offset:3px}
+</style></head><body><main><img src="/setrik-logo.svg" alt="Šetřík"><h1>Šetřík je dočasně uzamčený</h1><p>Pro vstup se přihlas účtem s ověřeným e-mailem.</p><nav><a href="${login}">Přihlásit se</a><a href="${registration}">Vytvořit účet</a></nav></main></body></html>`, {
+    status: 401,
+    headers: { ...headers, "content-type": "text/html; charset=utf-8" },
+  });
+}
 
 const CANONICAL_HOST = "setrik.cz";
 
@@ -61,19 +90,30 @@ export async function middleware(request: NextRequest) {
   if (isProductionTrafficStopped()) {
     return maintenanceResponse(request);
   }
-  // Never block homepage render on auth middleware.
-  // Public leaflet asset handlers validate IDs and validity independently and
-  // never depend on a user session. Avoid an auth API call for each card image/PDF.
-  const publicLeafletAsset = (request.method === "GET" || request.method === "HEAD") &&
-    /^\/api\/letaky\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(?:cover|file)$/.test(request.nextUrl.pathname);
-  if (request.nextUrl.pathname === "/" || publicLeafletAsset) {
-    return NextResponse.next();
+  const pathname = request.nextUrl.pathname.replace(/\/$/, "") || "/";
+  if (process.env.SETRIK_REQUIRE_VERIFIED_EMAIL === "true") {
+    // The scheduled import authenticates independently with its existing secret.
+    if (PUBLIC_ACCESS_PATHS.has(pathname) || (pathname === "/api/import" && request.method === "POST")) {
+      return NextResponse.next();
+    }
+    const { response, verified } = await checkSession(request, true);
+    if (verified) {
+      response.headers.set("cache-control", "private, no-store");
+      return response;
+    }
+    const locked = lockedResponse(request);
+    for (const cookie of response.cookies.getAll()) locked.cookies.set(cookie);
+    return locked;
   }
-  return await updateSession(request);
+
+  const publicLeafletAsset = (request.method === "GET" || request.method === "HEAD") &&
+    /^\/api\/letaky\/[0-9a-f-]{36}\/(?:cover|file)$/.test(pathname);
+  if (pathname === "/" || publicLeafletAsset) return NextResponse.next();
+  return (await checkSession(request)).response;
 }
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static/).*)",
   ],
 };

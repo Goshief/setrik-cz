@@ -45,11 +45,13 @@ export function PrihlaseniClient({ supabaseConfigured }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
+  const registering = searchParams.get("registrace") === "1";
+  const recovering = searchParams.get("obnova") === "1";
   const urlError = searchParams.get("error");
   const urlMessage = searchParams.get("message");
   const requestedNext = searchParams.get("next");
   const nextPath =
-    requestedNext?.startsWith("/") && !requestedNext.startsWith("//")
+    requestedNext?.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")
       ? requestedNext
       : "/hledani";
   const auth = useAuthOptional();
@@ -57,9 +59,9 @@ export function PrihlaseniClient({ supabaseConfigured }: Props) {
   const authUser = auth?.user ?? null;
 
   useEffect(() => {
-    if (authLoading || !authUser || urlError) return;
+    if (authLoading || !authUser?.email_confirmed_at || urlError || recovering) return;
     router.replace(nextPath);
-  }, [authLoading, authUser, nextPath, router, urlError]);
+  }, [authLoading, authUser, nextPath, recovering, router, urlError]);
 
   if (!supabaseConfigured) {
     return (
@@ -168,7 +170,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
         },
       });
       if (error) {
@@ -176,13 +178,60 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
         return;
       }
       setMessage(
-        "Účet vytvořen. Pokud máš zapnuté potvrzení e-mailem, zkontroluj schránku.",
+        "Účet vytvořen. Zkontroluj e-mail a potvrď ho odkazem.",
       );
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Chyba");
     } finally {
       setPending(false);
     }
+  }
+
+  async function handlePasswordReset() {
+    if (!email.trim()) {
+      setMessage("Vyplň e-mail.");
+      return;
+    }
+    setPending(true);
+    try {
+      const supabase = createBrowserSupabaseClient();
+      const callback = new URL("/auth/callback", window.location.origin);
+      callback.searchParams.set("next", "/prihlaseni?obnova=1");
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: callback.href });
+      setMessage(error ? error.message : "Pokud účet existuje, e-mailem dorazí odkaz pro obnovu hesla.");
+    } catch {
+      setMessage("Odkaz se nepodařilo odeslat.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (recovering) {
+    return (
+      <div className={styles.page}>
+        <h1 className={styles.title}>Nové heslo</h1>
+        <form className={styles.form} onSubmit={async (event) => {
+          event.preventDefault();
+          setPending(true);
+          try {
+            const { error } = await createBrowserSupabaseClient().auth.updateUser({ password });
+            if (error) setMessage(error.message);
+            else { router.replace("/"); router.refresh(); }
+          } catch {
+            setMessage("Heslo se nepodařilo uložit.");
+          } finally {
+            setPending(false);
+          }
+        }}>
+          <label className={styles.label}>Nové heslo
+            <input className={styles.input} type="password" autoComplete="new-password" minLength={6} required
+              value={password} onChange={(event) => setPassword(event.target.value)} />
+          </label>
+          {message && <p role="status">{message}</p>}
+          <button className={styles.primary} type="submit" disabled={pending || !authUser}>Uložit nové heslo</button>
+        </form>
+      </div>
+    );
   }
 
   const authErrorHint =
@@ -198,7 +247,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>Přihlášení</h1>
+      <h1 className={styles.title}>{registering ? "Vytvořit účet" : "Přihlášení"}</h1>
       <p className={styles.lead}>
         Stejný účet slouží ke synchronizaci nákupního seznamu a sledovaných produktů
         mezi zařízeními.
@@ -210,7 +259,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
         </p>
       ) : null}
 
-      <form className={styles.form} onSubmit={handleSignIn}>
+      <form className={styles.form} onSubmit={registering ? (event) => { event.preventDefault(); void handleSignUp(); } : handleSignIn}>
         <label className={styles.label}>
           E-mail
           <input
@@ -226,7 +275,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
           Heslo
           <input
             type="password"
-            autoComplete="current-password"
+            autoComplete={registering ? "new-password" : "current-password"}
             required
             minLength={6}
             className={styles.input}
@@ -237,24 +286,19 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
         {message ? <p className={styles.msg}>{message}</p> : null}
         <div className={styles.actions}>
           <button type="submit" className={styles.primary} disabled={pending}>
-            Přihlásit
+            {registering ? "Vytvořit účet" : "Přihlásit se"}
           </button>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={pending}
-            onClick={handleSignUp}
-          >
-            Registrovat
-          </button>
+          <Link className={styles.secondary} href={`/prihlaseni?${registering ? "" : "registrace=1&"}next=${encodeURIComponent(nextPath)}`}>
+            {registering ? "Mám účet" : "Vytvořit účet"}
+          </Link>
         </div>
       </form>
 
-      <p className={styles.footer}>
-        <Link href="/hledani">Přehled</Link>
-        <span aria-hidden="true"> · </span>
-        <Link href="/">Úvodní stránka</Link>
-      </p>
+      {!registering && (
+        <p className={styles.footer}>
+          <button type="button" disabled={pending} onClick={() => void handlePasswordReset()}>Zapomněli jste heslo?</button>
+        </p>
+      )}
     </div>
   );
 }
