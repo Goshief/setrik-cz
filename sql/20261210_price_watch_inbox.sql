@@ -114,3 +114,95 @@ $$;
 
 revoke execute on function public.evaluate_price_watches(text[]) from public, anon, authenticated;
 grant execute on function public.evaluate_price_watches(text[]) to service_role;
+
+-- At most one pending item per watched product. The revision keeps newer writes
+-- queued if a worker processed an older snapshot.
+create table public.price_watch_queue (
+  product_key text primary key,
+  queued_at timestamptz not null default now(),
+  revision uuid not null default gen_random_uuid()
+);
+alter table public.price_watch_queue enable row level security;
+revoke all on public.price_watch_queue from public, anon, authenticated;
+
+create function public.queue_price_watch_offer_changes()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    insert into public.price_watch_queue(product_key)
+    select distinct changes.comparable_group_key from (select comparable_group_key from new_offers) changes
+    where exists (
+      select 1 from public.price_watches w where w.product_key = changes.comparable_group_key
+    )
+    on conflict (product_key) do update
+      set revision = excluded.revision;
+  elsif tg_op = 'DELETE' then
+    insert into public.price_watch_queue(product_key)
+    select distinct changes.comparable_group_key from (select comparable_group_key from old_offers) changes
+    where exists (
+      select 1 from public.price_watches w where w.product_key = changes.comparable_group_key
+    )
+    on conflict (product_key) do update
+      set revision = excluded.revision;
+  else -- UPDATE
+    insert into public.price_watch_queue(product_key)
+    select distinct changes.comparable_group_key from (select comparable_group_key from new_offers union select comparable_group_key from old_offers) changes
+    where exists (
+      select 1 from public.price_watches w where w.product_key = changes.comparable_group_key
+    )
+    on conflict (product_key) do update
+      set revision = excluded.revision;
+  end if;
+  return null;
+end;
+$$;
+revoke execute on function public.queue_price_watch_offer_changes() from public, anon, authenticated;
+
+create trigger queue_price_watch_offers_insert after insert on public.offers_raw
+  referencing new table as new_offers for each statement execute function public.queue_price_watch_offer_changes();
+create trigger queue_price_watch_offers_update after update on public.offers_raw
+  referencing old table as old_offers new table as new_offers for each statement execute function public.queue_price_watch_offer_changes();
+create trigger queue_price_watch_offers_delete after delete on public.offers_raw
+  referencing old table as old_offers for each statement execute function public.queue_price_watch_offer_changes();
+
+create function public.queue_price_watch_target()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  insert into public.price_watch_queue(product_key) values (new.product_key)
+  on conflict (product_key) do update set revision = excluded.revision;
+  return null;
+end;
+$$;
+revoke execute on function public.queue_price_watch_target() from public, anon, authenticated;
+
+create trigger queue_price_watch_target after insert or update of target_price on public.price_watches
+  for each row execute function public.queue_price_watch_target();
+
+create function public.process_price_watch_queue()
+returns integer
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  keys text[];
+  revisions jsonb;
+  events_created integer;
+begin
+  select array_agg(batch.product_key), jsonb_object_agg(batch.product_key, batch.revision)
+  into keys, revisions
+  from (
+    select product_key, revision from public.price_watch_queue
+    order by queued_at, product_key limit 50
+  ) batch;
+  if keys is null then return 0; end if;
+  events_created := public.evaluate_price_watches(keys);
+  delete from public.price_watch_queue q
+    where q.product_key = any(keys) and q.revision::text = revisions->>q.product_key;
+  return events_created;
+end;
+$$;
+revoke execute on function public.process_price_watch_queue() from public, anon, authenticated;
+grant execute on function public.process_price_watch_queue() to service_role;
