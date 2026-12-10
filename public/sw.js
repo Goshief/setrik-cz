@@ -59,3 +59,23 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+self.addEventListener("push", (event) => {
+  event.waitUntil(self.registration.showNotification("Šetřík: dosažená cílová cena", {
+    body: "Novou cenu najdeš pod zvonečkem v Šetříku.",
+    icon: "/pwa-icon.svg",
+    tag: "setrik-account-price-alert",
+    data: { path: "/" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  if (event.notification.tag !== "setrik-account-price-alert") return;
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const siteWindow = windows.find((client) => new URL(client.url).origin === self.location.origin);
+    if (siteWindow) await siteWindow.focus();
+    else await self.clients.openWindow("/");
+  })());
+});
