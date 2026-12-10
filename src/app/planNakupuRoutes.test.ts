@@ -38,7 +38,7 @@ describe("Plán nákupu routes", () => {
     );
     expect(loading).toContain("Košík podle počtu obchodů");
     expect(loading).toContain("Jak chceš nakoupit?");
-    expect(ci).toContain('expect_gone "/api/plan-nakupu/offers"');
+    expect(ci).toContain('expect_locked "/api/plan-nakupu/offers"');
     expect(ci).toContain("P0 containment smoke passed");
   });
 

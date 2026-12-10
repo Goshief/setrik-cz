@@ -36,7 +36,7 @@ describe("shopping list routes", () => {
     expect(client).toContain("bezpečná pravidla alternativ");
     expect(client).toContain("useShoppingListOffers");
     expect(hook).toContain("SHOPPING_LIST_OFFERS_API_PATH");
-    expect(ci).toContain('expect_gone "/api/shopping-list/offers"');
+    expect(ci).toContain('expect_locked "/api/shopping-list/offers"');
     expect(ci).toContain("P0 containment smoke passed");
   });
 
