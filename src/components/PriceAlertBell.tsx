@@ -26,6 +26,10 @@ type Alert = {
 const limit = 20;
 const price = new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK" });
 
+export function shouldShowHomepagePriceAlerts(pathname: string, newestUnreadId: number, dismissedId: number | null) {
+  return pathname === "/" && newestUnreadId > (dismissedId ?? 0);
+}
+
 export function PriceAlertBell() {
   const user = useAuthOptional()?.user;
   return user ? <AccountPriceAlertBell key={user.id} userId={user.id} /> : null;
@@ -35,7 +39,7 @@ function AccountPriceAlertBell({ userId }: { userId: string }) {
   const dismissalKey = `setrik:price-alert-dismissed:${userId}`;
   const pathname = usePathname();
   const [dismissed, setDismissed] = useState<number | null>(() => {
-    try { return Number(window.sessionStorage.getItem(dismissalKey)) || null; }
+    try { return Number(window.localStorage.getItem(dismissalKey)) || null; }
     catch { return null; }
   });
   const [alerts, setAlerts] = useState<Alert[]>([]);
@@ -60,26 +64,35 @@ function AccountPriceAlertBell({ userId }: { userId: string }) {
     return () => window.clearTimeout(task);
   }, [pathname, refresh]);
 
+  useEffect(() => {
+    const onFocus = () => { void refresh(); };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refresh]);
+
   const unread = alerts.filter((alert) => alert.read_at == null);
-  const newestUnread = unread[0];
-  const showHomepageAlerts = pathname === "/" && newestUnread != null && newestUnread.id !== dismissed;
+  const newestUnreadId = Math.max(0, ...unread.map(({ id }) => id));
+  const showHomepageAlerts = shouldShowHomepagePriceAlerts(pathname, newestUnreadId, dismissed);
 
   function dismissHomepageAlerts() {
-    if (!newestUnread) return;
-    setDismissed(newestUnread.id);
-    try { window.sessionStorage.setItem(dismissalKey, String(newestUnread.id)); }
+    if (!newestUnreadId) return;
+    const latestDismissal = Math.max(newestUnreadId, dismissed ?? 0);
+    setDismissed(latestDismissal);
+    try { window.localStorage.setItem(dismissalKey, String(latestDismissal)); }
     catch { /* Dismissal still works until reload. */ }
   }
 
-  async function markRead() {
+  async function markRead(ids: number[]) {
     setMarking(true);
     try {
       const { error } = await createBrowserSupabaseClient()
         .from("price_watch_inbox")
         .update({ read_at: new Date().toISOString() })
-        .in("id", unread.map((alert) => alert.id));
+        .in("id", ids);
       setError(Boolean(error));
-      if (!error) await refresh();
+      if (!error) {
+        setAlerts((current) => current.map((alert) => ids.includes(alert.id) ? { ...alert, read_at: new Date().toISOString() } : alert));
+      }
     } finally {
       setMarking(false);
     }
@@ -87,16 +100,17 @@ function AccountPriceAlertBell({ userId }: { userId: string }) {
 
   return (
     <>
+      <style>{`@keyframes price-alert-swing { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-15deg); } 65% { transform: rotate(15deg); } }`}</style>
       {showHomepageAlerts ? (
-        <HomepagePriceAlerts alerts={unread} marking={marking} onMarkRead={markRead} onDismiss={dismissHomepageAlerts} />
+        <HomepagePriceAlerts alerts={unread} marking={marking} onMarkRead={() => markRead(unread.map(({ id }) => id))} onOpenOffer={(id) => markRead([id])} onDismiss={dismissHomepageAlerts} />
       ) : null}
     <details className="relative mx-4 my-2 self-end text-sm" onToggle={(event) => {
       if (event.currentTarget.open) void refresh();
     }}>
-      <summary className="flex cursor-pointer items-center gap-2 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-emerald-900">
-        <Bell size={18} aria-hidden="true" />
+      <summary className="flex cursor-pointer items-center gap-2 rounded-full bg-emerald-800 px-3 py-2 font-semibold text-white hover:bg-emerald-900 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+        <Bell key={Math.max(0, ...alerts.map(({ id }) => id))} size={19} aria-hidden="true" className={newestUnreadId > (dismissed ?? 0) ? "motion-safe:animate-[price-alert-swing_600ms_ease-in-out]" : undefined} />
         Upozornění na cenu
-        {unread.length > 0 && <strong aria-label="Nepřečtená upozornění">{unread.length}</strong>}
+        {unread.length > 0 && <strong className="rounded-full bg-white px-2 text-emerald-900" aria-label={`Nepřečtená upozornění: ${unread.length}`}>{unread.length}</strong>}
       </summary>
       <div className="absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-emerald-200 bg-white p-4 shadow-lg">
         {error ? <p role="status">Upozornění se nepodařilo načíst nebo uložit.</p> : null}
@@ -119,7 +133,7 @@ function AccountPriceAlertBell({ userId }: { userId: string }) {
           </ul>
         ) : null}
         {unread.length > 0 ? (
-          <button type="button" disabled={marking} onClick={markRead} className="mt-3 font-semibold text-emerald-900 underline">
+          <button type="button" disabled={marking} onClick={() => void markRead(unread.map(({ id }) => id))} className="mt-3 font-semibold text-emerald-900 underline">
             Označit zobrazená jako přečtená
           </button>
         ) : null}
@@ -129,10 +143,11 @@ function AccountPriceAlertBell({ userId }: { userId: string }) {
   );
 }
 
-export function HomepagePriceAlerts({ alerts, marking, onMarkRead, onDismiss }: {
+export function HomepagePriceAlerts({ alerts, marking, onMarkRead, onOpenOffer, onDismiss }: {
   alerts: Alert[];
   marking: boolean;
   onMarkRead: () => void;
+  onOpenOffer: (id: number) => void;
   onDismiss: () => void;
 }) {
   return (
@@ -155,7 +170,7 @@ export function HomepagePriceAlerts({ alerts, marking, onMarkRead, onDismiss }: 
               <div className="min-w-0">
                 <p className="font-bold">{watch?.product_name ?? "Sledovaná nabídka"} · {price.format(alert.observed_price)}</p>
                 <p className="text-sm">{[store, alert.valid_to ? `Platí do ${formatDateCs(alert.valid_to)}` : null].filter(Boolean).join(" · ")}</p>
-                <Link href={`/nabidka/${encodeURIComponent(String(alert.offer_id))}`} className="text-sm font-semibold underline" onClick={onDismiss}>Zobrazit nabídku</Link>
+                <Link href={`/nabidka/${encodeURIComponent(String(alert.offer_id))}`} className="text-sm font-semibold underline" onClick={() => onOpenOffer(alert.id)}>Zobrazit nabídku</Link>
               </div>
             </li>
           );
