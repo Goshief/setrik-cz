@@ -1,30 +1,88 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { PDFDocumentProxy } from "pdfjs-dist";
 import { LeafletCover } from "@/components/LeafletCover";
+import { loadLeafletPdfLibrary } from "@/lib/browserLeafletPdf";
 
 type Props = { id: string; coverHref: string | null; retailerName: string; viewerHref: string };
 
 export function LeafletReader({ id, coverHref, retailerName, viewerHref }: Props) {
+  const canvas = useRef<HTMLCanvasElement>(null);
   const [opened, setOpened] = useState(false);
+  const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [readyPage, setReadyPage] = useState(0);
+  const [failed, setFailed] = useState(false);
   const embedded = viewerHref.startsWith("/api/letaky/");
+
+  useEffect(() => {
+    if (!opened || !embedded) return;
+    let active = true;
+    let close: (() => void) | undefined;
+
+    void loadLeafletPdfLibrary().then(async (library) => {
+      if (!active) return;
+      const task = library.getDocument({
+        url: viewerHref + "?reader=1",
+        disableAutoFetch: true,
+        disableStream: true,
+        rangeChunkSize: 256 * 1024,
+      });
+      close = () => { void task.destroy().catch(() => undefined); };
+      const document = await task.promise;
+      if (active) setPdf(document);
+    }).catch(() => { if (active) setFailed(true); });
+
+    return () => {
+      active = false;
+      close?.();
+    };
+  }, [opened, embedded, viewerHref]);
+
+  useEffect(() => {
+    if (!pdf) return;
+    const target = canvas.current;
+    if (!target) return;
+    let active = true;
+    let cancel: (() => void) | undefined;
+    void pdf.getPage(pageNumber).then(async (page) => {
+      if (!active) return;
+      const initial = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: 1500 / Math.max(initial.width, initial.height) });
+      target.width = Math.ceil(viewport.width);
+      target.height = Math.ceil(viewport.height);
+      const render = page.render({ canvas: target, viewport });
+      cancel = () => render.cancel();
+      await render.promise;
+      if (active) setReadyPage(pageNumber);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => {
+      active = false;
+      cancel?.();
+    };
+  }, [pdf, pageNumber]);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-emerald-100 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
-        {embedded ? (
-          <button type="button" aria-expanded={opened} aria-controls="leaflet-document" className="rounded-lg bg-emerald-800 px-4 py-2 text-white" onClick={() => setOpened(!opened)}>
-            {opened ? "Zpět na první stranu" : "Listovat celým letákem"}
+        {pdf && !failed ? (
+          <nav aria-label="Stránky letáku" className="flex items-center gap-3">
+            <button type="button" className="rounded border border-emerald-800 px-3 py-2 disabled:opacity-50" disabled={pageNumber <= 1 || readyPage !== pageNumber} onClick={() => setPageNumber(pageNumber - 1)}>Předchozí</button>
+            <span aria-live="polite">{pageNumber} / {pdf.numPages}</span>
+            <button type="button" className="rounded border border-emerald-800 px-3 py-2 disabled:opacity-50" disabled={pageNumber >= pdf.numPages || readyPage !== pageNumber} onClick={() => setPageNumber(pageNumber + 1)}>Další</button>
+          </nav>
+        ) : embedded && !failed ? (
+          <button type="button" className="rounded-lg bg-emerald-800 px-4 py-2 text-white disabled:opacity-70" disabled={opened} onClick={() => setOpened(true)}>
+            {opened ? "Načítám leták…" : "Listovat celým letákem"}
           </button>
         ) : <span>První strana</span>}
         <a href={viewerHref} target="_blank" rel="noreferrer" className="underline">Otevřít leták samostatně</a>
       </div>
-      <div id="leaflet-document" className="bg-slate-50">
-        {opened && embedded ? (
-          <iframe title={`Leták ${retailerName}`} src={`${viewerHref}#page=1&view=FitH`} className="block min-h-[78vh] w-full border-0" />
-        ) : (
-          <LeafletCover id={id} coverHref={coverHref} retailerName={retailerName} priority imageStyle={{ width: "100%", height: "min(74vh, 780px)", objectFit: "contain" }} />
-        )}
+      <div className="bg-slate-50">
+        {(!readyPage || failed) && <LeafletCover id={id} coverHref={coverHref} retailerName={retailerName} priority imageStyle={{ width: "100%", height: "min(74vh, 780px)", objectFit: "contain" }} />}
+        {failed && <p role="alert" className="p-3 text-center">Čtečku se nepodařilo načíst. Celý leták můžeš otevřít samostatně.</p>}
+        <canvas ref={canvas} hidden={!readyPage || failed} aria-label={`Leták ${retailerName}, strana ${readyPage}`} className="mx-auto h-auto max-w-full" />
       </div>
     </div>
   );

@@ -22,7 +22,8 @@
     "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "import:sample": "tsx scripts/import-sample.ts",
     "backfill:offers-raw": "tsx scripts/backfill-offers-raw.ts",
-    "verify:classify": "tsx scripts/verify-classify-import.ts"
+    "verify:classify": "tsx scripts/verify-classify-import.ts",
+    "postinstall": "node scripts/publish-pdfjs-assets.mjs"
   },
   "dependencies": {
     "@radix-ui/react-avatar": "^1.1.11",
@@ -33,7 +34,8 @@
     "next": "^16.3.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "tailwind-merge": "^2.6.0"
+    "tailwind-merge": "^2.6.0",
+    "pdfjs-dist": "5.4.624"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260816.1",
