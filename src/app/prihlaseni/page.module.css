@@ -247,3 +247,34 @@
 .passwordField .input { padding-right: 5.4rem; }
 .passwordToggle { position: absolute; right: .25rem; top: 0; min-height: 2.75rem; padding: 0 .5rem; color: #126944; }
 .cardBody :is(button, a, input):focus-visible { outline: 2px solid #126944; outline-offset: 2px; }
+
+.emailField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.75rem;
+  gap: .5rem;
+}
+
+.atButton,
+.emailDomains button {
+  border: 1px solid #bbd2c5;
+  background: #eff8f2;
+  border-radius: .5rem;
+  color: #125b3c;
+}
+
+.atButton { font-size: 1.15rem; }
+
+.emailDomains {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+}
+
+.emailDomains button {
+  min-height: 2rem;
+  padding: .2rem .5rem;
+  font-size: .75rem;
+}
+
+.atButton:hover,
+.emailDomains button:hover { background: #dbeee1; }
