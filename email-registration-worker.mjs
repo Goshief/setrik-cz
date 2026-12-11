@@ -1,0 +1,69 @@
+import { EmailMessage } from "cloudflare:email";
+import { Buffer } from "node:buffer";
+import app from "./.open-next/worker.js";
+
+const sender = "registrace@oznameni.setrik.cz";
+const recipient = "klarka.konecna01@gmail.com";
+const formatDate = new Intl.DateTimeFormat("cs-CZ", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Europe/Prague",
+});
+
+function buildEmail(job) {
+  const subject = Buffer.from("Šetřík · Nová registrace").toString("base64");
+  const body = Buffer.from(
+    "Nový účet na Šetříku\n\nE-mail: " + job.email + "\nČas registrace: " +
+    formatDate.format(new Date(job.registered_at)) + "\n",
+  ).toString("base64").match(/.{1,76}/g).join("\r\n");
+  const raw = [
+    "From: " + sender,
+    "To: " + recipient,
+    "Subject: =?UTF-8?B?" + subject + "?=",
+    "Date: " + new Date().toUTCString(),
+    "Message-ID: <registration-" + job.user_id + "@oznameni.setrik.cz>",
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    body,
+    "",
+  ].join("\r\n");
+  return new EmailMessage(sender, recipient, raw);
+}
+
+async function sendRegistrationEmails(env) {
+  const endpoint = new URL("/rest/v1/", env.NEXT_PUBLIC_SUPABASE_URL);
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key) throw new Error("Missing service role binding");
+  const headers = { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" };
+  const claim = await fetch(new URL("rpc/claim_registration_emails", endpoint), {
+    method: "POST", headers, body: "{}",
+  });
+  if (!claim.ok) throw new Error("Registration queue unavailable (HTTP " + claim.status + ")");
+  const jobs = await claim.json();
+  for (const job of jobs) {
+    try {
+      await env.REGISTRATION_EMAIL.send(buildEmail(job));
+      const delivered = new URL("registration_email_outbox", endpoint);
+      delivered.searchParams.set("user_id", "eq." + job.user_id);
+      const recorded = await fetch(delivered, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ sent_at: new Date().toISOString(), email: null }),
+      });
+      if (!recorded.ok) throw new Error("Unable to record sent mail");
+    } catch (error) {
+      // The database lease makes the job eligible for retry.
+      console.error("[registration-email]", error instanceof Error ? error.name : "send failed");
+    }
+  }
+}
+
+export default {
+  fetch: app.fetch.bind(app),
+  async scheduled(_event, env) {
+    await sendRegistrationEmails(env);
+  },
+};
+export * from "./.open-next/worker.js";
