@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { leafletCoverApiPath } from "@/lib/activeLeaflet";
 import { preparedLeafletCover } from "@/lib/leafletCoverAssets";
 
 type Props = {
@@ -14,7 +15,7 @@ type Props = {
 
 export function LeafletCover({ id, coverHref, retailerName, imageClassName, imageStyle, priority = false }: Props) {
   const [failedSources, setFailedSources] = useState<string[]>([]);
-  const source = [preparedLeafletCover(id), coverHref].find((candidate): candidate is string => Boolean(candidate && !failedSources.includes(candidate)));
+  const source = [preparedLeafletCover(id) ? leafletCoverApiPath(id) : null, coverHref].find((candidate): candidate is string => Boolean(candidate && !failedSources.includes(candidate)));
   if (source) {
     return <img src={source} alt={`${retailerName} – první strana letáku`} className={imageClassName} style={imageStyle} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} decoding="async" onError={() => setFailedSources(previous => [...previous, source])} />;
   }
