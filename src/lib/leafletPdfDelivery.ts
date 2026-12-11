@@ -16,7 +16,7 @@ export async function officialPdfResponse(source: URL, request: Request, fetchIm
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 55000);
   try {
-    const upstream = await fetchImpl(source, { headers, signal: controller.signal });
+    const upstream = await fetchImpl(source, { headers, redirect: "manual", signal: controller.signal });
     clearTimeout(timer);
     if (!upstream.ok || !upstream.body) {
       await upstream.body?.cancel();
@@ -33,7 +33,7 @@ export async function officialPdfResponse(source: URL, request: Request, fetchIm
     const outgoing = new Headers({
       "Content-Type": "application/pdf",
       "Content-Disposition": "inline; filename=\"letak.pdf\"",
-      "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+      "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     });
     for (const name of ["content-range", "accept-ranges"]) {

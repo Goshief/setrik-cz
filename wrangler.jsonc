@@ -17,7 +17,7 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/*", "!/_next/static/*", "!/favicon.ico", "!/setrik-logo.svg", "!/setrik-pwa-logo.svg", "!/manifest.webmanifest", "!/sw.js"]
+    "run_worker_first": ["/*", "!/_next/static/*", "!/pdfjs/*", "!/favicon.ico", "!/setrik-logo.svg", "!/setrik-pwa-logo.svg", "!/manifest.webmanifest", "!/sw.js"]
   },
   "services": [
     {

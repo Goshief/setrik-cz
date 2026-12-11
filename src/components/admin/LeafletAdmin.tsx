@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ADMIN_LEAFLET_RETAILERS } from "@/lib/adminLeafletInput";
+import { prepareLeafletCover } from "@/lib/browserLeafletPdf";
 import styles from "./leafletAdmin.module.css";
 
 type Visibility = "live" | "upcoming" | "expired";
@@ -82,11 +83,29 @@ export function LeafletAdmin() {
     setError(null);
     setMessage(null);
     const form = event.currentTarget;
-    const response = await fetch("/api/admin/letaky", {
-      method: editing ? "PATCH" : "POST",
-      body: new FormData(form),
-      credentials: "same-origin",
-    });
+    const data = new FormData(form);
+    const pdf = data.get("pdf");
+    const cover = data.get("cover");
+    let coverMissing = false;
+    if (pdf instanceof File && pdf.size > 0 && pdf.size <= 40 * 1024 * 1024 && !(cover instanceof File && cover.size > 0)) {
+      try {
+        data.set("cover", await prepareLeafletCover(pdf), "letak-prvni-strana.jpg");
+      } catch {
+        coverMissing = true;
+      }
+    }
+    let response: Response;
+    try {
+      response = await fetch("/api/admin/letaky", {
+        method: editing ? "PATCH" : "POST",
+        body: data,
+        credentials: "same-origin",
+      });
+    } catch {
+      setBusy(false);
+      setError("Leták se nepodařilo uložit.");
+      return;
+    }
     const payload = await response.json().catch(() => null) as { error?: string; title?: string; validFrom?: string; validTo?: string } | null;
     setBusy(false);
     if (!response.ok) {
@@ -95,7 +114,7 @@ export function LeafletAdmin() {
     }
     form.reset();
     setEditing(null);
-    setMessage(`${editing ? "Upraveno" : "Uloženo"}: ${payload?.title ?? "leták"}. Na /letaky je vidět ${payload?.validFrom ?? ""}–${payload?.validTo ?? ""}.`);
+    setMessage(`${editing ? "Upraveno" : "Uloženo"}: ${payload?.title ?? "leták"}. Na /letaky je vidět ${payload?.validFrom ?? ""}–${payload?.validTo ?? ""}.${coverMissing ? " Náhled se nepodařilo vytvořit. Můžeš doplnit vlastní obrázek." : ""}`);
     await reload();
   }
 

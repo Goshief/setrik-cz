@@ -18,7 +18,7 @@ describe("leaflet PDF preview and reader", () => {
     expect(read("src/app/letaky/page.tsx")).toContain("href={leaflet.href} prefetch={false}");
   });
 
-  it("redirects to an allowlisted official PDF without proxying large files", () => {
+  it("keeps the original PDF link and streams the PDF only for the built-in reader", () => {
     const policy = read("src/lib/leafletSourcePolicy.ts");
     const file = read("src/app/api/letaky/[id]/file/route.ts");
     const cover = read("src/app/api/letaky/[id]/cover/route.ts");
@@ -29,7 +29,7 @@ describe("leaflet PDF preview and reader", () => {
     expect(file).toContain('allowedPdfSource(row.source_url)');
     expect(file).toContain("NextResponse.redirect(source.href");
     expect(file).toContain("createSignedUrl(row.storage_path, 300)");
-    expect(file).not.toContain("officialPdfResponse(");
+    expect(file).toContain("officialPdfResponse(source, request)");
     expect(file).not.toContain("arrayBuffer(");
     expect(file).toContain("row.valid_from > row.valid_to || today > row.valid_to");
     expect(cover).toContain("allowedCoverSource(coverPath)");
@@ -40,8 +40,8 @@ describe("leaflet PDF preview and reader", () => {
     const detail = read("src/app/letaky/[id]/page.tsx");
     expect(detail).toContain("<LeafletReader");
     const reader = read("src/components/LeafletReader.tsx");
-    expect(reader).toContain('opened && embedded');
-    expect(reader).toContain('src={`${viewerHref}#page=1&view=FitH`}');
+    expect(reader).toContain('disableAutoFetch: true');
+    expect(reader).toContain("pdf.getPage(pageNumber)");
     expect(reader).toContain("<LeafletCover");
     expect(reader).toContain("Otevřít leták samostatně");
   });
