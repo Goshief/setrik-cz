@@ -44,6 +44,8 @@ export function PrihlaseniClient({ supabaseConfigured }: Props) {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const registering = searchParams.get("registrace") === "1";
   const recovering = searchParams.get("obnova") === "1";
@@ -161,6 +163,10 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
     }
   }
 
+  function confirmationRedirect() {
+    return `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
+  }
+
   async function handleSignUp() {
     setMessage(null);
     setPending(true);
@@ -170,16 +176,16 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+          emailRedirectTo: confirmationRedirect(),
         },
       });
       if (error) {
         setMessage(error.message);
         return;
       }
-      setMessage(
-        "Účet vytvořen. Zkontroluj e-mail a potvrď ho odkazem.",
-      );
+      setPassword("");
+      setShowPassword(false);
+      setConfirmationEmail(email.trim());
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Chyba");
     } finally {
@@ -234,23 +240,57 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
     );
   }
 
+  if (registering && confirmationEmail) {
+    async function resendConfirmation() {
+      if (!confirmationEmail) return;
+      setPending(true);
+      setMessage(null);
+      try {
+        const { error } = await createBrowserSupabaseClient().auth.resend({
+          type: "signup",
+          email: confirmationEmail,
+          options: { emailRedirectTo: confirmationRedirect() },
+        });
+        setMessage(error ? "Odkaz se nepodařilo poslat. Zkus to za chvíli." : "Poslali jsme nový potvrzovací odkaz.");
+      } catch {
+        setMessage("Odkaz se nepodařilo poslat. Zkus to za chvíli.");
+      } finally {
+        setPending(false);
+      }
+    }
+
+    return (
+      <section className={styles.accountCard} aria-labelledby="confirmation-title">
+        <div className={styles.brand}>Šetřík</div>
+        <div className={styles.cardBody}>
+          <h1 id="confirmation-title" className={styles.title}>Zkontroluj schránku</h1>
+          <p className={styles.lead}>Potvrzovací odkaz jsme poslali na <strong>{confirmationEmail}</strong>. Po potvrzení se můžeš přihlásit.</p>
+          <Link className={styles.primary} href={`/prihlaseni?next=${encodeURIComponent(nextPath)}`}>Přejít k přihlášení</Link>
+          <button className={styles.secondary} type="button" disabled={pending} onClick={() => void resendConfirmation()}>Poslat odkaz znovu</button>
+          {message && <p className={styles.msg} role="status">{message}</p>}
+        </div>
+      </section>
+    );
+  }
+
   const authErrorHint =
     urlError === "forbidden"
       ? "Tento účet je přihlášený, ale nemá oprávnění k administraci."
       : urlError === "auth"
         ? urlMessage
           ? urlMessage
-          : "Nepodařilo se dokončit přihlášení (OAuth nebo odkaz z e-mailu). Zkontroluj Redirect URLs v Supabase (viz docs/AUTH_SETUP.md)."
+          : "Odkaz se nepodařilo použít. Pokud už je e-mail potvrzený, přihlas se heslem."
         : urlError === "config"
           ? "Chybí konfigurace Supabase na serveru."
           : null;
 
   return (
-    <div className={styles.page}>
-      <h1 className={styles.title}>{registering ? "Vytvořit účet" : "Přihlášení"}</h1>
+    <section className={styles.accountCard}>
+      <div className={styles.brand}>Šetřík</div>
+      <div className={styles.cardBody}>
+      <h1 className={styles.title}>{registering ? "Vytvoř si účet" : "Přihlášení"}</h1>
       <p className={styles.lead}>
-        Stejný účet slouží ke synchronizaci nákupního seznamu a sledovaných produktů
-        mezi zařízeními.
+        Ulož si nákupní seznam a hlídače cen.
       </p>
 
       {authErrorHint ? (
@@ -273,8 +313,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
         </label>
         <label className={styles.label}>
           Heslo
+          <span className={styles.passwordField}>
           <input
-            type="password"
+            type={showPassword ? "text" : "password"}
             autoComplete={registering ? "new-password" : "current-password"}
             required
             minLength={6}
@@ -282,8 +323,10 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+          <button className={styles.passwordToggle} type="button" onClick={() => setShowPassword(!showPassword)}>{showPassword ? "Skrýt" : "Zobrazit"}</button>
+          </span>
         </label>
-        {message ? <p className={styles.msg}>{message}</p> : null}
+        {message ? <p className={styles.msg} role="status">{message}</p> : null}
         <div className={styles.actions}>
           <button type="submit" className={styles.primary} disabled={pending}>
             {registering ? "Vytvořit účet" : "Přihlásit se"}
@@ -299,6 +342,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
           <button type="button" disabled={pending} onClick={() => void handlePasswordReset()}>Zapomněli jste heslo?</button>
         </p>
       )}
-    </div>
+      </div>
+    </section>
   );
 }
