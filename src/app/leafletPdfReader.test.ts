@@ -10,6 +10,7 @@ describe("leaflet PDF preview and reader", () => {
     const home = read("src/app/HomeCenitoBlocks.tsx");
     expect(cover).toContain("preparedLeafletCover(id)");
     expect(cover).not.toContain("leafletFileApiPath");
+    expect(cover).toContain("leafletCoverApiPath(id)");
     expect(cover).not.toContain("<iframe");
     expect(home).toContain("href={leaflet.href}");
     expect(home).toContain("<LeafletCover");

@@ -1,3 +1,5 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { preparedLeafletCover } from "@/lib/leafletCoverAssets";
 import { NextResponse } from "next/server";
 import { isLeafletDocumentId } from "@/lib/activeLeaflet";
 import { loadLeafletDocumentForDelivery } from "@/lib/leafletDocumentRead";
@@ -46,13 +48,30 @@ async function fetchOfficialCover(source: URL): Promise<NextResponse> {
   }
 }
 
-export async function GET(_request: Request, { params }: Props) {
+export async function GET(request: Request, { params }: Props) {
   const { id } = await params;
   if (!isLeafletDocumentId(id)) {
     return NextResponse.json({ error: "invalid_leaflet_id" }, { status: 400 });
   }
 
   try {
+    const prepared = preparedLeafletCover(id);
+    if (prepared) {
+      try {
+        const { env } = getCloudflareContext();
+        const assets = (env as { ASSETS?: { fetch(input: URL): Promise<Response> } }).ASSETS;
+        const result = await assets?.fetch(new URL(prepared, request.url));
+        if (result?.ok && result.headers.get("content-type")?.startsWith("image/")) {
+          const headers = new Headers(result.headers);
+          headers.set("Cache-Control", "private, max-age=3600");
+          headers.set("X-Content-Type-Options", "nosniff");
+          return new NextResponse(result.body, { headers });
+        }
+        await result?.body?.cancel();
+      } catch {
+        // Non-Cloudflare development and a missing asset can use the existing source.
+      }
+    }
     const admin = getSupabaseAdmin();
     const row = await loadLeafletDocumentForDelivery(admin, id);
 
