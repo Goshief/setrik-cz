@@ -1,11 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import { useAuthOptional } from "@/components/AuthProvider";
 import styles from "./page.module.css";
+
+const EMAIL_DOMAINS = [
+  "seznam.cz", "gmail.com", "email.cz", "centrum.cz", "atlas.cz", "volny.cz",
+  "post.cz", "outlook.cz", "outlook.com", "hotmail.com", "icloud.com",
+];
 
 type Props = { supabaseConfigured: boolean };
 
@@ -41,6 +46,22 @@ export function PrihlaseniClient({ supabaseConfigured }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
+  const emailInput = useRef<HTMLInputElement>(null);
+  const emailParts = email.trim().split("@");
+  const [emailName, domainPrefix = ""] = emailParts;
+  const matchingDomains = emailParts.length <= 2 && /^[^\s@]+$/.test(emailName)
+    ? EMAIL_DOMAINS.filter((domain) => domain.startsWith(domainPrefix.toLowerCase()) && domain !== domainPrefix.toLowerCase())
+    : [];
+
+  function insertAtSign() {
+    if (!email.includes("@")) setEmail(email.trimEnd() + "@");
+    emailInput.current?.focus();
+  }
+
+  function chooseDomain(domain: string) {
+    setEmail(emailName + "@" + domain);
+    emailInput.current?.focus();
+  }
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -300,17 +321,31 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
       ) : null}
 
       <form className={styles.form} onSubmit={registering ? (event) => { event.preventDefault(); void handleSignUp(); } : handleSignIn}>
-        <label className={styles.label}>
-          E-mail
-          <input
-            type="email"
-            autoComplete="email"
-            required
-            className={styles.input}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
+        <div className={styles.label}>
+          <label htmlFor="account-email">E-mail</label>
+          <div className={styles.emailField}>
+            <input
+              id="account-email"
+              ref={emailInput}
+              type="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              className={styles.input}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+            <button type="button" className={styles.atButton} onClick={insertAtSign} aria-label="Vložit zavináč">@</button>
+          </div>
+          {matchingDomains.length > 0 && (
+            <div className={styles.emailDomains} role="group" aria-label="Nabízené e-mailové domény">
+              {matchingDomains.map((domain) => (
+                <button type="button" key={domain} onClick={() => chooseDomain(domain)}>@{domain}</button>
+              ))}
+            </div>
+          )}
+        </div>
         <label className={styles.label}>
           Heslo
           <span className={styles.passwordField}>
