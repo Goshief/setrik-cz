@@ -1,7 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "setrik-cz",
-  "main": ".open-next/worker.js",
+  "main": "email-registration-worker.mjs",
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "send_email": [{ "name": "REGISTRATION_EMAIL", "destination_address": "klarka.konecna01@gmail.com" }],
   "compatibility_date": "2026-08-16",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "secrets": {
