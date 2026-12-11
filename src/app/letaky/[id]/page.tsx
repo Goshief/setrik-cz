@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { LeafletReader } from "@/components/LeafletReader";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,11 +9,13 @@ import { loadCatalogLeaflets } from "@/lib/loadActiveLeaflets";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+const loadDetailCatalog = cache(loadCatalogLeaflets);
+
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const result = await loadCatalogLeaflets();
+  const result = await loadDetailCatalog();
   const leaflet = result.leaflets.find((item) => item.id === id);
   if (!leaflet) return { title: "Leták | Šetřík" };
   return {
@@ -23,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function LeafletDetailPage({ params }: Props) {
   const { id } = await params;
-  const result = await loadCatalogLeaflets();
+  const result = await loadDetailCatalog();
   const leaflet = result.leaflets.find((item) => item.id === id);
   if (!leaflet) notFound();
 
@@ -42,19 +46,7 @@ export default async function LeafletDetailPage({ params }: Props) {
 
       {viewerHref ? (
         <section aria-label={`Celý leták ${leaflet.retailerName}`} style={{ display: "grid", gap: 12 }}>
-          {viewerHref.startsWith("/api/letaky/") ? (
-            <iframe
-              title={`Leták ${leaflet.retailerName}`}
-              src={`${viewerHref}#page=1&view=FitH`}
-              style={{ width: "100%", minHeight: "78vh", border: "1px solid #e2e8f0", borderRadius: 14, background: "#f8fafc" }}
-            />
-          ) : (
-            <div style={{ border: "1px solid #e2e8f0", borderRadius: 14, padding: 24, background: "#fff" }}>
-              <p style={{ marginTop: 0 }}>Tento aktuální leták je zatím dostupný přes oficiální prohlížeč obchodu.</p>
-              <a href={viewerHref} target="_blank" rel="noreferrer" style={{ fontWeight: 800 }}>Otevřít celý leták</a>
-            </div>
-          )}
-          <p style={{ margin: 0, color: "#64748b", fontSize: ".91rem" }}>V letáku můžeš listovat a přibližovat stránky. Pokud prohlížeč PDF nevykreslí, <a href={viewerHref} target="_blank" rel="noreferrer" style={{ fontWeight: 800 }}>otevři leták samostatně</a>.</p>
+          <LeafletReader id={leaflet.id} coverHref={leaflet.coverHref} retailerName={leaflet.retailerName} viewerHref={viewerHref} />
         </section>
       ) : (
         <p>Celý dokument je dočasně nedostupný.</p>
