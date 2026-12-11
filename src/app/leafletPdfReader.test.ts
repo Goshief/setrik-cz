@@ -37,7 +37,11 @@ describe("leaflet PDF preview and reader", () => {
 
   it("lets readers browse the PDF on the leaflet detail page", () => {
     const detail = read("src/app/letaky/[id]/page.tsx");
-    expect(detail).toContain('src={`${viewerHref}#page=1&view=FitH`}');
-    expect(detail).toContain("otevři leták samostatně");
+    expect(detail).toContain("<LeafletReader");
+    const reader = read("src/components/LeafletReader.tsx");
+    expect(reader).toContain('opened && embedded');
+    expect(reader).toContain('src={`${viewerHref}#page=1&view=FitH`}');
+    expect(reader).toContain("<LeafletCover");
+    expect(reader).toContain("Otevřít leták samostatně");
   });
 });
