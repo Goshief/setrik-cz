@@ -1,5 +1,6 @@
 "use client";
 
+import { completeBeansTask } from "@/lib/completeBeansTask";
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -93,6 +94,7 @@ export function AkceCatalogLive({
               : `akce_offers_http_${response.status}`,
           );
         }
+        if (response.ok && new URLSearchParams(queryString).get("q")?.trim()) void completeBeansTask("search");
         setFetched(payload);
         setFetchStatus("ok");
       } catch (error) {

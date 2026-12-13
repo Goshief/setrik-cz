@@ -1,3 +1,4 @@
+import { BeansTaskMarker } from "@/components/BeansTaskMarker";
 import { cache } from "react";
 import { LeafletReader } from "@/components/LeafletReader";
 import type { Metadata } from "next";
@@ -46,6 +47,7 @@ export default async function LeafletDetailPage({ params }: Props) {
 
       {viewerHref ? (
         <section aria-label={`Celý leták ${leaflet.retailerName}`} style={{ display: "grid", gap: 12 }}>
+          <BeansTaskMarker task="leaflet_open" />
           <LeafletReader id={leaflet.id} coverHref={leaflet.coverHref} retailerName={leaflet.retailerName} viewerHref={viewerHref} />
         </section>
       ) : (

@@ -1,3 +1,4 @@
+import { BeansTaskMarker } from "@/components/BeansTaskMarker";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -109,6 +110,7 @@ export default async function NabidkyDetailPage({ params }: PageProps) {
         data-offer-id={vm.identity.offerId}
         data-list-key={vm.shopping.listKey}
       >
+        <BeansTaskMarker task="offer_detail" />
         <OfferDetailHero viewModel={vm} expired={expired} />
         {!expired ? (
           <PriceAlertControl

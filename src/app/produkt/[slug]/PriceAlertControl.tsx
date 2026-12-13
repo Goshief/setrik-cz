@@ -1,5 +1,7 @@
 "use client";
 
+import { completeBeansTask } from "@/lib/completeBeansTask";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuthOptional } from "@/components/AuthProvider";
@@ -287,6 +289,7 @@ function AccountPriceWatch({ comparisonKey, targetPrice }: { comparisonKey: stri
         return;
       }
       setSaved(value);
+      void completeBeansTask("price_watch");
       setStatus("Limit je uložený k účtu. Upozornění najdeš pod zvonečkem.");
     } finally {
       setBusy(false);

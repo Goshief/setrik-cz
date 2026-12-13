@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Leaderboard } from "@/components/Leaderboard";
 import { useAuthOptional } from "@/components/AuthProvider";
 import { useBeans } from "@/hooks/useBeans";
+import { DailyBeansExtraTasks } from "./DailyBeansExtraTasks";
 import styles from "./page.module.css";
 
 const REWARDS = [
@@ -131,6 +132,7 @@ export function BeansGameClient({ embedded = false }: { embedded?: boolean } = {
                 {saveProductDoneToday ? "Splněno" : "Čeká · +1 zrnko"}
               </span>
             </li>
+            <DailyBeansExtraTasks />
           </ul>
         </section>
 
