@@ -7,7 +7,7 @@ import { isExplicitSponsoredOffer } from "@/lib/publicOfferApi";
 import { SPONSORED_DISCLOSURE_LABEL } from "@/lib/homepage/sponsored/sponsoredDisclosure";
 import { offerCategoryIllustration } from "@/lib/offerCategoryIllustration";
 import { OfferCardImageWithFallback } from "@/components/OfferCardImageWithFallback";
-import { useWatchlist } from "@/components/prehled/useWatchlist";
+import { useCatalogWatchlist } from "@/hooks/useCatalogWatchlist";
 import { OfferShoppingActions } from "@/components/shopping/OfferShoppingActions";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { cardForOfferFromServerMap } from "@/lib/mapOfferToProductCard";
@@ -113,7 +113,7 @@ export function HomeOfferCarousel({
   grid = false,
   showWatchlist = false,
 }: Props) {
-  const watchlist = useWatchlist(showWatchlist);
+  const watchlist = useCatalogWatchlist(showWatchlist);
   const slice = offers.slice(0, Math.max(0, maxCards));
 
   if (slice.length === 0) {
@@ -130,6 +130,7 @@ export function HomeOfferCarousel({
 
   return (
     <div className={`${landing.carouselWrap} ${variant === "recommended" ? landing.recommendedOffers : ""} ${grid ? landing.currentOffers : ""}`} data-home-offers-state="live">
+      {showWatchlist && watchlist.message && <p role="status">{watchlist.message}</p>}
       <ul className={landing.carousel} aria-label={ariaLabel}>
         {slice.map((offer, index) => {
           const sponsored = isExplicitSponsoredOffer(offer);
@@ -284,7 +285,7 @@ export function HomeOfferCarousel({
                 />
                 <Link href={href} className={landing.cardDetailCta}>Porovnat obchody</Link>
                 {showWatchlist && (
-                  <button type="button" className={landing.cardDetailCta} aria-pressed={watchlist.has(String(offer.id))} onClick={() => watchlist.toggle(String(offer.id))}>
+                  <button type="button" className={landing.cardDetailCta} aria-pressed={watchlist.has(String(offer.id))} disabled={!watchlist.ready || watchlist.pending === String(offer.id)} onClick={() => void watchlist.toggle(String(offer.id))}>
                     {watchlist.has(String(offer.id)) ? "Ve sledovaných" : "Sledovat nabídku"}
                   </button>
                 )}
