@@ -33,6 +33,14 @@ describe("BeansGameClient", () => {
     expect(html).toContain("Tvoje zrnka");
   });
 
+  it("ukáže odlišný stav splněné návštěvy a čekajícího sledování", () => {
+    const html = renderToStaticMarkup(createElement(BeansGameClient));
+
+    expect(html).toContain("Denní úkoly");
+    expect(html).toMatch(/Navštiv dnes Šetřík[\s\S]*?>Splněno</);
+    expect(html).toMatch(/Přidej nabídku do sledovaných[\s\S]*?>Čeká · \+1 zrnko</);
+  });
+
   it("nehotové akce a odměny jsou jasně označené a deaktivované", () => {
     const html = renderToStaticMarkup(createElement(BeansGameClient));
 
