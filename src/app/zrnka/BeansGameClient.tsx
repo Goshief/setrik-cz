@@ -104,23 +104,23 @@ export function BeansGameClient({ embedded = false }: { embedded?: boolean } = {
       <div className={styles.columns}>
         <section className={styles.panel} aria-labelledby="earn-title">
           <div className={styles.panelHeading}>
-            <p className={styles.kicker}>Aktivní možnosti</p>
-            <h2 id="earn-title">Jak získat další zrnka</h2>
+            <p className={styles.kicker}>Denní odměny</p>
+            <h2 id="earn-title">Denní úkoly</h2>
           </div>
           <ul className={styles.actionList}>
             <li>
               <div>
-                <h3>Denní otevření</h3>
+                <h3>Navštiv dnes Šetřík</h3>
                 <p>Jedno zrnko za první návštěvu v daný den.</p>
               </div>
               <span className={dailyLoginDone ? styles.done : styles.available}>
-                {dailyLoginDone ? "Dnes splněno" : "+1 zrnko"}
+                {dailyLoginDone ? "Splněno" : "Čeká · +1 zrnko"}
               </span>
             </li>
             <li>
               <div>
-                <h3>Uložení nabídky</h3>
-                <p>Jedno zrnko za první uloženou nabídku v daný den.</p>
+                <h3>Přidej nabídku do sledovaných</h3>
+                <p>Jedno zrnko za první přidání nabídky do sledovaných v daný den.</p>
                 <Link href="/akce">Prohlédnout akce</Link>
               </div>
               <span
@@ -128,7 +128,7 @@ export function BeansGameClient({ embedded = false }: { embedded?: boolean } = {
                   saveProductDoneToday ? styles.done : styles.available
                 }
               >
-                {saveProductDoneToday ? "Dnes splněno" : "+1 zrnko"}
+                {saveProductDoneToday ? "Splněno" : "Čeká · +1 zrnko"}
               </span>
             </li>
           </ul>
