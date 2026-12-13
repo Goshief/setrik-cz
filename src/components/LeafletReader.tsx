@@ -1,5 +1,6 @@
 "use client";
 
+import { completeBeansTask } from "@/lib/completeBeansTask";
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { LeafletCover } from "@/components/LeafletCover";
@@ -55,7 +56,10 @@ export function LeafletReader({ id, coverHref, retailerName, viewerHref }: Props
       const render = page.render({ canvas: target, viewport });
       cancel = () => render.cancel();
       await render.promise;
-      if (active) setReadyPage(pageNumber);
+      if (active) {
+        setReadyPage(pageNumber);
+        if (pageNumber > 1) void completeBeansTask("leaflet_page");
+      }
     }).catch(() => { if (active) setFailed(true); });
     return () => {
       active = false;

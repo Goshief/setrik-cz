@@ -1,3 +1,4 @@
+import { BeansTaskMarker } from "@/components/BeansTaskMarker";
 import {
   BadgeInfo,
   PackageSearch,
@@ -106,6 +107,7 @@ export function OfferDetailSections({ viewModel: vm, context, shoppingOffers = [
           <div className={styles.panelHeading}>
             <PackageSearch aria-hidden="true" size={21} />
             <h2 id="comparison-title">Porovnání stejného produktu</h2>
+            {context.comparableOffers.length > 0 && <BeansTaskMarker task="compare" />}
           </div>
           <p className={styles.panelLead}>
             Aktuální ceny stejného produktu a srovnatelného balení v jednotlivých

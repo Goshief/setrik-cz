@@ -1,5 +1,7 @@
 "use client";
 
+import { completeBeansTask } from "@/lib/completeBeansTask";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { SocialLinks } from "@/components/SocialLinks";
@@ -121,6 +123,7 @@ export function ShoppingListClient({
   }, [entries]);
 
   const toggleChecked = useCallback((listKey: string) => {
+    if (!checked.has(listKey)) void completeBeansTask("shopping_check");
     setChecked((prev) => {
       const next = new Set(prev);
       if (next.has(listKey)) next.delete(listKey);
@@ -128,7 +131,7 @@ export function ShoppingListClient({
       saveCheckedListKeys(next);
       return next;
     });
-  }, []);
+  }, [checked]);
 
   const uncheckedEntries = useMemo(
     () => entries.filter((entry) => !checked.has(entry.listKey)),

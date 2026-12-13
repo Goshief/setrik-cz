@@ -1,5 +1,7 @@
 "use client";
 
+import { completeBeansTask } from "@/lib/completeBeansTask";
+
 import {
   createContext,
   createElement,
@@ -544,6 +546,7 @@ function useShoppingListState() {
                     onConflict: "user_id,list_key",
                   }),
               );
+              void completeBeansTask("shopping_add");
             },
             rollback,
             reapply,
