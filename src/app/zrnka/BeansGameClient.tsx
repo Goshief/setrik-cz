@@ -120,7 +120,7 @@ export function BeansGameClient({ embedded = false }: { embedded?: boolean } = {
             <li>
               <div>
                 <h3>Přidej nabídku do sledovaných</h3>
-                <p>Jedno zrnko za první přidání nabídky do sledovaných v daný den.</p>
+                <p>V Akcích klikni u nabídky na Sledovat nabídku. První přidání dne přinese jedno zrnko.</p>
                 <Link href="/akce">Prohlédnout akce</Link>
               </div>
               <span

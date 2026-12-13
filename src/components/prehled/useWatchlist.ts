@@ -15,7 +15,7 @@ import { awardBeansForWatchlist } from "@/lib/beansRpc";
 /**
  * Sledované produkty: localStorage; po přihlášení synchronizace s `user_watchlist` v Supabase.
  */
-export function useWatchlist() {
+export function useWatchlist(enabled = true) {
   const auth = useAuthOptional();
   const [ids, setIds] = useState<string[]>([]);
 
@@ -23,6 +23,7 @@ export function useWatchlist() {
   const authLoading = auth?.loading ?? false;
 
   useEffect(() => {
+    if (!enabled) return;
     if (authLoading) {
       setIds(getWatchlistIds());
       return;
@@ -74,7 +75,7 @@ export function useWatchlist() {
     return () => {
       cancelled = true;
     };
-  }, [session?.user?.id, authLoading]);
+  }, [enabled, session?.user?.id, authLoading]);
 
   const toggle = useCallback(
     (id: string) => {
