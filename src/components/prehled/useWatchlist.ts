@@ -12,10 +12,18 @@ import {
 import { dispatchBeansRefresh } from "@/lib/beansEvents";
 import { awardBeansForWatchlist } from "@/lib/beansRpc";
 
-/**
- * Sledované produkty: localStorage; po přihlášení synchronizace s `user_watchlist` v Supabase.
- */
-export function useWatchlist() {
+function savedOffer(userId: string, key: string) {
+  return {
+    id: `${userId}:${key}`,
+    user_id: userId,
+    tracked_entity: { offer_id: key },
+    baseline_offer_id: key,
+    label: key,
+  };
+}
+
+/** Sledované produkty se synchronizují s watchlist_items přihlášeného uživatele. */
+export function useWatchlist(enabled = true) {
   const auth = useAuthOptional();
   const [ids, setIds] = useState<string[]>([]);
 
@@ -23,6 +31,7 @@ export function useWatchlist() {
   const authLoading = auth?.loading ?? false;
 
   useEffect(() => {
+    if (!enabled) return;
     if (authLoading) {
       setIds(getWatchlistIds());
       return;
@@ -45,22 +54,23 @@ export function useWatchlist() {
       try {
         const supabase = createBrowserSupabaseClient();
         const { data, error } = await supabase
-          .from("user_watchlist")
-          .select("product_key");
+          .from("watchlist_items")
+          .select("baseline_offer_id, tracked_entity")
+          .eq("muted", false);
 
         if (error) throw error;
 
-        const remote = (data ?? []).map((r) => r.product_key as string);
+        const remote = (data ?? []).map((r) => {
+          const entity = r.tracked_entity;
+          return r.baseline_offer_id || entity?.offer_id || entity?.offerId || entity?.id;
+        }).filter((key): key is string => typeof key === "string" && key.length > 0);
         const local = getWatchlistIds();
         const merged = [...new Set([...remote, ...local])];
 
         const uid = session.user.id;
         for (const key of merged) {
           if (!remote.includes(key)) {
-            await supabase.from("user_watchlist").insert({
-              user_id: uid,
-              product_key: key,
-            });
+            await supabase.from("watchlist_items").insert(savedOffer(uid, key));
           }
         }
 
@@ -74,7 +84,7 @@ export function useWatchlist() {
     return () => {
       cancelled = true;
     };
-  }, [session?.user?.id, authLoading]);
+  }, [enabled, session?.user?.id, authLoading]);
 
   const toggle = useCallback(
     (id: string) => {
@@ -88,17 +98,14 @@ export function useWatchlist() {
               try {
                 if (willRemove) {
                   await supabase
-                    .from("user_watchlist")
+                    .from("watchlist_items")
                     .delete()
-                    .eq("product_key", id)
+                    .eq("baseline_offer_id", id)
                     .eq("user_id", uid);
                 } else {
                   const { error: insErr } = await supabase
-                    .from("user_watchlist")
-                    .insert({
-                      user_id: uid,
-                      product_key: id,
-                    });
+                    .from("watchlist_items")
+                    .insert(savedOffer(uid, id));
                   if (!insErr) {
                     await awardBeansForWatchlist();
                     dispatchBeansRefresh();

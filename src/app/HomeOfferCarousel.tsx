@@ -7,6 +7,7 @@ import { isExplicitSponsoredOffer } from "@/lib/publicOfferApi";
 import { SPONSORED_DISCLOSURE_LABEL } from "@/lib/homepage/sponsored/sponsoredDisclosure";
 import { offerCategoryIllustration } from "@/lib/offerCategoryIllustration";
 import { OfferCardImageWithFallback } from "@/components/OfferCardImageWithFallback";
+import { useWatchlist } from "@/components/prehled/useWatchlist";
 import { OfferShoppingActions } from "@/components/shopping/OfferShoppingActions";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { cardForOfferFromServerMap } from "@/lib/mapOfferToProductCard";
@@ -36,6 +37,7 @@ type Props = {
   variant?: "default" | "recommended";
   /** Render the homepage current offers as a responsive five-column grid. */
   grid?: boolean;
+  showWatchlist?: boolean;
 };
 
 const MAX_CARDS = 18;
@@ -109,7 +111,9 @@ export function HomeOfferCarousel({
   loading = false,
   variant = "default",
   grid = false,
+  showWatchlist = false,
 }: Props) {
+  const watchlist = useWatchlist(showWatchlist);
   const slice = offers.slice(0, Math.max(0, maxCards));
 
   if (slice.length === 0) {
@@ -279,6 +283,11 @@ export function HomeOfferCarousel({
                   labelInList="V seznamu"
                 />
                 <Link href={href} className={landing.cardDetailCta}>Porovnat obchody</Link>
+                {showWatchlist && (
+                  <button type="button" className={landing.cardDetailCta} aria-pressed={watchlist.has(String(offer.id))} onClick={() => watchlist.toggle(String(offer.id))}>
+                    {watchlist.has(String(offer.id)) ? "Ve sledovaných" : "Sledovat nabídku"}
+                  </button>
+                )}
               </div>
             </li>
           );

@@ -320,6 +320,7 @@ export function AkceCatalogLive({
                 statusDateYmd={result.statusDateYmd}
                 productCardsByOfferId={view.productCardsByOfferId}
                 maxCards={result.pageSize}
+                showWatchlist
                 ariaLabel="Aktivní nabídky"
               />
             </section>
