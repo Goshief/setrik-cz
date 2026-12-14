@@ -26,6 +26,7 @@ export function pinStyle(box: number[] | null, view: PageViewport) {
 }
 
 type Identity = {
+  extracted_name?: string|null;
   comparable_group_key?: string|null; normalized_name?: string|null; brand?: string|null;
   pack_unit_qty?: unknown; pack_unit?: string|null; pack_qty?: unknown; multipack_count?: unknown;
 };
@@ -35,6 +36,8 @@ export function packKey(row: Identity) {
   return (count>1 ? count+" × " : "")+String(size).replace(".",",")+" "+row.pack_unit.trim().toLowerCase();
 }
 export function matchKey(row: Identity) {
-  const parts=[row.comparable_group_key,row.normalized_name,row.brand,packKey(row)];
+  const parts=row.comparable_group_key?.trim() && row.normalized_name?.trim()
+    ? ["group",row.comparable_group_key,row.normalized_name,row.brand,packKey(row)]
+    : ["exact",row.extracted_name,row.brand,packKey(row)];
   return parts.every(value=>value?.trim()) ? JSON.stringify(parts) : null;
 }
