@@ -1,6 +1,6 @@
 export type PagePrice = { store: string; price: number; card: boolean; until: string };
 export type PageOffer = PagePrice & {
-  id: string; name: string; pack: string; box: number[] | null; others: PagePrice[];
+  id: string; storeId:string; name: string; pack: string; box: number[] | null; others: PagePrice[];
 };
 export type PageViewport = {
   width: number; height: number;
@@ -40,4 +40,26 @@ export function matchKey(row: Identity) {
     ? ["group",row.comparable_group_key,row.normalized_name,row.brand,packKey(row)]
     : ["exact",row.extracted_name,row.brand,packKey(row)];
   return parts.every(value=>value?.trim()) ? JSON.stringify(parts) : null;
+}
+
+export function cardRequired(price:number, required:boolean, cardPrice:unknown, flag:unknown) {
+  return required || ((flag===true || flag===1 || flag==="true") &&
+    price>0 && Number(cardPrice)===price);
+}
+export function leafletLink(href:string,page:number,item:string) {
+  const url=new URL(href);
+  url.searchParams.set("strana",String(page));
+  url.searchParams.set("polozka",item);
+  return url.href;
+}
+export function linkedPage(search:string,total:number) {
+  const page=Number(new URLSearchParams(search).get("strana"));
+  return Number.isInteger(page) && page>=1 && page<=total ? page : 1;
+}
+export function recipeFor(name:string) {
+  const n=name.toLowerCase();
+  if (/smetana ke šlehání|šlehačka/.test(n)) return ["Čokoládová pěna","Rozpusť 100 g hořké čokolády a nech ji zchladnout. Ušlehej 200 g studené smetany, po částech ji vmíchej do čokolády a rozděl do dvou sklenic. Nech dvě hodiny v lednici."];
+  if (/mandarinky|pomelo/.test(n) && !/šťáva|nápoj|sirup/.test(n)) return ["Citrusový salát","Oloupej ovoce a rozděl ho na kousky. Přidej nakrájené jablko, dvě lžíce bílého jogurtu a hrst vlašských ořechů."];
+  if (/brambory/.test(n)) return ["Pečené brambory","Nakrájej 500 g brambor na měsíčky. Promíchej se lžící oleje, česnekem a rozmarýnem. Peč při 200 °C asi 35 minut doměkka."];
+  return null;
 }
