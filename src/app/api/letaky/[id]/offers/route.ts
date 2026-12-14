@@ -41,11 +41,17 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
     const primary=await active().eq("leaflet_id",id).in("id",[...boxes.keys()]);
     if (primary.error) return unavailable();
     const items=visible(primary.data ?? []);
-    const keys=[...new Set(items.filter(v=>v.key).map(v=>v.row.comparable_group_key!))];
+    const keys=[...new Set(items.filter(v=>v.key && v.row.comparable_group_key && v.row.normalized_name).map(v=>v.row.comparable_group_key!))];
     let comparison:ReturnType<typeof visible>=[];
     if (keys.length) {
       const other=await active().in("comparable_group_key",keys).limit(300);
       if (!other.error) comparison=visible(other.data ?? []);
+    }
+    const names=[...new Set(items.filter(v=>v.key && (!v.row.comparable_group_key || !v.row.normalized_name))
+      .map(v=>v.row.extracted_name!).filter(n=>n.length<=120 && !/["\\]/.test(n)))].slice(0,20);
+    if (names.length) {
+      const exact=await active().in("extracted_name",names).limit(300);
+      if (!exact.error) comparison.push(...visible(exact.data ?? []));
     }
     const offers:PageOffer[]=items.map(({row,price,key})=>{
       const stores=new Map<string,PagePrice>();
