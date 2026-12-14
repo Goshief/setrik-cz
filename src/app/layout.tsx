@@ -106,14 +106,18 @@ export default function RootLayout({
       >
         <AuthProvider>
           <ShoppingListProvider>
+            <div className="contents" data-site-chrome>
             <SnowfallSides />
             <AppNav dbConfigured={dbConfigured} navItems={navItems} />
             <PriceAlertBell />
+            </div>
             <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+            <div className="contents" data-site-chrome>
             <SiteFooter links={footerLinks} />
-            <PrivacyConsent />
             <PwaInstall />
             <SetrikAssistant />
+            </div>
+            <PrivacyConsent />
           </ShoppingListProvider>
         </AuthProvider>
       </body>

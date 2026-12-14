@@ -10,5 +10,5 @@ export default function PrihlaseniLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return <div data-auth-screen>{children}</div>;
 }
