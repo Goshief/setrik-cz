@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { matchKey, pdfBox, pinStyle } from "./leafletPins";
+import { cardRequired, linkedPage, leafletLink, recipeFor, matchKey, pdfBox, pinStyle } from "./leafletPins";
 
 describe("leaflet pins",()=>{
   const box=pdfBox({x:10,y:40,width:20,height:30});
@@ -28,4 +28,20 @@ describe("leaflet pins",()=>{
     for(const delta of [{pack_unit_qty:250},{normalized_name:"smetana 12"},{multipack_count:2},{brand:"Other"}])
       assert.notEqual(matchKey(a),matchKey({...a,...delta}));
   });
+});
+it("marks loyalty even when the imported total already equals the card price",()=>{
+  assert.equal(cardRequired(19.9,false,"19.90",true),true);
+  assert.equal(cardRequired(19.9,false,20,true),false);
+  assert.equal(cardRequired(19.9,false,null,false),false);
+});
+it("shares an offer on its actual page and rejects invalid pages",()=>{
+  const link=new URL(leafletLink("https://setrik.cz/letaky/x?strana=1",4,"234"));
+  assert.equal(link.searchParams.get("polozka"),"234");
+  assert.equal(linkedPage(link.search,60),4);
+  assert.equal(linkedPage("?strana=999",60),1);
+  assert.equal(linkedPage("?strana=1.5",60),1);
+});
+it("shows only supported recipe suggestions",()=>{
+  assert.ok(recipeFor("Olma Smetana ke šlehání 33 %"));
+  assert.equal(recipeFor("Čisticí prostředek"),null);
 });
