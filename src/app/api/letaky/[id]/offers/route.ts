@@ -8,7 +8,7 @@ import type { OfferRow } from "@/lib/offerDisplay";
 import { cardRequired, matchKey, packKey, pdfBox, type PageOffer, type PagePrice } from "@/lib/leafletPins";
 
 export const dynamic = "force-dynamic";
-const columns = "id,notes,leaflet_id,store_id,extracted_name,normalized_name,brand,pack_qty,pack_unit,pack_unit_qty,multipack_count,comparable_group_key,price_total,price_corrected_total,price_standard,price_after_sale,price_with_loyalty_card,has_loyalty_card_price,price_public_blocked,price_anomaly_flag,price_anomaly_severity,promo_type,valid_from,valid_to,is_active_today,is_future,source_type,review_status,review_reason";
+const columns = "id,store_id,extracted_name,normalized_name,brand,pack_qty,pack_unit,pack_unit_qty,multipack_count,comparable_group_key,price_total,price_corrected_total,price_standard,price_after_sale,price_with_loyalty_card,has_loyalty_card_price,price_public_blocked,price_anomaly_flag,price_anomaly_severity,promo_type,valid_from,valid_to,is_active_today,is_future,source_type,review_status,review_reason";
 
 export async function GET(request: Request, { params }: {params: Promise<{id:string}>}) {
   const {id}=await params;
@@ -26,19 +26,22 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
     for (const pos of positions ?? []) boxes.set(String(pos.approved_offer_id),pdfBox(pos.source_bbox));
     if (!boxes.size) return NextResponse.json([]);
     const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date());
-    const active=()=>db.rpc("get_active_leaflet_offers").select(columns);
+    // The approved page positions supply the document link. The public view
+    // enforces moderation and excludes test data. Its projection omits leaflet_id.
+    const active=()=>db.from("offers_visible").select(columns)
+      .eq("source_type","leaflet").eq("is_active_today",true);
     function visible(data:unknown) {
       return (filterPublicOffers(data as Record<string,unknown>[]) as unknown as OfferRow[])
         .flatMap(row=>{
           const p=resolveOfferPrice(row,"shopping",today);
-          if (row.source_type!=="leaflet" || row.review_status!=="approved" || !p.isPubliclyUsable || p.validityState!=="active" || !p.effectivePrice ||
+          if (row.source_type!=="leaflet" || !["approved","ok","published","live"].includes(row.review_status ?? "") || !p.isPubliclyUsable || p.validityState!=="active" || !p.effectivePrice ||
             !row.store_id || !row.extracted_name?.trim() || !row.valid_to) return [];
           const price:PagePrice={store:formatStoreDisplayName(row.store_id),price:p.effectivePrice,
             card:cardRequired(p.effectivePrice,p.requiresLoyaltyCard,row.price_with_loyalty_card,row.has_loyalty_card_price),until:String(row.valid_to).slice(0,10)};
           return [{row,price,key:matchKey(row)}];
         });
     }
-    const primary=await active().eq("leaflet_id",id).in("id",[...boxes.keys()]);
+    const primary=await active().in("id",[...boxes.keys()]);
     if (primary.error) return unavailable();
     const items=visible(primary.data ?? []);
     const keys=[...new Set(items.filter(v=>v.key && v.row.comparable_group_key && v.row.normalized_name).map(v=>v.row.comparable_group_key!))];
