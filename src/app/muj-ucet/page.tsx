@@ -23,7 +23,8 @@ export default async function AccountPage() {
         <h1 className="text-3xl font-bold sm:text-4xl">Můj Šetřík</h1>
         <p className="mt-2 text-emerald-100">Účet, nákupy a Zrnka na jednom místě.</p>
       </header>
-      <nav aria-label="Můj Šetřík" className="grid gap-3 sm:grid-cols-3">
+      <nav aria-label="Můj Šetřík" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Link className="rounded-xl border border-emerald-200 bg-white p-4 font-semibold text-emerald-950" href="/muj-ucet/karty">Věrnostní karty</Link>
         <Link className="rounded-xl border border-emerald-200 bg-white p-4 font-semibold text-emerald-950" href="/zrnka">Zrnka</Link>
         <a className="rounded-xl border border-emerald-200 bg-white p-4 font-semibold text-emerald-950" href="#hlidace">Hlídače cen</a>
         <Link className="rounded-xl border border-emerald-200 bg-white p-4 font-semibold text-emerald-950" href="/muj-nakupni-seznam">Nákupní seznam</Link>
