@@ -21,6 +21,9 @@ describe("leaflet pins",()=>{
   it("requires matching name, brand, comparison group and packaging",()=>{
     const a={brand:"Olma",normalized_name:"smetana 33",comparable_group_key:"cream",pack_unit:"g",pack_unit_qty:200};
     assert.ok(matchKey(a));
+    const direct={...a,normalized_name:null,comparable_group_key:null,extracted_name:"Olma 33 %"};
+    assert.ok(matchKey(direct));
+    assert.notEqual(matchKey(direct),matchKey({...direct,extracted_name:"Olma 12 %"}));
     assert.equal(matchKey({...a,brand:null}),null);
     for(const delta of [{pack_unit_qty:250},{normalized_name:"smetana 12"},{multipack_count:2},{brand:"Other"}])
       assert.notEqual(matchKey(a),matchKey({...a,...delta}));
