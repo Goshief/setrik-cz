@@ -24,11 +24,7 @@ export default async function LoyaltyCardsPage() {
   return (
     <main className="mx-auto w-full max-w-5xl space-y-5 p-4 pb-14 sm:p-8">
       <Link href="/muj-ucet" className="font-semibold text-emerald-800">← Můj Šetřík</Link>
-      <header className="rounded-3xl bg-gradient-to-br from-emerald-950 to-emerald-800 px-6 py-8 text-white sm:px-10">
-        <h1 className="text-3xl font-bold sm:text-4xl">Moje karty</h1>
-        <p className="mt-2 text-emerald-100">Přidej si věrnostní karty a měj jejich kódy po ruce.</p>
-      </header>
-      {error ? <p role="alert">Karty se nepodařilo načíst. Zkus obnovit stránku.</p> : <Cards cards={cards ?? []} rohlikLink={rohlikLink} />}
+      {error ? <div><h1 className="text-4xl font-black">Moje karty</h1><p role="alert">Karty se nepodařilo načíst. Zkus obnovit stránku.</p></div> : <Cards cards={cards ?? []} rohlikLink={rohlikLink} />}
     </main>
   );
 }
