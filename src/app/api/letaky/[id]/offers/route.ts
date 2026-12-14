@@ -5,7 +5,7 @@ import { filterPublicOffers } from "@/lib/offerInternalTestFilter";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 import { resolveOfferPrice } from "@/domain/offers/priceModel";
 import type { OfferRow } from "@/lib/offerDisplay";
-import { matchKey, packKey, pdfBox, type PageOffer, type PagePrice } from "@/lib/leafletPins";
+import { cardRequired, matchKey, packKey, pdfBox, type PageOffer, type PagePrice } from "@/lib/leafletPins";
 
 export const dynamic = "force-dynamic";
 const columns = "id,notes,leaflet_id,store_id,extracted_name,normalized_name,brand,pack_qty,pack_unit,pack_unit_qty,multipack_count,comparable_group_key,price_total,price_corrected_total,price_standard,price_after_sale,price_with_loyalty_card,has_loyalty_card_price,price_public_blocked,price_anomaly_flag,price_anomaly_severity,promo_type,valid_from,valid_to,is_active_today,is_future,source_type,review_status,review_reason";
@@ -34,7 +34,7 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
           if (row.source_type!=="leaflet" || row.review_status!=="approved" || !p.isPubliclyUsable || p.validityState!=="active" || !p.effectivePrice ||
             !row.store_id || !row.extracted_name?.trim() || !row.valid_to) return [];
           const price:PagePrice={store:formatStoreDisplayName(row.store_id),price:p.effectivePrice,
-            card:p.requiresLoyaltyCard,until:String(row.valid_to).slice(0,10)};
+            card:cardRequired(p.effectivePrice,p.requiresLoyaltyCard,row.price_with_loyalty_card,row.has_loyalty_card_price),until:String(row.valid_to).slice(0,10)};
           return [{row,price,key:matchKey(row)}];
         });
     }
@@ -60,7 +60,7 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
         if (!key || key!==candidate.key || p.store===price.store) continue;
         if ((stores.get(p.store)?.price ?? Infinity)>p.price) stores.set(p.store,p);
       }
-      return {...price,id:String(row.id),name:row.extracted_name!.trim(),pack:packKey(row),
+      return {...price,storeId:String(row.store_id),id:String(row.id),name:row.extracted_name!.trim(),pack:packKey(row),
         box:boxes.get(String(row.id)) ?? null,others:[...stores.values()].sort((a,b)=>a.price-b.price)};
     });
     return NextResponse.json(offers);
