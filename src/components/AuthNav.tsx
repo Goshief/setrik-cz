@@ -23,7 +23,7 @@ export function AuthNav() {
     return null;
   }
 
-  const { user, signOut } = auth;
+  const { user } = auth;
 
   if (!mounted) {
     return (
@@ -34,16 +34,7 @@ export function AuthNav() {
   }
 
   if (user?.email) {
-    return (
-      <div className={styles.wrap}>
-        <span className={styles.email} title={user.email}>
-          {user.email}
-        </span>
-        <button type="button" className={styles.btn} onClick={() => signOut()}>
-          Odhlásit
-        </button>
-      </div>
-    );
+    return <Link href="/muj-ucet" className={styles.link}>Můj Šetřík</Link>;
   }
 
   return (

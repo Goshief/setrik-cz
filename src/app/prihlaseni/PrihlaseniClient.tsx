@@ -12,6 +12,14 @@ const EMAIL_DOMAINS = [
   "post.cz", "outlook.cz", "outlook.com", "hotmail.com", "icloud.com",
 ];
 
+function signInMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  if (/invalid login credentials/i.test(message)) return "E-mail nebo heslo nesouhlasí.";
+  if (/email not confirmed/i.test(message)) return "Nejdřív potvrď e-mail odkazem ze zprávy.";
+  if (/rate limit|too many requests/i.test(message)) return "Příliš mnoho pokusů. Zkus to za chvíli.";
+  return "Přihlášení se nepodařilo. Zkus to znovu.";
+}
+
 type Props = { supabaseConfigured: boolean };
 
 function isFetchNetworkError(error: unknown): boolean {
@@ -64,6 +72,7 @@ export function PrihlaseniClient({ supabaseConfigured }: Props) {
   }
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
+  const [signInAttempted, setSignInAttempted] = useState(false);
   const [pending, setPending] = useState(false);
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -146,6 +155,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
+    setSignInAttempted(true);
     setMessage(null);
     setPending(true);
     try {
@@ -157,7 +167,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
       });
       if (error) {
         if (!isFetchNetworkError(error)) {
-          setMessage(error.message);
+          setMessage(signInMessage(error.message));
           return;
         }
         await signInThroughServer(normalizedEmail, password);
@@ -173,11 +183,11 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
           return;
         } catch (fallbackError) {
           setMessage(
-            fallbackError instanceof Error ? fallbackError.message : "Chyba",
+            signInMessage(fallbackError),
           );
         }
       } else {
-        setMessage(err instanceof Error ? err.message : "Chyba");
+        setMessage(signInMessage(err));
       }
     } finally {
       setPending(false);
@@ -314,7 +324,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`}</pre>
         Ulož si nákupní seznam a hlídače cen.
       </p>
 
-      {authErrorHint ? (
+      {authErrorHint && !signInAttempted ? (
         <p className={styles.warn} role="alert">
           {authErrorHint}
         </p>

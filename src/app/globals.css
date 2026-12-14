@@ -265,3 +265,5 @@ body > main > [data-testid="shopping-list-exact-shell"] {
   30% { transform: translateX(-6px); }
   65% { transform: translateX(6px); }
 }
+
+body:has([data-auth-screen]) [data-site-chrome] { display: none; }
