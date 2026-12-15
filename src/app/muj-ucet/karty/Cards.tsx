@@ -139,8 +139,8 @@ const passGradients: Record<string, string> = {
 function StoreLogo({ id }: { id: string }) {
   const src = getApprovedLogoPath(id);
   return src ? (
-    <span className="grid h-11 w-16 shrink-0 place-items-center rounded-xl bg-white px-1 ring-1 ring-black/5">
-      <Image src={src} alt="" width={54} height={32} unoptimized className="h-8 w-full object-contain" />
+    <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-white p-0.5 ring-1 ring-black/5">
+      <Image src={src} alt="" width={44} height={44} unoptimized className="size-11 object-contain" />
     </span>
   ) : null;
 }
@@ -278,14 +278,14 @@ export function Cards({ cards, rohlikLink }: { cards: Card[]; rohlikLink?: strin
           ))}
         </div>
         {visiblePrograms.length ? (
-          <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
             {visiblePrograms.map((program) => (
               <li key={program.id}>
                 <button type="button" aria-label={`Přidat kartu ${program.name}`} onClick={() => setEditor({ type: "program", program })}
-                  className="flex min-h-16 w-full items-center gap-2.5 bg-white px-3 py-2 text-left hover:bg-emerald-50 focus-visible:outline-emerald-700">
+                  className="group flex h-full min-h-[4.25rem] w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-left hover:border-emerald-300 hover:bg-emerald-50 focus-visible:outline-emerald-700">
                   <StoreLogo id={program.id} />
-                  <span className="min-w-0 flex-1 break-words text-sm font-bold text-slate-950">{program.name}</span>
-                  <span className="mr-1 grid size-8 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-800">
+                  <span className="min-w-0 flex-1 break-words text-base font-semibold leading-tight text-slate-950">{program.name}</span>
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-950 group-hover:bg-emerald-200">
                     <Plus size={17} aria-hidden="true" />
                   </span>
                 </button>
