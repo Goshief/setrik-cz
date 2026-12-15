@@ -8,11 +8,13 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import { LeafletCover } from "@/components/LeafletCover";
 import { loadLeafletPdfLibrary } from "@/lib/browserLeafletPdf";
 
-type Props = { id: string; coverHref: string | null; retailerName: string; viewerHref: string };
+type Props = { imagePages?:number|null; id: string; coverHref: string | null; retailerName: string; viewerHref: string };
 
-export function LeafletReader({ id, coverHref, retailerName, viewerHref }: Props) {
+export function LeafletReader({ id, coverHref, retailerName, viewerHref, imagePages }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [opened, setOpened] = useState(false);
+  const [opened, setOpened] = useState(true);
+  const [images,setImages]=useState(!!imagePages);
+  const total=images?imagePages:pdf?.numPages;
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [readyPage, setReadyPage] = useState(0);
@@ -21,7 +23,7 @@ export function LeafletReader({ id, coverHref, retailerName, viewerHref }: Props
   const embedded = viewerHref.startsWith("/api/letaky/");
 
   useEffect(() => {
-    if (!embedded || (!opened && !new URLSearchParams(window.location.search).has("polozka") && !new URLSearchParams(window.location.search).has("strana"))) return;
+    if (images || !embedded || (!opened && !new URLSearchParams(window.location.search).has("polozka") && !new URLSearchParams(window.location.search).has("strana"))) return;
     let active = true;
     let close: (() => void) | undefined;
 
@@ -31,7 +33,7 @@ export function LeafletReader({ id, coverHref, retailerName, viewerHref }: Props
         url: viewerHref + "?reader=1",
         disableAutoFetch: true,
         disableStream: true,
-        rangeChunkSize: 256 * 1024,
+        rangeChunkSize: 2 * 1024 * 1024,
       });
       close = () => { void task.destroy().catch(() => undefined); };
       const document = await task.promise;
@@ -45,9 +47,34 @@ export function LeafletReader({ id, coverHref, retailerName, viewerHref }: Props
       active = false;
       close?.();
     };
-  }, [opened, embedded, viewerHref]);
+  }, [opened, embedded, viewerHref, images]);
 
   useEffect(() => {
+    if(images && imagePages){
+      if(pageNumber===1 && linkedPage(window.location.search,imagePages)!==1){setPageNumber(linkedPage(window.location.search,imagePages));return;}
+      const target=canvas.current;
+      if(!target)return;
+      const n=linkedPage(window.location.search,imagePages);
+      let active=true;
+      const image=new Image();
+      const fallback=()=>{if(active)setImages(false);};
+      const timer=window.setTimeout(fallback,5500);
+      image.onerror=fallback;
+      image.onload=()=>{
+        if(!active)return;
+        window.clearTimeout(timer);
+        const ctx=target.getContext("2d");
+        if(!ctx){fallback();return;}
+        target.width=image.naturalWidth;target.height=image.naturalHeight;
+        ctx.drawImage(image,0,0);
+        const height=target.height;
+        setView({width:target.width,height,convertToViewportRectangle:([x,y,r,t])=>[2*x,height-2*y,2*r,height-2*t]});
+        setPageNumber(n);setReadyPage(n);
+        if(n>1)void completeBeansTask("leaflet_page");
+      };
+      image.src="/api/letaky/"+encodeURIComponent(id)+"/page?n="+n;
+      return ()=>{active=false;window.clearTimeout(timer);image.onload=null;image.onerror=null;};
+    }
     if (!pdf) return;
     const target = canvas.current;
     if (!target) return;
@@ -72,18 +99,18 @@ export function LeafletReader({ id, coverHref, retailerName, viewerHref }: Props
       active = false;
       cancel?.();
     };
-  }, [pdf, pageNumber]);
+  }, [pdf, pageNumber, images, imagePages, id]);
 
   const [listOnly,setListOnly]=useState(false);
   const [catalog,setCatalog]=useState<import("@/lib/leafletPins").PageOffer[]|null>(null);
   useEffect(()=>{
-    if(!pdf)return;
+    if(!pdf&&!images)return;
     const controller=new AbortController();
     fetch("/api/letaky/"+encodeURIComponent(id)+"/offers?page=all",{signal:controller.signal})
       .then(async r=>{if(r.ok){const rows=await r.json();if(Array.isArray(rows)&&!controller.signal.aborted)setCatalog(rows);}})
       .catch(()=>{});
     return ()=>controller.abort();
-  },[pdf,id]);
+  },[pdf,id,images]);
   function jump(page:number,offer=""){
     const url=new URL(window.location.href);
     url.searchParams.set("strana",String(page));
@@ -92,15 +119,15 @@ export function LeafletReader({ id, coverHref, retailerName, viewerHref }: Props
     setListOnly(false);setPageNumber(page);
     canvas.current?.parentElement?.scrollIntoView({block:"start"});
   }
-  const interactive = !!view && readyPage === pageNumber && !failed;
+  const interactive = !!total && !!view && readyPage === pageNumber && !failed;
   return (
     <div className="overflow-clip rounded-2xl border border-emerald-100 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
-        {pdf && !failed && !listOnly ? (
+        {total && !failed && !listOnly ? (
           <nav aria-label="Stránky letáku" className="flex items-center gap-3">
             <button type="button" className="rounded border border-emerald-800 px-3 py-2 disabled:opacity-50" disabled={pageNumber <= 1 || readyPage !== pageNumber} onClick={() => jump(pageNumber - 1)}>Předchozí</button>
-            <span aria-live="polite">{pageNumber} / {pdf.numPages}</span>
-            <button type="button" className="rounded border border-emerald-800 px-3 py-2 disabled:opacity-50" disabled={pageNumber >= pdf.numPages || readyPage !== pageNumber} onClick={() => jump(pageNumber + 1)}>Další</button>
+            <span aria-live="polite">{pageNumber} / {total}</span>
+            <button type="button" className="rounded border border-emerald-800 px-3 py-2 disabled:opacity-50" disabled={pageNumber >= total || readyPage !== pageNumber} onClick={() => jump(pageNumber + 1)}>Další</button>
           </nav>
         ) : !pdf && embedded && !failed ? (
           <button type="button" className="rounded-lg bg-emerald-800 px-4 py-2 text-white disabled:opacity-70" disabled={opened} onClick={() => setOpened(true)}>
