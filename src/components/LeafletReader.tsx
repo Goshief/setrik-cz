@@ -10,7 +10,104 @@ import { loadLeafletPdfLibrary } from "@/lib/browserLeafletPdf";
 
 type Props = { imagePages?:number|null; id: string; coverHref: string | null; retailerName: string; viewerHref: string };
 
-export function LeafletReader({ id, coverHref, retailerName, viewerHref, imagePages }: Props) {
+function ScrollPage({id,page,priority,retailerName,jump,catalog,viewerHref}:{id:string;page:number;priority:boolean;retailerName:string;jump:(page:number,offer:string)=>void;catalog:import("@/lib/leafletPins").PageOffer[]|null;viewerHref:string}) {
+  const section=useRef<HTMLElement>(null);
+  const canvas=useRef<HTMLCanvasElement>(null);
+  const [near,setNear]=useState(priority);
+  const [view,setView]=useState<PageViewport|null>(null);
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>{
+    const node=section.current;
+    if(!node||near)return;
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){setNear(true);observer.disconnect();}
+    },{rootMargin:"900px 0px"});
+    observer.observe(node);
+    return ()=>observer.disconnect();
+  },[near]);
+  useEffect(()=>{
+    if(!near)return;
+    let active=true;
+    const image=new Image();
+    image.onload=()=>{
+      const target=canvas.current;
+      if(!active||!target)return;
+      const ctx=target.getContext("2d");
+      if(!ctx){setFailed(true);return;}
+      target.width=image.naturalWidth;target.height=image.naturalHeight;
+      ctx.drawImage(image,0,0);
+      const height=target.height;
+      setView({width:target.width,height,convertToViewportRectangle:([x,y,r,t])=>[2*x,height-2*y,2*r,height-2*t]});
+    };
+    image.onerror=()=>{if(active)setFailed(true);};
+    image.src="/api/letaky/"+encodeURIComponent(id)+"/page?n="+page;
+    return ()=>{active=false;image.onload=null;image.onerror=null;};
+  },[id,page,near]);
+  return <section ref={section} id={"leaflet-page-"+page} className="scroll-mt-24">
+    <p className="px-2 py-1 text-xs text-slate-600">Strana {page}</p>
+    <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      {!view&&!failed&&<div className="col-start-1 row-start-1 grid aspect-[3/5] place-items-center rounded-lg bg-slate-100 text-sm text-slate-500">Načítám stranu {page}…</div>}
+      {failed&&<p className="p-4">Strana není dostupná. <a className="underline" href={viewerHref+"#page="+page} target="_blank" rel="noreferrer">Otevřít originál PDF</a></p>}
+      <canvas ref={canvas} hidden={!view} aria-label={retailerName+", strana "+page} className="col-start-1 row-start-1 h-auto w-full self-start"/>
+      {view&&<LeafletPins id={id} page={page} view={view} source={canvas} catalog={catalog} jump={jump} listOnly={false}/>}
+    </div>
+  </section>;
+}
+
+function ScrollLeaflet({id,retailerName,viewerHref,imagePages}:Props & {imagePages:number}) {
+  const [search,setSearch]=useState(false);
+  const [term,setTerm]=useState("");
+  const [catalog,setCatalog]=useState<import("@/lib/leafletPins").PageOffer[]|null>(null);
+  const [catalogError,setCatalogError]=useState(false);
+  const [initialPage,setInitialPage]=useState(1);
+  useEffect(()=>{
+    const n=linkedPage(window.location.search,imagePages);
+    if(n===1)return;
+    const frame=requestAnimationFrame(()=>{
+      setInitialPage(n);
+      document.getElementById("leaflet-page-"+n)?.scrollIntoView({block:"start"});
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[imagePages]);
+  useEffect(()=>{
+    if(!search||catalog)return;
+    const controller=new AbortController();
+    fetch("/api/letaky/"+encodeURIComponent(id)+"/offers?page=all",{signal:controller.signal})
+      .then(async r=>{if(!r.ok)throw new Error();const rows=await r.json();if(!Array.isArray(rows))throw new Error();if(!controller.signal.aborted)setCatalog(rows);})
+      .catch(()=>{if(!controller.signal.aborted)setCatalogError(true);});
+    return ()=>controller.abort();
+  },[search,catalog,id]);
+  function jump(page:number,offer:string){
+    const url=new URL(window.location.href);
+    url.searchParams.set("strana",String(page));
+    if(offer)url.searchParams.set("polozka",offer);else url.searchParams.delete("polozka");
+    window.history.replaceState(window.history.state,"",url);
+    setSearch(false);
+    requestAnimationFrame(()=>document.getElementById("leaflet-page-"+page)?.scrollIntoView({block:"start"}));
+  }
+  const clean=(s:string)=>s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
+  const matches=catalog?.filter(o=>clean(o.name+" "+o.pack).includes(clean(term.trim())));
+  return <div className="rounded-2xl border border-emerald-100 bg-white">
+    <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-t-2xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
+      <span>{imagePages} stran · Posouvej dolů</span>
+      <button type="button" className="rounded-full bg-emerald-800 px-4 py-2 text-white" onClick={()=>setSearch(!search)}>{search?"Zobrazit leták":"Hledat nabídky"}</button>
+      <a href={viewerHref} target="_blank" rel="noreferrer" className="underline">Otevřít leták samostatně</a>
+    </div>
+    {search&&<section className="p-4"><input className="w-full rounded-xl border p-3" aria-label="Hledat v letáku" placeholder="Hledat v celém letáku…" value={term} onChange={e=>setTerm(e.target.value)}/>
+      {catalogError?<p>Nabídky se nepodařilo načíst.</p>:!matches?<p>Načítám nabídky…</p>:<><p className="py-2">Nalezeno {matches.length}</p>{matches.map(o=><button type="button" key={o.id} className="block w-full border-t p-3 text-left" onClick={()=>jump(o.page??1,o.id)}>{o.name} {o.pack} · {o.price.toLocaleString("cs-CZ")} Kč · strana {o.page}</button>)}</>}
+    </section>}
+    <div hidden={search} className="space-y-3 bg-slate-50 p-2">
+      {Array.from({length:Math.min(imagePages,250)},(_,i)=><ScrollPage key={i+1} id={id} page={i+1} priority={i<2||i+1===initialPage} retailerName={retailerName} viewerHref={viewerHref} jump={jump} catalog={catalog}/>)}
+    </div>
+  </div>;
+}
+
+export function LeafletReader(props:Props) {
+  if(props.imagePages&&props.viewerHref.startsWith("/api/letaky/"))return <ScrollLeaflet {...props} imagePages={props.imagePages}/>;
+  return <PagedLeafletReader {...props}/>;
+}
+
+function PagedLeafletReader({ id, coverHref, retailerName, viewerHref, imagePages }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [opened, setOpened] = useState(true);
   const [images,setImages]=useState(!!imagePages);
