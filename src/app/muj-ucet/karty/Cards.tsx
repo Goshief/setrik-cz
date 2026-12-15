@@ -6,7 +6,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { removeCard, saveCard } from "./actions";
 import { loyaltyBarcode } from "./barcode";
 import { findCardPrograms, programForStore } from "./catalog";
-import { ArrowUpRight, CreditCard, Ellipsis, Plus, ScanLine, Search, Upload, X } from "lucide-react";
+import { ArrowUpRight, Ellipsis, Plus, ScanLine, Search, Upload, X } from "lucide-react";
 
 type Card = { id: string; store: string; code: string; format: string };
 const primary = "rounded-xl bg-emerald-800 px-4 py-2.5 font-semibold text-white disabled:opacity-50";
@@ -226,9 +226,12 @@ export function Cards({ cards, rohlikLink }: { cards: Card[]; rohlikLink?: strin
 
   return (
     <div className="space-y-7">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <header className="scroll-mt-32 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <h1 className="text-4xl font-black tracking-tight text-slate-950 sm:text-5xl">Moje karty</h1>
-        <button type="button" className={`inline-flex min-h-11 items-center justify-center gap-2 ${primary}`} onClick={() => searchField.current?.focus()}>
+        <button type="button" className={`inline-flex min-h-11 items-center justify-center gap-2 ${primary}`} onClick={() => {
+          searchField.current?.scrollIntoView({ block: "nearest" });
+          searchField.current?.focus({ preventScroll: true });
+        }}>
           <Plus size={19} aria-hidden="true" /> Přidat kartu
         </button>
       </header>
@@ -239,13 +242,7 @@ export function Cards({ cards, rohlikLink }: { cards: Card[]; rohlikLink?: strin
             {cards.map((card) => <CardTile key={card.id} card={card} edit={() => setEditor({ type: "edit", card })} />)}
           </div>
         ) : (
-          <div className="relative isolate flex min-h-52 flex-col items-start justify-center overflow-hidden rounded-[1.65rem] bg-gradient-to-br from-emerald-950 to-teal-700 p-6 text-white sm:p-8">
-            <span aria-hidden="true" className="pointer-events-none absolute -right-20 -top-32 -z-10 size-80 rounded-full border border-white/25" />
-            <span aria-hidden="true" className="pointer-events-none absolute -bottom-48 -right-8 -z-10 size-80 rounded-full border border-white/25 bg-white/10" />
-            <CreditCard className="mb-4 size-8" aria-hidden="true" />
-            <h3 className="text-2xl font-bold tracking-tight">Tvoje první karta</h3>
-            <p className="mt-2 text-emerald-50">Vyber obchod a ulož si kód k pokladně.</p>
-          </div>
+          <p className="text-sm text-slate-600">Zatím nemáš uloženou kartu. Vyber obchod níže.</p>
         )}
       </section>
 
