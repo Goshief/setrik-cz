@@ -1,16 +1,56 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { readLocationPreferences } from "@/components/LocationPreferences";
+import { branchesWithinRadius } from "@/lib/location";
+import type { StoreBranchRow } from "@/lib/storeBranches";
 import Link from "next/link";
 import { useShoppingList } from "@/hooks/useShoppingList";
-import { recipeFor, leafletLink, pinStyle, type PageOffer, type PagePrice, type PageViewport } from "@/lib/leafletPins";
+import { leafletLink, pinStyle, type PageOffer, type PagePrice, type PageViewport } from "@/lib/leafletPins";
 
 const money=new Intl.NumberFormat("cs-CZ",{style:"currency",currency:"CZK"});
-function Price({item}:{item:PagePrice}) {
-  return <div className="flex items-center justify-between gap-2 py-2">
-    <span>{item.store}<small className="block text-slate-600">do {item.until.split("-").reverse().join(". ")}</small></span>
-    <span className="text-right font-bold text-emerald-900">{money.format(item.price)}
-      {item.card && <small className="block text-amber-800">S kartou</small>}</span>
+type Source=RefObject<HTMLCanvasElement|null>;
+function Preview({source,item,view}:{source:Source;item:PageOffer;view:PageViewport}){
+  const preview=useRef<HTMLCanvasElement>(null);
+  useEffect(()=>{
+    const canvas=preview.current, pdf=source.current;
+    const rect=pinStyle(item.box,view);
+    if(!canvas||!pdf||!rect)return;
+    const x=parseFloat(rect.left)*pdf.width/100,y=parseFloat(rect.top)*pdf.height/100;
+    const w=parseFloat(rect.width)*pdf.width/100,h=parseFloat(rect.height)*pdf.height/100;
+    const scale=Math.min(208/w,224/h);
+    canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+    canvas.getContext("2d")?.drawImage(pdf,x,y,w,h,0,0,canvas.width,canvas.height);
+  },[source,item,view]);
+  return item.box?<canvas aria-hidden ref={preview} className="w-24 shrink-0 rounded-xl object-contain"/>:null;
+}
+function Nearby({store}:{store:string}){
+  const [rows,setRows]=useState<StoreBranchRow[]>([]);
+  const [prefs,setPrefs]=useState<ReturnType<typeof readLocationPreferences>|null>(null);
+  useEffect(()=>{
+    const refresh=()=>setPrefs(readLocationPreferences());
+    refresh();window.addEventListener("setrik-location-changed",refresh);
+    const ctrl=new AbortController();
+    fetch("/api/letaky/pobocky?store="+encodeURIComponent(store),{signal:ctrl.signal})
+      .then(async r=>{if(r.ok){const data=await r.json();if(Array.isArray(data))setRows(data);}}).catch(()=>{});
+    return ()=>{ctrl.abort();window.removeEventListener("setrik-location-changed",refresh);};
+  },[store]);
+  if(prefs?.latitude==null||prefs.longitude==null)return <Link className="underline" href="/poloha">Nastavit polohu pro pobočky</Link>;
+  const near=branchesWithinRadius(rows.map(b=>({...b,retailerId:b.retailer_id,active:b.is_active})),{latitude:prefs.latitude,longitude:prefs.longitude,radiusKm:prefs.radiusKm});
+  if(!near.length)return <Link className="underline" href={"/obchody/"+encodeURIComponent(store)}>Přehled poboček</Link>;
+  return <details><summary className="cursor-pointer underline">Pobočky do {prefs.radiusKm} km ({near.length})</summary>
+    {near.slice(0,5).map(b=><Link className="block py-1 underline" key={b.id} href={"/obchody/"+encodeURIComponent(store)+"/"+encodeURIComponent(String(b.id))}>{b.address_line}, {b.city}</Link>)}
+    <span>Dostupnost zboží se může lišit.</span></details>;
+}
+function Price({item,local=true}:{item:PagePrice;local?:boolean}) {
+  const old=item.standard && item.standard>item.price?item.standard:null;
+  return <div className="flex items-start justify-between gap-2 py-3">
+    <div><strong>{item.store}</strong><small className="block text-slate-600">Platí do {item.until.split("-").reverse().join(". ")}</small>
+      {local && item.storeId && <div className="mt-1 text-xs text-emerald-800"><Nearby store={item.storeId}/></div>}</div>
+    <div className="shrink-0 text-right">{old && <del className="block text-xs text-slate-500">{money.format(old)}</del>}
+      <strong className="inline-block rounded-lg bg-amber-200 px-2 py-1 text-base text-slate-950">{money.format(item.price)}</strong>
+      {old && <small className="block font-bold text-emerald-800">−{Math.round(100*(1-item.price/old))} %</small>}
+      {item.card && <small className="block font-bold text-amber-900">{item.storeId==="lidl"?"S Lidl Plus":"S kartou"}</small>}</div>
   </div>;
 }
 
@@ -18,7 +58,6 @@ function Actions({item,page}:{item:PageOffer;page:number}) {
   const {entries,addEntry,loading}=useShoppingList();
   const added=entries.some(e=>e.offerId===item.id);
   const [copied,mark]=useState("");
-  const recipe=recipeFor(item.name);
   async function share() {
     const url=leafletLink(window.location.href,page,item.id);
     try {
@@ -36,14 +75,21 @@ function Actions({item,page}:{item:PageOffer;page:number}) {
       })}>+ Přidat do nákupního seznamu</button>}
     <button type="button" className="rounded-xl border border-emerald-700 p-2 text-emerald-900" onClick={share}>Sdílet nabídku</button>
     {copied && <span className="break-all select-all">{copied}</span>}
-    {recipe && <details className="rounded-xl bg-amber-50 p-3"><summary className="cursor-pointer font-bold">Recept · {recipe[0]}</summary><p className="mt-2">{recipe[1]}</p></details>}
   </div>;
 }
 
-export function LeafletPins({id,page,view,listOnly}:{id:string;page:number;view:PageViewport;listOnly:boolean}) {
+export function LeafletPins({id,page,view,listOnly,catalog,jump,source}:{source:Source;catalog:PageOffer[]|null;jump:(page:number,id:string)=>void;id:string;page:number;view:PageViewport;listOnly:boolean}) {
   const [offers,setOffers]=useState<PageOffer[] | null>(null);
   const [error,setError]=useState(false);
-  const [selected,select]=useState("");
+  const [selected,setSelected]=useState("");
+  const [term,setTerm]=useState("");
+  function select(value:string){
+    setSelected(value);
+    const url=new URL(window.location.href);
+    url.searchParams.set("strana",String(page));
+    if(value)url.searchParams.set("polozka",value);else url.searchParams.delete("polozka");
+    window.history.replaceState(window.history.state,"",url);
+  }
   useEffect(()=>{
     const controller=new AbortController();
     fetch("/api/letaky/"+encodeURIComponent(id)+"/offers?page="+page,{signal:controller.signal})
@@ -54,13 +100,18 @@ export function LeafletPins({id,page,view,listOnly}:{id:string;page:number;view:
         if (!controller.signal.aborted) {
           setOffers(data);
           const query=new URLSearchParams(window.location.search);
-          if (Number(query.get("strana"))===page) select(query.get("polozka") ?? "");
+          if (Number(query.get("strana"))===page) setSelected(query.get("polozka") ?? "");
         }
       }).catch(()=>{if (!controller.signal.aborted) setError(true);});
     return ()=>controller.abort();
   },[id,page]);
   const current=offers?.find(o=>o.id===selected);
   const sorted=[...(offers ?? [])].sort((a,b)=>(a.box && b.box ? b.box[3]-a.box[3] : Number(!!b.box)-Number(!!a.box)));
+  if(listOnly && catalog){
+    const clean=(s:string)=>s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
+    const matches=catalog.filter(o=>clean(o.name+" "+o.pack).includes(clean(term.trim()))).sort((a,b)=>(a.page??1)-(b.page??1));
+    return <section className="mx-auto max-w-3xl p-4"><input className="mb-3 w-full rounded-xl border bg-white p-3" aria-label="Hledat v letáku" placeholder="Hledat v celém letáku…" value={term} onChange={e=>setTerm(e.target.value)}/><p className="mb-2 text-sm">Nalezeno {matches.length} z {catalog.length}</p>{matches.map(o=><button type="button" className="mb-2 flex w-full items-center justify-between gap-2 rounded-xl bg-white p-3 text-left hover:bg-emerald-50" key={o.id} onClick={()=>{select(o.id);jump(o.page??page,o.id);}}><span><strong>{o.name}</strong> {o.pack}<small className="block text-emerald-800">Strana {o.page} ↗</small></span><strong className="shrink-0 text-emerald-900">{money.format(o.price)}{o.card&&<small className="block">S kartou</small>}</strong></button>)}</section>;
+  }
   return <>
     {!listOnly && <div style={{aspectRatio: view.width+" / "+view.height}} className="pointer-events-none relative col-start-1 row-start-1 w-full self-start">
     {sorted.map(o=>{
@@ -70,7 +121,7 @@ export function LeafletPins({id,page,view,listOnly}:{id:string;page:number;view:
         onClick={()=>select(o.id)}
         style={style} className={"pointer-events-auto absolute rounded-lg border-2 transition hover:border-white hover:bg-emerald-400/20 focus-visible:outline-4 focus-visible:outline-emerald-700 "+
           (selected===o.id?"border-white bg-emerald-400/20 ring-2 ring-emerald-700":"border-transparent")}>
-        <span aria-hidden className="absolute right-0 top-0 rounded-full bg-emerald-800 px-2 text-sm font-bold text-white shadow ring-2 ring-white">+</span>
+        <span aria-hidden className="absolute right-1 top-1 rounded-full bg-white px-2 text-base font-bold text-emerald-950 shadow">+</span>
       </button>;
     })}
     </div>}
@@ -84,13 +135,14 @@ export function LeafletPins({id,page,view,listOnly}:{id:string;page:number;view:
         !offers.length ? <p>Na této straně zatím nejsou ověřené nabídky.</p> :
         current ? <>
           <button type="button" className="mb-3 font-semibold text-emerald-800" onClick={()=>select("")}>← Nabídky ({offers.length})</button>
-          <h2 className="text-lg font-bold">{current.name}</h2>
-          <p>{current.pack}</p>
-          <div className="my-3 rounded-xl bg-emerald-50 px-3"><Price item={current}/></div>
-          <Actions key={current.id} item={current} page={page}/>
-          <h3 className="font-bold">V dalších letácích</h3>
+          <div className="flex items-center gap-3"><Preview item={current} source={source} view={view}/><div>
+            <h2 className="text-lg font-bold leading-tight">{current.name}</h2>
+            <p className="mt-1 text-slate-600">{current.pack}</p></div></div>
+          <h3 className="mb-2 mt-5 font-bold">Ceny v obchodech</h3>
+          <div className="rounded-xl bg-emerald-50 px-3"><Price item={current} local={!/pouze online|jen Lidl Outlet/i.test(current.name)}/></div>
           {current.others.length ? current.others.map(p=><Price key={p.store} item={p}/>) :
-            <p className="mt-2 text-slate-600">Další ověřenou cenu stejného balení zatím nemáme.</p>}
+            <p className="mt-2 text-xs text-slate-600">Další ověřenou cenu stejného balení zatím nemáme.</p>}
+          <Actions key={current.id} item={current} page={page}/>
         </> : <>
           <h2 className="mb-2 text-lg font-bold">Nabídky na straně {page} · {offers.length}</h2>
           {sorted.map(o=><button type="button" key={o.id} className="block w-full border-t border-slate-100 py-3 text-left hover:bg-emerald-50"
