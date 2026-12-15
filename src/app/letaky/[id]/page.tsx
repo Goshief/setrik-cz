@@ -48,7 +48,7 @@ export default async function LeafletDetailPage({ params }: Props) {
       {viewerHref ? (
         <section aria-label={`Celý leták ${leaflet.retailerName}`} style={{ display: "grid", gap: 12 }}>
           <BeansTaskMarker task="leaflet_open" />
-          <LeafletReader id={leaflet.id} coverHref={leaflet.coverHref} retailerName={leaflet.retailerName} viewerHref={viewerHref} />
+          <LeafletReader imagePages={leaflet.retailerId==="lidl"?leaflet.pageCount:null} id={leaflet.id} coverHref={leaflet.coverHref} retailerName={leaflet.retailerName} viewerHref={viewerHref} />
         </section>
       ) : (
         <p>Celý dokument je dočasně nedostupný.</p>
