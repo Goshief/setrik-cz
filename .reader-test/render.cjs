@@ -2,7 +2,7 @@ const {chromium}=require("playwright"),esbuild=require("esbuild"),assert=require
 (async()=>{
 const css=(await require("postcss")([require("tailwindcss")({content:["src/components/Leaflet*.tsx"]})]).process("@tailwind base;@tailwind components;@tailwind utilities;",{from:undefined})).css;
 const js=await esbuild.build({stdin:{contents:`import {createRoot} from "react-dom/client";import {LeafletReader} from "./src/components/LeafletReader";createRoot(document.querySelector("main")).render(<LeafletReader imagePages={60} id="demo" retailerName="Lidl" viewerHref="/api/letaky/demo/file" coverHref={null}/>);`,resolveDir:process.cwd(),loader:"tsx"},jsx:"automatic",bundle:true,write:false,define:{"process.env.NODE_ENV":'"production"'},plugins:[{name:'fixture',setup(b){
-b.onResolve({filter:/^(next\\/link|.*(LeafletCover|useShoppingList|completeBeansTask|LocationPreferences|browserLeafletPdf))$/},args=>({path:args.path,namespace:"fixture"}));
+b.onResolve({filter:/^(next[/]link|.*(LeafletCover|useShoppingList|completeBeansTask|LocationPreferences|browserLeafletPdf))$/},args=>({path:args.path,namespace:"fixture"}));
 b.onLoad({filter:/.*/,namespace:"fixture"},()=>({contents:'export default "a"; export const LeafletCover=()=>null, useShoppingList=()=>({entries:[],loading:false}),completeBeansTask=()=>{},readLocationPreferences=()=>null,loadLeafletPdfLibrary=()=>{throw Error("unexpected PDF")};'}));
 }}]});
 const browser=await chromium.launch({executablePath:"/usr/bin/google-chrome"});
@@ -18,13 +18,13 @@ if(url.includes("/api/"))return route.fulfill({json:url.includes("/offers")?[ite
 return route.fulfill({contentType:"text/html",body:'<meta charset="utf-8"><style>'+css+'</style><main style="max-width:1040px;margin:auto"></main>'});
 });
 await page.goto("https://reader.test/");await page.addScriptTag({content:js.outputFiles[0].text});
-page.setDefaultTimeout(5000);
+page.setDefaultTimeout(5000);page.on("pageerror",e=>console.log(e.message));
 await page.locator("button[aria-pressed]").click();
 await page.getByText("Ceny v obchodech").waitFor();
 assert.equal(await page.locator("body").evaluate(b=>b.scrollWidth<=innerWidth),true);
 assert.equal(await page.getByText(/Recept/).count(),0);
 await page.screenshot({path:__dirname+"/"+width+"-detail.png",fullPage:true});
-await page.getByText("Nabídky (1)",{exact:true}).click();
+await page.getByRole("button",{name:"Nabídky (1)",exact:true}).click();
 await page.locator("input").fill("smetana");await page.getByText(/Strana 1 ↗/).click();
 await page.getByText("Ceny v obchodech").waitFor();
 assert.deepEqual(errors,[]);console.log("PASS",width,"reader -> detail -> search -> detail");await page.close();
