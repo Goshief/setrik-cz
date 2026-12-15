@@ -47,7 +47,7 @@ test("indexes tracked paths, reuses unchanged imports, and validates change evid
     assert.equal(rejected.status, 1);
     assert.match(rejected.stderr, /prohibited tracked artifact/);
     assert.match(rejected.stderr, /protected path/);
-    assert.match(rejected.stderr, /UI change/);
+    assert.match(rejected.stderr, /UI evidence missing; manual verification required after deployment/);
     assert.ok(!rejected.stderr.includes("FAKE"));
 
     git("rm", ".env.local");
