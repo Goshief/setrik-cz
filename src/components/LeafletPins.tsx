@@ -121,7 +121,7 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,source}:{source:
         onClick={()=>select(o.id)}
         style={style} className={"pointer-events-auto absolute rounded-lg border-2 transition hover:border-white hover:bg-emerald-400/20 focus-visible:outline-4 focus-visible:outline-emerald-700 "+
           (selected===o.id?"border-white bg-emerald-400/20 ring-2 ring-emerald-700":"border-transparent")}>
-        <span aria-hidden className="absolute right-1 top-1 rounded-full bg-white px-2 text-base font-bold text-emerald-950 shadow">+</span>
+        <span aria-hidden className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-white text-emerald-950 shadow"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg></span>
       </button>;
     })}
     </div>}
