@@ -3,14 +3,14 @@
 import { LeafletPins } from "./LeafletPins";
 import { linkedPage, type PageViewport } from "@/lib/leafletPins";
 import { completeBeansTask } from "@/lib/completeBeansTask";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { LeafletCover } from "@/components/LeafletCover";
 import { loadLeafletPdfLibrary } from "@/lib/browserLeafletPdf";
 
 type Props = { imagePages?:number|null; id: string; coverHref: string | null; retailerName: string; viewerHref: string };
 
-function ScrollPage({id,page,priority,retailerName,jump,catalog,viewerHref}:{id:string;page:number;priority:boolean;retailerName:string;jump:(page:number,offer:string)=>void;catalog:import("@/lib/leafletPins").PageOffer[]|null;viewerHref:string}) {
+function ScrollPage({id,page,priority,retailerName,jump,catalog,viewerHref,onUnavailable}:{id:string;page:number;priority:boolean;retailerName:string;jump:(page:number,offer:string)=>void;catalog:import("@/lib/leafletPins").PageOffer[]|null;viewerHref:string;onUnavailable:()=>void}) {
   const section=useRef<HTMLElement>(null);
   const canvas=useRef<HTMLCanvasElement>(null);
   const [near,setNear]=useState(priority);
@@ -39,10 +39,10 @@ function ScrollPage({id,page,priority,retailerName,jump,catalog,viewerHref}:{id:
       const height=target.height;
       setView({width:target.width,height,convertToViewportRectangle:([x,y,r,t])=>[2*x,height-2*y,2*r,height-2*t]});
     };
-    image.onerror=()=>{if(active)setFailed(true);};
+    image.onerror=()=>{if(active){setFailed(true);onUnavailable();}};
     image.src="/api/letaky/"+encodeURIComponent(id)+"/page?n="+page;
     return ()=>{active=false;image.onload=null;image.onerror=null;};
-  },[id,page,near]);
+  },[id,page,near,onUnavailable]);
   return <section ref={section} id={"leaflet-page-"+page} className="scroll-mt-24">
     <p className="px-2 py-1 text-xs text-slate-600">Strana {page}</p>
     <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -54,7 +54,7 @@ function ScrollPage({id,page,priority,retailerName,jump,catalog,viewerHref}:{id:
   </section>;
 }
 
-function ScrollLeaflet({id,retailerName,viewerHref,imagePages}:Props & {imagePages:number}) {
+function ScrollLeaflet({id,retailerName,viewerHref,imagePages,onUnavailable}:Props & {imagePages:number;onUnavailable:()=>void}) {
   const [search,setSearch]=useState(false);
   const [term,setTerm]=useState("");
   const [catalog,setCatalog]=useState<import("@/lib/leafletPins").PageOffer[]|null>(null);
@@ -97,14 +97,16 @@ function ScrollLeaflet({id,retailerName,viewerHref,imagePages}:Props & {imagePag
       {catalogError?<p>Nabídky se nepodařilo načíst.</p>:!matches?<p>Načítám nabídky…</p>:<><p className="py-2">Nalezeno {matches.length}</p>{matches.map(o=><button type="button" key={o.id} className="block w-full border-t p-3 text-left" onClick={()=>jump(o.page??1,o.id)}>{o.name} {o.pack} · {o.price.toLocaleString("cs-CZ")} Kč · strana {o.page}</button>)}</>}
     </section>}
     <div hidden={search} className="space-y-3 bg-slate-50 p-2">
-      {Array.from({length:Math.min(imagePages,250)},(_,i)=><ScrollPage key={i+1} id={id} page={i+1} priority={i<2||i+1===initialPage} retailerName={retailerName} viewerHref={viewerHref} jump={jump} catalog={catalog}/>)}
+      {Array.from({length:Math.min(imagePages,250)},(_,i)=><ScrollPage key={i+1} id={id} page={i+1} priority={i<2||i+1===initialPage} retailerName={retailerName} viewerHref={viewerHref} jump={jump} catalog={catalog} onUnavailable={onUnavailable}/>)}
     </div>
   </div>;
 }
 
 export function LeafletReader(props:Props) {
-  if(props.imagePages&&props.viewerHref.startsWith("/api/letaky/"))return <ScrollLeaflet {...props} imagePages={props.imagePages}/>;
-  return <PagedLeafletReader {...props}/>;
+  const [unavailable,setUnavailable]=useState(false);
+  const onUnavailable=useCallback(()=>setUnavailable(true),[]);
+  if(!unavailable&&props.imagePages&&props.viewerHref.startsWith("/api/letaky/"))return <ScrollLeaflet {...props} imagePages={props.imagePages} onUnavailable={onUnavailable}/>;
+  return <PagedLeafletReader {...props} imagePages={unavailable?null:props.imagePages}/>;
 }
 
 function PagedLeafletReader({ id, coverHref, retailerName, viewerHref, imagePages }: Props) {
