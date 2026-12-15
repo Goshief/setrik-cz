@@ -143,7 +143,7 @@ export function LeafletReader({ id, coverHref, retailerName, viewerHref, imagePa
         <a href={viewerHref} target="_blank" rel="noreferrer" className="underline">Otevřít leták samostatně</a>
       </div>
       <div className={interactive && !listOnly ? "grid grid-cols-1 gap-4 bg-slate-50 p-2 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:grid-rows-[auto]" : "bg-slate-50"}>
-        {(!embedded || failed) && <LeafletCover id={id} coverHref={coverHref} retailerName={retailerName} priority imageStyle={{ width: "100%", height: "min(74vh, 780px)", objectFit: "contain" }} />}
+        {!embedded && <LeafletCover id={id} coverHref={coverHref} retailerName={retailerName} priority imageStyle={{ width: "100%", height: "min(74vh, 780px)", objectFit: "contain" }} />}
         {embedded && !readyPage && !failed && <p role="status" className="p-6 text-center text-slate-600">Načítám leták…</p>}
         {failed && <p role="alert" className="p-3 text-center">Čtečku se nepodařilo načíst. Celý leták můžeš otevřít samostatně.</p>}
         <canvas ref={canvas} hidden={!readyPage || failed || listOnly} aria-label={`Leták ${retailerName}, strana ${readyPage}`} className="col-start-1 row-start-1 h-auto w-full self-start" />
