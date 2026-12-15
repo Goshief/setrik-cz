@@ -18,6 +18,14 @@ Local ports: Šetřík runs on **http://localhost:3000** (`npm run dev` in this 
 - `docs/` - architecture, operations, rollout, and manual test notes.
 - `parser/` - ignored separate experimental workspaces; not deployed with this app.
 
+## Project context and evidence
+
+At the start of every Šetřík task, read this file and `project/ledger.json` once. With a checkout, run `node scripts/project-context.mjs find <route-or-path>` before opening implementation files. Use `changed <base> [head]` to isolate revisions and local edits, then inspect only relevant diffs and dependencies. Use `map` for the whole-project summary. Its full index is generated under Git's local metadata, never committed. With GitHub-only access, use the latest CI index artifact when retrievable, then narrowly scoped code search and file diffs. State if the checkout or artifact is unavailable.
+
+Check recorded failures before retrying. Change the failure mechanism or stop with the blocker. Update `project/ledger.json` only for lasting project decisions or reusable failure lessons. Git revisions, PRs and CI runs are the completion history. For a UI or protected change, add an immutable `project/work/<task>.json` record with `task` and exact changed `paths`. Use `approval` and `verification` for protected paths. For UI include `preview`, `approval`, `desktop` and `mobile` evidence references to the rendered implementation for the applicable states. Use real references, never placeholders. Check the deployed result when authorized and record the deployment/verification reference or state the blocker.
+
+Run `node scripts/project-context.mjs check <base> <head>` on a committed diff before merge. CI runs the same check. A successful build alone does not establish visual agreement or an authenticated production flow.
+
 ## Commands
 
 Use Node.js 20+ and install exactly from the lockfile:
