@@ -1,0 +1,29 @@
+name: Reader render check
+on:
+  pull_request:
+    branches: [codex/interactive-offer-panel]
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.head_ref == 'codex/reader-render-check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm view @hyzyla/pdfium version dist.integrity dependencies
+          npm view @hyzyla/pdfium readme | head -110
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm install --prefix .reader-test --no-save playwright@1.56.1 esbuild@0.25.12
+      - run: node .reader-test/render.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reader-preview
+          path: .reader-test/*.png
