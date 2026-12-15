@@ -68,3 +68,7 @@ Do not change these without an explicit request and proportionate verification:
 - The ignored `parser/` workspaces or any nested repository.
 
 When a schema change is required, add a new ordered migration instead of rewriting an already-applied migration unless the user explicitly requests otherwise.
+
+## Project Intelligence (all tasks)
+
+Before broad exploration, use the read-only index in `scripts/project-intelligence.mjs` as described in `docs/project-intelligence.md`. Prefer `find`, `deps`, targeted diffs and existing evidence over rereading the entire repository. Record outcomes and durable decisions as described there. Do not equate an index cache hit with verified correctness. If the execution environment cannot run the tool, use targeted GitHub reads and disclose the limitation. For design work, verify matching application states against the approved reference before declaring completion; functional tests alone are insufficient. Existing safety and protected-area rules remain authoritative.
