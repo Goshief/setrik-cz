@@ -1,0 +1,49 @@
+{
+  "scope": "Šetřík, setrik.cz, Goshief/setrik-cz",
+  "rules": [
+    {
+      "id": "preview-approval",
+      "rule": "For UI work, show the proposal and obtain the user's explicit approval before implementing. Keep approved design decisions in scope."
+    },
+    {
+      "id": "production-evidence",
+      "rule": "Verify the named production revision and demonstrate relevant user flows with live visual evidence where authorized. Disclose anything unverified."
+    },
+    {
+      "id": "cost-and-context",
+      "rule": "Use free deterministic tooling first, read the smallest relevant diff and reuse the index. Keep reports brief. No paid services without user authorization."
+    },
+    {
+      "id": "security",
+      "rule": "Follow AGENTS.md protection, deployment and safe-change rules."
+    }
+  ],
+  "decisions": [
+    {
+      "topic": "Loyalty wallet",
+      "reference": "PR #188–191",
+      "decision": "Keep the approved Šetřík wallet design, its current account behavior, and existing merchant artwork. Original wallet assignment stopped pending user direction."
+    },
+    {
+      "topic": "Project workflow",
+      "decision": "Tracked Git paths are the source of truth; project map is generated, dependency scans are cached by file content, durable decisions and exceptions live in Git."
+    }
+  ],
+  "failures": [
+    {
+      "id": "ci-is-not-visual-proof",
+      "observed": "Wallet changes passed CI while the empty state and catalog diverged from the approved proposal.",
+      "prevention": "Compare the actual rendered page for each state at desktop and mobile widths; collect evidence before calling it complete."
+    },
+    {
+      "id": "repeat-without-new-evidence",
+      "observed": "Successive layout changes were deployed without a verified signed-in browser result.",
+      "prevention": "Before another attempt, obtain the missing observation or change the verification method. Record a blocker if access is absent."
+    }
+  ],
+  "lastKnown": {
+    "applicationRevision": "a2ab957eecea6f47a16de0418944351e8f5fe015",
+    "productionRun": "https://github.com/Goshief/setrik-cz/actions/runs/49509492165",
+    "walletVisualVerification": "Pending for signed-in empty and populated states"
+  }
+}

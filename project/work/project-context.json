@@ -1,0 +1,12 @@
+{
+  "task": "Install persistent Šetřík project context, index and CI safeguards",
+  "paths": [
+    "AGENTS.md",
+    ".github/workflows/ci.yml",
+    "scripts/project-context.mjs",
+    "scripts/project-context.test.mjs",
+    "project/ledger.json"
+  ],
+  "approval": "Chat request: implement permanent project-wide indexing, evidence and programmable safeguards; keep application behavior unchanged.",
+  "verification": "node --test scripts/project-context.test.mjs: cold and warm index, dependency lookup, local changes, denied artifacts, protected paths and UI evidence, accepted documented diff."
+}
