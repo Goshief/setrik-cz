@@ -51,7 +51,6 @@ export function LeafletReader({ id, coverHref, retailerName, viewerHref, imagePa
 
   useEffect(() => {
     if(images && imagePages){
-      if(pageNumber===1 && linkedPage(window.location.search,imagePages)!==1){setPageNumber(linkedPage(window.location.search,imagePages));return;}
       const target=canvas.current;
       if(!target)return;
       const n=linkedPage(window.location.search,imagePages);
