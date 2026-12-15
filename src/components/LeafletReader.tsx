@@ -21,7 +21,7 @@ export function LeafletReader({ id, coverHref, retailerName, viewerHref }: Props
   const embedded = viewerHref.startsWith("/api/letaky/");
 
   useEffect(() => {
-    if (!embedded || (!opened && !new URLSearchParams(window.location.search).has("polozka"))) return;
+    if (!embedded || (!opened && !new URLSearchParams(window.location.search).has("polozka") && !new URLSearchParams(window.location.search).has("strana"))) return;
     let active = true;
     let close: (() => void) | undefined;
 
@@ -75,29 +75,46 @@ export function LeafletReader({ id, coverHref, retailerName, viewerHref }: Props
   }, [pdf, pageNumber]);
 
   const [listOnly,setListOnly]=useState(false);
+  const [catalog,setCatalog]=useState<import("@/lib/leafletPins").PageOffer[]|null>(null);
+  useEffect(()=>{
+    if(!pdf)return;
+    const controller=new AbortController();
+    fetch("/api/letaky/"+encodeURIComponent(id)+"/offers?page=all",{signal:controller.signal})
+      .then(async r=>{if(r.ok){const rows=await r.json();if(Array.isArray(rows)&&!controller.signal.aborted)setCatalog(rows);}})
+      .catch(()=>{});
+    return ()=>controller.abort();
+  },[pdf,id]);
+  function jump(page:number,offer=""){
+    const url=new URL(window.location.href);
+    url.searchParams.set("strana",String(page));
+    if(offer)url.searchParams.set("polozka",offer);else url.searchParams.delete("polozka");
+    window.history.replaceState(window.history.state,"",url);
+    setListOnly(false);setPageNumber(page);
+    canvas.current?.parentElement?.scrollIntoView({block:"start"});
+  }
   const interactive = !!view && readyPage === pageNumber && !failed;
   return (
     <div className="overflow-clip rounded-2xl border border-emerald-100 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
-        {pdf && !failed ? (
+        {pdf && !failed && !listOnly ? (
           <nav aria-label="Stránky letáku" className="flex items-center gap-3">
-            <button type="button" className="rounded border border-emerald-800 px-3 py-2 disabled:opacity-50" disabled={pageNumber <= 1 || readyPage !== pageNumber} onClick={() => setPageNumber(pageNumber - 1)}>Předchozí</button>
+            <button type="button" className="rounded border border-emerald-800 px-3 py-2 disabled:opacity-50" disabled={pageNumber <= 1 || readyPage !== pageNumber} onClick={() => jump(pageNumber - 1)}>Předchozí</button>
             <span aria-live="polite">{pageNumber} / {pdf.numPages}</span>
-            <button type="button" className="rounded border border-emerald-800 px-3 py-2 disabled:opacity-50" disabled={pageNumber >= pdf.numPages || readyPage !== pageNumber} onClick={() => setPageNumber(pageNumber + 1)}>Další</button>
+            <button type="button" className="rounded border border-emerald-800 px-3 py-2 disabled:opacity-50" disabled={pageNumber >= pdf.numPages || readyPage !== pageNumber} onClick={() => jump(pageNumber + 1)}>Další</button>
           </nav>
-        ) : embedded && !failed ? (
+        ) : !pdf && embedded && !failed ? (
           <button type="button" className="rounded-lg bg-emerald-800 px-4 py-2 text-white disabled:opacity-70" disabled={opened} onClick={() => setOpened(true)}>
             {opened ? "Načítám leták…" : "Listovat celým letákem"}
           </button>
-        ) : <span>První strana</span>}
-        {interactive && <button type="button" className="rounded-full bg-emerald-800 px-4 py-2 text-white" onClick={()=>setListOnly(!listOnly)}>{listOnly?"Zobrazit leták":"Jen nabídky"}</button>}
+        ) : <span>{listOnly?"Všechny nabídky":"První strana"}</span>}
+        {interactive && <button type="button" className="rounded-full bg-emerald-800 px-4 py-2 text-white" onClick={()=>setListOnly(!listOnly)}>{listOnly?"Zobrazit leták":catalog?"Nabídky ("+catalog.length+")":"Nabídky na straně"}</button>}
         <a href={viewerHref} target="_blank" rel="noreferrer" className="underline">Otevřít leták samostatně</a>
       </div>
       <div className={interactive && !listOnly ? "grid grid-cols-1 gap-4 bg-slate-50 p-2 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:grid-rows-[auto]" : "bg-slate-50"}>
         {(!readyPage || failed) && <LeafletCover id={id} coverHref={coverHref} retailerName={retailerName} priority imageStyle={{ width: "100%", height: "min(74vh, 780px)", objectFit: "contain" }} />}
         {failed && <p role="alert" className="p-3 text-center">Čtečku se nepodařilo načíst. Celý leták můžeš otevřít samostatně.</p>}
         <canvas ref={canvas} hidden={!readyPage || failed || listOnly} aria-label={`Leták ${retailerName}, strana ${readyPage}`} className="col-start-1 row-start-1 h-auto w-full self-start" />
-        {interactive && view && <LeafletPins listOnly={listOnly} key={id+":"+readyPage} id={id} page={readyPage} view={view} />}
+        {interactive && view && <LeafletPins catalog={catalog} jump={jump} source={canvas} listOnly={listOnly} key={id+":"+readyPage} id={id} page={readyPage} view={view} />}
       </div>
     </div>
   );
