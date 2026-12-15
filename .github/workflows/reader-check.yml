@@ -1,11 +1,12 @@
 name: Reader render check
 on:
-  push:
-    branches: [codex/reader-render-check]
+  pull_request:
+    branches: [codex/interactive-offer-panel]
 permissions:
   contents: read
 jobs:
   preview:
+    if: github.head_ref == 'codex/reader-render-check'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
