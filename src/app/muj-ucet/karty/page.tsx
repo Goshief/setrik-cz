@@ -22,9 +22,9 @@ export default async function LoyaltyCardsPage() {
   const rohlikLink = partnerLink(env?.ROHLIK_AFFILIATE_URL ?? process.env.ROHLIK_AFFILIATE_URL);
 
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-5 p-4 pb-14 sm:p-8">
+    <div className="mx-auto w-full max-w-5xl space-y-5 px-4 pb-14 pt-6 sm:px-8 sm:pt-8">
       <Link href="/muj-ucet" className="font-semibold text-emerald-800">← Můj Šetřík</Link>
       {error ? <div><h1 className="text-4xl font-black">Moje karty</h1><p role="alert">Karty se nepodařilo načíst. Zkus obnovit stránku.</p></div> : <Cards cards={cards ?? []} rohlikLink={rohlikLink} />}
-    </main>
+    </div>
   );
 }
