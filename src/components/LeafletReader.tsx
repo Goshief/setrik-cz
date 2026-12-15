@@ -3,62 +3,47 @@
 import { LeafletPins } from "./LeafletPins";
 import { linkedPage, type PageViewport } from "@/lib/leafletPins";
 import { completeBeansTask } from "@/lib/completeBeansTask";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { LeafletCover } from "@/components/LeafletCover";
 import { loadLeafletPdfLibrary } from "@/lib/browserLeafletPdf";
 
 type Props = { imagePages?:number|null; id: string; coverHref: string | null; retailerName: string; viewerHref: string };
 
-function ScrollPage({id,page,priority,retailerName,jump,catalog,viewerHref,onUnavailable,pdf,fallback,pdfFailed}:{id:string;page:number;priority:boolean;retailerName:string;jump:(page:number,offer:string)=>void;catalog:import("@/lib/leafletPins").PageOffer[]|null;viewerHref:string;onUnavailable:()=>void;pdf:PDFDocumentProxy|null;fallback:boolean;pdfFailed:boolean}) {
+function ScrollPage({id,page,priority,retailerName,jump,catalog,viewerHref,pdf,pdfFailed}:{id:string;page:number;priority:boolean;retailerName:string;jump:(page:number,offer:string)=>void;catalog:import("@/lib/leafletPins").PageOffer[]|null;viewerHref:string;pdf:PDFDocumentProxy|null;pdfFailed:boolean}) {
   const section=useRef<HTMLElement>(null);
   const canvas=useRef<HTMLCanvasElement>(null);
-  const [near,setNear]=useState(priority);
+  const [near,setNear]=useState(false);
   const [view,setView]=useState<PageViewport|null>(null);
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
     const node=section.current;
     if(!node||near)return;
+    if(priority){const frame=requestAnimationFrame(()=>setNear(true));return ()=>cancelAnimationFrame(frame);}
     const observer=new IntersectionObserver(entries=>{
       if(entries.some(entry=>entry.isIntersecting)){setNear(true);observer.disconnect();}
     },{rootMargin:"900px 0px"});
     observer.observe(node);
     return ()=>observer.disconnect();
-  },[near]);
+  },[near,priority]);
   useEffect(()=>{
     if(!near)return;
     let active=true;
-    if(fallback){
-      if(!pdf)return;
-      let cancel:(()=>void)|undefined;
-      void pdf.getPage(page).then(async item=>{
-        const target=canvas.current;
-        if(!active||!target)return;
-        const initial=item.getViewport({scale:1});
-        const viewport=item.getViewport({scale:1500/Math.max(initial.width,initial.height)});
-        target.width=Math.ceil(viewport.width);target.height=Math.ceil(viewport.height);
-        const render=item.render({canvas:target,viewport});
-        cancel=()=>render.cancel();
-        await render.promise;
-        if(active){setView(viewport);if(page>1)void completeBeansTask("leaflet_page");}
-      }).catch(()=>{if(active)setFailed(true);});
-      return ()=>{active=false;cancel?.();};
-    }
-    const image=new Image();
-    image.onload=()=>{
+    if(!pdf)return;
+    let cancel:(()=>void)|undefined;
+    void pdf.getPage(page).then(async item=>{
       const target=canvas.current;
       if(!active||!target)return;
-      const ctx=target.getContext("2d");
-      if(!ctx){onUnavailable();return;}
-      target.width=image.naturalWidth;target.height=image.naturalHeight;
-      ctx.drawImage(image,0,0);
-      const height=target.height;
-      setView({width:target.width,height,convertToViewportRectangle:([x,y,r,t])=>[2*x,height-2*y,2*r,height-2*t]});
-    };
-    image.onerror=()=>{if(active)onUnavailable();};
-    image.src="/api/letaky/"+encodeURIComponent(id)+"/page?n="+page;
-    return ()=>{active=false;image.onload=null;image.onerror=null;};
-  },[id,page,near,onUnavailable,pdf,fallback]);
+      const initial=item.getViewport({scale:1});
+      const viewport=item.getViewport({scale:1500/Math.max(initial.width,initial.height)});
+      target.width=Math.ceil(viewport.width);target.height=Math.ceil(viewport.height);
+      const render=item.render({canvas:target,viewport});
+      cancel=()=>render.cancel();
+      await render.promise;
+      if(active){setView(viewport);if(page>1)void completeBeansTask("leaflet_page");}
+    }).catch(()=>{if(active)setFailed(true);});
+    return ()=>{active=false;cancel?.();};
+  },[page,near,pdf]);
   return <section ref={section} id={"leaflet-page-"+page} className="scroll-mt-24">
     <p className="px-2 py-1 text-xs text-slate-600">Strana {page}</p>
     <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -71,12 +56,9 @@ function ScrollPage({id,page,priority,retailerName,jump,catalog,viewerHref,onUna
 }
 
 function ScrollLeaflet({id,retailerName,viewerHref,imagePages}:Props & {imagePages:number}) {
-  const [fallback,setFallback]=useState(false);
   const [pdf,setPdf]=useState<PDFDocumentProxy|null>(null);
   const [pdfFailed,setPdfFailed]=useState(false);
-  const onUnavailable=useCallback(()=>setFallback(true),[]);
   useEffect(()=>{
-    if(!fallback)return;
     let active=true;
     let close:(()=>void)|undefined;
     void loadLeafletPdfLibrary().then(async library=>{
@@ -87,7 +69,7 @@ function ScrollLeaflet({id,retailerName,viewerHref,imagePages}:Props & {imagePag
       if(active)setPdf(doc);
     }).catch(()=>{if(active)setPdfFailed(true);});
     return ()=>{active=false;close?.();};
-  },[fallback,viewerHref]);
+  },[viewerHref]);
   const [search,setSearch]=useState(false);
   const [term,setTerm]=useState("");
   const [catalog,setCatalog]=useState<import("@/lib/leafletPins").PageOffer[]|null>(null);
@@ -130,7 +112,7 @@ function ScrollLeaflet({id,retailerName,viewerHref,imagePages}:Props & {imagePag
       {catalogError?<p>Nabídky se nepodařilo načíst.</p>:!matches?<p>Načítám nabídky…</p>:<><p className="py-2">Nalezeno {matches.length}</p>{matches.map(o=><button type="button" key={o.id} className="block w-full border-t p-3 text-left" onClick={()=>jump(o.page??1,o.id)}>{o.name} {o.pack} · {o.price.toLocaleString("cs-CZ")} Kč · strana {o.page}</button>)}</>}
     </section>}
     <div hidden={search} className="space-y-3 bg-slate-50 p-2">
-      {Array.from({length:Math.min(imagePages,250)},(_,i)=><ScrollPage key={i+1} id={id} page={i+1} priority={i<2||i+1===initialPage} retailerName={retailerName} viewerHref={viewerHref} jump={jump} catalog={catalog} onUnavailable={onUnavailable} pdf={pdf} fallback={fallback} pdfFailed={pdfFailed}/>)}
+      {Array.from({length:Math.min(pdf?.numPages??imagePages,250)},(_,i)=><ScrollPage key={i+1} id={id} page={i+1} priority={i<2||i+1===initialPage} retailerName={retailerName} viewerHref={viewerHref} jump={jump} catalog={catalog} pdf={pdf} pdfFailed={pdfFailed}/>)}
     </div>
   </div>;
 }
