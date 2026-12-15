@@ -1,6 +1,6 @@
-export type PagePrice = { store: string; price: number; card: boolean; until: string };
+export type PagePrice = { standard?:number; storeId?:string; store: string; price: number; card: boolean; until: string };
 export type PageOffer = PagePrice & {
-  id: string; storeId:string; name: string; pack: string; box: number[] | null; others: PagePrice[];
+  id: string; page?:number; storeId:string; name: string; pack: string; box: number[] | null; others: PagePrice[];
 };
 export type PageViewport = {
   width: number; height: number;
