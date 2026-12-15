@@ -26,3 +26,7 @@ Bez AI API, instalace závislostí nebo přístupu k síti. Vyžaduje Git a Node
 | PI-001 | Upřednostnit deterministický index před novými placenými AI agenty. Neměnit aplikaci ani produkci v tomto úkolu. | Schválený rozsah 2026-12-15; větev chore/project-intelligence |
 | PI-002 | Build a nasazení nejsou důkaz shody s designem; chybějící porovnání odpovídajících stavů blokuje označení za hotové. | Požadavek vlastníka; vizuální CI zatím není součástí tohoto indexeru |
 | PI-003 | Aktuálním provozním zdrojem pravdy pro nasazování je deployment-runbook a CI; README obsahuje starší zmínky o Vercelu. | docs/deployment-runbook.md, .github/workflows/ci.yml |
+
+## Ověření a běžné kontroly
+
+`npm run test:project-intelligence` spustí izolované testy v dočasných Git repozitářích bez síťových požadavků, přístupu k aplikaci nebo Supabase. Stávající `npm test` je spouští po Vitestu; nevzniká nová CI úloha. Testy ověřují studenou a teplou cache, aktualizaci jednoho změněného blobu, obě strany závislostí, hledání cest, vyloučení tajné konfigurace a odděleného parseru, zobrazení unstaged změn a čistotu indexu. Dne 2026-12-15 prošly oba izolované testy v Node 22.16.0 nad totožnými Git bloby skriptu a testu. Celá aplikační CI a spuštění indexeru nad plným klonem Šetříku v této fázi neproběhly. Větev není sloučena.
