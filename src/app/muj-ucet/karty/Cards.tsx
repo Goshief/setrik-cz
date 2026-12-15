@@ -6,12 +6,12 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { removeCard, saveCard } from "./actions";
 import { loyaltyBarcode } from "./barcode";
 import { findCardPrograms, programForStore } from "./catalog";
-import { ArrowUpRight, CreditCard, Ellipsis, Plus, ScanLine, Search, X } from "lucide-react";
+import { ArrowUpRight, CreditCard, Ellipsis, Plus, ScanLine, Search, Upload, X } from "lucide-react";
 
 type Card = { id: string; store: string; code: string; format: string };
 const primary = "rounded-xl bg-emerald-800 px-4 py-2.5 font-semibold text-white disabled:opacity-50";
 const secondary = "rounded-xl border border-emerald-200 px-4 py-2.5 font-semibold text-emerald-950";
-const input = "mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5";
+const input = "mt-1.5 min-h-12 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-950 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-600/20";
 
 const scanFormats: Record<string, string> = { ean_13: "ean13", ean_8: "ean8", upc_a: "upca" };
 type ImageBarcodeDetector = new (options: { formats: string[] }) => {
@@ -26,8 +26,8 @@ function BarcodeImage({ bits }: { bits: string }) {
   );
 }
 
-function Editor({ card, storeName, close }: { card?: Card; storeName?: string; close: () => void }) {
-  const [store, setStore] = useState(card?.store ?? storeName ?? "");
+function Editor({ card, program, close }: { card?: Card; program?: Selection; close: () => void }) {
+  const [store, setStore] = useState(card?.store ?? program?.store ?? "");
   const [code, setCode] = useState(card?.code ?? "");
   const [format, setFormat] = useState(card?.format ?? "number");
   const [scanMessage, setScanMessage] = useState("");
@@ -71,16 +71,26 @@ function Editor({ card, storeName, close }: { card?: Card; storeName?: string; c
   }, "");
 
   return (
-    <form action={action} className="space-y-3 rounded-2xl border border-emerald-200 bg-white p-5">
-      <h2 className="text-xl font-bold">{card ? "Upravit kartu" : storeName ? `Přidat kartu · ${storeName}` : "Přidat vlastní kartu"}</h2>
+    <form action={action} className="space-y-4 p-5 sm:p-7">
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="text-2xl font-black tracking-tight">{card ? "Upravit kartu" : "Přidat kartu"}</h2>
+        <button type="button" aria-label="Zavřít formulář" className="grid size-10 shrink-0 place-items-center rounded-full bg-slate-100" disabled={pending} onClick={close}>
+          <X size={20} aria-hidden="true" />
+        </button>
+      </div>
+      {program && (
+        <div className={`flex items-center gap-3 rounded-2xl bg-gradient-to-br p-4 font-bold text-white ${passGradients[program.id]}`}>
+          <StoreLogo id={program.id} /> {program.name}
+        </div>
+      )}
       <input type="hidden" name="id" value={card?.id ?? ""} />
-      <label className="block font-medium">Obchod
+      <label className={program ? "hidden" : "block text-sm font-semibold"}>Obchod
         <input name="store" className={input} required maxLength={60} value={store} onChange={(event) => setStore(event.target.value)} placeholder="Např. Albert" />
       </label>
-      <label className="block font-medium">Číslo karty
+      <label className="block text-sm font-semibold">Číslo karty
         <input name="code" className={input} required inputMode="numeric" maxLength={40} value={code} onChange={(event) => setCode(event.target.value)} />
       </label>
-      <label className="block font-medium">Typ kódu
+      <label className="block text-sm font-semibold">Typ kódu
         <select name="format" className={input} value={format} onChange={(event) => setFormat(event.target.value)}>
           <option value="number">Zobrazit číslo karty</option>
           <option value="ean13">EAN-13 (13 číslic)</option>
@@ -89,9 +99,9 @@ function Editor({ card, storeName, close }: { card?: Card; storeName?: string; c
         </select>
       </label>
       {preview && <BarcodeImage bits={preview} />}
-      <label className="block text-sm font-medium">
-        Načíst EAN nebo UPC ze snímku karty
-        <input type="file" accept="image/*" disabled={scanning || pending} className="mt-1 block max-w-full text-sm"
+      <label className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 text-sm font-semibold text-slate-800 focus-within:ring-2 focus-within:ring-emerald-600">
+        <Upload size={17} aria-hidden="true" /> Načíst kód ze snímku
+        <input type="file" accept="image/*" disabled={scanning || pending} className="sr-only"
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = "";
@@ -100,10 +110,15 @@ function Editor({ card, storeName, close }: { card?: Card; storeName?: string; c
       </label>
       {(scanning || scanMessage) && <p role="status">{scanning ? "Načítám kód…" : scanMessage}</p>}
       <div className="flex flex-wrap gap-2">
-        <button className={primary} disabled={pending || scanning}>{pending ? "Ukládám…" : "Uložit kartu"}</button>
+        <button className={`flex-1 ${primary}`} disabled={pending || scanning}>{pending ? "Ukládám…" : "Uložit kartu"}</button>
         <button className={secondary} disabled={pending} type="button" onClick={close}>Zrušit</button>
       </div>
       {message && <p role="status">{message}</p>}
+      {program?.url && (
+        <a className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-900 underline" href={program.url} target="_blank" rel="noopener noreferrer">
+          Jak získat kartu u obchodníka <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
+      )}
     </form>
   );
 }
@@ -193,20 +208,20 @@ function CardTile({ card, edit }: { card: Card; edit: () => void }) {
   );
 }
 
-type Selection = { store: string; name: string; url?: string };
+type Selection = { id: string; store: string; name: string; url?: string };
 type EditorState = { type: "custom" } | { type: "program"; program: Selection } | { type: "edit"; card: Card };
 
 export function Cards({ cards, rohlikLink }: { cards: Card[]; rohlikLink?: string }) {
   const [editor, setEditor] = useState<EditorState | null>(null);
-  const editorSection = useRef<HTMLElement>(null);
+  const editorDialog = useRef<HTMLDialogElement>(null);
   const searchField = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const visiblePrograms = findCardPrograms(query);
 
   useEffect(() => {
-    if (!editor) return;
-    editorSection.current?.scrollIntoView({ block: "start" });
-    editorSection.current?.focus({ preventScroll: true });
+    const dialog = editorDialog.current;
+    if (editor && dialog && !dialog.open) dialog.showModal();
+    if (!editor && dialog?.open) dialog.close();
   }, [editor]);
 
   return (
@@ -224,47 +239,50 @@ export function Cards({ cards, rohlikLink }: { cards: Card[]; rohlikLink?: strin
             {cards.map((card) => <CardTile key={card.id} card={card} edit={() => setEditor({ type: "edit", card })} />)}
           </div>
         ) : (
-          <div className="flex items-center gap-4 rounded-3xl border border-slate-200 bg-white/85 p-5 sm:p-6">
-            <CreditCard className="size-8 shrink-0 text-emerald-700" aria-hidden="true" />
-            <p className="text-emerald-950">Zatím nemáš uloženou kartu. Vyber obchod a přidej její číslo.</p>
+          <div className="relative isolate flex min-h-52 flex-col items-start justify-center overflow-hidden rounded-[1.65rem] bg-gradient-to-br from-emerald-950 to-teal-700 p-6 text-white sm:p-8">
+            <span aria-hidden="true" className="pointer-events-none absolute -right-20 -top-32 -z-10 size-80 rounded-full border border-white/25" />
+            <span aria-hidden="true" className="pointer-events-none absolute -bottom-48 -right-8 -z-10 size-80 rounded-full border border-white/25 bg-white/10" />
+            <CreditCard className="mb-4 size-8" aria-hidden="true" />
+            <h3 className="text-2xl font-bold tracking-tight">Tvoje první karta</h3>
+            <p className="mt-2 text-emerald-50">Vyber obchod a ulož si kód k pokladně.</p>
           </div>
         )}
       </section>
 
-      <section ref={editorSection} tabIndex={-1} aria-label="Formulář věrnostní karty" className="scroll-mt-32 rounded-2xl focus:outline-none" hidden={!editor}>
-        {editor && (
-          <>
-            <Editor key={editor.type === "edit" ? editor.card.id : editor.type === "program" ? editor.program.store : "custom"}
-              card={editor.type === "edit" ? editor.card : undefined}
-              storeName={editor.type === "program" ? editor.program.store : undefined}
-              close={() => setEditor(null)} />
-            {editor.type === "program" && editor.program.url && (
-              <a className="mt-3 inline-flex items-center gap-2 font-semibold text-emerald-900 underline"
-                href={editor.program.url} target="_blank" rel="noopener noreferrer">
-                Jak získat kartu u obchodníka <ArrowUpRight size={16} aria-hidden="true" />
-              </a>
-            )}
-          </>
-        )}
-      </section>
+      <dialog ref={editorDialog} aria-label="Formulář věrnostní karty"
+        onClose={() => setEditor(null)}
+        className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-auto bg-[#faf8f3] p-0 text-slate-950 backdrop:bg-slate-950/60 sm:m-auto sm:h-auto sm:max-h-[90dvh] sm:w-[min(94vw,32rem)] sm:rounded-[1.65rem]">
+        {editor && <Editor key={editor.type === "edit" ? editor.card.id : editor.type === "program" ? editor.program.id : "custom"}
+          card={editor.type === "edit" ? editor.card : undefined}
+          program={editor.type === "program" ? editor.program : undefined}
+          close={() => editorDialog.current?.close()} />}
+      </dialog>
 
       <section aria-labelledby="card-programs" className="rounded-[1.65rem] border border-slate-200 bg-white/90 p-4 shadow-sm sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 id="card-programs" className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Přidat kartu obchodu</h2>
           <button className="min-h-11 rounded-lg px-2 text-sm font-bold text-emerald-800 hover:bg-emerald-50" onClick={() => setEditor({ type: "custom" })}>Přidat vlastní kartu</button>
         </div>
-        <label className="relative mb-4 block">
+        <label className="relative mb-3 block">
           <span className="sr-only">Vyhledat obchod</span>
           <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-3.5 text-slate-500" />
           <input ref={searchField} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Vyhledat obchod"
             className="min-h-11 w-full scroll-mt-32 rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-3 text-slate-950 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/25" />
         </label>
+        <div className="mb-3 flex flex-wrap gap-2" aria-label="Rychlý výběr obchodu">
+          {["", "Albert", "BILLA", "Lidl", "Tesco"].map((filter) => (
+            <button type="button" key={filter} aria-pressed={query === filter} onClick={() => setQuery(filter)}
+              className={`min-h-10 rounded-full px-3.5 text-sm font-semibold ${query === filter ? "bg-emerald-100 text-emerald-950" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
+              {filter || "Vše"}
+            </button>
+          ))}
+        </div>
         {visiblePrograms.length ? (
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200">
             {visiblePrograms.map((program) => (
               <li key={program.id}>
                 <button type="button" aria-label={`Přidat kartu ${program.name}`} onClick={() => setEditor({ type: "program", program })}
-                  className="flex min-h-16 w-full items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-2 text-left hover:border-emerald-300 hover:bg-emerald-50 focus-visible:outline-emerald-700">
+                  className="flex min-h-16 w-full items-center gap-2.5 bg-white px-3 py-2 text-left hover:bg-emerald-50 focus-visible:outline-emerald-700">
                   <StoreLogo id={program.id} />
                   <span className="min-w-0 flex-1 break-words text-sm font-bold text-slate-950">{program.name}</span>
                   <span className="mr-1 grid size-8 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-800">
