@@ -14,8 +14,8 @@ export function LeafletReader({ id, coverHref, retailerName, viewerHref, imagePa
   const canvas = useRef<HTMLCanvasElement>(null);
   const [opened, setOpened] = useState(true);
   const [images,setImages]=useState(!!imagePages);
-  const total=images?imagePages:pdf?.numPages;
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
+  const total=images?imagePages:pdf?.numPages;
   const [pageNumber, setPageNumber] = useState(1);
   const [readyPage, setReadyPage] = useState(0);
   const [view,setView] = useState<PageViewport | null>(null);
