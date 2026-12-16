@@ -11,10 +11,12 @@ export function directGlobusPdfResponse(source: URL): Response | null {
 /** Header timeout must not abort an already-streaming large leaflet. */
 export async function officialPdfResponse(source: URL, request: Request, fetchImpl: typeof fetch = fetch): Promise<Response | null> {
   const range = request.headers.get("range");
-  const headers = new Headers({ Accept: "application/pdf", "User-Agent": "SetrikLeafletReader/1.0" });
+  const headers = new Headers({ "Accept-Encoding":"identity", Accept: "application/pdf", "User-Agent": "SetrikLeafletReader/1.0" });
   if (range && /^bytes=\d*-\d*$/.test(range)) headers.set("Range", range);
+  const ifRange=request.headers.get("if-range");
+  if(headers.has("range") && ifRange && /^"[^"]{1,160}"$/.test(ifRange)) headers.set("If-Range",ifRange);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 55000);
+  const timer = setTimeout(() => controller.abort(), 14000);
   try {
     const upstream = await fetchImpl(source, { headers, redirect: "manual", signal: controller.signal });
     clearTimeout(timer);
@@ -30,13 +32,25 @@ export async function officialPdfResponse(source: URL, request: Request, fetchIm
       console.warn(`[letaky] PDF ${source.hostname} rejected type or size`);
       return null;
     }
+    if(upstream.status===206) {
+      const match=upstream.headers.get("content-range")?.match(/^bytes (\d+)-(\d+)\/(\d+)$/i);
+      const requested=range?.match(/^bytes=(\d+)-(\d*)$/);
+      if(!headers.has("range") || !match || Number(match[3])>MAX_LEAFLET_PDF_BYTES ||
+        Number(match[2])>=Number(match[3]) || Number(match[1])>Number(match[2]) ||
+        (length && length!==Number(match[2])-Number(match[1])+1) ||
+        (requested && (Number(match[1])!==Number(requested[1]) ||
+          Number(match[2])!==Math.min(Number(requested[2]||match[3]),Number(match[3])-1)))) {
+        await upstream.body.cancel();
+        return null;
+      }
+    }
     const outgoing = new Headers({
       "Content-Type": "application/pdf",
       "Content-Disposition": "inline; filename=\"letak.pdf\"",
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     });
-    for (const name of ["content-range", "accept-ranges"]) {
+    for (const name of ["content-range", "accept-ranges", "etag"]) {
       const value = upstream.headers.get(name);
       if (value) outgoing.set(name, value);
     }
