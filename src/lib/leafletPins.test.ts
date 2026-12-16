@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { cardRequired, linkedPage, leafletLink, recipeFor, matchKey, pdfBox, pinStyle } from "./leafletPins";
+import { rankedPrices, cardRequired, linkedPage, leafletLink, recipeFor, matchKey, pdfBox, pinStyle } from "./leafletPins";
 
 describe("leaflet pins",()=>{
   const box=pdfBox({x:10,y:40,width:20,height:30});
@@ -44,4 +44,17 @@ it("shares an offer on its actual page and rejects invalid pages",()=>{
 it("shows only supported recipe suggestions",()=>{
   assert.ok(recipeFor("Olma Smetana ke šlehání 33 %"));
   assert.equal(recipeFor("Čisticí prostředek"),null);
+});
+
+it("compares equivalent packs without merging multipacks",()=>{
+  const milk={brand:"A",extracted_name:"Milk",pack_unit:"l",pack_unit_qty:0.5};
+  assert.equal(matchKey(milk),matchKey({...milk,pack_unit:"ml",pack_unit_qty:500}));
+  assert.notEqual(matchKey(milk),matchKey({...milk,pack_unit:"ml",pack_unit_qty:250,multipack_count:2}));
+  assert.notEqual(matchKey(milk),matchKey({...milk,pack_unit:"kg"}));
+});
+it("prefers unrestricted offers at the same price and skips invalid prices",()=>{
+  const a={store:"A",price:30,card:false,until:""};
+  assert.deepEqual(rankedPrices({...a,id:"a",storeId:"1",name:"Milk",pack:"",box:null,others:[
+    {...a,price:0},{...a,price:20,card:true,store:"B"},{...a,price:20,store:"C"}
+  ]}).map(p=>p.store),["C","B","A"]);
 });
