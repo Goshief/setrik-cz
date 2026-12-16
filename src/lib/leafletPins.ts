@@ -1,6 +1,6 @@
 export type PagePrice = { standard?:number; storeId?:string; store: string; price: number; card: boolean; until: string };
 export type PageOffer = PagePrice & {
-  id: string; page?:number; storeId:string; name: string; pack: string; box: number[] | null; others: PagePrice[];
+  id: string; photo?:string; page?:number; storeId:string; name: string; pack: string; box: number[] | null; others: PagePrice[];
 };
 export type PageViewport = {
   width: number; height: number;
@@ -35,11 +35,20 @@ export function packKey(row: Identity) {
   if (!Number.isFinite(size) || size<=0 || !Number.isSafeInteger(count) || count<=0 || !row.pack_unit?.trim()) return "";
   return (count>1 ? count+" × " : "")+String(size).replace(".",",")+" "+row.pack_unit.trim().toLowerCase();
 }
+export function rankedPrices(item: PageOffer) {
+  return [item,...item.others].filter(p=>Number.isFinite(p.price)&&p.price>0)
+    .sort((a,b)=>a.price-b.price || Number(a.card)-Number(b.card));
+}
 export function matchKey(row: Identity) {
+  const unit=row.pack_unit?.trim().toLowerCase();
+  if (unit==="kg" || unit==="l") {
+    const quantity=Number(row.pack_unit_qty)*1000;
+    if(Number.isSafeInteger(quantity)) row={...row,pack_unit:unit==="kg"?"g":"ml",pack_unit_qty:quantity};
+  }
   const parts=row.comparable_group_key?.trim() && row.normalized_name?.trim()
     ? ["group",row.comparable_group_key,row.normalized_name,row.brand,packKey(row)]
     : ["exact",row.extracted_name,row.brand,packKey(row)];
-  return parts.every(value=>value?.trim()) ? JSON.stringify(parts) : null;
+  return parts.every(value=>value?.trim()) ? JSON.stringify(parts.map(value=>value?.trim().normalize("NFC").toLowerCase())) : null;
 }
 
 export function cardRequired(price:number, required:boolean, cardPrice:unknown, flag:unknown) {

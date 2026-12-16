@@ -1,0 +1,14 @@
+{
+  "task": "interactive-leaflets-20261216",
+  "paths": [
+    "src/components/LeafletReader.tsx",
+    "src/components/LeafletPins.tsx",
+    "src/lib/leafletPins.ts",
+    "src/lib/leafletPins.test.ts",
+    "src/app/api/letaky/[id]/offers/route.ts",
+    "src/lib/leafletOfferCache.ts",
+    "src/lib/leafletOfferCache.test.ts"
+  ],
+  "approval": "2026-12-16 owner request: nasad co máš",
+  "verification": "Offline PDF render 60/60 and 284 regions in bounds. Browser UI verification outstanding behind sign-in."
+}

@@ -4,9 +4,10 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { readLocationPreferences } from "@/components/LocationPreferences";
 import { branchesWithinRadius } from "@/lib/location";
 import type { StoreBranchRow } from "@/lib/storeBranches";
+import Image from "next/image";
 import Link from "next/link";
 import { useShoppingList } from "@/hooks/useShoppingList";
-import { leafletLink, pinStyle, type PageOffer, type PagePrice, type PageViewport } from "@/lib/leafletPins";
+import { rankedPrices, leafletLink, pinStyle, type PageOffer, type PagePrice, type PageViewport } from "@/lib/leafletPins";
 
 const money=new Intl.NumberFormat("cs-CZ",{style:"currency",currency:"CZK"});
 type Source=RefObject<HTMLCanvasElement|null>;
@@ -78,19 +79,56 @@ function Actions({item,page}:{item:PageOffer;page:number}) {
   </div>;
 }
 
-export function LeafletPins({id,page,view,listOnly,catalog,jump,source}:{source:Source;catalog:PageOffer[]|null;jump:(page:number,id:string)=>void;id:string;page:number;view:PageViewport;listOnly:boolean}) {
-  const [offers,setOffers]=useState<PageOffer[] | null>(null);
+export type Selection={page:number; item:PageOffer};
+export type SharedPanel={cache:ReturnType<typeof import("@/lib/leafletOfferCache").createOfferCache>;active:Selection|null; choose:(s:Selection|null)=>void};
+
+export function OfferPanel({active,choose}:SharedPanel){
+  if(!active)return <aside className="hidden self-start rounded-2xl bg-white p-5 shadow-sm lg:sticky lg:top-24 lg:block">Klikni na výrobek v letáku a porovnej ceny.</aside>;
+  const {item,page}=active;
+  const prices=rankedPrices(item);
+  function close(){
+    const url=new URL(window.location.href);
+    url.searchParams.delete("polozka");
+    window.history.replaceState(window.history.state,"",url);
+    choose(null);
+  }
+  return <aside aria-label="Detail nabídky" aria-live="polite" className="fixed inset-x-0 bottom-0 z-20 max-h-[50dvh] overflow-y-auto rounded-2xl border border-emerald-100 bg-white p-4 shadow-lg lg:sticky lg:top-24 lg:max-h-[76dvh] lg:self-start">
+    <button type="button" className="float-right rounded-full bg-emerald-50 p-2" aria-label="Zavřít detail" onClick={close}>✕</button>
+    <p className="text-xs text-emerald-800">Strana {page}</p>
+    {item.photo&&<Image key={item.photo} alt={item.name} src={item.photo} unoptimized width={112} height={112} className="mx-auto h-28 w-28 object-contain" onError={e=>{e.currentTarget.hidden=true;}}/>}
+    <h2 className="text-lg font-bold">{item.name}</h2><p>{item.pack}</p>
+    <h3 className="my-3 font-semibold">Ceny v obchodech</h3>
+    {prices.map(p=>{
+      const best=prices.length>1&&p.price===prices[0].price;
+      return <div key={p.storeId??p.store} className={best?"rounded-xl bg-emerald-50 p-2":""}>
+        {best&&<strong className="text-xs text-emerald-900">Nejnižší cena{p.card?" s kartou":""}</strong>}
+        <Price item={p} local={p!==item||!/pouze online|jen Lidl Outlet/i.test(item.name)}/>
+      </div>;
+    })}
+    {prices.length<2&&<p className="py-2 text-sm">Další ověřenou cenu stejného balení zatím nemáme.</p>}
+    <Actions key={item.id} item={item} page={page}/>
+  </aside>;
+}
+
+export function LeafletPins({id,page,view,listOnly,catalog,jump,source,panel}:{panel?:SharedPanel;source:Source;catalog:PageOffer[]|null;jump:(page:number,id:string)=>void;id:string;page:number;view:PageViewport;listOnly:boolean}) {
+  const cache=panel?.cache;
+  const [offers,setOffers]=useState<PageOffer[] | null>(()=>cache?.get(page)??null);
+  const [attempt,retry]=useState(0);
   const [error,setError]=useState(false);
-  const [selected,setSelected]=useState("");
+  const [localSelected,setSelected]=useState("");
+  const selected=panel?(panel.active?.page===page?panel.active.item.id:""):localSelected;
   const [term,setTerm]=useState("");
   function select(value:string){
-    setSelected(value);
+    const item=offers?.find(o=>o.id===value);
+    if(panel)panel.choose(item?{page,item}:null);
+    else setSelected(value);
     const url=new URL(window.location.href);
     url.searchParams.set("strana",String(page));
     if(value)url.searchParams.set("polozka",value);else url.searchParams.delete("polozka");
     window.history.replaceState(window.history.state,"",url);
   }
   useEffect(()=>{
+    if(cache?.get(page))return;
     const controller=new AbortController();
     fetch("/api/letaky/"+encodeURIComponent(id)+"/offers?page="+page,{signal:controller.signal})
       .then(async response=>{
@@ -98,13 +136,24 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,source}:{source:
         const data=await response.json();
         if (!Array.isArray(data)) throw new Error();
         if (!controller.signal.aborted) {
+          cache?.put(page,data);
+          setError(false);
           setOffers(data);
           const query=new URLSearchParams(window.location.search);
           if (Number(query.get("strana"))===page) setSelected(query.get("polozka") ?? "");
         }
       }).catch(()=>{if (!controller.signal.aborted) setError(true);});
     return ()=>controller.abort();
-  },[id,page]);
+  },[id,page,cache,attempt]);
+  const choose=panel?.choose;
+  const target=panel?.active;
+  useEffect(()=>{
+    if(!choose||!offers)return;
+    const query=new URLSearchParams(location.search);
+    if(Number(query.get("strana"))!==page)return;
+    const item=offers.find(o=>o.id===query.get("polozka"));
+    if(item&&target?.item!==item)choose({page,item});
+  },[choose,target,page,offers]);
   const current=offers?.find(o=>o.id===selected);
   const sorted=[...(offers ?? [])].sort((a,b)=>(a.box && b.box ? b.box[3]-a.box[3] : Number(!!b.box)-Number(!!a.box)));
   if(listOnly && catalog){
@@ -125,7 +174,8 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,source}:{source:
       </button>;
     })}
     </div>}
-    <aside aria-label="Nabídky na stránce" aria-live="polite" key={selected} ref={node=>{
+    {panel&&error&&<button type="button" className="rounded-lg border bg-white p-3" onClick={()=>{setError(false);retry(n=>n+1);}}>Zkusit znovu načíst nabídky na straně {page}</button>}
+    {!panel&&<aside aria-label="Nabídky na stránce" aria-live="polite" key={selected} ref={node=>{
         if (node && current && !listOnly && window.innerWidth<1024 && node.getBoundingClientRect().top>window.innerHeight*0.65)
           node.scrollIntoView({block:"start"});
       }}
@@ -148,6 +198,6 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,source}:{source:
           {sorted.map(o=><button type="button" key={o.id} className="block w-full border-t border-slate-100 py-3 text-left hover:bg-emerald-50"
             onClick={()=>select(o.id)}>{o.name} {o.pack}<strong className="block text-emerald-800">{money.format(o.price)}{o.card?" s kartou":""}</strong></button>)}
         </>}
-    </aside>
+    </aside>}
   </>;
 }

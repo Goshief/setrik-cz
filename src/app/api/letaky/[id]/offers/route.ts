@@ -1,3 +1,4 @@
+import { resolveOfferImageDecision } from "@/lib/offerImageTrust";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { isLeafletDocumentId } from "@/lib/activeLeaflet";
@@ -8,7 +9,7 @@ import type { OfferRow } from "@/lib/offerDisplay";
 import { cardRequired, matchKey, packKey, pdfBox, type PageOffer, type PagePrice } from "@/lib/leafletPins";
 
 export const dynamic = "force-dynamic";
-const columns = "id,store_id,extracted_name,normalized_name,brand,pack_qty,pack_unit,pack_unit_qty,multipack_count,comparable_group_key,price_total,price_corrected_total,price_standard,price_after_sale,price_with_loyalty_card,has_loyalty_card_price,price_public_blocked,price_anomaly_flag,price_anomaly_severity,promo_type,valid_from,valid_to,is_active_today,is_future,source_type,review_status,review_reason";
+const columns = "approved_image_key,id,store_id,extracted_name,normalized_name,brand,pack_qty,pack_unit,pack_unit_qty,multipack_count,comparable_group_key,price_total,price_corrected_total,price_standard,price_after_sale,price_with_loyalty_card,has_loyalty_card_price,price_public_blocked,price_anomaly_flag,price_anomaly_severity,promo_type,valid_from,valid_to,is_active_today,is_future,source_type,review_status,review_reason";
 
 export async function GET(request: Request, { params }: {params: Promise<{id:string}>}) {
   const {id}=await params;
@@ -73,7 +74,10 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
         if (!key || key!==candidate.key || p.store===price.store) continue;
         if ((stores.get(p.store)?.price ?? Infinity)>p.price) stores.set(p.store,p);
       }
-      return {...price,page:pages.get(String(row.id)),storeId:String(row.store_id),id:String(row.id),name:row.extracted_name!.trim(),pack:packKey(row),
+      const decision=all?null:resolveOfferImageDecision(row as OfferRow);
+      const photo=decision?.source==="approved_product_asset" && decision.confidence==="exact"
+        ? decision.displayUrl??undefined : undefined;
+      return {...price,photo,page:pages.get(String(row.id)),storeId:String(row.store_id),id:String(row.id),name:row.extracted_name!.trim(),pack:packKey(row),
         box:boxes.get(String(row.id)) ?? null,others:[...stores.values()].sort((a,b)=>a.price-b.price)};
     });
     return NextResponse.json(offers);
