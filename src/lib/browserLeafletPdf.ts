@@ -1,6 +1,7 @@
+import { openLeafletPdf } from "./leafletRange";
 let library: Promise<typeof import("pdfjs-dist")> | undefined;
 
-export function loadLeafletPdfLibrary() {
+function rawLibrary() {
   library ??= import("pdfjs-dist").then((pdfjs) => {
     pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs";
     return pdfjs;
@@ -11,8 +12,16 @@ export function loadLeafletPdfLibrary() {
   return library;
 }
 
+export async function loadLeafletPdfLibrary(){
+  const pdfjs=await rawLibrary();
+  return {getDocument(options:{url:string;disableAutoFetch?:boolean;disableStream?:boolean;rangeChunkSize?:number}){
+    if(/^\/api\/letaky\/[a-f0-9-]+\/file\?reader=1$/i.test(options.url))return openLeafletPdf(pdfjs,options.url);
+    return pdfjs.getDocument(options);
+  }};
+}
+
 export async function prepareLeafletCover(pdf: File | string): Promise<Blob> {
-  const pdfjs = await loadLeafletPdfLibrary();
+  const pdfjs = await rawLibrary();
   const task = pdfjs.getDocument(typeof pdf === "string"
     ? { url: pdf, disableAutoFetch: true, disableStream: true }
     : { data: await pdf.arrayBuffer() });
