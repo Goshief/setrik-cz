@@ -63,10 +63,20 @@ function ScrollLeaflet({id,retailerName,viewerHref,imagePages}:Props & {imagePag
     let close:(()=>void)|undefined;
     void loadLeafletPdfLibrary().then(async library=>{
       if(!active)return;
-      const task=library.getDocument({url:viewerHref+"?reader=1",disableAutoFetch:true,disableStream:true,rangeChunkSize:2*1024*1024});
-      close=()=>{void task.destroy().catch(()=>undefined);};
-      const doc=await task.promise;
-      if(active)setPdf(doc);
+      for(let attempt=0;attempt<3&&active;attempt++){
+        const task=library.getDocument({url:viewerHref+"?reader=1",disableAutoFetch:true,disableStream:true,rangeChunkSize:2*1024*1024});
+        close=()=>{void task.destroy().catch(()=>undefined);};
+        try {
+          const doc=await task.promise;
+          if(active)setPdf(doc);
+          return;
+        } catch(error) {
+          await task.destroy().catch(()=>undefined);
+          if(!active)return;
+          if(attempt===2)throw error;
+          await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+        }
+      }
     }).catch(()=>{if(active)setPdfFailed(true);});
     return ()=>{active=false;close?.();};
   },[viewerHref]);
@@ -111,7 +121,8 @@ function ScrollLeaflet({id,retailerName,viewerHref,imagePages}:Props & {imagePag
     {search&&<section className="p-4"><input className="w-full rounded-xl border p-3" aria-label="Hledat v letáku" placeholder="Hledat v celém letáku…" value={term} onChange={e=>setTerm(e.target.value)}/>
       {catalogError?<p>Nabídky se nepodařilo načíst.</p>:!matches?<p>Načítám nabídky…</p>:<><p className="py-2">Nalezeno {matches.length}</p>{matches.map(o=><button type="button" key={o.id} className="block w-full border-t p-3 text-left" onClick={()=>jump(o.page??1,o.id)}>{o.name} {o.pack} · {o.price.toLocaleString("cs-CZ")} Kč · strana {o.page}</button>)}</>}
     </section>}
-    <div hidden={search} className="space-y-3 bg-slate-50 p-2">
+    {pdfFailed&&<div role="alert" className="p-4"><p>Leták se nepodařilo načíst. Zkus to znovu nebo otevři originální PDF.</p><button type="button" className="underline" onClick={()=>window.location.reload()}>Načíst znovu</button></div>}
+    <div hidden={search||pdfFailed} className="space-y-3 bg-slate-50 p-2">
       {Array.from({length:Math.min(pdf?.numPages??imagePages,250)},(_,i)=><ScrollPage key={i+1} id={id} page={i+1} priority={i<2||i+1===initialPage} retailerName={retailerName} viewerHref={viewerHref} jump={jump} catalog={catalog} pdf={pdf} pdfFailed={pdfFailed}/>)}
     </div>
   </div>;
