@@ -110,7 +110,7 @@ export function OfferPanel({active,choose}:SharedPanel){
   </aside>;
 }
 
-export function LeafletPins({id,page,view,listOnly,catalog,jump,source,panel}:{panel?:SharedPanel;source:Source;catalog:PageOffer[]|null;jump:(page:number,id:string)=>void;id:string;page:number;view:PageViewport;listOnly:boolean}) {
+export function LeafletPins({id,page,view,listOnly,catalog,jump,source,panel}:{panel?:SharedPanel;source:Source;catalog:PageOffer[]|null;jump:(page:number,id:string)=>void;id:string;page:number;view:PageViewport|null;listOnly:boolean}) {
   const cache=panel?.cache;
   const [offers,setOffers]=useState<PageOffer[] | null>(()=>cache?.get(page)??null);
   const [attempt,retry]=useState(0);
@@ -154,6 +154,7 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,source,panel}:{p
     const item=offers.find(o=>o.id===query.get("polozka"));
     if(item&&target?.item!==item)choose({page,item});
   },[choose,target,page,offers]);
+  if(!view)return null;
   const current=offers?.find(o=>o.id===selected);
   const sorted=[...(offers ?? [])].sort((a,b)=>(a.box && b.box ? b.box[3]-a.box[3] : Number(!!b.box)-Number(!!a.box)));
   if(listOnly && catalog){

@@ -11,21 +11,26 @@ import { loadLeafletPdfLibrary } from "@/lib/browserLeafletPdf";
 
 type Props = { imagePages?:number|null; id: string; coverHref: string | null; retailerName: string; viewerHref: string };
 
-function ScrollPage({id,page,panel,retailerName,jump,catalog,viewerHref,pdf,pdfFailed}:{id:string;page:number;panel:SharedPanel;retailerName:string;jump:(page:number,offer:string)=>void;catalog:import("@/lib/leafletPins").PageOffer[]|null;viewerHref:string;pdf:PDFDocumentProxy|null;pdfFailed:boolean}) {
+function ScrollPage({id,page,coverHref,panel,retailerName,jump,catalog,viewerHref,pdf,pdfFailed}:{id:string;page:number;coverHref:string|null;panel:SharedPanel;retailerName:string;jump:(page:number,offer:string)=>void;catalog:import("@/lib/leafletPins").PageOffer[]|null;viewerHref:string;pdf:PDFDocumentProxy|null;pdfFailed:boolean}) {
   const section=useRef<HTMLElement>(null);
   const canvas=useRef<HTMLCanvasElement>(null);
   const counted=useRef(false);
   const [near,setNear]=useState(false);
+  const [geometry,setGeometry]=useState<PageViewport|null>(null);
+  const [coverRatio,setCoverRatio]=useState(0);
   const [view,setView]=useState<PageViewport|null>(null);
   const [failed,setFailed]=useState(false);
+  const preview=page===1 && !!coverHref && !view && !pdfFailed && !failed;
+  const aligned=geometry && Math.abs(geometry.width/geometry.height-coverRatio)<0.002;
+  const overlay=view ?? (preview && aligned ? geometry : null);
   useEffect(()=>{
     const node=section.current;
     if(!node)return;
     const observer=new IntersectionObserver(entries=>{
       const visible=entries.some(e=>e.isIntersecting);
-      if(!visible){setView(null);setFailed(false);}
+      if(!visible){setGeometry(null);setView(null);setFailed(false);}
       setNear(visible);
-    },{rootMargin:"850px 0px"});
+    },{rootMargin:"180px 0px"});
     observer.observe(node);
     return ()=>observer.disconnect();
   },[]);
@@ -43,6 +48,7 @@ function ScrollPage({id,page,panel,retailerName,jump,catalog,viewerHref,pdf,pdfF
       if(!active||!target)return;
       const initial=item.getViewport({scale:1});
       const viewport=item.getViewport({scale:1500/Math.max(initial.width,initial.height)});
+      if(page===1)setGeometry(viewport);
       target.width=Math.ceil(viewport.width);target.height=Math.ceil(viewport.height);
       const render=item.render({canvas:target,viewport});
       cancel=()=>render.cancel();
@@ -54,15 +60,24 @@ function ScrollPage({id,page,panel,retailerName,jump,catalog,viewerHref,pdf,pdfF
   return <section ref={section} id={"leaflet-page-"+page} className="scroll-mt-24">
     <p className="px-2 py-1 text-xs text-slate-600">Strana {page}</p>
     <div className="grid grid-cols-1 items-start">
-      {(!near||!view)&&!failed&&!pdfFailed&&<div className="col-start-1 row-start-1 grid aspect-[3/5] place-items-center rounded-lg bg-slate-100 text-sm text-slate-500">Načítám stranu {page}…</div>}
+      {preview&&<div className="relative col-start-1 row-start-1 w-full overflow-hidden rounded-lg bg-slate-100"
+        style={{aspectRatio:geometry?geometry.width/geometry.height:coverRatio||3/5}}
+        onLoadCapture={event=>{
+          const img=event.target;
+          if(img instanceof HTMLImageElement && img.naturalHeight)setCoverRatio(img.naturalWidth/img.naturalHeight);
+        }}>
+        <LeafletCover id={id} retailerName={retailerName} coverHref={coverHref} priority imageClassName="absolute inset-0 h-full w-full object-contain"/>
+        <span className="absolute bottom-2 right-2 rounded-lg bg-white/90 px-2 py-1 text-xs text-emerald-900">Načítám plné rozlišení…</span>
+      </div>}
+      {!preview&&(!near||!view)&&!failed&&!pdfFailed&&<div className="col-start-1 row-start-1 grid aspect-[3/5] place-items-center rounded-lg bg-slate-100 text-sm text-slate-500">Načítám stranu {page}…</div>}
       {(failed||pdfFailed)&&!view&&<p className="p-4">Strana není dostupná. <a className="underline" href={viewerHref+"#page="+page} target="_blank" rel="noreferrer">Otevřít originál PDF</a></p>}
       <canvas ref={canvas} hidden={!near||!view} aria-label={retailerName+", strana "+page} className="col-start-1 row-start-1 h-auto w-full self-start"/>
-      {near&&view&&<LeafletPins panel={panel} id={id} page={page} view={view} source={canvas} catalog={catalog} jump={jump} listOnly={false}/>}
+      {near&&!pdfFailed&&<LeafletPins panel={panel} id={id} page={page} view={overlay} source={canvas} catalog={catalog} jump={jump} listOnly={false}/>}
     </div>
   </section>;
 }
 
-function ScrollLeaflet({id,retailerName,viewerHref,imagePages}:Props & {imagePages:number}) {
+function ScrollLeaflet({id,coverHref,retailerName,viewerHref,imagePages}:Props & {imagePages:number}) {
   const [pdf,setPdf]=useState<PDFDocumentProxy|null>(null);
   const [pdfFailed,setPdfFailed]=useState(false);
   useEffect(()=>{
@@ -134,7 +149,7 @@ function ScrollLeaflet({id,retailerName,viewerHref,imagePages}:Props & {imagePag
     {pdfFailed&&<div role="alert" className="p-4"><p>Leták se nepodařilo načíst. Zkus to znovu nebo otevři originální PDF.</p><button type="button" className="underline" onClick={()=>window.location.reload()}>Načíst znovu</button></div>}
     <div hidden={search||pdfFailed} className={search||pdfFailed?"hidden":"grid items-start gap-3 bg-slate-50 p-2 lg:grid-cols-[minmax(0,1fr)_20rem]"}>
       <div className="space-y-3">
-      {Array.from({length:Math.min(pdf?.numPages??imagePages,250)},(_,i)=><ScrollPage key={i+1} id={id} page={i+1} panel={panel} retailerName={retailerName} viewerHref={viewerHref} jump={jump} catalog={catalog} pdf={pdf} pdfFailed={pdfFailed}/>)}
+      {Array.from({length:Math.min(pdf?.numPages??imagePages,250)},(_,i)=><ScrollPage key={i+1} id={id} page={i+1} coverHref={coverHref} panel={panel} retailerName={retailerName} viewerHref={viewerHref} jump={jump} catalog={catalog} pdf={pdf} pdfFailed={pdfFailed}/>)}
       </div><OfferPanel {...panel}/>
     </div>
   </div>;
