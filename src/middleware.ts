@@ -12,11 +12,13 @@ const PUBLIC_ACCESS_PATHS = new Set([
   "/manifest.webmanifest", "/sw.js",
 ]);
 
-function lockedResponse(request: NextRequest) {
+function lockedResponse(request: NextRequest, unavailable = false) {
   const headers = { "cache-control": "private, no-store", "x-robots-tag": "noindex" };
+  const status = unavailable ? 503 : 401;
+  const message = unavailable ? "Přihlášení se teď nepodařilo ověřit." : "Vyžaduje se účet s ověřeným e-mailem.";
   const { pathname, search } = request.nextUrl;
   if (pathname === "/api" || pathname.startsWith("/api/") || request.headers.has("rsc") || !["GET", "HEAD"].includes(request.method)) {
-    return NextResponse.json({ error: "Vyžaduje se účet s ověřeným e-mailem." }, { status: 401, headers });
+    return NextResponse.json({ error: message }, { status, headers });
   }
 
   const next = encodeURIComponent(pathname + search);
@@ -29,8 +31,8 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#edf7f
 main{box-sizing:border-box;width:min(92%,33rem);padding:2rem;background:#fff;border:1px solid #c9e4d4;border-radius:20px;box-shadow:0 14px 40px #133f2514}
 img{width:48px;height:48px}h1{font-size:clamp(1.6rem,5vw,2.2rem);line-height:1.2}p{line-height:1.5}
 nav{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.5rem}a{border:1px solid #11743f;border-radius:10px;padding:.65rem 1rem;color:#0d5e34;font-weight:700;text-decoration:none}a:first-child{background:#11743f;color:white}a:focus-visible{outline:3px solid #16854a;outline-offset:3px}
-</style></head><body><main><img src="/setrik-logo.svg" alt="Šetřík"><h1>Šetřík je dočasně uzamčený</h1><p>Pro vstup se přihlas účtem s ověřeným e-mailem.</p><nav><a href="${login}">Přihlásit se</a><a href="${registration}">Vytvořit účet</a></nav></main></body></html>`, {
-    status: 401,
+</style></head><body><main><img src="/setrik-logo.svg" alt="Šetřík">${unavailable ? `<h1>${message}</h1><p>Zkus stránku za chvíli načíst znovu.</p><nav><a href="">Zkusit znovu</a></nav>` : `<h1>Šetřík je dočasně uzamčený</h1><p>Pro vstup se přihlas účtem s ověřeným e-mailem.</p><nav><a href="${login}">Přihlásit se</a><a href="${registration}">Vytvořit účet</a></nav>`}</main></body></html>`, {
+    status,
     headers: { ...headers, "content-type": "text/html; charset=utf-8" },
   });
 }
@@ -96,12 +98,12 @@ export async function middleware(request: NextRequest) {
     if (PUBLIC_ACCESS_PATHS.has(pathname) || (pathname === "/api/import" && request.method === "POST")) {
       return NextResponse.next();
     }
-    const { response, verified } = await checkSession(request, true);
+    const { response, verified, unavailable } = await checkSession(request, true);
     if (verified) {
       response.headers.set("cache-control", "private, no-store");
       return response;
     }
-    const locked = lockedResponse(request);
+    const locked = lockedResponse(request, unavailable);
     for (const cookie of response.cookies.getAll()) locked.cookies.set(cookie);
     return locked;
   }

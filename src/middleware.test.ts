@@ -89,4 +89,43 @@ describe("verified email gate", () => {
     expect(response.status).toBe(status);
     expect(response.headers.get("cache-control")).toContain("no-store");
   });
+
+  function signedRequest(path = "/letaky") {
+    return new NextRequest("https://setrik.cz" + path, { headers: { cookie: "sb-test-auth-token.0=test" } });
+  }
+
+  it("accepts a confirmed session after the former 1.5 second cutoff", async () => {
+    vi.useFakeTimers();
+    try {
+      auth.getUser.mockImplementation(() => new Promise(resolve => setTimeout(() => resolve({
+        data: { user: { email: "test@example.com", email_confirmed_at: "2026-12-10" } }, error: null,
+      }), 2200)));
+      const pending = middleware(signedRequest());
+      await vi.advanceTimersByTimeAsync(2200);
+      expect((await pending).headers.get("x-middleware-next")).toBe("1");
+      expect(auth.getUser).toHaveBeenCalledTimes(1);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("fails closed without sending users to login on timeout", async () => {
+    vi.useFakeTimers();
+    try {
+      auth.getUser.mockReturnValue(new Promise(() => {}));
+      const pending = middleware(signedRequest());
+      await vi.advanceTimersByTimeAsync(10001);
+      const response = await pending;
+      expect(response.status).toBe(503);
+      expect(response.headers.has("set-cookie")).toBe(false);
+      expect(await response.text()).toContain("Zkusit znovu");
+    } finally { vi.useRealTimers(); }
+  });
+
+  it.each([[401, 401], [403, 401], [429, 503], [502, 503], [0, 503]])("handles auth status %i safely", async (status, expected) => {
+    auth.getUser.mockResolvedValue({ data: { user: null }, error: { status } });
+    const response = await middleware(signedRequest("/api/letaky/example/file"));
+    expect(response.status).toBe(expected);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(response.headers.has("x-middleware-next")).toBe(false);
+    expect(await response.json()).toHaveProperty("error");
+  });
 });
