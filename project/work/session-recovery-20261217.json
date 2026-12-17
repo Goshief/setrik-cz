@@ -1,0 +1,10 @@
+{
+  "task": "session-recovery-20261217",
+  "paths": [
+    "src/lib/supabase/middleware.ts",
+    "src/middleware.ts",
+    "src/middleware.test.ts"
+  ],
+  "approval": "Owner explicitly authorized production outage repairs. Keep verified email gate enabled.",
+  "verification": "src/middleware.test.ts covers delayed success, auth deadline, invalid and transient API failures. Require CI before merge."
+}

@@ -49,12 +49,18 @@ export async function checkSession(request: NextRequest, requireVerified = false
     const { data, error } = await Promise.race([
       supabase.auth.getUser(),
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("middleware auth timeout")), 1500);
+        timer = setTimeout(() => reject(new Error("middleware auth timeout")), requireVerified ? 10000 : 1500);
       }),
     ]);
+    // A slow or unavailable auth server does not establish that the session expired.
+    if (error && (error.name === "AuthRetryableFetchError" ||
+        error.status === 0 || error.status === 408 || error.status === 429 ||
+        (error.status ?? 0) >= 500)) {
+      return { response: supabaseResponse, verified: false, unavailable: true };
+    }
     return { response: supabaseResponse, verified: !error && Boolean(data.user?.email && data.user.email_confirmed_at) };
   } catch {
-    return { response: supabaseResponse, verified: false };
+    return { response: supabaseResponse, verified: false, unavailable: true };
   } finally {
     clearTimeout(timer);
   }
