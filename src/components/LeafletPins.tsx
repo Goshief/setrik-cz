@@ -130,7 +130,7 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,source,panel}:{p
     window.history.replaceState(window.history.state,"",url);
   }
   useEffect(()=>{
-    if(cache?.get(page))return;
+    if(cache?.get(page) || (page===1 && panel?.firstOffers?.length))return;
     const controller=new AbortController();
     fetch("/api/letaky/"+encodeURIComponent(id)+"/offers?page="+page,{signal:controller.signal})
       .then(async response=>{
@@ -146,7 +146,7 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,source,panel}:{p
         }
       }).catch(()=>{if (!controller.signal.aborted) setError(true);});
     return ()=>controller.abort();
-  },[id,page,cache,attempt]);
+  },[id,page,cache,attempt,panel?.firstOffers]);
   const choose=panel?.choose;
   const target=panel?.active;
   useEffect(()=>{

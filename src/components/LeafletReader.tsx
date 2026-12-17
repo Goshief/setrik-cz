@@ -22,7 +22,7 @@ function ScrollPage({id,page,coverHref,panel,retailerName,jump,catalog,viewerHre
   const [view,setView]=useState<PageViewport|null>(null);
   const [failed,setFailed]=useState(false);
   const preview=page===1 && !!coverHref && !view;
-  const early=preview && !geometry ? previewViewport(coverRatio,!!panel.firstOffers?.length) : null;
+  const early=preview ? previewViewport(coverRatio,!!panel.firstOffers?.length) : null;
   const aligned=geometry && Math.abs(geometry.width/geometry.height-coverRatio)<0.002;
   const overlay=view ?? (preview && aligned ? geometry : early);
   useEffect(()=>{
