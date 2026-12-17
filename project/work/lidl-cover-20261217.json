@@ -1,0 +1,14 @@
+{
+  "task": "lidl-cover-20261217",
+  "paths": [
+    "src/app/api/letaky/[id]/offers/route.ts",
+    "src/components/LeafletPins.tsx",
+    "src/lib/reviewedLeafletPage.ts",
+    "src/lib/reviewedLeafletPage.test.ts"
+  ],
+  "approval": "Owner tested Setrik-Lidl-nahled.html and requested the production change. Scoped to the eight reviewed links only.",
+  "preview": "Setrik-Lidl-nahled.html (md5 cf449123658784141273c271f3200a6d)",
+  "desktop": "src/lib/reviewedLeafletPage.test.ts, 830px viewport geometry",
+  "mobile": "src/lib/reviewedLeafletPage.test.ts, 390px viewport geometry",
+  "verification": "PDF sha256 a4b7a0f21b483a715616727ea7bf9de0504698bc5cc5372388ed5a734f4e4b4a. No writes to catalog. Check the deployed reader after merge."
+}

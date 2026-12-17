@@ -1,3 +1,4 @@
+import { reviewedPage } from "@/lib/reviewedLeafletPage";
 import { resolveOfferImageDecision } from "@/lib/offerImageTrust";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
@@ -31,8 +32,11 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
       const key=String(pos.approved_offer_id);
       if(!boxes.has(key)){boxes.set(key,pdfBox(pos.source_bbox));pages.set(key,pos.page_no);}
     }
-    if (!boxes.size) return NextResponse.json([]);
     const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date());
+    // Never mix edition-only links with moderated positions on the same page.
+    const extra = (all || page === 1) && !(positions ?? []).some(p => Number(p.page_no) === 1)
+      ? reviewedPage(id, today) : [];
+    if (!boxes.size) return NextResponse.json(extra);
     // The approved page positions supply the document link. The public view
     // enforces moderation and excludes test data. Its projection omits leaflet_id.
     const active=()=>db.from("offers_visible").select(columns)
@@ -80,6 +84,6 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
       return {...price,photo,page:pages.get(String(row.id)),storeId:String(row.store_id),id:String(row.id),name:row.extracted_name!.trim(),pack:packKey(row),
         box:boxes.get(String(row.id)) ?? null,others:[...stores.values()].sort((a,b)=>a.price-b.price)};
     });
-    return NextResponse.json(offers);
+    return NextResponse.json([...extra, ...offers]);
   } catch { return unavailable(); }
 }
