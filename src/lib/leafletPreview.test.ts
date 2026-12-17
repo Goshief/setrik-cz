@@ -4,6 +4,9 @@ import { forwardMargin, previewViewport } from "./leafletPreview";
 import { reviewedPage } from "./reviewedLeafletPage";
 
 it("requires a reviewed cover and a loaded matching image",()=>{
+  expect(previewViewport(217/360,true)).not.toBeNull();
+  expect(previewViewport(218/360,true)).toBeNull();
+  expect(previewViewport(217/360,false)).toBeNull();
   expect(previewViewport(0.6,false)).toBeNull();
   for(const ratio of [0,NaN,1,0.7]) expect(previewViewport(ratio,true)).toBeNull();
 });
