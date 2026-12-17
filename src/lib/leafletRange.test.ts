@@ -1,5 +1,5 @@
 import {describe,it,expect,vi} from "vitest";
-import {readPdfRange} from "./leafletRange";
+import {firstPageWindow,readPdfRange} from "./leafletRange";
 const url="https://example.test/reader";
 const signal=new AbortController().signal;
 function part(body="%PDF-",range="bytes 0-4/10"){
@@ -30,5 +30,21 @@ describe("leaflet byte transport",()=>{
     const send=vi.fn();
     await expect(readPdfRange(url,0,5,AbortSignal.abort(),undefined,send)).rejects.toThrow();
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("linearized first page", () => {
+  const size = 59010688;
+  const header = (end: number) => new TextEncoder().encode(
+    "%PDF-1.4\n11942 0 obj\n<</Linearized 1/L 59010688/O 11944/E " + end + "/N 47/T 58771730>>\nendobj"
+  );
+  it("groups first-page and index chunks on the 47-page Lidl layout", () => {
+    expect(firstPageWindow(header(8353466), size)).toEqual({ prefix: 8388608, tail: 54525952 });
+  });
+  it("keeps ordinary range delivery on untrusted or oversized hints", () => {
+    expect(firstPageWindow(header(8353466), size + 1)).toBeNull();
+    expect(firstPageWindow(header(99999999), size)).toBeNull();
+    expect(firstPageWindow(header(100), size)).toBeNull();
+    expect(firstPageWindow(new TextEncoder().encode("%PDF-1.7"), size)).toBeNull();
   });
 });
