@@ -30,14 +30,19 @@ function ScrollPage({id,page,coverHref,panel,retailerName,jump,catalog,viewerHre
     if(!node)return;
     // A cached image can finish before hydration attaches onLoadCapture.
     const img=page===1 ? node.querySelector("img") : null;
-    if(img?.complete && img.naturalHeight)setCoverRatio(img.naturalWidth/img.naturalHeight);
+    const frame=img?.complete && img.naturalHeight ? requestAnimationFrame(()=>{
+      if(img.isConnected && img.naturalHeight)setCoverRatio(img.naturalWidth/img.naturalHeight);
+    }) : undefined;
     const observer=new IntersectionObserver(entries=>{
       const visible=entries.some(e=>e.isIntersecting);
       if(!visible){setGeometry(null);setView(null);setFailed(false);}
       setNear(visible);
     },{rootMargin:"0px 0px "+forwardMargin(node.clientWidth)+"px 0px"});
     observer.observe(node);
-    return ()=>observer.disconnect();
+    return ()=>{
+      if(frame!==undefined)cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   },[]);
   useEffect(()=>{
     if(!near){
