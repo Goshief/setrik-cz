@@ -1,0 +1,15 @@
+{
+  "task": "progressive-cover-20261217",
+  "paths": [
+    "src/components/LeafletReader.tsx",
+    "src/app/letaky/[id]/page.tsx",
+    "src/components/LeafletPins.tsx",
+    "src/lib/leafletPreview.ts",
+    "src/lib/leafletPreview.test.ts"
+  ],
+  "preview": "Setrik-Lidl-nahled.html, verified cover in PR #200",
+  "approval": "Owner approved progressive PDF loading and interactive cover before PDF rendering.",
+  "desktop": "src/lib/leafletPreview.test.ts 830 and 1440 widths",
+  "mobile": "src/lib/leafletPreview.test.ts 320 and 390 widths",
+  "verification": "Compare interactive cover with PDF.js first page and check page revisits. No permanent storage."
+}

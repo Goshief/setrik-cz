@@ -82,7 +82,7 @@ function Actions({item,page}:{item:PageOffer;page:number}) {
 }
 
 export type Selection={page:number; item:PageOffer};
-export type SharedPanel={cache:ReturnType<typeof import("@/lib/leafletOfferCache").createOfferCache>;active:Selection|null; choose:(s:Selection|null)=>void};
+export type SharedPanel={firstOffers?:PageOffer[];cache:ReturnType<typeof import("@/lib/leafletOfferCache").createOfferCache>;active:Selection|null; choose:(s:Selection|null)=>void};
 
 export function OfferPanel({active,choose}:SharedPanel){
   if(!active)return <aside className="hidden self-start rounded-2xl bg-white p-5 shadow-sm lg:sticky lg:top-24 lg:block">Klikni na výrobek v letáku a porovnej ceny.</aside>;
@@ -114,7 +114,7 @@ export function OfferPanel({active,choose}:SharedPanel){
 
 export function LeafletPins({id,page,view,listOnly,catalog,jump,source,panel}:{panel?:SharedPanel;source:Source;catalog:PageOffer[]|null;jump:(page:number,id:string)=>void;id:string;page:number;view:PageViewport|null;listOnly:boolean}) {
   const cache=panel?.cache;
-  const [offers,setOffers]=useState<PageOffer[] | null>(()=>cache?.get(page)??null);
+  const [offers,setOffers]=useState<PageOffer[] | null>(()=>cache?.get(page)??(page===1 && panel?.firstOffers?.length ? panel.firstOffers : null));
   const [attempt,retry]=useState(0);
   const [error,setError]=useState(false);
   const [localSelected,setSelected]=useState("");
