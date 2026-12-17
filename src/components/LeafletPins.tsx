@@ -56,8 +56,10 @@ function Price({item,local=true}:{item:PagePrice;local?:boolean}) {
 }
 
 function Actions({item,page}:{item:PageOffer;page:number}) {
-  const {entries,addEntry,loading}=useShoppingList();
-  const added=entries.some(e=>e.offerId===item.id);
+  const {entries,addEntry,addManualEntry,loading}=useShoppingList();
+  const editionOnly=item.id.startsWith("page-note-");
+  const label=[item.name,item.pack].filter(Boolean).join(" ");
+  const added=entries.some(e=>editionOnly ? e.type==="manual" && e.label===label : e.offerId===item.id);
   const [copied,mark]=useState("");
   async function share() {
     const url=leafletLink(window.location.href,page,item.id);
@@ -70,7 +72,7 @@ function Actions({item,page}:{item:PageOffer;page:number}) {
   }
   return <div className="my-3 grid gap-2">
     {added ? <Link className="rounded-xl bg-emerald-50 p-3 text-center font-bold text-emerald-900" href="/muj-nakupni-seznam">V seznamu · Otevřít →</Link> :
-      <button disabled={loading} type="button" className="rounded-xl bg-emerald-800 p-3 font-bold text-white" onClick={()=>addEntry({
+      <button disabled={loading} type="button" className="rounded-xl bg-emerald-800 p-3 font-bold text-white" onClick={()=>editionOnly ? addManualEntry(label) : addEntry({
         type:"product",label:[item.name,item.pack].filter(Boolean).join(" "),offerId:item.id,
         storeId:item.storeId,storeName:item.store,nameHint:item.name.slice(0,120),price:item.price,
       })}>+ Přidat do nákupního seznamu</button>}
