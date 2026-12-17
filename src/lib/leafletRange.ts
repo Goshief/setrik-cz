@@ -53,6 +53,18 @@ export async function readPdfRange(url: string, start: number, end: number, sign
   }
 }
 
+// Linearized PDFs declare the end of the first page in the first object.
+// Only combine bounded, non-overlapping ranges on large documents.
+export function firstPageWindow(bytes: Uint8Array, total: number) {
+  if (total < 8 * chunkSize) return null;
+  const header = new TextDecoder().decode(bytes.subarray(0, 1024)).split("endobj")[0];
+  if (!/\/Linearized\s+1\b/.test(header) || Number(header.match(/\/L\s+(\d+)/)?.[1]) !== total) return null;
+  const end = Number(header.match(/\/E\s+(\d+)/)?.[1]);
+  if (!(end > chunkSize && end <= 4 * chunkSize)) return null;
+  const tail = Math.floor((total - 1) / chunkSize) * chunkSize - 2 * chunkSize;
+  return { prefix: Math.ceil(end / chunkSize) * chunkSize, tail };
+}
+
 // PDF.js normally opens a full HTTP transfer before probing range support.
 // Start with the requested bytes instead. The caller owns the task lifetime.
 export function openLeafletPdf(pdfjs:typeof Pdf,url:string,request:typeof fetch=fetch){
@@ -68,6 +80,18 @@ export function openLeafletPdf(pdfjs:typeof Pdf,url:string,request:typeof fetch=
       return task.promise;
     }
     let full:Uint8Array|undefined;
+    const window = firstPageWindow(first.bytes, first.total);
+    const blocks = new Map<number, Promise<Chunk>>();
+    function block(start: number, stop: number) {
+      let pending = blocks.get(start);
+      if (!pending) {
+        pending = readPdfRange(url, start, stop, signal, first, request);
+        blocks.set(start, pending);
+      }
+      return pending;
+    }
+    // Overlap first-page data with PDF.js worker startup and index reads.
+    if (window) void block(chunkSize, window.prefix).catch(() => blocks.delete(chunkSize));
     let fail!:(reason:unknown)=>void;
     const failure=new Promise<never>((_,reject)=>{fail=reject;});
     class Transport extends pdfjs.PDFDataRangeTransport {
@@ -84,9 +108,14 @@ export function openLeafletPdf(pdfjs:typeof Pdf,url:string,request:typeof fetch=
         for(let offset=begin;offset<end;offset+=chunkSize){
           const stop=Math.min(end,offset+chunkSize);
           if(!full){
-            const part=await readPdfRange(url,offset,stop,signal,first,request);
+            const prefix = window && offset >= chunkSize && stop <= window.prefix;
+            const tail = window && offset >= window.tail;
+            const start = prefix ? chunkSize : tail ? window.tail : offset;
+            const part = prefix ? await block(start, window.prefix)
+              : tail ? await block(start, first.total)
+              : await readPdfRange(url,offset,stop,signal,first,request);
             if(part.full)full=part.bytes;
-            else result.set(part.bytes,offset-begin);
+            else result.set(part.bytes.subarray(offset-start,stop-start),offset-begin);
           }
           if(full)result.set(full.subarray(offset,stop),offset-begin);
         }
