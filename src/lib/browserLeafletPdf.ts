@@ -12,6 +12,11 @@ function rawLibrary() {
   return library;
 }
 
+// Start the range request without waiting for the PDF.js bundle.
+export function startLeafletReader(url:string){
+  return openLeafletPdf(rawLibrary(),url);
+}
+
 export async function loadLeafletPdfLibrary(){
   const pdfjs=await rawLibrary();
   return {getDocument(options:{url:string;disableAutoFetch?:boolean;disableStream?:boolean;rangeChunkSize?:number}){

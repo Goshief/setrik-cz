@@ -8,7 +8,7 @@ import { completeBeansTask } from "@/lib/completeBeansTask";
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { LeafletCover } from "@/components/LeafletCover";
-import { loadLeafletPdfLibrary } from "@/lib/browserLeafletPdf";
+import { loadLeafletPdfLibrary, startLeafletReader } from "@/lib/browserLeafletPdf";
 
 type Props = { firstOffers?:import("@/lib/leafletPins").PageOffer[]; imagePages?:number|null; id: string; coverHref: string | null; retailerName: string; viewerHref: string };
 
@@ -106,10 +106,10 @@ function ScrollLeaflet({firstOffers,id,coverHref,retailerName,viewerHref,imagePa
   useEffect(()=>{
     let active=true;
     let close:(()=>void)|undefined;
-    void loadLeafletPdfLibrary().then(async library=>{
+    void (async()=>{
       if(!active)return;
       for(let attempt=0;attempt<3&&active;attempt++){
-        const task=library.getDocument({url:viewerHref+"?reader=1",disableAutoFetch:true,disableStream:true,rangeChunkSize:2*1024*1024});
+        const task=startLeafletReader(viewerHref+"?reader=1");
         close=()=>{void task.destroy().catch(()=>undefined);};
         try {
           const doc=await task.promise;
@@ -122,7 +122,7 @@ function ScrollLeaflet({firstOffers,id,coverHref,retailerName,viewerHref,imagePa
           await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
         }
       }
-    }).catch(()=>{if(active)setPdfFailed(true);});
+    })().catch(()=>{if(active)setPdfFailed(true);});
     return ()=>{active=false;close?.();};
   },[viewerHref]);
   const [search,setSearch]=useState(false);

@@ -39,7 +39,11 @@ describe("linearized first page", () => {
     "%PDF-1.4\n11942 0 obj\n<</Linearized 1/L 59010688/O 11944/E " + end + "/N 47/T 58771730>>\nendobj"
   );
   it("groups first-page and index chunks on the 47-page Lidl layout", () => {
-    expect(firstPageWindow(header(8353466), size)).toEqual({ prefix: 8388608, tail: 54525952 });
+    expect(firstPageWindow(header(8353466), size)).toEqual({ prefix: 8388608, tail: 58720256 });
+  });
+  it("includes the full index even when it crosses a chunk boundary",()=>{
+    const bytes=new TextEncoder().encode("%PDF-1.4 /Linearized 1/L 59010688/E 8353466/T 58719000");
+    expect(firstPageWindow(bytes,size)?.tail).toBe(56623104);
   });
   it("keeps ordinary range delivery on untrusted or oversized hints", () => {
     expect(firstPageWindow(header(8353466), size + 1)).toBeNull();
