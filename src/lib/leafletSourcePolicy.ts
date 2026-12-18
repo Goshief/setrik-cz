@@ -20,6 +20,8 @@ export const COVER_SOURCE_HOSTS = new Set([
 ]);
 
 export function allowedPdfSource(value: unknown): URL | null {
+  const penny="https://files.rewe.co.at/PennyIntLeaflet/CZ/16_12_2026_vc";
+  if(value===penny||value===penny+"/")return new URL(penny+"/files/assets/common/downloads/16_12_2026.pdf");
   if (typeof value !== "string") return null;
   try {
     const url = new URL(value);

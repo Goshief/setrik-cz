@@ -16,7 +16,7 @@ describe("reviewed Lidl cover",()=>{
     expect(rows[1].pack).toBe("5 kg");
     expect(rows.filter(r=>r.until==="2026-12-24")).toHaveLength(2);
     for(const row of rows){
-      expect(row.others).toEqual([]);
+      expect(row.others.every(p=>p.store!=="Lidl" && p.price>0)).toBe(true);
       const [x,y,a,b]=row.box!;
       for(const width of [390,830]){
         const s=width/601.095;
@@ -29,4 +29,18 @@ describe("reviewed Lidl cover",()=>{
       })).toEqual([row]);
     }
   });
+});
+
+it("opens the same grape pack in all five issues and hides expired peers",()=>{
+  const today="2026-12-18";
+  const grapes=reviewedPage(id,today)[2];
+  expect(grapes.others.map(p=>p.price).sort()).toEqual([44.9,44.9,49.9,49.9]);
+  for(const p of grapes.others){
+    const url=new URL(p.href!,"https://setrik.cz");
+    const doc=url.pathname.split("/").pop()!;
+    const item=reviewedPage(doc,today,Number(url.searchParams.get("strana"))).find(r=>r.id===url.searchParams.get("polozka"));
+    expect(item?.price).toBe(p.price);
+    expect(item?.others).toHaveLength(4);
+    expect(reviewedPage(doc,"2026-12-21","all").flatMap(o=>o.others)).toEqual([]);
+  }
 });
