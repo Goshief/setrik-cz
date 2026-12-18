@@ -27,8 +27,8 @@ describe("resolveOfferImageDecision", () => {
     const row = offer({ id: "430", extracted_name: "Jogurt Bílý 3 %", normalized_name: "jogurt bily 3", product_family_key: "jogurt-bily", category: "Mléčné výrobky", image_url: null });
     const decision = resolveOfferImageDecision(row);
     expect(decision).toMatchObject({ displayUrl: null, confidence: "product_type", source: "inferred_product_type" });
-    expect(decision.candidateUrl).toContain("/bily_jogurt.png");
-    expect(offerImageFallbackUrl(decision, row)).toContain("/bily_jogurt.png");
+    expect(decision.candidateUrl).toContain("/bily_jogurt.webp");
+    expect(offerImageFallbackUrl(decision, row)).toContain("/bily_jogurt.webp");
   });
 
   it("povolí produktově specifický a explicitně schválený storage asset", () => {
@@ -45,7 +45,7 @@ describe("resolveOfferImageDecision", () => {
       "/storage/v1/object/public/product-types/albert-kureci-sunka-362.jpg",
     );
     expect(offerImageFallbackUrl(decision, row)).toContain(
-      "sunka.png",
+      "sunka.webp",
     );
   });
 
@@ -57,8 +57,8 @@ describe("resolveOfferImageDecision", () => {
       confidence: "product_type",
       source: "inferred_product_type",
     });
-    expect(decision.candidateUrl).toContain("sunka.png");
-    expect(offerImageFallbackUrl(decision)).toContain("sunka.png");
+    expect(decision.candidateUrl).toContain("sunka.webp");
+    expect(offerImageFallbackUrl(decision)).toContain("sunka.webp");
   });
 
   it("nepřiřadí obrázek másla nebo brambor pouze podle přídavného jména", () => {
@@ -87,7 +87,7 @@ describe("resolveOfferImageDecision", () => {
       confidence: "product_type",
       source: "inferred_product_type",
     });
-    expect(chips.candidateUrl).toContain("chipsy.png");
+    expect(chips.candidateUrl).toContain("chipsy.webp");
   });
 
   it("zobrazí explicitně schválený obecný produktový typ jako veřejnou ilustraci", () => {
@@ -100,7 +100,7 @@ describe("resolveOfferImageDecision", () => {
       source: "approved_product_type",
     });
     expect(decision.displayUrl).toContain(
-      "/storage/v1/object/public/product-types/sunka.png",
+      "/storage/v1/object/public/product-types/sunka.webp",
     );
   });
 
@@ -296,11 +296,11 @@ describe("resolveOfferImageDecision", () => {
         confidence: "product_type",
         source: "inferred_product_type",
       });
-      expect(decision.candidateUrl).toContain("banan.png");
+      expect(decision.candidateUrl).toContain("banan.webp");
     }
     expect(
       offerImageFallbackUrl(decisions[0]!, offers[0]!),
-    ).toContain("banan.png");
+    ).toContain("banan.webp");
   });
 
   it("neplatný nebo chybějící klíč nechá displayUrl null", () => {

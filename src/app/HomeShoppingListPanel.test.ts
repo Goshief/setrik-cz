@@ -81,14 +81,14 @@ const entry: ShoppingListEntry = {
 
 describe("HomeShoppingListPanel", () => {
   it.each([
-    ["Víno bílé", "vino_bile.png"],
-    ["Pivo světlé", "pivo.png"],
-    ["Mandarinky", "mandarinka.png"],
-    ["Zelí Bílé", "zeli.png"],
-    ["Kuřecí šunka", "sunka.png"],
-    ["Zelený čaj", "zeleny_caj.png"],
-    ["Černý čaj", "cerny_caj.png"],
-    ["Instantní káva", "instantni_kava.png"],
+    ["Víno bílé", "vino_bile.webp"],
+    ["Pivo světlé", "pivo.webp"],
+    ["Mandarinky", "mandarinka.webp"],
+    ["Zelí Bílé", "zeli.webp"],
+    ["Kuřecí šunka", "sunka.webp"],
+    ["Zelený čaj", "zeleny_caj.webp"],
+    ["Černý čaj", "cerny_caj.webp"],
+    ["Instantní káva", "instantni_kava.webp"],
   ])("zobrazí ilustrační obrázek %s i bez aktuální nabídky", (label, filename) => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
     try {

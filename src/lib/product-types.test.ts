@@ -35,14 +35,20 @@ describe("product type image catalog", () => {
     for (const key of PRODUCT_TYPE_IMAGE_KEYS) {
       expect(isGenericProductTypeStorageKey(key)).toBe(true);
       expect(isTrustedProductTypeStorageKey(key)).toBe(true);
-      expect(getProductTypeImageUrl(key)).toContain(`/${key}`);
+      expect(getProductTypeImageUrl(key)).toContain(`/${key.slice(0, -4)}.webp`);
     }
   });
 
   it("převádí podporované legacy aliasy na český kanonický objekt", () => {
-    expect(getProductTypeImageUrl("butter")).toContain("/maslo.png");
-    expect(getProductTypeImageUrl("cheese.png")).toContain("/syr.png");
-    expect(getProductTypeImageUrl("mandarins")).toContain("/mandarinka.png");
+    expect(getProductTypeImageUrl("butter")).toContain("/maslo.webp");
+    expect(getProductTypeImageUrl("cheese.png")).toContain("/syr.webp");
+    expect(getProductTypeImageUrl("mandarins")).toContain("/mandarinka.webp");
+  });
+
+  it("respektuje velikost písmen a ponechá vlastní PNG beze změny", () => {
+    expect(getProductTypeImageUrl("croissant.png")).toContain("/Croissant.webp");
+    expect(getProductTypeImageUrl("banan.webp")).toContain("/banan.webp");
+    expect(getProductTypeImageUrl("brand-123.png")).toContain("/brand-123.png");
   });
 
   it.each([

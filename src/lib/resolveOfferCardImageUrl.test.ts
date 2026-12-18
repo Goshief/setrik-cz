@@ -26,7 +26,7 @@ describe("resolveOfferCardImageUrl", () => {
       resolveOfferCardImageUrl(
         offer({ approved_image_key: "kureci_maso.png" }),
       ),
-    ).toContain("kureci_maso.png");
+    ).toContain("kureci_maso.webp");
     expect(
       resolveOfferCardImageUrl(
         offer({ approved_image_key: "albert-kureci-sunka-362.jpg" }),

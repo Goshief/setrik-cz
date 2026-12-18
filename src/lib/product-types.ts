@@ -93,7 +93,7 @@ export function isTrustedProductTypeStorageKey(
   if (base0 === "placeholder") return false;
 
   const czechBase = czechStorageBaseFromKey(s);
-  if (CZECH_CATALOG_BASES.has(czechBase)) return true;
+  if (CZECH_CATALOG_BASES.has(czechBase) || czechBase === "croissant") return true;
 
   if (/^[a-z0-9][a-z0-9._-]*\.(png|jpg|jpeg|webp)$/i.test(s)) return true;
   return false;
@@ -114,7 +114,9 @@ function normalizeStorageObjectPath(imageKey: string): string {
   const baseRaw = (m[1] ?? "").toLowerCase();
   const ext = (m[2] ?? "png").toLowerCase();
   const czechBase = LEGACY_BASE_TO_CZECH[baseRaw] ?? baseRaw;
-  if (CZECH_CATALOG_BASES.has(czechBase)) return `${czechBase}.png`;
+  // Keep persisted PNG identifiers stable. Only change the public asset URL.
+  if (CZECH_CATALOG_BASES.has(czechBase)) return `${czechBase}.webp`;
+  if (czechBase === "croissant") return "Croissant.webp";
   return `${czechBase}.${ext}`;
 }
 
