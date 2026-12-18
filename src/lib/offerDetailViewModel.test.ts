@@ -104,7 +104,7 @@ describe("OfferDetailViewModel", () => {
     expect(vm.identity.category).toBeNull();
     expect(vm.identity.imageUrl).toBeNull();
     expect(vm.identity.imageFallbackUrl).toContain(
-      "/storage/v1/object/public/product-types/maslo.png",
+      "/storage/v1/object/public/product-types/maslo.webp",
     );
     expect(vm.identity.imageConfidence).toBe("product_type");
     expect(vm.identity.imageSource).toBe("inferred_product_type");
