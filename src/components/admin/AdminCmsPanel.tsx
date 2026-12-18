@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { MissingLeafletPhotos } from "./MissingLeafletPhotos";
 import { LeafletAdmin } from "@/components/admin/LeafletAdmin";
 import { AdminP0Desk } from "@/components/admin/AdminP0Desk";
 import { AdminCommandCenter } from "@/components/admin/AdminCommandCenter";
@@ -604,6 +605,7 @@ export function AdminCmsPanel({
           <section className={styles.metrics}><Metric label="Zveřejněné nabídky" value={dashboard.publishedOffers} hint="Aktuálně dostupné na webu" /><Metric label="Koncepty obsahu" value={dashboard.contentDrafts} hint="Čekají na kontrolu" /><Metric label="Rozpracované položky" value={dashboard.workflowDrafts} hint="Produktový workflow" /><Metric label="Ke kontrole" value={dashboard.reviewItems} hint="Skutečné otevřené položky" /><Metric label="Média" value={dashboard.mediaAssets} hint="V knihovně obrázků" /></section>
           {dashboard.errors.length || dashboard.warnings?.length ? <section className={styles.alert}><strong>Varování dashboardu</strong>{[...dashboard.errors, ...(dashboard.warnings ?? [])].map((error) => <p key={error}>{error}</p>)}</section> : null}
           <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Rychlé akce</h2><p>Nejčastější správa webu bez technických podstránek.</p></div></div><div className={styles.quickActions}><button onClick={() => openTab("offers")}>Upravit nabídky</button><button onClick={() => openTab("leaflets")}>Spravovat letáky</button><button onClick={() => openTab("content")}>Upravit text</button><button onClick={() => openTab("media")}>Nahrát obrázek</button><button onClick={() => openTab("reports")}>Hlášení</button><button className={styles.primary} onClick={() => openTab("homepage")}>Publikovat homepage</button></div></section>
+          <MissingLeafletPhotos/>
           <AdminCommandCenter section="prehled" />
           <section className={styles.workspace}><div className={styles.sectionHeading}><div><h2>Poslední změny</h2><p>Auditované obsahové zásahy.</p></div></div>{dashboard.recentChanges.length ? <div className={styles.historyList}>{dashboard.recentChanges.map((item) => <article key={item.id}><strong>{readableKey(item.label)}</strong><span>{item.actor ?? "Systém"} · {formatDate(item.occurredAt)}</span><p>{item.action}</p></article>)}</div> : <div className={styles.empty}>Zatím nejsou dostupné žádné změny.</div>}</section>
         </div> : null}

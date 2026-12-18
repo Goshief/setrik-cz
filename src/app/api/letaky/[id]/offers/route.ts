@@ -34,8 +34,8 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
     }
     const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date());
     // Never mix edition-only links with moderated positions on the same page.
-    const extra = (all || page === 1) && !(positions ?? []).some(p => Number(p.page_no) === 1)
-      ? reviewedPage(id, today) : [];
+    const moderated=new Set((positions??[]).map(p=>Number(p.page_no)));
+    const extra=reviewedPage(id,today,all?"all":page).filter(row=>!moderated.has(row.page??1));
     if (!boxes.size) return NextResponse.json(extra);
     // The approved page positions supply the document link. The public view
     // enforces moderation and excludes test data. Its projection omits leaflet_id.

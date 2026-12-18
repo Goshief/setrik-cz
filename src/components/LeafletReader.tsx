@@ -22,7 +22,7 @@ function ScrollPage({id,page,coverHref,panel,retailerName,jump,catalog,viewerHre
   const [view,setView]=useState<PageViewport|null>(null);
   const [failed,setFailed]=useState(false);
   const preview=page===1 && !!coverHref && !view;
-  const early=preview ? previewViewport(coverRatio,!!panel.firstOffers?.length) : null;
+  const early=preview && retailerName.toLowerCase()==="lidl" ? previewViewport(coverRatio,!!panel.firstOffers?.length) : null;
   const aligned=geometry && Math.abs(geometry.width/geometry.height-coverRatio)<0.002;
   const overlay=view ?? (preview && aligned ? geometry : early);
   useEffect(()=>{
@@ -92,7 +92,7 @@ function ScrollPage({id,page,coverHref,panel,retailerName,jump,catalog,viewerHre
         <LeafletCover id={id} retailerName={retailerName} coverHref={coverHref} priority imageClassName="absolute inset-0 h-full w-full object-contain"/>
         <span className="absolute bottom-2 right-2 rounded-lg bg-white/90 px-2 py-1 text-xs text-emerald-900">{failed||pdfFailed?"Náhled první strany":"Načítám plné rozlišení…"}</span>
       </div>}
-      {!preview&&(!near||!view)&&!failed&&!pdfFailed&&<div className="col-start-1 row-start-1 grid aspect-[3/5] place-items-center rounded-lg bg-slate-100 text-sm text-slate-500">Načítám stranu {page}…</div>}
+      {!preview&&(!near||!view)&&!failed&&!pdfFailed&&<div style={{aspectRatio:coverRatio||({albert:0.574,kaufland:0.707,billa:0.621,penny:0.566} as Record<string,number>)[retailerName.toLowerCase()]||0.6}} className="col-start-1 row-start-1 grid place-items-center rounded-lg bg-slate-100 text-sm text-slate-500">Načítám stranu {page}…</div>}
       {(failed||pdfFailed)&&!view&&<p className="p-4">Strana není dostupná. <a className="underline" href={viewerHref+"#page="+page} target="_blank" rel="noreferrer">Otevřít originál PDF</a></p>}
       <canvas ref={canvas} hidden={!near||!view} aria-label={retailerName+", strana "+page} className="col-start-1 row-start-1 h-auto w-full self-start"/>
       {near&&(!pdfFailed||preview)&&<LeafletPins panel={panel} id={id} page={page} view={overlay} source={canvas} catalog={catalog} jump={jump} listOnly={false}/>}
@@ -167,7 +167,7 @@ function ScrollLeaflet({firstOffers,id,coverHref,retailerName,viewerHref,imagePa
       <a href={viewerHref} target="_blank" rel="noreferrer" className="underline">Otevřít leták samostatně</a>
     </div>
     {search&&<section className="p-4"><input className="w-full rounded-xl border p-3" aria-label="Hledat v letáku" placeholder="Hledat v celém letáku…" value={term} onChange={e=>setTerm(e.target.value)}/>
-      {catalogError?<p>Nabídky se nepodařilo načíst.</p>:!matches?<p>Načítám nabídky…</p>:<><p className="py-2">Nalezeno {matches.length}</p>{matches.map(o=><button type="button" key={o.id} className="block w-full border-t p-3 text-left" onClick={()=>jump(o.page??1,o.id)}>{o.name} {o.pack} · {o.price.toLocaleString("cs-CZ")} Kč · strana {o.page}</button>)}</>}
+      {catalogError?<p>Nabídky se nepodařilo načíst.</p>:!matches?<p>Načítám nabídky…</p>:<><p className="py-2">Nalezeno {matches.length}</p>{matches.map(o=><button type="button" key={o.id} className="block w-full border-t p-3 text-left" onClick={()=>jump(o.page??1,o.id)}>{o.name} {o.pack} · {o.hint?"Ověřit v PDF":o.price.toLocaleString("cs-CZ")+" Kč"} · strana {o.page}</button>)}</>}
     </section>}
     {pdfFailed&&<div role="alert" className="p-4"><p>Leták se nepodařilo načíst. Zkus to znovu nebo otevři originální PDF.</p><button type="button" className="underline" onClick={()=>window.location.reload()}>Načíst znovu</button></div>}
     <div hidden={search||(pdfFailed&&!coverHref)} className={search||(pdfFailed&&!coverHref)?"hidden":"grid items-start gap-3 bg-slate-50 p-2 lg:grid-cols-[minmax(0,1fr)_20rem]"}>

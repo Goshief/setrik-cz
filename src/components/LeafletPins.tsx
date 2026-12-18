@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { readLocationPreferences } from "@/components/LocationPreferences";
 import { branchesWithinRadius } from "@/lib/location";
 import type { StoreBranchRow } from "@/lib/storeBranches";
@@ -11,20 +11,6 @@ import { rankedPrices, leafletLink, pinStyle, type PageOffer, type PagePrice, ty
 
 const money=new Intl.NumberFormat("cs-CZ",{style:"currency",currency:"CZK"});
 type Source=RefObject<HTMLCanvasElement|null>;
-function Preview({source,item,view}:{source:Source;item:PageOffer;view:PageViewport}){
-  const preview=useRef<HTMLCanvasElement>(null);
-  useEffect(()=>{
-    const canvas=preview.current, pdf=source.current;
-    const rect=pinStyle(item.box,view);
-    if(!canvas||!pdf||!rect)return;
-    const x=parseFloat(rect.left)*pdf.width/100,y=parseFloat(rect.top)*pdf.height/100;
-    const w=parseFloat(rect.width)*pdf.width/100,h=parseFloat(rect.height)*pdf.height/100;
-    const scale=Math.min(208/w,224/h);
-    canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
-    canvas.getContext("2d")?.drawImage(pdf,x,y,w,h,0,0,canvas.width,canvas.height);
-  },[source,item,view]);
-  return item.box?<canvas aria-hidden ref={preview} className="w-24 shrink-0 rounded-xl object-contain"/>:null;
-}
 function Nearby({store}:{store:string}){
   const [rows,setRows]=useState<StoreBranchRow[]>([]);
   const [prefs,setPrefs]=useState<ReturnType<typeof readLocationPreferences>|null>(null);
@@ -47,11 +33,13 @@ function Price({item,local=true}:{item:PagePrice;local?:boolean}) {
   const old=item.standard && item.standard>item.price?item.standard:null;
   return <div className="flex items-start justify-between gap-2 py-3">
     <div><strong>{item.store}</strong><small className="block text-slate-600">Platí do {item.until.split("-").reverse().join(". ")}</small>
+      {item.note&&<small className="block">{item.note}</small>}
+      {item.href&&<Link prefetch={false} href={item.href} className="text-sm font-bold text-emerald-800 underline">V letáku ↗</Link>}
       {local && item.storeId && <div className="mt-1 text-xs text-emerald-800"><Nearby store={item.storeId}/></div>}</div>
     <div className="shrink-0 text-right">{old && <del className="block text-xs text-slate-500">{money.format(old)}</del>}
       <strong className="inline-block rounded-lg bg-amber-200 px-2 py-1 text-base text-slate-950">{money.format(item.price)}</strong>
       {old && <small className="block font-bold text-emerald-800">−{Math.round(100*(1-item.price/old))} %</small>}
-      {item.card && <small className="block font-bold text-amber-900">{item.storeId==="lidl"?"S Lidl Plus":"S kartou"}</small>}</div>
+      {item.card && <small className="block font-bold text-amber-900">{item.storeId==="lidl"?"S Lidl Plus":item.storeId==="albert"?"S aplikací":"S kartou"}</small>}</div>
   </div>;
 }
 
@@ -99,20 +87,21 @@ export function OfferPanel({active,choose}:SharedPanel){
     <p className="text-xs text-emerald-800">Strana {page}</p>
     {item.photo&&<Image key={item.photo} alt={item.name} src={item.photo} unoptimized width={112} height={112} className="mx-auto h-28 w-28 object-contain" onError={e=>{e.currentTarget.hidden=true;}}/>}
     <h2 className="text-lg font-bold">{item.name}</h2><p>{item.pack}</p>
-    <h3 className="my-3 font-semibold">Ceny v obchodech</h3>
+    {item.hint?<p className="mt-3 rounded-xl bg-amber-50 p-3">Automaticky načtený název. Cenu a podmínky ověř v letáku.</p>:<>
+    <h3 className="my-3 font-semibold">{item.similar?"Podobné nabídky · varianty se liší":"Ceny v obchodech"}</h3>
     {prices.map(p=>{
-      const best=prices.length>1&&p.price===prices[0].price;
+      const best=!item.similar&&prices.length>1&&p.price===prices[0].price;
       return <div key={p.storeId??p.store} className={best?"rounded-xl bg-emerald-50 p-2":""}>
         {best&&<strong className="text-xs text-emerald-900">Nejnižší cena{p.card?" s kartou":""}</strong>}
         <Price item={p} local={p!==item||!/pouze online|jen Lidl Outlet/i.test(item.name)}/>
       </div>;
     })}
     {prices.length<2&&<p className="py-2 text-sm">Další ověřenou cenu stejného balení zatím nemáme.</p>}
-    <Actions key={item.id} item={item} page={page}/>
+    <Actions key={item.id} item={item} page={page}/></>}
   </aside>;
 }
 
-export function LeafletPins({id,page,view,listOnly,catalog,jump,source,panel}:{panel?:SharedPanel;source:Source;catalog:PageOffer[]|null;jump:(page:number,id:string)=>void;id:string;page:number;view:PageViewport|null;listOnly:boolean}) {
+export function LeafletPins({id,page,view,listOnly,catalog,jump,panel}:{panel?:SharedPanel;source:Source;catalog:PageOffer[]|null;jump:(page:number,id:string)=>void;id:string;page:number;view:PageViewport|null;listOnly:boolean}) {
   const cache=panel?.cache;
   const [offers,setOffers]=useState<PageOffer[] | null>(()=>cache?.get(page)??(page===1 && panel?.firstOffers?.length ? panel.firstOffers : null));
   const [attempt,retry]=useState(0);
@@ -162,14 +151,14 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,source,panel}:{p
   if(listOnly && catalog){
     const clean=(s:string)=>s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
     const matches=catalog.filter(o=>clean(o.name+" "+o.pack).includes(clean(term.trim()))).sort((a,b)=>(a.page??1)-(b.page??1));
-    return <section className="mx-auto max-w-3xl p-4"><input className="mb-3 w-full rounded-xl border bg-white p-3" aria-label="Hledat v letáku" placeholder="Hledat v celém letáku…" value={term} onChange={e=>setTerm(e.target.value)}/><p className="mb-2 text-sm">Nalezeno {matches.length} z {catalog.length}</p>{matches.map(o=><button type="button" className="mb-2 flex w-full items-center justify-between gap-2 rounded-xl bg-white p-3 text-left hover:bg-emerald-50" key={o.id} onClick={()=>{select(o.id);jump(o.page??page,o.id);}}><span><strong>{o.name}</strong> {o.pack}<small className="block text-emerald-800">Strana {o.page} ↗</small></span><strong className="shrink-0 text-emerald-900">{money.format(o.price)}{o.card&&<small className="block">S kartou</small>}</strong></button>)}</section>;
+    return <section className="mx-auto max-w-3xl p-4"><input className="mb-3 w-full rounded-xl border bg-white p-3" aria-label="Hledat v letáku" placeholder="Hledat v celém letáku…" value={term} onChange={e=>setTerm(e.target.value)}/><p className="mb-2 text-sm">Nalezeno {matches.length} z {catalog.length}</p>{matches.map(o=><button type="button" className="mb-2 flex w-full items-center justify-between gap-2 rounded-xl bg-white p-3 text-left hover:bg-emerald-50" key={o.id} onClick={()=>{select(o.id);jump(o.page??page,o.id);}}><span><strong>{o.name}</strong> {o.pack}<small className="block text-emerald-800">Strana {o.page} ↗</small></span><strong className="shrink-0 text-emerald-900">{(o.hint?"Ověřit v PDF":money.format(o.price))}{o.card&&<small className="block">S kartou</small>}</strong></button>)}</section>;
   }
   return <>
     {!listOnly && <div style={{aspectRatio: view.width+" / "+view.height}} className="pointer-events-none relative col-start-1 row-start-1 w-full self-start">
     {sorted.map(o=>{
       const style=pinStyle(o.box,view);
       return style && <button key={o.id} type="button" aria-pressed={selected===o.id}
-        aria-label={o.name+" "+money.format(o.price)+(o.card?" s kartou":"")}
+        aria-label={o.name+" "+(o.hint?"Ověřit v PDF":money.format(o.price))+(o.card?" s kartou":"")}
         onClick={()=>select(o.id)}
         style={style} className={"pointer-events-auto absolute rounded-lg border-2 transition hover:border-white hover:bg-emerald-400/20 focus-visible:outline-4 focus-visible:outline-emerald-700 "+
           (selected===o.id?"border-white bg-emerald-400/20 ring-2 ring-emerald-700":"border-transparent")}>
@@ -188,7 +177,7 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,source,panel}:{p
         !offers.length ? <p>Na této straně zatím nejsou ověřené nabídky.</p> :
         current ? <>
           <button type="button" className="mb-3 font-semibold text-emerald-800" onClick={()=>select("")}>← Nabídky ({offers.length})</button>
-          <div className="flex items-center gap-3"><Preview item={current} source={source} view={view}/><div>
+          <div className="flex items-center gap-3">{current.photo&&<Image src={current.photo} alt={current.name} width={90} height={90} unoptimized/>}<div>
             <h2 className="text-lg font-bold leading-tight">{current.name}</h2>
             <p className="mt-1 text-slate-600">{current.pack}</p></div></div>
           <h3 className="mb-2 mt-5 font-bold">Ceny v obchodech</h3>
@@ -199,7 +188,7 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,source,panel}:{p
         </> : <>
           <h2 className="mb-2 text-lg font-bold">Nabídky na straně {page} · {offers.length}</h2>
           {sorted.map(o=><button type="button" key={o.id} className="block w-full border-t border-slate-100 py-3 text-left hover:bg-emerald-50"
-            onClick={()=>select(o.id)}>{o.name} {o.pack}<strong className="block text-emerald-800">{money.format(o.price)}{o.card?" s kartou":""}</strong></button>)}
+            onClick={()=>select(o.id)}>{o.name} {o.pack}<strong className="block text-emerald-800">{(o.hint?"Ověřit v PDF":money.format(o.price))}{o.card?" s kartou":""}</strong></button>)}
         </>}
     </aside>}
   </>;
