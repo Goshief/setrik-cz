@@ -61,19 +61,25 @@ export function firstPageWindow(bytes: Uint8Array, total: number) {
   if (!/\/Linearized\s+1\b/.test(header) || Number(header.match(/\/L\s+(\d+)/)?.[1]) !== total) return null;
   const end = Number(header.match(/\/E\s+(\d+)/)?.[1]);
   if (!(end > chunkSize && end <= 4 * chunkSize)) return null;
-  const tail = Math.floor((total - 1) / chunkSize) * chunkSize - 2 * chunkSize;
+  // Only request the index suffix when the header provides its offset.
+  const index = Number(header.match(/\/T\s+(\d+)/)?.[1]);
+  const last = Math.floor((total - 1) / chunkSize) * chunkSize;
+  const tail = index >= last - 2 * chunkSize && index < total
+    ? Math.floor(index / chunkSize) * chunkSize : last - 2 * chunkSize;
   return { prefix: Math.ceil(end / chunkSize) * chunkSize, tail };
 }
 
 // PDF.js normally opens a full HTTP transfer before probing range support.
 // Start with the requested bytes instead. The caller owns the task lifetime.
-export function openLeafletPdf(pdfjs:typeof Pdf,url:string,request:typeof fetch=fetch){
+export function openLeafletPdf(library:typeof Pdf | Promise<typeof Pdf>,url:string,request:typeof fetch=fetch){
   const controller=new AbortController();
   const {signal}=controller;
   let task:ReturnType<typeof Pdf.getDocument>|undefined;
   const destroy=async()=>{controller.abort();await task?.destroy();};
   const promise=(async()=>{
-    const first=await readPdfRange(url,0,chunkSize,signal,undefined,request);
+    const [first,pdfjs]=await Promise.all([
+      readPdfRange(url,0,chunkSize,signal,undefined,request),library
+    ]);
     signal.throwIfAborted();
     if(first.full || first.bytes.length===first.total){
       task=pdfjs.getDocument({data:first.bytes});
@@ -91,7 +97,10 @@ export function openLeafletPdf(pdfjs:typeof Pdf,url:string,request:typeof fetch=
       return pending;
     }
     // Overlap first-page data with PDF.js worker startup and index reads.
-    if (window) void block(chunkSize, window.prefix).catch(() => blocks.delete(chunkSize));
+    if (window) {
+      void block(chunkSize, window.prefix).catch(() => blocks.delete(chunkSize));
+      if(first.tag)void block(window.tail,first.total).catch(()=>blocks.delete(window.tail));
+    }
     let fail!:(reason:unknown)=>void;
     const failure=new Promise<never>((_,reject)=>{fail=reject;});
     class Transport extends pdfjs.PDFDataRangeTransport {

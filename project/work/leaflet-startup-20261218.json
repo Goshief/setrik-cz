@@ -1,0 +1,12 @@
+{
+  "task": "Faster linearized leaflet startup",
+  "paths": [
+    "src/lib/leafletRange.ts",
+    "src/lib/browserLeafletPdf.ts",
+    "src/components/LeafletReader.tsx",
+    "src/lib/leafletRange.test.ts"
+  ],
+  "preview": "https://setrik.cz/letaky/46173583-a52c-46b1-9c40-21315df2537a",
+  "approval": "Oprava načítání produkčních letáků dle žádosti uživatele.",
+  "verification": "Measured 17.1s before change. Node byte-level test on 59010692-byte Lidl PDF, validated prefix and index with ETag and simultaneous bundle loading."
+}
