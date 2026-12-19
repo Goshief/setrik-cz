@@ -9,6 +9,7 @@ import {
   type PropsWithChildren,
 } from "react";
 import type { ProductCardData } from "@/components/prehled/types";
+import { categoryGroups } from "@/lib/homeCategoryOrder";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { ACTIVE_LEAFLETS_API_PATH, type ActiveLeaflet } from "@/lib/activeLeaflet";
 import {
@@ -107,7 +108,7 @@ export function HomeLandingLiveProvider({
     return () => { cancelled = true; controller.abort(); };
   }, [initialStatusDateYmd, retryNonce]);
 
-  const view = useMemo(() => resolveHomeOffersViewState({
+  const sourceView = useMemo(() => resolveHomeOffersViewState({
     initialOffers,
     initialUnavailable,
     initialProductCardsByOfferId,
@@ -115,6 +116,7 @@ export function HomeLandingLiveProvider({
     fetchStatus,
     fetched,
   }), [initialOffers, initialUnavailable, initialProductCardsByOfferId, initialStatusDateYmd, fetchStatus, fetched]);
+  const view = useMemo(() => ({...sourceView, offers: categoryGroups(sourceView.offers).flat()}), [sourceView]);
   const offerSavingsById = useMemo(() => buildHomeOfferSavingsById(view.offers), [view.offers]);
 
   const retryOffers = () => {

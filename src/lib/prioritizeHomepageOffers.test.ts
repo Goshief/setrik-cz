@@ -55,3 +55,9 @@ it("řadí potraviny před drogerii i při srovnání nářadí ze tří obchod�
   const food = {...offer("e","Vejce","a"),category:"Potraviny"};
   expect(prioritizeHomepageOffers([...tools,soap,food])).toEqual([food,soap,...tools]);
 });
+
+it("keeps ski gloves behind groceries even with a wrong source category",()=>{
+  const gloves={...offer("1","ICEPEAK Lyžařské rukavice","lidl"),category:"Potraviny"};
+  const food=offer("2","FAVORINA Mini štola","lidl");
+  expect(prioritizeHomepageOffers([gloves,food])).toEqual([food,gloves]);
+});
