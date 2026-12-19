@@ -83,7 +83,7 @@ export function HomeRecommendedProductsLive({
   if (offers.length === 0) {
     const state = loading ? "loading" : unavailable ? "backend-unavailable" : "empty";
     const text = loading
-      ? "Načítáme nabídky…"
+      ? null
       : unavailable
         ? "Aktuální produkty jsou dočasně nedostupné."
         : "V databázi teď nejsou žádné aktuální letákové nabídky.";
@@ -91,14 +91,14 @@ export function HomeRecommendedProductsLive({
     if (layout === "carousel") {
       return (
         <div className={landing.carouselWrap} data-home-offers-state={state}>
-          <p role="status">{text}</p>
+          {text && <p role="status">{text}</p>}
         </div>
       );
     }
 
     return (
       <div className={styles.productGrid} data-home-recommended-state={state}>
-        <p role="status">{text}</p>
+        {text && <p role="status">{text}</p>}
       </div>
     );
   }
