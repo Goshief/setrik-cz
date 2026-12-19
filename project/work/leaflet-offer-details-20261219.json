@@ -1,0 +1,12 @@
+{
+  "task": "Restore individual Lidl and Albert prices and align product areas",
+  "paths": [
+    "src/lib/leafletEditions.json",
+    "src/lib/reviewedLeafletPage.ts",
+    "src/lib/readerPages.ts",
+    "src/lib/reviewedLeafletPage.test.ts"
+  ],
+  "preview": "https://setrik.cz/letaky/46173583-a52c-46b1-9c40-21315df2537a?strana=3&polozka=page-note-46173583-a52c-46b1-9c40-21315df2537a-12",
+  "approval": "Opravy produkční čtečky podle dodaných snímků.",
+  "verification": "Local Node checks of unique IDs, reference targets, dates and grape prices in five editions. Compared Lidl pages 3 and 15 and both Albert covers to PDF."
+}

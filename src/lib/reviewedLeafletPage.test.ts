@@ -44,3 +44,16 @@ it("opens the same grape pack in all five issues and hides expired peers",()=>{
     expect(reviewedPage(doc,"2026-12-21","all").flatMap(o=>o.others)).toEqual([]);
   }
 });
+
+it("keeps single-store prices, memberships and Albert issues separate",()=>{
+  const day="2026-12-19";
+  const third=reviewedPage(id,day,3);
+  expect(third.find(r=>r.name.includes("Camembert"))?.price).toBe(79.9);
+  expect(third.find(r=>r.name.includes("SEKT"))?.card).toBe(true);
+  expect(reviewedPage(id,day,15).filter(r=>r.price)).toHaveLength(6);
+  const current=reviewedPage("0785a44e-e087-4872-854b-ab5f55a770ff",day);
+  expect(current.filter(r=>r.price)).toHaveLength(12);
+  const next="5d703c68-13ba-4282-a086-738830750efb";
+  expect(reviewedPage(next,day)).toEqual([]);
+  expect(reviewedPage(next,"2026-12-21").filter(r=>r.storeId==="albert")).toHaveLength(12);
+});

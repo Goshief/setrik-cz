@@ -32,7 +32,7 @@ import type { PagePrice } from "./leafletPins";
 type Target=[number,number,string,number,number,number,number,string,number?,string?,string?,string?,boolean?,string[]?];
 type Edition={id:string;start:string;end:string;pages:number;rows:Target[]};
 const editions=data as unknown as Record<string,Edition>;
-const stores:Record<string,string>={lidl47:"Lidl",penny:"Penny",kaufland:"Kaufland",billa:"Billa",albert:"Albert"};
+const stores:Record<string,string>={lidl47:"Lidl",penny:"Penny",kaufland:"Kaufland",billa:"Billa",albert:"Albert",albert42:"Albert"};
 const index=new Map<string,Target>();
 for(const [key,doc] of Object.entries(editions)){
   for(const row of doc.rows)if(row[8])index.set(key+":"+row[0],row);
@@ -47,8 +47,8 @@ function targetId(key:string,r:Target){
 function price(key:string,r:Target,today:string):PagePrice|null {
   const doc=editions[key];
   if(!r[8]||!r[10]||!r[11]||today<r[10]||today>r[11]||today<doc.start||today>doc.end)return null;
-  return {store:stores[key],storeId:key==="lidl47"?"lidl":key,price:r[8]/100,
-    card:/Kaufland Card|S aplikací/i.test(r[9]??""),until:r[11],note:r[9]};
+  return {store:stores[key],storeId:key==="lidl47"?"lidl":key==="albert42"?"albert":key,price:r[8]/100,
+    card:/Kaufland Card|S Lidl Plus|S aplikací/i.test(r[9]??""),until:r[11],note:r[9]};
 }
 export function reviewedPage(id:string,today:string,page:number|"all"=1):PageOffer[]{
   const key=Object.keys(editions).find(k=>editions[k].id===id);
@@ -76,7 +76,7 @@ export function reviewedPage(id:string,today:string,page:number|"all"=1):PageOff
       if(coverItem)Object.assign(coverItem,{others,photo});
       continue;
     }
-    result.push({store:stores[key],storeId:key==="lidl47"?"lidl":key,price:0,card:false,until:doc.end,
+    result.push({store:stores[key],storeId:key==="lidl47"?"lidl":key==="albert42"?"albert":key,price:0,card:false,until:doc.end,
       ...own,id:pin,photo,others,page:r[1],name:r[2],pack:own?.note??"",note:undefined,
       box:r.slice(3,7) as number[],hint:!own,similar:r[12]});
   }
