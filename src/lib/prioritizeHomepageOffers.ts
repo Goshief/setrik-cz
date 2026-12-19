@@ -1,4 +1,4 @@
-import { PUBLIC_RETAIL_CATEGORIES, publicRetailCategoryForOffer } from "@/domain/offers/publicRetailTaxonomy";
+import { categoryGroups } from "./homeCategoryOrder";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { resolveOfferImageDecision } from "@/lib/offerImageTrust";
 
@@ -103,26 +103,6 @@ function highlightComparison(offers: OfferRow[]): OfferRow[] {
   ];
 }
 
-const groceryIds = new Set<string>([
-  "ovoce_zelenina", "pekarna_cukrarna", "mlecne_chlazene", "maso_ryby",
-  "uzeniny_lahudky", "trvanlive", "napoje", "mrazene", "hotova_jidla",
-]);
-
-function priority(offer: OfferRow): number {
-  const category = normalizedText(offer.category);
-  const explicit = PUBLIC_RETAIL_CATEGORIES.find(c => c.id === category || normalizedText(c.label) === category);
-  if (/^potraviny\b/.test(category)) return 0;
-  const name = comparisonName(offer);
-  if (!explicit && /\bparkside\b/.test(name)) return 2;
-  const id = explicit?.id ?? publicRetailCategoryForOffer(offer)?.id;
-  if (id === "drogerie") return 1;
-  if (id && groceryIds.has(id)) return 0;
-  if (!id && /\b(vejce|eidam|gouda|pistacie|pecivo)\b/.test(name)) return 0;
-  return 2;
-}
-
 export function prioritizeHomepageOffers(offers: OfferRow[]): OfferRow[] {
-  const groups: OfferRow[][] = [[], [], []];
-  for (const offer of offers) groups[priority(offer)].push(offer);
-  return groups.flatMap(highlightComparison);
+  return categoryGroups(offers).flatMap(highlightComparison);
 }
