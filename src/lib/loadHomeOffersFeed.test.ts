@@ -74,7 +74,7 @@ describe("loadHomeOffersFeed", () => {
   });
 
   it("loads a blank homepage query from the bounded default feed without location filters", async () => {
-    fetchOffersForUserFeedWithAbortSignal.mockResolvedValue(bundle(40));
+    fetchOffersForUserFeedWithAbortSignal.mockResolvedValue(bundle(200));
 
     const result = await loadHomeOffersFeedUncached("", "date_desc", "home");
 
@@ -88,7 +88,7 @@ describe("loadHomeOffersFeed", () => {
       "",
       "date_desc",
       "",
-      40,
+      200,
     );
   });
 

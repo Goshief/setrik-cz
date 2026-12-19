@@ -8,7 +8,8 @@
     "src/app/HomeCenitoBlocks.test.ts",
     "src/lib/loadHomeOffersFeed.ts",
     "src/lib/prioritizeHomepageOffers.ts",
-    "src/lib/prioritizeHomepageOffers.test.ts"
+    "src/lib/prioritizeHomepageOffers.test.ts",
+    "src/lib/loadHomeOffersFeed.test.ts"
   ],
   "preview": "https://setrik.cz/",
   "approval": "Požadavek na odstranění načítacího textu a přednost potravin a drogerie.",
