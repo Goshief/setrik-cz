@@ -7,7 +7,7 @@ import type { StoreBranchRow } from "@/lib/storeBranches";
 import Image from "next/image";
 import Link from "next/link";
 import { useShoppingList } from "@/hooks/useShoppingList";
-import { rankedPrices, leafletLink, pinStyle, type PageOffer, type PagePrice, type PageViewport } from "@/lib/leafletPins";
+import { rankedPrices, leafletLink, productPinStyles, type PageOffer, type PagePrice, type PageViewport } from "@/lib/leafletPins";
 
 const money=new Intl.NumberFormat("cs-CZ",{style:"currency",currency:"CZK"});
 type Source=RefObject<HTMLCanvasElement|null>;
@@ -148,6 +148,7 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,panel}:{panel?:S
   if(!view)return null;
   const current=offers?.find(o=>o.id===selected);
   const sorted=[...(offers ?? [])].sort((a,b)=>(a.box && b.box ? b.box[3]-a.box[3] : Number(!!b.box)-Number(!!a.box)));
+  const styles=listOnly?[]:productPinStyles(sorted,view);
   if(listOnly && catalog){
     const clean=(s:string)=>s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
     const matches=catalog.filter(o=>clean(o.name+" "+o.pack).includes(clean(term.trim()))).sort((a,b)=>(a.page??1)-(b.page??1));
@@ -155,8 +156,8 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,panel}:{panel?:S
   }
   return <>
     {!listOnly && <div style={{aspectRatio: view.width+" / "+view.height}} className="pointer-events-none relative col-start-1 row-start-1 w-full self-start">
-    {sorted.map(o=>{
-      const style=pinStyle(o.box,view);
+    {sorted.map((o,index)=>{
+      const style=styles[index];
       return style && <button key={o.id} type="button" aria-pressed={selected===o.id}
         aria-label={o.name+" "+(o.hint?"Ověřit v PDF":money.format(o.price))+(o.card?" s kartou":"")}
         onClick={()=>select(o.id)}

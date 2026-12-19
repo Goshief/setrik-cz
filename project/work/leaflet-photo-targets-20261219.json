@@ -1,0 +1,12 @@
+{
+  "task": "Expand leaflet product targets and restore repeated Albert promotions",
+  "paths": [
+    "src/lib/leafletEditions.json",
+    "src/lib/leafletPins.ts",
+    "src/components/LeafletPins.tsx",
+    "src/lib/reviewedLeafletPage.test.ts"
+  ],
+  "preview": "https://setrik.cz/letaky/0785a44e-e087-4872-854b-ab5f55a770ff?strana=4&polozka=page-note-0785a44e-e087-4872-854b-ab5f55a770ff-15",
+  "approval": "Uživatel chce kliknutí přes fotografii na všech letácích.",
+  "verification": "Checked all six edition datasets for new overlaps or shrinking targets using actual PDF page dimensions. Inspected Albert pages 2–5."
+}
