@@ -1,3 +1,4 @@
+import { readerPages } from "@/lib/readerPages";
 import { editionPages, reviewedPage } from "@/lib/reviewedLeafletPage";
 import { BeansTaskMarker } from "@/components/BeansTaskMarker";
 import { cache } from "react";
@@ -34,7 +35,9 @@ export default async function LeafletDetailPage({ params }: Props) {
   if (!leaflet) notFound();
 
   const pages=editionPages(id);
-  const viewerHref = pages || leaflet.hasStoredDocument || (leaflet.mimeKind === "pdf" && leaflet.sourceUrl)
+  const images=["lidl","albert","kaufland","penny","billa"].includes(leaflet.retailerId)
+    ? await readerPages(leaflet.id,leaflet.validTo,pages??leaflet.pageCount) : [];
+  const viewerHref = images.length || pages || leaflet.hasStoredDocument || (leaflet.mimeKind === "pdf" && leaflet.sourceUrl)
     ? leafletFileApiPath(leaflet.id)
     : leaflet.sourceUrl;
 
@@ -50,7 +53,7 @@ export default async function LeafletDetailPage({ params }: Props) {
       {viewerHref ? (
         <section aria-label={`Celý leták ${leaflet.retailerName}`} style={{ display: "grid", gap: 12 }}>
           <BeansTaskMarker task="leaflet_open" />
-          <LeafletReader firstOffers={reviewedPage(leaflet.id, new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date()))} key={id} imagePages={pages??(leaflet.retailerId==="lidl"?leaflet.pageCount:null)} id={leaflet.id} coverHref={leaflet.coverHref} retailerName={leaflet.retailerName} viewerHref={viewerHref} />
+          <LeafletReader images={images} firstOffers={reviewedPage(leaflet.id, new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date()))} key={id} imagePages={images.length||pages||(leaflet.retailerId==="lidl"?leaflet.pageCount:null)} id={leaflet.id} coverHref={leaflet.coverHref} retailerName={leaflet.retailerName} viewerHref={viewerHref} />
         </section>
       ) : (
         <p>Celý dokument je dočasně nedostupný.</p>

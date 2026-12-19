@@ -1,0 +1,12 @@
+{
+  "task": "Private WebP reader with original PDF fallback",
+  "paths": [
+    "src/app/letaky/[id]/page.tsx",
+    "src/components/LeafletReader.tsx",
+    "src/lib/readerPages.ts",
+    "src/lib/readerPages.test.ts"
+  ],
+  "approval": "Uživatel souhlasí s předem připravenými stránkami WebP a automatickým odstraněním po platnosti.",
+  "preview": "https://setrik.cz/letaky/46173583-a52c-46b1-9c40-21315df2537a",
+  "verification": "Storage metadata checked after reader preparation in leaflet-review-app PR 36. 232 WebP pages plus five manifests. Cleanup scope tested offline. Production render timing pending."
+}
