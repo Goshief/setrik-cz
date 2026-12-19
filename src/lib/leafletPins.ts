@@ -72,3 +72,38 @@ export function recipeFor(name:string) {
   if (/brambory/.test(n)) return ["Pečené brambory","Nakrájej 500 g brambor na měsíčky. Promíchej se lžící oleje, česnekem a rozmarýnem. Peč při 200 °C asi 35 minut doměkka."];
   return null;
 }
+
+/** Expand small price targets into free space in viewport percentages.
+ * Split gaps between neighbours, preserving the original clickable areas. */
+export function productPinStyles(items: Pick<PageOffer,"box">[], view: PageViewport) {
+  const regions=items.map(({box})=>{
+    const style=pinStyle(box,view);
+    if(!style)return null;
+    const x=parseFloat(style.left), y=parseFloat(style.top);
+    const w=parseFloat(style.width), h=parseFloat(style.height);
+    const original=[x,y,x+w,y+h];
+    const dx=Math.min(9,Math.max(0,(32-w)/2));
+    const dy=Math.min(8,Math.max(0,(21-h)/2));
+    const expanded=[Math.max(0,x-dx),Math.max(0,y-dy),Math.min(100,x+w+dx),Math.min(100,y+h+dy)];
+    return {original,expanded};
+  });
+  return regions.map(region=>{
+    if(!region)return null;
+    const {original:a,expanded:e}=region;
+    const result=e.slice();
+    for(const other of regions){
+      if(!other||other===region)continue;
+      const {original:b,expanded:f}=other;
+      if(e[2]<=f[0]||f[2]<=e[0]||e[3]<=f[1]||f[3]<=e[1])continue;
+      const gaps=[a[0]-b[2],a[1]-b[3],b[0]-a[2],b[1]-a[3]];
+      const gap=Math.max(...gaps);
+      if(gap<0){Object.assign(result,a);break;}
+      for(let i=0;i<4;i++){
+        if(gaps[i]!==gap)continue;
+        result[i]=i<2?Math.max(result[i],a[i]-gap/2):Math.min(result[i],a[i]+gap/2);
+      }
+    }
+    const [left,top,right,bottom]=result;
+    return {left:left+"%",top:top+"%",width:(right-left)+"%",height:(bottom-top)+"%"};
+  });
+}

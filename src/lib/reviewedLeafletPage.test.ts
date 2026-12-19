@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { reviewedPage } from "./reviewedLeafletPage";
-import { pinStyle } from "./leafletPins";
+import { productPinStyles, pinStyle } from "./leafletPins";
 
 const id="46173583-a52c-46b1-9c40-21315df2537a";
 describe("reviewed Lidl cover",()=>{
@@ -56,4 +56,20 @@ it("keeps single-store prices, memberships and Albert issues separate",()=>{
   const next="5d703c68-13ba-4282-a086-738830750efb";
   expect(reviewedPage(next,day)).toEqual([]);
   expect(reviewedPage(next,"2026-12-21").filter(r=>r.storeId==="albert")).toHaveLength(12);
+});
+
+it("expands price labels into free space without covering a neighbour",()=>{
+  const view={width:100,height:100,convertToViewportRectangle:(r:number[])=>r};
+  const [a,b]=productPinStyles([{box:[2,30,10,35]},{box:[18,30,26,35]}],view);
+  expect(a?.left).toBe("0%");
+  expect(a?.width).toBe("14%");
+  expect(b?.left).toBe("14%");
+  expect(parseFloat(b!.height)).toBeGreaterThan(5);
+});
+it("covers the repeated bottle and keeps the lower Zewa offer separate",()=>{
+  const rows=reviewedPage("0785a44e-e087-4872-854b-ab5f55a770ff","2026-12-19",4);
+  const bottle=rows.find(r=>r.name.includes("Božkov"))!;
+  expect(bottle.price).toBe(99.9);
+  expect(bottle.box![1]).toBeLessThan(400);
+  expect(bottle.box![1]).toBeGreaterThan(rows.find(r=>r.name.includes("Zewa"))!.box![3]);
 });
