@@ -48,3 +48,10 @@ describe("prioritizeHomepageOffers", () => {
     expect(prioritizeHomepageOffers(input)).toEqual(input);
   });
 });
+
+it("řadí potraviny před drogerii i při srovnání nářadí ze tří obchodů", () => {
+  const tools = ["a","b","c"].map(store=>({...offer(store,"Parkside akumulátor",store),category:"domacnost_zahrada"}));
+  const soap = {...offer("d","Prací gel","a"),category:"Drogerie"};
+  const food = {...offer("e","Vejce","a"),category:"Potraviny"};
+  expect(prioritizeHomepageOffers([...tools,soap,food])).toEqual([food,soap,...tools]);
+});

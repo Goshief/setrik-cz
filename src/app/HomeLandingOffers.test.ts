@@ -94,7 +94,7 @@ describe("HomeLandingOffers", () => {
     expect(html).not.toContain('data-home-recommended-state="loading"');
     expect(html).not.toContain('data-home-offers-state="loading"');
     expect(html).toContain('data-home-feed-state="loading"');
-    expect(html.match(/Načítáme nabídky…/g)).toHaveLength(1);
+    expect(html).not.toContain("Načítáme nabídky");
     expect(html).not.toContain("Aktuální produkty jsou dočasně nedostupné.");
     expect(html).not.toContain("Načítáme aktuální produkty přímo z databáze nabídek.");
   });

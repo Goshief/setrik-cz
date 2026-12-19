@@ -147,8 +147,8 @@ export function HomeLandingOffers({ feedTitle, feedLead, showImageDebug = false 
       {hasOffers ? <HomeRecommendedProductsBlock offers={view.offers} productCardsByOfferId={view.productCardsByOfferId} statusDateYmd={view.statusDateYmd} unavailable={view.unavailable} loading={loading} /> : null}
       {!loading && !view.unavailable ? <HomePriceDropsLive offers={view.offers} /> : null}
       {hasOffers ? <section className={styles.resultsBlock} aria-labelledby="home-results-heading"><h2 id="home-results-heading" className={styles.resultsHeading}>{feedTitle}</h2><p className={styles.resultsLead}>{feedLead}</p></section> : null}
-      <div className={styles.resultCount} role="status" data-home-feed-state={feedState}>
-        {loading ? <>Načítáme nabídky…</> : view.phase === "unavailable" ? <>
+      <div hidden={loading} className={styles.resultCount} role="status" data-home-feed-state={feedState}>
+        {loading ? null : view.phase === "unavailable" ? <>
           <strong>Aktuální nabídky se nepodařilo načíst.</strong> Zkuste to znovu. Pokud problém přetrvá, jde o nedostupnost datové služby, nikoli o prázdný katalog.
           {" "}<button type="button" onClick={retryOffers}>Zkusit znovu</button>
         </> : view.phase === "empty" ? <>V databázi teď nejsou žádné aktuální letákové nabídky.</> : <>V tomto výběru: <strong>{currentOffers.length}</strong> {nabidkySlovo(currentOffers.length)}</>}

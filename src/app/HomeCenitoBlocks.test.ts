@@ -56,7 +56,7 @@ describe("HomeCenitoBlocks empty states", () => {
     );
 
     expect(html).toContain('data-home-recommended-state="loading"');
-    expect(html).toContain("Načítáme nabídky…");
+    expect(html).not.toContain("Načítáme nabídky");
     expect(html).not.toContain("Aktuální produkty jsou dočasně nedostupné.");
     expect(html).not.toContain("Načítáme aktuální produkty přímo z databáze nabídek.");
   });

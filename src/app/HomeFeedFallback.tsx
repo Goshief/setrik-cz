@@ -22,9 +22,6 @@ export function HomeFeedFallback() {
           </div>
           <div className="mb-2 h-4 w-48 animate-pulse rounded bg-slate-200" />
           <div className="h-24 w-full animate-pulse rounded-xl bg-slate-100" />
-          <p className="mt-6 text-center text-sm text-slate-500">
-            Načítáme nabídky…
-          </p>
         </div>
       </div>
     </div>

@@ -1,0 +1,16 @@
+{
+  "task": "Homepage category ordering and silent loading",
+  "paths": [
+    "src/app/HomeFeedFallback.tsx",
+    "src/app/HomeLandingOffers.tsx",
+    "src/app/HomeRecommendedProductsLive.tsx",
+    "src/app/HomeLandingOffers.test.ts",
+    "src/app/HomeCenitoBlocks.test.ts",
+    "src/lib/loadHomeOffersFeed.ts",
+    "src/lib/prioritizeHomepageOffers.ts",
+    "src/lib/prioritizeHomepageOffers.test.ts"
+  ],
+  "preview": "https://setrik.cz/",
+  "approval": "Požadavek na odstranění načítacího textu a přednost potravin a drogerie.",
+  "verification": "Regression tests for homepage loading and ordering before display limits. Production visual check pending."
+}
