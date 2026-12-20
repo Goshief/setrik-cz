@@ -1,0 +1,13 @@
+{
+  "task": "Apply bakery illustrations in shared offer image component including details",
+  "paths": [
+    "src/lib/offerCategoryIllustration.ts",
+    "src/components/OfferCardImageWithFallback.tsx",
+    "src/lib/bakeryIllustration.test.ts"
+  ],
+  "approval": "Owner supplied screenshots of missing pastry photos and incorrect chocolate substitution after requesting product photographs.",
+  "preview": "Shared card component using existing WebP artwork, IDs 1063, 1064, 1066, 1073, 1078",
+  "desktop": "1440.png libfile_76154f91f340819191964aa74ff00ca1",
+  "mobile": "390.png libfile_073ad791f16c8191b009ed24d2d0f6d0",
+  "verification": "Chromium loaded five WebP illustrations in shared component at each width using local copies. Production requires authentication."
+}
