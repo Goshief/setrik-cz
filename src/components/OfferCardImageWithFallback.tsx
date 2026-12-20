@@ -1,5 +1,7 @@
 "use client";
 
+import { bakeryIllustration } from "@/lib/offerCategoryIllustration";
+
 import { useState, type ReactNode } from "react";
 import styles from "./OfferCardImageWithFallback.module.css";
 
@@ -116,9 +118,12 @@ export function OfferCardImageWithFallback({
   placeholder,
   illustrativeLabel,
 }: Props) {
-  const p = normalizeOfferImageSource(primary);
-  const f = normalizeOfferImageSource(fallback);
-  const r = normalizeOfferImageSource(lastResort);
+  const pastry = bakeryIllustration(alt);
+  const original = normalizeOfferImageSource(primary);
+  // A generic ingredient photo is misleading for chocolate-coated pastries.
+  const p = pastry && original && /(?:cokolad|chocolate)/i.test(original) ? null : original;
+  const f = pastry ?? normalizeOfferImageSource(fallback);
+  const r = pastry ? null : normalizeOfferImageSource(lastResort);
 
   return (
     <ResilientOfferImage
@@ -131,7 +136,7 @@ export function OfferCardImageWithFallback({
       loading={loading}
       decoding={decoding}
       placeholder={placeholder}
-      illustrativeLabel={illustrativeLabel}
+      illustrativeLabel={illustrativeLabel ?? (pastry ? "Ilustrační foto" : undefined)}
     />
   );
 }

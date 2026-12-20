@@ -1,12 +1,18 @@
 import type { OfferRow } from "@/lib/offerDisplay";
 
-/** Category artwork is an illustration, never an exact image of a listed offer. */
-export function offerCategoryIllustration(offer: Pick<OfferRow, "category" | "extracted_name">): string | null {
-  const name=(offer.extracted_name??"").toLocaleLowerCase("cs-CZ");
+export function bakeryIllustration(title?: string | null): string | null {
+  const name=(title??"").toLocaleLowerCase("cs-CZ");
   if (/štola/.test(name)) return "/category-images/stola.webp";
   if (/koblih/.test(name)) return "/category-images/kobliha.webp";
-  if (/oreo.*donut|donut.*oreo/.test(name)) return "/category-images/donut.webp";
+  if (/oreo.*donut|donut.*oreo|^donut s náplní/.test(name)) return "/category-images/donut.webp";
   if (/kulaté perníčky/.test(name)) return "/category-images/pernicky.webp";
+  return null;
+}
+
+/** Category artwork is an illustration, never an exact image of a listed offer. */
+export function offerCategoryIllustration(offer: Pick<OfferRow, "category" | "extracted_name">): string | null {
+  const pastry=bakeryIllustration(offer.extracted_name);
+  if(pastry)return pastry;
   const text = `${offer.category ?? ""} ${offer.extracted_name ?? ""}`.toLocaleLowerCase("cs-CZ");
   if (/mlék|másl|sýr|jogurt|tvaroh|smetan/.test(text)) return "/category-images/dairy.webp";
   if (/krkovic|kuřec|vepř|hověz|ryb|maso|stehenn|prsa chlazen/.test(text)) return "/category-images/meat-fish.webp";
