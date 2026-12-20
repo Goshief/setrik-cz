@@ -1,3 +1,4 @@
+import { productKind } from "@/domain/offers/productKind";
 import { PUBLIC_RETAIL_CATEGORIES, publicRetailCategoryForOffer } from "@/domain/offers/publicRetailTaxonomy";
 import type { OfferRow } from "@/lib/offerDisplay";
 function normalizedText(value: unknown): string {
@@ -21,6 +22,9 @@ export function hiddenRetailOffer(offer: OfferRow): boolean {
 }
 
 function priority(offer: OfferRow): number {
+  const kind = productKind(offer.extracted_name);
+  if (kind && groceryIds.has(kind.categoryId)) return 0;
+  if (kind?.categoryId === "drogerie") return 1;
   const name = normalizedText([offer.extracted_name,offer.normalized_name].join(" "));
   if (/\b(odkolek|dynova kostka|kapr|kruta|humr|morsky vlk|stola|pernick\w*|koblih\w*|donut\w*|vanock\w*|makovy zavin|makovy suk|losos|candat|pstruh|treska|tunak|krevety|ustrice|vepro\w*|kureci|kruti|hovezi|teleci)\b/.test(name) && !/\b(krmivo|granule|pro psy|pro kocky)\b/.test(name)) return 0;
   const category = normalizedText(offer.category);
