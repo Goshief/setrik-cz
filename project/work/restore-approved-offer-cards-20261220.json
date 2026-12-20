@@ -1,0 +1,11 @@
+{
+  "task": "Obnovení schválené úplné produktové karty",
+  "paths": [
+    "src/app/HomeOfferCarousel.tsx",
+    "src/app/homeLanding.module.css",
+    "src/app/HomeOfferCarousel.test.ts"
+  ],
+  "preview": "Uživatelem schválený vizuální návrh v konverzaci Šetřík: obchod a sleva v záhlaví, fotografie 4:3, název, balení, cena, jednotková cena, platnost, zelené přidání a porovnání.",
+  "approval": "Uživatel 2026-12-20: „schvaluji takto to tam bylo proč to zmizelo netuším nastav to“",
+  "verification": "Lokální checkout nedostupný (TLS certifikát při git clone). CI testy a vizuální ověření desktop/mobil dosud neprovedeny; produkční /akce při kontrole zobrazila načítání. Změny připraveny na samostatné větvi."
+}
