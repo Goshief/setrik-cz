@@ -6,8 +6,10 @@
     "src/lib/akceLeafletOnly.ts",
     "src/app/api/letaky/[id]/offers/route.ts",
     "supabase/migrations/20261220120000_catalog_price_evidence_v1.sql",
-    "src/lib/catalogEvidence.test.ts"
+    "src/lib/catalogEvidence.test.ts",
+    "src/app/HomeOfferCarousel.tsx",
+    "supabase/migrations/20261220121500_catalog_price_evidence_pack_formats.sql"
   ],
   "approval": "Majitelka požaduje automatické zveřejnění ověřených nabídek s odkazem a ponechání nejasných ke kontrole.",
-  "verification": "Supabase view catalog_price_evidence_v1, server only. 176 evidence rows, zero after expiry in local test. No mutation of review decisions."
+  "verification": "Supabase view catalog_price_evidence_v1, server only. 176 evidence rows, zero after expiry in local test. No mutation of review decisions. Extended unit checks for Penny and Lidl, 226 pre-deduplication rows with 62 selection qualifiers. Existing flyer card shows full pack and restrictions."
 }

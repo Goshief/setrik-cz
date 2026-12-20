@@ -9,6 +9,7 @@ const row={id:"5d3190b5-dc69-44bf-84ed-4ac901ce008b",retailer_id:"billa",
 it("links a verified price to the existing flyer pin without duplicating cards",()=>{
   const offers=evidenceOffers([row,row],day,[]);
   expect(offers).toHaveLength(1);
+  expect(toPin({...row,selection:"více druhů"},day)?.pack).toBe("450 g · více druhů");
   expect(evidenceOffers([row],day,offers)).toHaveLength(0);
   expect(toPin(row,day)?.id).toBe("page-note-"+row.leaflet_id+"-264");
   const page=filterAndPaginateAkceOffers(offers,DEFAULT_AKCE_FILTERS,day);
