@@ -1,6 +1,6 @@
 export type PagePrice = { href?:string; note?:string; standard?:number; storeId?:string; store: string; price: number; card: boolean; until: string };
 export type PageOffer = PagePrice & {
-  id: string; hint?:boolean; similar?:boolean; photo?:string; page?:number; storeId:string; name: string; pack: string; box: number[] | null; others: PagePrice[];
+  pricePoint?: number[]; id: string; hint?:boolean; similar?:boolean; photo?:string; page?:number; storeId:string; name: string; pack: string; box: number[] | null; others: PagePrice[];
 };
 export type PageViewport = {
   width: number; height: number;
@@ -75,7 +75,7 @@ export function recipeFor(name:string) {
 
 /** Expand small price targets into free space in viewport percentages.
  * Split gaps between neighbours, preserving the original clickable areas. */
-export function productPinStyles(items: Pick<PageOffer,"box">[], view: PageViewport) {
+export function productPinStyles(items: Pick<PageOffer,"box"|"pricePoint">[], view: PageViewport) {
   const regions=items.map(({box})=>{
     const style=pinStyle(box,view);
     if(!style)return null;
@@ -87,7 +87,7 @@ export function productPinStyles(items: Pick<PageOffer,"box">[], view: PageViewp
     const expanded=[Math.max(0,x-dx),Math.max(0,y-dy),Math.min(100,x+w+dx),Math.min(100,y+h+dy)];
     return {original,expanded};
   });
-  return regions.map(region=>{
+  const styles=regions.map(region=>{
     if(!region)return null;
     const {original:a,expanded:e}=region;
     const result=e.slice();
@@ -106,4 +106,47 @@ export function productPinStyles(items: Pick<PageOffer,"box">[], view: PageViewp
     const [left,top,right,bottom]=result;
     return {left:left+"%",top:top+"%",width:(right-left)+"%",height:(bottom-top)+"%"};
   });
+  // Divide overlapping targets while retaining both anchors. Work in the
+  // rendered coordinate space so the same split survives resizing.
+  const rects=styles.map((s,i)=>{
+    const region=regions[i];
+    if(!s||!region)return null;
+    const x=parseFloat(s.left),y=parseFloat(s.top);
+    const [l,t,r,b]=region.original;
+    const point=items[i].pricePoint;
+    const anchor=point&&point[0]>=l&&point[0]<=r&&point[1]>=t&&point[1]<=b
+      ?point:[(l+r)/2,(t+b)/2];
+    return {anchor,edges:[x,y,x+parseFloat(s.width),y+parseFloat(s.height)]};
+  });
+  for(const [i,a] of rects.entries()){
+    if(!a)continue;
+    for(let j=0;j<i;j++){
+      const b=rects[j];
+      if(!b)continue;
+      const A=a.edges,B=b.edges;
+      if([0,1].some(t=>Math.min(A[t+2],B[t+2])-Math.max(A[t],B[t])<1e-7))continue;
+      let best=Infinity,axis=-1,cut=0;
+      for(const t of [0,1]){
+        const delta=a.anchor[t]-b.anchor[t];
+        if(Math.abs(delta)<1e-7)continue;
+        const [left,right]=delta<0?[A,B]:[B,A];
+        const mid=(a.anchor[t]+b.anchor[t])/2;
+        const border=Math.max(Math.min(a.anchor[t],b.anchor[t])+Math.min(.6,Math.abs(delta)/2),
+          Math.min(Math.max(a.anchor[t],b.anchor[t])-Math.min(.6,Math.abs(delta)/2),
+            Math.max(right[t],Math.min(left[t+2],mid))));
+        const loss=Math.max(0,left[t+2]-border)/(left[t+2]-left[t])
+          +Math.max(0,border-right[t])/(right[t+2]-right[t])+(Math.abs(delta)<1.2?3:0);
+        if(loss<best){best=loss;axis=t;cut=border;}
+      }
+      if(axis<0)continue; // Coincident anchors cannot be separated reliably.
+      const [left,right]=a.anchor[axis]<b.anchor[axis]?[A,B]:[B,A];
+      left[axis+2]=Math.min(left[axis+2],cut);
+      right[axis]=Math.max(right[axis],cut);
+      for(const k of [i,j]){
+        const [l,t,r,d]=rects[k]!.edges;
+        styles[k]={left:l+"%",top:t+"%",width:(r-l)+"%",height:(d-t)+"%"};
+      }
+    }
+  }
+  return styles;
 }

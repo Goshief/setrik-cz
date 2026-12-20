@@ -1,0 +1,13 @@
+{
+  "task": "Separate overlapping product click regions in the leaflet reader",
+  "paths": [
+    "src/lib/leafletPins.ts",
+    "src/lib/leafletPins.test.ts",
+    "src/components/LeafletPins.tsx"
+  ],
+  "preview": "Setrik-pole.html (libfile_eaf568969f3c8191b5c701dd269eed44)",
+  "approval": "Owner requested production deployment after the interactive comparison.",
+  "desktop": "LeafletPins React DOM Chromium 1440px, 1858/1858 current edition region centers selected the intended ID. src/lib/leafletPins.test.ts",
+  "mobile": "LeafletPins React DOM Chromium 390px, 1858/1858 current edition region centers selected the intended ID. src/lib/leafletPins.test.ts",
+  "verification": "11 local assertions passed. GitHub source, no full checkout or CI index available. Production sign-in required for live reader verification."
+}

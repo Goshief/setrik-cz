@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { rankedPrices, cardRequired, linkedPage, leafletLink, recipeFor, matchKey, pdfBox, pinStyle } from "./leafletPins";
+import { productPinStyles, rankedPrices, cardRequired, linkedPage, leafletLink, recipeFor, matchKey, pdfBox, pinStyle } from "./leafletPins";
 
 describe("leaflet pins",()=>{
   const box=pdfBox({x:10,y:40,width:20,height:30});
@@ -57,4 +57,23 @@ it("prefers unrestricted offers at the same price and skips invalid prices",()=>
   assert.deepEqual(rankedPrices({...a,id:"a",storeId:"1",name:"Milk",pack:"",box:null,others:[
     {...a,price:0},{...a,price:20,card:true,store:"B"},{...a,price:20,store:"C"}
   ]}).map(p=>p.store),["C","B","A"]);
+});
+
+it("splits adjacent price targets even when their vertical coordinates almost match",()=>{
+  for(const width of [320,375,390,768,1440]){
+    const view={width,height:width*1.5,convertToViewportRectangle:([x,y,r,b]:number[])=>[x*width/100,y*width*.015,r*width/100,b*width*.015]};
+    const rows=[{box:[50,42,68,50],pricePoint:[59,48.57]},{box:[61,44,73,58],pricePoint:[69,48.65]}];
+    for(const items of [rows,[...rows].reverse()]){
+      const styles=productPinStyles(items,view);
+      for(const [i,{pricePoint:[x,y]}] of items.entries()){
+        assert.deepEqual(styles.map(s=>!!s&&parseFloat(s.left)<x&&parseFloat(s.left)+parseFloat(s.width)>x&&
+          parseFloat(s.top)<y&&parseFloat(s.top)+parseFloat(s.height)>y),[i===0,i===1]);
+      }
+    }
+  }
+});
+it("separates existing overlapping PDF regions without price metadata",()=>{
+  const [a,b]=productPinStyles([{box:[0,0,55,50]},{box:[45,0,100,50]}],
+    {width:100,height:100,convertToViewportRectangle:r=>r});
+  assert.ok(a&&b&&parseFloat(a.left)+parseFloat(a.width)<=parseFloat(b.left));
 });
