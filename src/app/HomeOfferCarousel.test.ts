@@ -214,11 +214,12 @@ describe("HomeOfferCarousel shopping action", () => {
     );
     expect(nodeText(link!)).toContain("Porovnat obchody");
     expect(nodeText(container)).toContain("99,80 Kč / kg");
+    expect(nodeText(container)).not.toMatch(/−\d+ %/);
     expect(imageRendering.props.at(-1)?.illustrativeLabel).toBe(
       "Ilustrační foto",
     );
     expect(button).not.toBeNull();
-    expect(nodeText(button!)).toBe("Přidat");
+    expect(nodeText(button!)).toBe("+ Přidat do seznamu");
     expect(button!.parentNode?.parentNode).not.toBe(link);
 
     const clickEvent = {
@@ -401,6 +402,12 @@ describe("HomeOfferCarousel shopping action", () => {
 
     expect(nodeText(container)).toContain("40,00 Kč");
     expect(nodeText(container)).toContain("160,00 Kč / kg");
+    expect(nodeText(container)).toContain("Lidl");
+    expect(nodeText(container)).toContain("250 g");
+    expect(nodeText(container)).toContain("−33 %");
+    expect(nodeText(container)).toContain("Platí");
+    expect(nodeText(container)).toContain("+ Přidat do seznamu");
+    expect(nodeText(container)).toContain("Porovnat obchody");
     expect(nodeText(container)).not.toContain("200,00 Kč / kg");
 
     act(() => root.unmount());
