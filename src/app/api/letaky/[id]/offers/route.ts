@@ -26,17 +26,21 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
       .eq("status","approved").not("approved_offer_id","is",null).order("page_no");
     const {data:positions,error}=await (all?query.limit(1000):query.eq("page_no",page).limit(100));
     if (error) return unavailable();
-    const boxes=new Map<string,number[]|null>();
-    const pages=new Map<string,number>();
+    const locations=new Map<string,{box:number[]|null;page:number}[]>();
     for(const pos of positions??[]){
       const key=String(pos.approved_offer_id);
-      if(!boxes.has(key)){boxes.set(key,pdfBox(pos.source_bbox));pages.set(key,pos.page_no);}
+      const box=pdfBox(pos.source_bbox);
+      const entries=locations.get(key)??[];
+      if(!entries.some(entry=>entry.page===pos.page_no && JSON.stringify(entry.box)===JSON.stringify(box))) {
+        entries.push({box,page:pos.page_no});
+        locations.set(key,entries);
+      }
     }
     const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date());
     // Never mix edition-only links with moderated positions on the same page.
     const moderated=new Set((positions??[]).map(p=>Number(p.page_no)));
     const extra=reviewedPage(id,today,all?"all":page).filter(row=>!moderated.has(row.page??1));
-    if (!boxes.size) return NextResponse.json(extra);
+    if (!locations.size) return NextResponse.json(extra);
     // The approved page positions supply the document link. The public view
     // enforces moderation and excludes test data. Its projection omits leaflet_id.
     const active=()=>db.from("offers_visible").select(columns)
@@ -52,7 +56,7 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
           return [{row,price,key:matchKey(row)}];
         });
     }
-    const ids=[...boxes.keys()];
+    const ids=[...locations.keys()];
     const items:ReturnType<typeof visible>=[];
     for(let i=0;i<ids.length;i+=100){
       const primary=await active().in("id",ids.slice(i,i+100));
@@ -71,7 +75,7 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
       const exact=await active().in("extracted_name",names).limit(300);
       if (!exact.error) comparison.push(...visible(exact.data ?? []));
     }
-    const offers:PageOffer[]=items.map(({row,price,key})=>{
+    const offers:PageOffer[]=items.flatMap(({row,price,key})=>{
       const stores=new Map<string,PagePrice>();
       for (const candidate of comparison) {
         const p=candidate.price;
@@ -81,8 +85,8 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
       const decision=all?null:resolveOfferImageDecision(row as OfferRow);
       const photo=decision?.source==="approved_product_asset" && decision.confidence==="exact"
         ? decision.displayUrl??undefined : undefined;
-      return {...price,photo,page:pages.get(String(row.id)),storeId:String(row.store_id),id:String(row.id),name:row.extracted_name!.trim(),pack:packKey(row),
-        box:boxes.get(String(row.id)) ?? null,others:[...stores.values()].sort((a,b)=>a.price-b.price)};
+      return (locations.get(String(row.id))??[]).map(location=>({...price,photo,page:location.page,storeId:String(row.store_id),id:String(row.id),name:row.extracted_name!.trim(),pack:packKey(row),
+        box:location.box,others:[...stores.values()].sort((a,b)=>a.price-b.price)}));
     });
     return NextResponse.json([...extra, ...offers]);
   } catch { return unavailable(); }
