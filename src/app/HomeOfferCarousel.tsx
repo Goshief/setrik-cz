@@ -145,7 +145,7 @@ export function HomeOfferCarousel({
           const href = card.detailPath;
           const flyer = href?.startsWith("/letaky/");
           if (!href) return null;
-          const packaging = formatOfferPackaging(offer);
+          const packaging = flyer && typeof offer.verifiedPack === "string" && offer.verifiedPack.trim() ? offer.verifiedPack : formatOfferPackaging(offer);
           const validity = validityLine(card);
           const waitDays = daysUntilValidFrom(offer);
           const promoLabel =

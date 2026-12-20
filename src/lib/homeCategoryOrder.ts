@@ -22,6 +22,9 @@ export function hiddenRetailOffer(offer: OfferRow): boolean {
 }
 
 function priority(offer: OfferRow): number {
+  const title = normalizedText(offer.extracted_name);
+  if (/\b(krmivo|granule|pro psy|pro kocky|pro kocku|pro psa|purina)\b/.test(title)) return 2;
+  if (/\b(sampon|deo(?:sprej|dorant)|zubni pasta|sprchovy gel|kapesnicky|toaletni papir|avivaz|mydlo|pleny|praci (?:gel|prasek|kapsle)|cistic|tablety do mycky)\b/.test(title)) return 1;
   const kind = productKind(offer.extracted_name);
   if (kind && groceryIds.has(kind.categoryId)) return 0;
   if (kind?.categoryId === "drogerie") return 1;
@@ -32,7 +35,13 @@ function priority(offer: OfferRow): number {
   if (/^potraviny\b/.test(category)) return 0;
   if (!explicit && /\b(pernick\w*|stola|marcipan\w*|pralink\w*|cukrovi|oplatk\w*|vanock\w*|bonboniera)\b/.test(name)) return 0;
   const id = explicit?.id ?? publicRetailCategoryForOffer(offer)?.id;
-  if (id === "drogerie") return 1;
+  if (id === "drogerie" || id === "kosmetika") return 1;
+  if (!explicit && (!id || groceryIds.has(id)) && (
+    /\b(petrzel|boruvky|jahody|maliny|svestka|klikva|brusinka|houby|hriby|lesnich hub|spenatovy protlak|rozinky|arasidy|mandle|kesu)\b/.test(title) ||
+    /\b(cheddar|cheese|gervais|mascarpone|ricotta|slehacka|gruyere|raclette|limburger|lucina|vesela krava|pomazankove|motanicka|kure|chicken|tresky|krkovice|sadlo|karbanatek|mortadella|porchetta|fuetec|antipasti|pomazanka)\b/.test(title) ||
+    /\b(jidlo|polevkova|omacka|kase|povidla|med|popcorn|krupky|spagety|testo|drozdi|vafle|koblizek|rakvicky|dezert|plombir|sorbet|ferrero|pringles|lay.s|dr\. oetker|mccain|emco|tycinky)\b/.test(title) ||
+    /\b(tonic|fuzetea|sirup|kofola|mattoni|waterrr|semtex|robby bubble|vina|vino|palenka|lihovina|svarak|stara myslivecka|bozkov|becherovka|jameson|johnnie walker|templarske sklepy|maison castel)\b/.test(title)
+  )) return 0;
   if (id && groceryIds.has(id)) return 0;
   if (!id && /\b(vejce|eidam|gouda|pistacie|pecivo)\b/.test(name)) return 0;
   return 2;

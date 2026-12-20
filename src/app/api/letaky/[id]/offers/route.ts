@@ -1,3 +1,4 @@
+import {readEvidence,toPin} from "@/lib/catalogEvidence";
 import { reviewedPage } from "@/lib/reviewedLeafletPage";
 import { resolveOfferImageDecision } from "@/lib/offerImageTrust";
 import { NextResponse } from "next/server";
@@ -21,6 +22,7 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
   const unavailable=()=>NextResponse.json({error:"offers_unavailable"},{status:503});
   try {
     const db=getSupabaseAdmin();
+    const evidence=readEvidence(id);
     const query=db.from("leaflet_item_candidates")
       .select("approved_offer_id,source_bbox,page_no").eq("leaflet_id",id)
       .eq("status","approved").not("approved_offer_id","is",null).order("page_no");
@@ -36,6 +38,15 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
     // Never mix edition-only links with moderated positions on the same page.
     const moderated=new Set((positions??[]).map(p=>Number(p.page_no)));
     const extra=reviewedPage(id,today,all?"all":page).filter(row=>!moderated.has(row.page??1));
+    const byId=new Map(extra.map(row=>[row.id,row]));
+    for(const v of await evidence){
+      if((!all && v.page_no!==page)||moderated.has(v.page_no))continue;
+      const pin=toPin(v,today);
+      if(!pin)continue;
+      const prior=byId.get(pin.id);
+      if(prior?.hint)Object.assign(prior,{price:pin.price,pack:pin.pack,until:pin.until,hint:false});
+      else if(!prior){extra.push(pin);byId.set(pin.id,pin);}
+    }
     if (!boxes.size) return NextResponse.json(extra);
     // The approved page positions supply the document link. The public view
     // enforces moderation and excludes test data. Its projection omits leaflet_id.

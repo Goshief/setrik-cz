@@ -83,3 +83,16 @@ export function reviewedPage(id:string,today:string,page:number|"all"=1):PageOff
   }
   return result;
 }
+
+export function evidenceTarget(docId:string,page:number,name:string,box:number[],fallback:string,price:number) {
+  const key=Object.keys(editions).find(k=>editions[k].id===docId);
+  if(!key)return fallback;
+  const samePage=editions[key].rows.filter(row=>row[1]===page);
+  const known=samePage.find(row=>row[8]===Math.round(price*100) &&
+    Math.abs(row[3]-box[0]!)<2 && Math.abs(row[4]-box[1]!)<2);
+  if(known)return targetId(key,known);
+  const matches=samePage.filter(row=>row[2].toLowerCase()===name.toLowerCase());
+  if(matches.length===1)return targetId(key,matches[0]!);
+  const close=matches.find(row=>Math.abs(row[3]-box[0]!)<2 && Math.abs(row[4]-box[1]!)<2);
+  return close ? targetId(key,close) : fallback;
+}
