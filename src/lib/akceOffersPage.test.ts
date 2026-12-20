@@ -1,3 +1,4 @@
+import { offerCategoryIllustration } from "@/lib/offerCategoryIllustration";
 import { describe, expect, it } from "vitest";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { mapOfferRowToProductCard } from "@/lib/mapOfferToProductCard";
@@ -604,4 +605,12 @@ describe("akce sorting regressions", () => {
     );
     expect(href).toContain("min=15&max=35&sort=price_asc");
   });
+});
+
+it("hides hardware before pagination and prioritizes groceries on Akce",()=>{
+  const rows=["PARKSIDE vrtačka","SILVERCREST Pánev","Prací gel","Mini štola","ICEPEAK Bunda"].map((name,i)=>offer(i+1,{extracted_name:name,normalized_name:name,category:i===2?"Drogerie":null}));
+  const result=filterAndPaginateAkceOffers(rows,filters({sort:"recommended"}),"2026-07-12");
+  expect(result.offers.map(r=>r.extracted_name)).toEqual(["Mini štola","Prací gel"]);
+  expect(offerCategoryIllustration(rows[3])).toBe("/category-images/stola.webp");
+  expect(offerCategoryIllustration(rows[0])).toBeNull();
 });

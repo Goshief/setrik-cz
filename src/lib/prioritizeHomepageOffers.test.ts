@@ -49,15 +49,15 @@ describe("prioritizeHomepageOffers", () => {
   });
 });
 
-it("řadí potraviny před drogerii i při srovnání nářadí ze tří obchodů", () => {
+it("řadí potraviny před drogerii a skryje nářadí ze tří obchodů", () => {
   const tools = ["a","b","c"].map(store=>({...offer(store,"Parkside akumulátor",store),category:"domacnost_zahrada"}));
   const soap = {...offer("d","Prací gel","a"),category:"Drogerie"};
   const food = {...offer("e","Vejce","a"),category:"Potraviny"};
-  expect(prioritizeHomepageOffers([...tools,soap,food])).toEqual([food,soap,...tools]);
+  expect(prioritizeHomepageOffers([...tools,soap,food])).toEqual([food,soap]);
 });
 
-it("keeps ski gloves behind groceries even with a wrong source category",()=>{
+it("hides ski gloves even with a wrong source category",()=>{
   const gloves={...offer("1","ICEPEAK Lyžařské rukavice","lidl"),category:"Potraviny"};
   const food=offer("2","FAVORINA Mini štola","lidl");
-  expect(prioritizeHomepageOffers([gloves,food])).toEqual([food,gloves]);
+  expect(prioritizeHomepageOffers([gloves,food])).toEqual([food]);
 });
