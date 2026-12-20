@@ -1,0 +1,8 @@
+{
+  "task": "Additional evidence formats for Teta, Tesco and Rossmann",
+  "paths": [
+    "supabase/migrations/20261220151500_verified_store_price_formats_and_dated_produce.sql"
+  ],
+  "approval": "Owner requested automatic verification with publication only of supported prices and a direct flyer link.",
+  "verification": "Executed against production candidates. 235 distinct rows vs 226. Two matching Tesco editions produce one offer only until the printed date. Original review decisions are retained."
+}
