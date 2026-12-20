@@ -1,0 +1,13 @@
+{
+  "task": "Automatická kontrola cen a balení v Akcích",
+  "paths": [
+    "src/lib/reviewedLeafletPage.ts",
+    "src/lib/catalogEvidence.ts",
+    "src/lib/akceLeafletOnly.ts",
+    "src/app/api/letaky/[id]/offers/route.ts",
+    "supabase/migrations/20261220120000_catalog_price_evidence_v1.sql",
+    "src/lib/catalogEvidence.test.ts"
+  ],
+  "approval": "Majitelka požaduje automatické zveřejnění ověřených nabídek s odkazem a ponechání nejasných ke kontrole.",
+  "verification": "Supabase view catalog_price_evidence_v1, server only. 176 evidence rows, zero after expiry in local test. No mutation of review decisions."
+}

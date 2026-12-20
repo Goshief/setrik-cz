@@ -1,3 +1,4 @@
+import {readEvidence,evidenceOffers} from "./catalogEvidence";
 import { verifiedFlyerOffers } from "./verifiedFlyerOffers";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { assertSupabaseServiceRoleJwt } from "@/lib/supabaseAdmin";
@@ -139,6 +140,7 @@ export async function loadDemoAkceOffersPage(
     throw new Error("Chybí serverová konfigurace katalogu Supabase.");
   }
   assertSupabaseServiceRoleJwt(serviceRoleKey);
+  const evidence=readEvidence();
   // These six columns are computed by offers_visible and do not exist in offers_raw.
   const computedColumns = new Set([
     "is_active_today", "is_future", "candidate_image_url",
@@ -177,8 +179,10 @@ export async function loadDemoAkceOffersPage(
   // Legacy accepts review_status=ok test fixtures; QA-blocked records, internal
   // E2E fixtures, invalid prices and expired deals remain excluded.
   const prepared = prepareAkcePublicOffers(raw, todayYmd, "legacy");
+  const known=[...prepared.offers,...verifiedFlyerOffers(todayYmd,prepared.offers)];
+  const additions=evidenceOffers(await evidence,todayYmd,[...raw,...known]);
   const result = filterAndPaginateAkceOffers(
-    [...prepared.offers, ...verifiedFlyerOffers(todayYmd, prepared.offers)], filters, todayYmd, prepared.dataAsOfYmd,
+    [...known,...additions], filters, todayYmd, prepared.dataAsOfYmd,
   );
   return {
     ...result,
