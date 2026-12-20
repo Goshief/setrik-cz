@@ -29,7 +29,7 @@ export async function readerPages(id:string,end:string,expected:number|null):Pro
     for(const [i,p] of data.entries()){
       if(p.error||!p.signedUrl||p.path!==paths[i])return [];
       pages.push({src:p.signedUrl,width:sizes[i][0],height:sizes[i][1],
-        bottom:id==="5d703c68-13ba-4282-a086-738830750efb"||id==="0785a44e-e087-4872-854b-ab5f55a770ff"?19.84252:0});
+        bottom:id==="bf5b82c3-65a1-494d-a481-5dc0f830a3da"||id==="5d703c68-13ba-4282-a086-738830750efb"||id==="0785a44e-e087-4872-854b-ab5f55a770ff"?19.84252:0});
     }
     if(cache.size>=20)cache.clear();
     cache.set(path,{expires:now+Math.min(600,duration/2)*1000,pages});

@@ -73,3 +73,12 @@ it("covers the repeated bottle and keeps the lower Zewa offer separate",()=>{
   expect(bottle.box![1]).toBeLessThan(400);
   expect(bottle.box![1]).toBeGreaterThan(rows.find(r=>r.name.includes("Zewa"))!.box![3]);
 });
+
+it("keeps Albert Hypermarket navigation separate and date-limited",()=>{
+  const id="bf5b82c3-65a1-494d-a481-5dc0f830a3da";
+  const rows=reviewedPage(id,"2026-12-20");
+  expect(rows).toHaveLength(12);
+  expect(rows.every(r=>r.storeId==="albert"&&r.box)).toBe(true);
+  expect(rows.some(r=>r.name==="Zlatý Bažant")).toBe(true);
+  expect(reviewedPage(id,"2026-12-21")).toEqual([]);
+});
