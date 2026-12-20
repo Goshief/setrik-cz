@@ -575,6 +575,14 @@ describe("akce sorting regressions", () => {
         price_total: 20,
         price_standard: null,
       }),
+      offer(4, {
+        extracted_name: "Máslo 125 g",
+        normalized_name: "maslo 125 g",
+        store_id: "albert",
+        category: "Mléčné výrobky",
+        price_total: 20,
+        price_standard: null,
+      }),
       offer(3, {
         extracted_name: "Máslo 250 g",
         normalized_name: "maslo 250 g",
@@ -599,7 +607,11 @@ describe("akce sorting regressions", () => {
     );
     const href = buildAkceHref(selected);
 
-    expect(result.offers.map((item) => item.id)).toEqual(["2", "1"]);
+    expect(result.offers.map((item) => item.id)).toEqual(["4", "1"]);
+    const biscuits = filterAndPaginateAkceOffers(
+      rows, { ...selected, category: "trvanlive" }, "2026-07-27",
+    );
+    expect(biscuits.offers.map((item) => item.id)).toEqual(["2"]);
     expect(href).toContain(
       "q=maslo&store=albert&category=mlecne_chlazene",
     );
