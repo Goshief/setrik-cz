@@ -226,7 +226,6 @@ export function HomeOfferCarousel({
               </div>
               <div className={landing.cardBody}>
                 <h3 className={landing.cardTitle}>{card.name}</h3>
-                {flyer && <p>{String(offer.verifiedPack)}</p>}
                 {packaging ? (
                   <p
                     className={landing.cardPackaging}
@@ -234,7 +233,9 @@ export function HomeOfferCarousel({
                   >
                     {packaging}
                   </p>
-                ) : !flyer ? <p className={landing.cardPackaging}>Balení neuvedeno</p> : null}
+                ) : flyer && typeof offer.verifiedPack === "string" && offer.verifiedPack.trim() ? (
+                  <p className={landing.cardPackaging}>{offer.verifiedPack}</p>
+                ) : <p className={landing.cardPackaging}>Balení neuvedeno</p>}
                 {promoLabel ? (
                   <span className={landing.cardPromo}>{promoLabel}</span>
                 ) : null}
@@ -269,6 +270,9 @@ export function HomeOfferCarousel({
 
                 {validity ? (
                   <p className={landing.cardValidity}>{validity}</p>
+                ) : null}
+                {flyer && card.recommendationReason ? (
+                  <p className={landing.cardRecommendation}>{card.recommendationReason}</p>
                 ) : null}
 
               </div>
