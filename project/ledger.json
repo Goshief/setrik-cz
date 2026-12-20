@@ -27,6 +27,10 @@
     {
       "topic": "Project workflow",
       "decision": "Tracked Git paths are the source of truth; project map is generated, dependency scans are cached by file content, durable decisions and exceptions live in Git."
+    },
+    {
+      "topic": "Leaflet performance and missing targets",
+      "reference": "docs/leaflet-map.md — check exact edition ID, ready.json and page count before investigating UI."
     }
   ],
   "failures": [

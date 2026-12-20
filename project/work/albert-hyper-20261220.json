@@ -1,0 +1,16 @@
+{
+  "task": "Albert Hypermarket reader coverage",
+  "paths": [
+    "src/lib/albertHyper55.json",
+    "src/lib/readerPages.ts",
+    "src/lib/reviewedLeafletPage.ts",
+    "src/lib/reviewedLeafletPage.test.ts",
+    "docs/leaflet-map.md",
+    "project/ledger.json"
+  ],
+  "approval": "Owner requested repair of slow, non-interactive Albert Hypermarket reader after deployment.",
+  "preview": "image(20261220-090427).webp and Albert Hypermarket PDF 3606751",
+  "desktop": "src/lib/reviewedLeafletPage.test.ts and 1440px reader geometry",
+  "mobile": "src/lib/reviewedLeafletPage.test.ts and 390px reader geometry",
+  "verification": "55 WebP files and ready.json checked. No offer approval changes. Authenticated production view requires sign-in."
+}
