@@ -1,0 +1,14 @@
+{
+  "task": "Checked public flyer links for Akce",
+  "paths": [
+    "src/lib/verifiedFlyerOffers.ts",
+    "src/lib/akceLeafletOnly.ts",
+    "src/lib/offerId.ts",
+    "src/app/HomeOfferCarousel.tsx",
+    "src/lib/verifiedFlyerOffers.test.ts",
+    "src/lib/mapOfferToProductCard.ts"
+  ],
+  "approval": "Owner approved verified offers only with direct flyer links on Dec 20.",
+  "preview": "Akce, filtered by store. Link opens the existing public pin.",
+  "verification": "Matched nine rows to source evidence and dated public edition records. No candidate or database changes. Local test on 20/21 December yields 9/2."
+}

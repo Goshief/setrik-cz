@@ -143,6 +143,7 @@ export function HomeOfferCarousel({
             productCardsByOfferId,
           );
           const href = card.detailPath;
+          const flyer = href?.startsWith("/letaky/");
           if (!href) return null;
           const packaging = formatOfferPackaging(offer);
           const validity = validityLine(card);
@@ -222,6 +223,7 @@ export function HomeOfferCarousel({
               </div>
               <div className={landing.cardBody}>
                 <h3 className={landing.cardTitle}>{card.name}</h3>
+                {flyer && <p>{String(offer.verifiedPack)}</p>}
                 {packaging ? (
                   <p
                     className={landing.cardPackaging}
@@ -277,14 +279,14 @@ export function HomeOfferCarousel({
 
               </div>
               <div className={landing.cardShoppingAction}>
-                <OfferShoppingActions
+                {!flyer && <OfferShoppingActions
                   offer={offer}
                   layout="card"
                   labelAdd="Přidat"
                   labelInList="V seznamu"
-                />
-                <Link href={href} className={landing.cardDetailCta}>Porovnat obchody</Link>
-                {showWatchlist && (
+                />}
+                <Link href={href} className={landing.cardDetailCta}>{flyer ? "Otevřít v letáku" : "Porovnat obchody"}</Link>
+                {!flyer && showWatchlist && (
                   <button type="button" className={landing.cardDetailCta} aria-pressed={watchlist.has(String(offer.id))} disabled={!watchlist.ready || watchlist.pending === String(offer.id)} onClick={() => void watchlist.toggle(String(offer.id))}>
                     {watchlist.has(String(offer.id)) ? "Ve sledovaných" : "Sledovat nabídku"}
                   </button>
