@@ -191,23 +191,26 @@ export function HomeOfferCarousel({
           return (
             <li
               key={`${String(offer.id)}-${index}`}
-              className={`${landing.card} ${productStyles.retailerCard} ${sponsored ? productStyles.sponsoredCard : ""}`}
+              className={`${landing.card} ${landing.completeCard} ${productStyles.retailerCard} ${sponsored ? productStyles.sponsoredCard : ""}`}
               style={brandStyle}
               data-sponsored={sponsored ? "true" : undefined}
               data-testid="homepage-offer-card"
               data-offer-id={String(offer.id)}
             >
+              <div className={landing.completeCardHeader}>
+                <p className={landing.cardStore}>{storeLine(offer, card)}</p>
+                {savingsPercent != null && savingsPercent > 0 ? (
+                  <span className={landing.completeCardDiscount}>−{savingsPercent} %</span>
+                ) : null}
+              </div>
               <div className={landing.cardImageWrap}>
                 {sponsored ? <span className={productStyles.sponsoredBadge}>{variant === "recommended" ? "★ " : ""}{SPONSORED_DISCLOSURE_LABEL}</span> : null}
-                {variant === "recommended" && savingsPercent != null && savingsPercent > 0 ? (
-                  <span className={landing.recommendedDiscount}>−{savingsPercent} %</span>
-                ) : null}
                 {showImageDebug && card.imageUrl ? (
                   <span className={landing.cardImageDebug}>Má obrázek</span>
                 ) : null}
                 <OfferCardImageWithFallback
-                  primary={card.imageUrl}
-                  fallback={card.imageFallbackUrl}
+                  primary={card.imageConfidence === "product_type" ? null : card.imageUrl}
+                  fallback={card.imageConfidence === "product_type" ? card.imageUrl ?? card.imageFallbackUrl : card.imageFallbackUrl}
                   lastResort={offerCategoryIllustration(offer)}
                   alt={card.name}
                   className={landing.cardImage}
@@ -223,7 +226,6 @@ export function HomeOfferCarousel({
               </div>
               <div className={landing.cardBody}>
                 <h3 className={landing.cardTitle}>{card.name}</h3>
-                {flyer && <p>{String(offer.verifiedPack)}</p>}
                 {packaging ? (
                   <p
                     className={landing.cardPackaging}
@@ -231,19 +233,16 @@ export function HomeOfferCarousel({
                   >
                     {packaging}
                   </p>
-                ) : null}
-                {validity ? (
-                  <p className={landing.cardValidity}>{validity}</p>
-                ) : null}
+                ) : flyer && typeof offer.verifiedPack === "string" && offer.verifiedPack.trim() ? (
+                  <p className={landing.cardPackaging}>{offer.verifiedPack}</p>
+                ) : <p className={landing.cardPackaging}>Balení neuvedeno</p>}
                 {promoLabel ? (
                   <span className={landing.cardPromo}>{promoLabel}</span>
                 ) : null}
 
                 <div className={landing.cardPriceBlock}>
-                  {variant === "recommended" && savings != null ? <span className={landing.recommendedPriceLabel}>Akční cena</span> : null}
                   <div className={landing.cardPriceAndStore}>
                     <p className={landing.cardPrice}>{formatKc(mainPrice)}</p>
-                    <p className={landing.cardStore}>{storeLine(offer, card)}</p>
                   </div>
                   {referencePrice != null ? (
                     <p className={landing.cardReferencePrice}>
@@ -269,12 +268,11 @@ export function HomeOfferCarousel({
                   ) : null}
                 </div>
 
-                {card.recommendationReason ? (
-                  <p className={landing.cardRecommendation}>
-                    {card.recommendationReason}
-                  </p>
-                ) : variant === "recommended" && savingsPercent != null ? (
-                  <p className={landing.cardRecommendation}>Sleva {savingsPercent} % proti běžné ceně v letáku</p>
+                {validity ? (
+                  <p className={landing.cardValidity}>{validity}</p>
+                ) : null}
+                {flyer && card.recommendationReason ? (
+                  <p className={landing.cardRecommendation}>{card.recommendationReason}</p>
                 ) : null}
 
               </div>
@@ -282,7 +280,7 @@ export function HomeOfferCarousel({
                 {!flyer && <OfferShoppingActions
                   offer={offer}
                   layout="card"
-                  labelAdd="Přidat"
+                  labelAdd="+ Přidat do seznamu"
                   labelInList="V seznamu"
                 />}
                 <Link href={href} className={landing.cardDetailCta}>{flyer ? "Otevřít v letáku" : "Porovnat obchody"}</Link>
