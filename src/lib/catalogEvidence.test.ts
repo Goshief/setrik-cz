@@ -1,3 +1,4 @@
+import {categoryGroups} from "./homeCategoryOrder";
 import {it,expect} from "vitest";
 import {toPin,evidenceOffers} from "./catalogEvidence";
 import {filterAndPaginateAkceOffers,DEFAULT_AKCE_FILTERS,buildAkceProductCards} from "./akceOffersPage";
@@ -19,4 +20,9 @@ it("fails closed outside validity and without geometry",()=>{
   expect(toPin(row,"2026-12-25")).toBeNull();
   expect(toPin(row,"2026-12-15")).toBeNull();
   expect(toPin({...row,source_bbox:null},day)).toBeNull();
+});
+it("ranks groceries before toiletries, pet products and other goods",()=>{
+  const base=evidenceOffers([row],day,[])[0]!;
+  const groups=categoryGroups(["Granule pro psy s kuřecím masem","Šampon s ovocnou vůní","Borůvky","Sádlová vánočka"].map(extracted_name=>({...base,extracted_name,normalized_name:extracted_name})));
+  expect(groups.map(g=>g.length)).toEqual([2,1,1]);
 });
