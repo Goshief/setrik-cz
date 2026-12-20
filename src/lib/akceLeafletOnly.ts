@@ -1,3 +1,4 @@
+import { verifiedFlyerOffers } from "./verifiedFlyerOffers";
 import type { OfferRow } from "@/lib/offerDisplay";
 import { assertSupabaseServiceRoleJwt } from "@/lib/supabaseAdmin";
 import { normalizeDatabaseOfferId } from "@/lib/offerId";
@@ -93,7 +94,7 @@ async function fetchAllLeafletOffers(signal: AbortSignal): Promise<OfferRow[]> {
 
 export async function loadLeafletAkceOffersPage(
   filters: AkceFilters,
-  todayYmd = new Date().toISOString().slice(0, 10),
+  todayYmd = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Prague"}).format(new Date()),
 ): Promise<AkceOffersPageResult> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), PUBLIC_READ_TIMEOUT_MS);
@@ -130,7 +131,7 @@ export async function loadLeafletAkceOffersPage(
  */
 export async function loadDemoAkceOffersPage(
   filters: AkceFilters,
-  todayYmd = new Date().toISOString().slice(0, 10),
+  todayYmd = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Prague"}).format(new Date()),
 ): Promise<AkceOffersPageResult> {
   const supabaseUrl = getSupabaseUrlFromEnv();
   const serviceRoleKey = getSupabaseServiceRoleKeyFromEnv();
@@ -177,7 +178,7 @@ export async function loadDemoAkceOffersPage(
   // E2E fixtures, invalid prices and expired deals remain excluded.
   const prepared = prepareAkcePublicOffers(raw, todayYmd, "legacy");
   const result = filterAndPaginateAkceOffers(
-    prepared.offers, filters, todayYmd, prepared.dataAsOfYmd,
+    [...prepared.offers, ...verifiedFlyerOffers(todayYmd, prepared.offers)], filters, todayYmd, prepared.dataAsOfYmd,
   );
   return {
     ...result,

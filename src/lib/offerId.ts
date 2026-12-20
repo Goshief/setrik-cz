@@ -81,5 +81,6 @@ export function stableOfferIdString(id: unknown): OfferId | "" {
 }
 
 export function offerCardMapKey(offer: { id: string }): string {
+  if (/^page-note-[a-f0-9-]{36}-\d+$/.test(offer.id)) return offer.id;
   return stableOfferIdString(offer.id);
 }

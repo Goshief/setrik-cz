@@ -163,7 +163,8 @@ export function mapOfferRowToProductCard(
     saleSoon,
     offerIdRaw: String(offer.id),
     detailSlug: offerSlug,
-    detailPath: offerDetailPath(offerSlug),
+    detailPath: String(offer.id).startsWith("page-note-") && typeof offer.verifiedPath === "string" && offer.verifiedPath.startsWith("/letaky/")
+      ? offer.verifiedPath : offerDetailPath(offerSlug),
     categoryRaw: offer.category ?? null,
     canonicalCategoryLabel: canonicalCategoryLabel(canonical),
     storeIdRaw: offer.store_id != null ? String(offer.store_id) : null,
