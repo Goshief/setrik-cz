@@ -1,0 +1,20 @@
+{
+  "task": "Classify product type before ingredient and flavour; four shared bakery illustrations",
+  "paths": [
+    "public/category-images/vanocka.webp",
+    "public/category-images/makovy-zavin.webp",
+    "public/category-images/vicezrnny-chleb.webp",
+    "public/category-images/dynova-kostka.webp",
+    "src/lib/homeCategoryOrder.ts",
+    "src/lib/offerCategoryIllustration.ts",
+    "src/components/OfferCardImageWithFallback.tsx",
+    "src/domain/offers/publicRetailTaxonomy.ts",
+    "src/lib/bakeryIllustration.test.ts",
+    "src/domain/offers/productKind.ts"
+  ],
+  "approval": "Owner requested correct product names and generating missing bakery illustrations on their supplied screenshots",
+  "preview": "Isolated React image component, Chromium",
+  "desktop": "libfile_a7bef00519708191a6717fda7f709cc2",
+  "mobile": "libfile_158fb6e07d48819185c944c204efa6a0",
+  "verification": "Four images loaded at 390 and 1440, four real bakery titles and five flavour overrides checked."
+}

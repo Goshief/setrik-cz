@@ -121,7 +121,7 @@ export function OfferCardImageWithFallback({
   const pastry = bakeryIllustration(alt);
   const original = normalizeOfferImageSource(primary);
   // A generic ingredient photo is misleading for chocolate-coated pastries.
-  const p = pastry && original && /(?:cokolad|chocolate)/i.test(original) ? null : original;
+  const p = pastry && original && /(?:cokolad|chocolate|\/(?:maslo|butter|dairy|syr|mleko|meat-fish)\.)/i.test(original) ? null : original;
   const f = pastry ?? normalizeOfferImageSource(fallback);
   const r = pastry ? null : normalizeOfferImageSource(lastResort);
 

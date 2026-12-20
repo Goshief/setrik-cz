@@ -1,3 +1,4 @@
+import { productKind } from "./productKind";
 import type { OfferRow } from "@/lib/offerDisplay";
 
 export type PublicRetailSubcategory = {
@@ -210,6 +211,8 @@ export function publicRetailSubcategoryById(categoryId: string, subcategoryId: s
 }
 
 export function publicRetailCategoryForOffer(offer: OfferRow) {
+  const kind = productKind(offer.extracted_name);
+  if (kind) return publicRetailCategoryById(kind.categoryId);
   const sourceCategory = normalizeTaxonomyText(offer.category);
   const explicit = sourceCategory
     ? PUBLIC_RETAIL_CATEGORIES.find((category) => category.test.test(sourceCategory))
