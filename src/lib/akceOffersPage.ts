@@ -1,3 +1,4 @@
+import { categoryGroups, hiddenRetailOffer } from "@/lib/homeCategoryOrder";
 import {
   getOfferPipelineMode,
   type OfferPipelineMode,
@@ -224,6 +225,7 @@ export function filterAndPaginateAkceOffers(
   const promos = new Set<string>();
 
   for (const offer of activeOffers) {
+    if (hiddenRetailOffer(offer)) continue;
     const offerMetrics = metricsForOffer(offer, todayYmd);
     if (!offerMetrics) continue;
 
@@ -283,7 +285,8 @@ export function filterAndPaginateAkceOffers(
     return true;
   });
 
-  const ordered = sortOffers(filtered, filters.sort, metrics);
+  const sorted = sortOffers(filtered, filters.sort, metrics);
+  const ordered = filters.sort === "recommended" ? categoryGroups(sorted).flat() : sorted;
   const total = ordered.length;
   const totalPages = Math.max(1, Math.ceil(total / AKCE_PAGE_SIZE));
   const page = Math.min(Math.max(1, filters.page), totalPages);

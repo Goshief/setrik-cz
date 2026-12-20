@@ -1,0 +1,19 @@
+{
+  "task": "Grocery-first Akce and homepage, hide tools and apparel, specific bakery illustrations",
+  "paths": [
+    "public/category-images/stola.webp",
+    "public/category-images/kobliha.webp",
+    "public/category-images/donut.webp",
+    "public/category-images/pernicky.webp",
+    "src/lib/homeCategoryOrder.ts",
+    "src/lib/akceOffersPage.ts",
+    "src/lib/prioritizeHomepageOffers.test.ts",
+    "src/lib/offerCategoryIllustration.ts",
+    "src/lib/akceOffersPage.test.ts"
+  ],
+  "approval": "Owner requested removal of tools and non-grocery clutter, grocery-first order and generated product illustrations.",
+  "preview": "image(20261220-090915).webp, image(20261220-091019).webp and public/category-images/stola.webp",
+  "desktop": "src/lib/akceOffersPage.test.ts and 122 active leaflet row replay before pagination",
+  "mobile": "Shared server-side category ordering before mobile pagination. Same assets and card components.",
+  "verification": "122 rows replayed, 37 grocery and 11 other offers retained. Four individually encoded illustrative WebP files. No database changes."
+}

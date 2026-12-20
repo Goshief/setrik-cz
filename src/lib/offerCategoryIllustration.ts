@@ -1,7 +1,12 @@
 import type { OfferRow } from "@/lib/offerDisplay";
 
 /** Category artwork is an illustration, never an exact image of a listed offer. */
-export function offerCategoryIllustration(offer: Pick<OfferRow, "category" | "extracted_name">): string {
+export function offerCategoryIllustration(offer: Pick<OfferRow, "category" | "extracted_name">): string | null {
+  const name=(offer.extracted_name??"").toLocaleLowerCase("cs-CZ");
+  if (/štola/.test(name)) return "/category-images/stola.webp";
+  if (/koblih/.test(name)) return "/category-images/kobliha.webp";
+  if (/oreo.*donut|donut.*oreo/.test(name)) return "/category-images/donut.webp";
+  if (/kulaté perníčky/.test(name)) return "/category-images/pernicky.webp";
   const text = `${offer.category ?? ""} ${offer.extracted_name ?? ""}`.toLocaleLowerCase("cs-CZ");
   if (/mlék|másl|sýr|jogurt|tvaroh|smetan/.test(text)) return "/category-images/dairy.webp";
   if (/krkovic|kuřec|vepř|hověz|ryb|maso|stehenn|prsa chlazen/.test(text)) return "/category-images/meat-fish.webp";
@@ -12,5 +17,5 @@ export function offerCategoryIllustration(offer: Pick<OfferRow, "category" | "ex
   if (/těstovin|penne|rýž|sušen|trvanliv|konzerv/.test(text)) return "/category-images/pantry.webp";
   if (/paprik|okurk|rajč|banán|jablk|ovoce|zelenin/.test(text)) return "/category-images/produce.webp";
   if (/drogeri|prací|čistic/.test(text)) return "/category-images/household.svg";
-  return "/category-images/produce.webp";
+  return null;
 }
