@@ -41,7 +41,7 @@ export function SiteFooter({
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <div className={styles.brandRow}>
-          <Link href="/" className={styles.brand} aria-label="Šetřík – domů">
+          <Link prefetch={false} href="/" className={styles.brand} aria-label="Šetřík – domů">
             <img src="/setrik-logo.svg" alt="" width="38" height="38" />
             <strong>Šetřík</strong>
           </Link>
@@ -49,7 +49,7 @@ export function SiteFooter({
         </div>
         <nav className={styles.links} aria-label="Právní informace">
           {items.map((item) => (
-            <Link key={`${item.href}-${item.label}`} href={item.href}>
+            <Link prefetch={false} key={`${item.href}-${item.label}`} href={item.href}>
               {item.label}
             </Link>
           ))}

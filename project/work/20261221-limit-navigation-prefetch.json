@@ -1,0 +1,11 @@
+{
+  "task": "Defer protected link requests to navigation on Akce cards, pagination and shared chrome. Keep existing link targets, controls and session requirements.",
+  "paths": [
+    "src/app/HomeOfferCarousel.tsx",
+    "src/app/akce/AkceCatalogLive.tsx",
+    "src/components/AppNav.tsx",
+    "src/components/SiteFooter.tsx"
+  ],
+  "approval": "User requested faster page load and fewer authentication delays.",
+  "verification": "Compare verified production Akce with 159 results and Supabase user request counts. Before change up to 12 user checks per second. No layout or style changes."
+}
