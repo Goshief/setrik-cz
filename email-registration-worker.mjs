@@ -2,8 +2,11 @@ import { EmailMessage } from "cloudflare:email";
 import { Buffer } from "node:buffer";
 import app from "./.open-next/worker.js";
 
-import { prepareDefaultCatalog } from "./src/lib/akceSnapshot.ts";
+import { prepareDefaultCatalog, readDefaultCatalog } from "./src/lib/akceSnapshot.ts";
 export { AkcePages } from "./src/lib/akceSnapshot.ts";
+
+import { checkPublicCatalogBudget } from "./src/lib/catalogBudgetCore.ts";
+import { canEmbedCatalog, catalogScript } from "./src/lib/akceDocument.ts";
 
 const sender = "registrace@oznameni.setrik.cz";
 const recipient = "klarka.konecna01@gmail.com";
@@ -64,7 +67,25 @@ async function sendRegistrationEmails(env) {
 }
 
 export default {
-  fetch: app.fetch.bind(app),
+  async fetch(request, env, ctx) {
+    const response = await app.fetch(request, env, ctx);
+    if (!canEmbedCatalog(request, response)) return response;
+    try {
+      if (await checkPublicCatalogBudget(request, "discovery", env)) return response;
+      const snapshot = await readDefaultCatalog(env);
+      if (!snapshot) return response;
+      const markup = catalogScript(await snapshot.text());
+      const page = new HTMLRewriter().on("head", {
+        element(head) { head.append(markup, { html: true }); },
+      }).transform(response);
+      page.headers.set("Cache-Control", "private, no-store");
+      page.headers.delete("ETag");
+      page.headers.delete("Content-Length");
+      return page;
+    } catch {
+      return response;
+    }
+  },
   async scheduled(_event, env) {
     await Promise.all([
       sendRegistrationEmails(env),

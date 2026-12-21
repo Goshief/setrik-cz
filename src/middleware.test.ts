@@ -90,6 +90,13 @@ describe("verified email gate", () => {
     expect(response.headers.get("cache-control")).toContain("no-store");
   });
 
+  it.each([null, "2026-12-10T00:00:00Z"])("only marks confirmed Akce documents (%s)", async confirmation => {
+    auth.getUser.mockResolvedValue({ data: { user: { email: "test@example.com", email_confirmed_at: confirmation } }, error: null });
+    const res = await middleware(signedRequest("/akce"));
+    expect(res.headers.get("X-Akce-Verified-Document")).toBe(confirmation ? "1" : null);
+    expect(auth.getUser).toHaveBeenCalledTimes(1);
+  });
+
   function signedRequest(path = "/letaky") {
     return new NextRequest("https://setrik.cz" + path, { headers: { cookie: "sb-test-auth-token.0=test" } });
   }

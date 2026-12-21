@@ -161,3 +161,15 @@ export function isDefaultAkceFilters(filters: AkceFilters): boolean {
     filters.page === DEFAULT_AKCE_FILTERS.page
   );
 }
+
+export function parsePreparedCatalog(json: string | null | undefined, now = Date.now()) {
+  if (!json) return null;
+  try {
+    const payload = JSON.parse(json);
+    const saved = Date.parse(payload?.preparedAt);
+    if (!Number.isFinite(saved) || saved > now + 60_000 || now - saved >= 600_000) return null;
+    if (!isAkceOffersApiResponse(payload) || payload.unavailable || !payload.result?.offers?.length) return null;
+    const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date(now));
+    return payload.result.statusDateYmd === day ? payload : null;
+  } catch { return null; }
+}
