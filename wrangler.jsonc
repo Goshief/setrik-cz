@@ -2,6 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "setrik-cz",
   "main": "email-registration-worker.mjs",
+  "durable_objects": { "bindings": [{ "name": "AKCE_PAGES", "class_name": "AkcePages" }] },
+  "migrations": [{ "tag": "akce-pages-v1", "new_sqlite_classes": ["AkcePages"] }],
   "triggers": { "crons": ["*/5 * * * *"] },
   "send_email": [{ "name": "REGISTRATION_EMAIL", "destination_address": "klarka.konecna01@gmail.com" }],
   "compatibility_date": "2026-08-16",

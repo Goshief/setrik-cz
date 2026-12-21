@@ -16,7 +16,7 @@
     "typecheck": "tsc --noEmit --incremental false",
     "test": "vitest run",
     "test:watch": "vitest",
-    "cf:build": "opennextjs-cloudflare build && node scripts/publish-cloudflare-static-routes.mjs",
+    "cf:build": "opennextjs-cloudflare build && node scripts/publish-cloudflare-static-routes.mjs && wrangler deploy --dry-run",
     "cf:preview": "npm run cf:build && opennextjs-cloudflare preview",
     "cf:deploy": "npm run cf:build && wrangler deploy --keep-vars",
     "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
