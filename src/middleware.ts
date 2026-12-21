@@ -101,6 +101,9 @@ export async function middleware(request: NextRequest) {
     const { response, verified, unavailable } = await checkSession(request, true);
     if (verified) {
       response.headers.set("cache-control", "private, no-store");
+      if (pathname === "/akce" && request.method === "GET" && !request.nextUrl.search) {
+        response.headers.set("X-Akce-Verified-Document", "1");
+      }
       return response;
     }
     const locked = lockedResponse(request, unavailable);

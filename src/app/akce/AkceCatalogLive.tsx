@@ -11,6 +11,7 @@ import {
   akceUserQueryString,
   isAkceOffersApiResponse,
   isDefaultAkceFilters,
+  parsePreparedCatalog,
   resolveAkceCatalogViewState,
   type AkceOffersApiResponse,
 } from "@/lib/akceOffersLive";
@@ -72,6 +73,14 @@ export function AkceCatalogLive({
   const [queryString, setQueryString] = useState("");
 
   useEffect(() => {
+    if (!queryString && !window.location.search) {
+      const prepared = parsePreparedCatalog(document.getElementById("akce-prepared")?.textContent);
+      if (prepared) {
+        setFetched(prepared);
+        setFetchStatus("ok");
+        return;
+      }
+    }
     const controller = new AbortController();
     let cancelled = false;
     const path = queryString

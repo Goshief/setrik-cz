@@ -1,0 +1,16 @@
+{
+  "task": "Use the authenticated Akce HTML response to deliver a prepared first page without a second auth round trip. No visual changes.",
+  "paths": [
+    "src/middleware.ts",
+    "src/lib/catalogBudgetCore.ts",
+    "src/lib/publicCatalogBudget.ts",
+    "email-registration-worker.mjs",
+    "src/lib/akceDocument.ts",
+    "src/lib/akceOffersLive.ts",
+    "src/app/akce/AkceCatalogLive.tsx",
+    "src/middleware.test.ts",
+    "src/lib/akceDocument.test.ts"
+  ],
+  "approval": "User asked to accelerate page loading and login verification while retaining access control.",
+  "verification": "src/middleware.test.ts and src/lib/akceDocument.test.ts verify confirmation, forged request marker, RSC, private data flow, expiry and escaping. Existing API fallback stays active."
+}
