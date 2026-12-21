@@ -133,14 +133,15 @@ export async function loadLeafletAkceOffersPage(
 export async function loadDemoAkceOffersPage(
   filters: AkceFilters,
   todayYmd = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Prague"}).format(new Date()),
-): Promise<AkceOffersPageResult> {
+): Promise<AkceOffersPageResult & { partial?: boolean }> {
   const supabaseUrl = getSupabaseUrlFromEnv();
   const serviceRoleKey = getSupabaseServiceRoleKeyFromEnv();
   if (!supabaseUrl || !serviceRoleKey) {
     throw new Error("Chybí serverová konfigurace katalogu Supabase.");
   }
   assertSupabaseServiceRoleJwt(serviceRoleKey);
-  const evidence=readEvidence();
+  let evidenceFailed = false;
+  const evidence = readEvidence(undefined, () => { evidenceFailed = true; });
   // These six columns are computed by offers_visible and do not exist in offers_raw.
   const computedColumns = new Set([
     "is_active_today", "is_future", "candidate_image_url",
@@ -151,41 +152,55 @@ export async function loadDemoAkceOffersPage(
     .join(",");
   const endpoint = new URL("/rest/v1/offers_raw", supabaseUrl);
   endpoint.searchParams.set("select", rawSelect);
+  endpoint.searchParams.set("valid_to", "gte." + todayYmd);
+  endpoint.searchParams.set("source_type", "eq.leaflet");
+  endpoint.searchParams.set("order", "id.asc");
   endpoint.searchParams.set("limit", String(READ_CHUNK_SIZE));
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), PUBLIC_READ_TIMEOUT_MS);
-  let raw: OfferRow[];
+  const timeout = setTimeout(() => controller.abort(), 3500);
+  const raw: OfferRow[] = [];
+  let rawFailed = false;
   try {
-    const response = await fetch(endpoint, {
-      headers: {
-        accept: "application/json",
-        apikey: serviceRoleKey,
-        Authorization: `Bearer ${serviceRoleKey}`,
-      },
-      cache: "no-store",
-      signal: controller.signal,
-    });
-    if (!response.ok) {
-      throw new Error(`Testovací katalog nelze načíst (HTTP ${response.status})`);
+    for (let offset = 0; ; offset += READ_CHUNK_SIZE) {
+      endpoint.searchParams.set("offset", String(offset));
+      const response = await fetch(endpoint, {
+        headers: {
+          accept: "application/json",
+          apikey: serviceRoleKey,
+          Authorization: `Bearer ${serviceRoleKey}`,
+        },
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error("Leaflet catalog unavailable");
+      const data = (await response.json()) as Record<string, unknown>[];
+      for (const row of data) {
+        raw.push({ ...row, id: normalizeDatabaseOfferId(row.id) } as unknown as OfferRow);
+      }
+      if (data.length < READ_CHUNK_SIZE) break;
     }
-    const data = (await response.json()) as Record<string, unknown>[];
-    raw = data.map((row) => ({
-      ...row,
-      id: normalizeDatabaseOfferId(row.id),
-    } as unknown as OfferRow));
+  } catch {
+    rawFailed = true;
+    raw.length = 0;
+    console.warn("Leaflet raw catalog unavailable");
   } finally {
     clearTimeout(timeout);
   }
+  const rows = await evidence;
   // Legacy accepts review_status=ok test fixtures; QA-blocked records, internal
   // E2E fixtures, invalid prices and expired deals remain excluded.
   const prepared = prepareAkcePublicOffers(raw, todayYmd, "legacy");
   const known=[...prepared.offers,...verifiedFlyerOffers(todayYmd,prepared.offers)];
-  const additions=evidenceOffers(await evidence,todayYmd,[...raw,...known]);
+  const additions=evidenceOffers(rows,todayYmd,[...raw,...known]);
+  if ((rawFailed || evidenceFailed) && !known.length && !additions.length) {
+    throw new Error("Catalog sources unavailable");
+  }
   const result = filterAndPaginateAkceOffers(
     [...known,...additions], filters, todayYmd, prepared.dataAsOfYmd,
   );
   return {
     ...result,
+    ...(rawFailed || evidenceFailed ? { partial: true } : {}),
     offers: enrichOffersWithCardImageUrls(result.offers),
   };
 }

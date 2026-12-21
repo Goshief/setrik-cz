@@ -29,7 +29,7 @@ export async function GET(request: Request) {
   if (limited) return limited;
 
   try {
-    const result = await loadDemoAkceOffersPage(filters);
+    const { partial, ...result } = await loadDemoAkceOffersPage(filters);
     const productCardsByOfferId = buildAkceProductCards(result);
     const publicResult = {
       ...result,
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
       productCardsByOfferId,
       unavailable: false,
     };
-    const cacheControl =
+    const cacheControl = partial ? "no-store" :
       result.offers.length === 0
         ? "public, max-age=0, s-maxage=10"
         : "public, max-age=0, s-maxage=60, stale-while-revalidate=300";
