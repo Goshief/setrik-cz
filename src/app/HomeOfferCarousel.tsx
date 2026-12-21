@@ -283,7 +283,7 @@ export function HomeOfferCarousel({
                   labelAdd="+ Přidat do seznamu"
                   labelInList="V seznamu"
                 />}
-                <Link prefetch={false} href={href} className={landing.cardDetailCta}>{flyer ? "Otevřít v letáku" : "Porovnat obchody"}</Link>
+                <Link href={href} prefetch={false} className={landing.cardDetailCta}>{flyer ? "Otevřít v letáku" : "Porovnat obchody"}</Link>
                 {!flyer && showWatchlist && (
                   <button type="button" className={landing.cardDetailCta} aria-pressed={watchlist.has(String(offer.id))} disabled={!watchlist.ready || watchlist.pending === String(offer.id)} onClick={() => void watchlist.toggle(String(offer.id))}>
                     {watchlist.has(String(offer.id)) ? "Ve sledovaných" : "Sledovat nabídku"}
