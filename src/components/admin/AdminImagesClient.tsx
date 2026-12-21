@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { MissingLeafletPhotos } from "@/components/admin/MissingLeafletPhotos";
 
 type ImageStatus = "missing" | "suspicious" | "ok" | "manual";
 type FilterMode = "all" | "missing" | "suspicious" | "homepage" | "manual";
@@ -130,6 +131,11 @@ export function AdminImagesClient() {
   const [altText, setAltText] = useState("");
   const [scope, setScope] = useState<SaveScope>("offer");
   const [q, setQ] = useState("");
+  const [lockedOfferId, setLockedOfferId] = useState("");
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("offerId");
+    if (id && /^\d+$/.test(id)) { setLockedOfferId(id); setQ(id); setSelectedOfferId(id); }
+  }, []);
   const [filter, setFilter] = useState<FilterMode>("all");
   const [storeId, setStoreId] = useState("");
   const [category, setCategory] = useState("");
@@ -137,10 +143,10 @@ export function AdminImagesClient() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
-  const selectedOffer = offers.find((offer) => offer.offerId === selectedOfferId) ?? offers[0] ?? null;
+  const selectedOffer = lockedOfferId ? offers.find(offer => offer.offerId === lockedOfferId) ?? null : offers.find((offer) => offer.offerId === selectedOfferId) ?? offers[0] ?? null;
   const visibleCandidates = useMemo(
-    () => filterCandidates(candidates, candidateQuery),
-    [candidateQuery, candidates],
+    () => filterCandidates(lockedOfferId ? candidates.filter(c => c.source === "product-types-storage") : candidates, candidateQuery),
+    [candidateQuery, candidates, lockedOfferId],
   );
 
   const loadMeta = useCallback(async () => {
@@ -170,7 +176,7 @@ export function AdminImagesClient() {
       });
       const payload = (await response.json()) as { items?: ImageOffer[]; error?: string };
       if (!response.ok || payload.error) throw new Error(payload.error ?? "Offers load failed");
-      const next = payload.items ?? [];
+      const next = (payload.items ?? []).filter(offer => !lockedOfferId || offer.offerId === lockedOfferId);
       setOffers(next);
       setSelectedOfferId((current) =>
         current && next.some((offer) => offer.offerId === current)
@@ -183,7 +189,7 @@ export function AdminImagesClient() {
     } finally {
       setLoading(false);
     }
-  }, [category, filter, q, storeId]);
+  }, [category, filter, q, storeId, lockedOfferId]);
 
   const loadCandidates = useCallback(async (offer: ImageOffer | null) => {
     if (!offer) {
@@ -201,7 +207,7 @@ export function AdminImagesClient() {
       setCandidates(items);
       setCandidateQuery(offerSearchSeed(offer));
       const first = items.find((item) => item.recommended) ?? items[0] ?? null;
-      setSelectedImageUrl(first?.imageUrl ?? "");
+      setSelectedImageUrl(lockedOfferId ? "" : first?.imageUrl ?? "");
       setAltText(first?.altText ?? offer.title);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Nepodarilo se nacist kandidaty.");
@@ -210,7 +216,7 @@ export function AdminImagesClient() {
     } finally {
       setDetailLoading(false);
     }
-  }, []);
+  }, [lockedOfferId]);
 
   useEffect(() => {
     void loadMeta().catch((error) => setStatus(error instanceof Error ? error.message : "Meta load failed"));
@@ -227,7 +233,11 @@ export function AdminImagesClient() {
 
   async function saveOverride(hideImage = false) {
     if (!selectedOffer) return;
-    const imageUrl = hideImage ? null : (manualUrl.trim() || selectedImageUrl.trim());
+    if (lockedOfferId && !hideImage && (detailLoading || !candidates.some(c => c.source === "product-types-storage" && c.imageUrl === selectedImageUrl))) {
+      setStatus("Vyberte odpovídající vlastní obrázek z galerie.");
+      return;
+    }
+    const imageUrl = hideImage ? null : (lockedOfferId ? selectedImageUrl.trim() : manualUrl.trim() || selectedImageUrl.trim());
     if (!hideImage && !imageUrl) {
       setStatus("Vyber kandidát nebo zadej ruční URL.");
       return;
@@ -289,7 +299,7 @@ export function AdminImagesClient() {
           <div style={{ display: "grid", gridTemplateColumns: "minmax(220px, 1fr) repeat(3, minmax(160px, 220px))", gap: 8 }}>
             <input
               value={q}
-              onChange={(event) => setQ(event.target.value)}
+              onChange={(event) => { setLockedOfferId(""); setQ(event.target.value); }}
               placeholder="Hledat produkt, značku, obchod, offer_id..."
               style={{ padding: 10, border: "1px solid #cbd5e1", borderRadius: 8 }}
             />
@@ -321,6 +331,7 @@ export function AdminImagesClient() {
           </div>
         </header>
 
+        <MissingLeafletPhotos />
         {status ? <div role="status" style={{ padding: 10, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 8 }}>{status}</div> : null}
 
         <div style={{ display: "grid", gridTemplateColumns: "minmax(320px, 430px) minmax(0, 1fr)", gap: 14, alignItems: "start" }}>
@@ -419,13 +430,14 @@ export function AdminImagesClient() {
                 <fieldset style={{ border: "1px solid #e2e8f0", borderRadius: 8 }}>
                   <legend>Režim uložení</legend>
                   <label><input type="radio" checked={scope === "offer"} onChange={() => setScope("offer")} /> jen tento offer_id</label>{" "}
-                  <label><input type="radio" checked={scope === "entity"} disabled={!selectedOffer.entityKey} onChange={() => setScope("entity")} /> všechny stejné podle entity_key</label>{" "}
-                  <label><input type="radio" checked={scope === "product_type"} disabled={!selectedOffer.productTypeKey} onChange={() => setScope("product_type")} /> product type / podobné produkty</label>
+                  <label><input type="radio" checked={scope === "entity"} disabled={!!lockedOfferId || !selectedOffer.entityKey} onChange={() => setScope("entity")} /> všechny stejné podle entity_key</label>{" "}
+                  <label><input type="radio" checked={scope === "product_type"} disabled={!!lockedOfferId || !selectedOffer.productTypeKey} onChange={() => setScope("product_type")} /> product type / podobné produkty</label>
                 </fieldset>
 
                 <details>
                   <summary>Pokročilá ruční URL</summary>
                   <input
+                    disabled={!!lockedOfferId}
                     value={manualUrl}
                     onChange={(event) => {
                       setManualUrl(event.target.value);

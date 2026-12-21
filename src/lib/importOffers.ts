@@ -8,6 +8,7 @@ import {
 import { parseImportPrice } from "./parseImportPrice";
 import { parseImportId, type ImportId } from "./offerId";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readApprovedPhotoForGtin, validatedGtin } from "./approvedPhotoReuse";
 
 export type {
   ClassifyResult,
@@ -145,6 +146,7 @@ export async function runImportBatch(
 ): Promise<ImportBatchResult> {
   const imp = await insertImportHeader(supabase, options);
   const importId = imp.id;
+  const photoCache = new Map<string, Awaited<ReturnType<typeof readApprovedPhotoForGtin>>>();
   let insertedRaw = 0;
   let insertedQuarantine = 0;
 
@@ -161,7 +163,18 @@ export async function runImportBatch(
         { importId, priceTotal: price },
       );
 
-      const { error } = await supabase.from("offers_raw").insert(row);
+      // Disabled by default until the current staging workflow is verified.
+      // No lookup for missing/invalid EAN; never overwrite existing image data.
+      const ean = product.ean_verified === true ? validatedGtin(product.ean) : null;
+      let reuse: Awaited<ReturnType<typeof readApprovedPhotoForGtin>> = null;
+      if (process.env.SETRIK_APPROVED_PHOTO_REUSE === "1" && ean && !row.approved_image_key && !row.image_url && !row.primary_image_asset_id) {
+        if (!photoCache.has(ean)) photoCache.set(ean, await readApprovedPhotoForGtin(supabase, ean));
+        reuse = photoCache.get(ean) ?? null;
+      }
+      const payload = process.env.SETRIK_APPROVED_PHOTO_REUSE === "1" && ean
+        ? { ...row, ean, ...(reuse ? { approved_image_key: reuse.key, image_url: reuse.url } : {}) }
+        : row;
+      const { error } = await supabase.from("offers_raw").insert(payload);
 
       if (error) {
         throw new Error(

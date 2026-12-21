@@ -1,6 +1,7 @@
 import type { OfferRow } from "@/lib/offerDisplay";
 import {
   getProductTypeImageUrl,
+  PRODUCT_TYPE_IMAGE_KEYS,
   inferProductTypeImageKey,
   isGenericProductTypeStorageKey,
   isTrustedProductTypeStorageKey,
@@ -130,7 +131,17 @@ function approvedStorageUrlFromOffer(offer: OfferRow): string | null {
     const objectPath = decodeURIComponent(
       url.pathname.slice(markerIndex + marker.length),
     ).replace(/^\/+/, "");
-    return objectPath === key ? url.toString() : null;
+    if (objectPath !== key) return null;
+    // The verified catalog PNGs have WebP siblings in the same bucket.
+    // Preserve the host and the persisted key; do not guess variants for
+    // custom product assets or for unapproved leaflet/candidate URLs.
+    if (
+      PRODUCT_TYPE_IMAGE_KEYS.some((catalogKey) => catalogKey === objectPath) ||
+      objectPath === "Croissant.png"
+    ) {
+      url.pathname = url.pathname.replace(/\.png$/, ".webp");
+    }
+    return url.toString();
   } catch {
     return null;
   }

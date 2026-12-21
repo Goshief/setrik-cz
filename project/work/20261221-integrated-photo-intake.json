@@ -1,0 +1,20 @@
+{
+  "task": "Integrate photo intake queue into existing admin images UI; own storage only, explicit review.",
+  "paths": [
+    "docs/SETRIK_BACKLOG.md",
+    "src/lib/offerImageTrust.test.ts",
+    "src/lib/offerImageTrust.ts",
+    "docs/photo-intake-queue.md",
+    "src/lib/photoIntakeQueue.test.ts",
+    "src/lib/photoIntakeQueue.ts",
+    "docs/product-photo-workflow.md",
+    "src/lib/productImageGallery.test.ts",
+    "src/lib/productImageGallery.ts",
+    "src/app/api/admin/images/intake/route.ts",
+    "src/components/admin/MissingLeafletPhotos.tsx",
+    "src/components/admin/AdminImagesClient.tsx",
+    "src/app/api/admin/images/intake/route.test.ts"
+  ],
+  "approval": "User explicitly approved extending existing Správa obrázků with live queue, counts, filters, own photo selection and approval, preserving layout and navigation, 2026-12-21.",
+  "verification": "Draft only. Automated CI requested; checkout and authenticated test deployment not available here. Desktop/mobile visual evidence remains required before merge. No production data writes."
+}
