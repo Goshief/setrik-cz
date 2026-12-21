@@ -1,0 +1,11 @@
+{
+  "task": "Read-only derived product identity recovery planning, no unsafe automatic identity or image changes.",
+  "paths": [
+    "src/lib/offerIdentityRecoveryPlan.ts",
+    "src/lib/offerIdentityRecoveryPlan.test.ts",
+    "src/app/api/admin/offer-identity/recovery/route.ts",
+    "docs/SETRIK_BACKLOG.md"
+  ],
+  "approval": "User asked to continue the prioritized backlog; separate explicit approval for limited production missing-field writes after verification.",
+  "verification": "Executed existing derivation with actual snapshot of 520 offers, 495 non-conflicting proposals, 20 conflicts and 5 test skips; checked trigger metadata and 40-row sample. No UI change. New endpoint is admin-only and read-only."
+}
