@@ -28,6 +28,19 @@ export async function GET(request: Request) {
   const limited = await enforcePublicCatalogBudget(request, "discovery");
   if (limited) return limited;
 
+  // Only the unfiltered public response is shared. Middleware and budgets run on every hit.
+  const url = new URL(request.url);
+  const edge = !url.search && typeof caches !== "undefined"
+    ? (caches as unknown as { default?: Cache }).default : undefined;
+  const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date());
+  const key = new URL("/api/akce/offers?__full_v1=" + day, url.origin).href;
+  if (edge) {
+    const hit = await edge.match(key).catch(() => undefined);
+    if (hit && hit.headers.get("X-Akce-Source") === "full") {
+      return new NextResponse(hit.body, { headers: { "Content-Type": "application/json", "Cache-Control": "private, no-store" } });
+    }
+  }
+
   try {
     const { partial, ...result } = await loadDemoAkceOffersPage(filters);
     const productCardsByOfferId = buildAkceProductCards(result);
@@ -44,9 +57,16 @@ export async function GET(request: Request) {
       result.offers.length === 0
         ? "public, max-age=0, s-maxage=10"
         : "public, max-age=0, s-maxage=60, stale-while-revalidate=300";
-    return NextResponse.json(body, {
-      headers: { "Cache-Control": cacheControl },
+    const response = NextResponse.json(body, {
+      headers: { "Cache-Control": cacheControl, ...(partial ? { "X-Akce-Partial": "1" } : {}) },
     });
+    if (edge && !partial && result.total > 0) {
+      const copy = NextResponse.json(body, {
+        headers: { "Cache-Control": "public, max-age=60", "X-Akce-Source": "full" },
+      });
+      await edge.put(key, copy).catch(() => undefined);
+    }
+    return response;
   } catch {
     const body: AkceOffersApiResponse = {
       result: null,

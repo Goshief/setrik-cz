@@ -1,0 +1,10 @@
+{
+  "task": "Cache only complete default public catalog after access checks and retry once on partial data. No layout changes.",
+  "paths": [
+    "src/app/api/akce/offers/route.ts",
+    "src/app/akce/AkceCatalogLive.tsx",
+    "src/app/api/akce/offers/route.test.ts"
+  ],
+  "approval": "User requested production repair for 503 and slow Akce.",
+  "verification": "src/app/api/akce/offers/route.test.ts covers partial bypass, full cache reuse and filtered requests. Live incident showed 2 then 159 products."
+}

@@ -78,8 +78,9 @@ export function AkceCatalogLive({
       ? `${AKCE_OFFERS_API_PATH}?${queryString}`
       : AKCE_OFFERS_API_PATH;
 
-    async function loadLiveCatalog() {
-      setFetchStatus("pending");
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    async function loadLiveCatalog(retrying = false, keepPartial = false) {
+      if (!retrying) setFetchStatus("pending");
       try {
         const response = await fetch(path, {
           signal: controller.signal,
@@ -87,6 +88,12 @@ export function AkceCatalogLive({
         });
         const payload: unknown = await response.json().catch(() => null);
         if (cancelled) return;
+        if (response.status === 503 && !retrying) {
+          retry = setTimeout(() => void loadLiveCatalog(true), 1200);
+          return;
+        }
+        const partial = response.headers?.get?.("X-Akce-Partial") === "1";
+        if (keepPartial && (partial || !response.ok)) return;
         if (!isAkceOffersApiResponse(payload)) {
           throw new Error(
             response.ok
@@ -94,11 +101,14 @@ export function AkceCatalogLive({
               : `akce_offers_http_${response.status}`,
           );
         }
-        if (response.ok && new URLSearchParams(queryString).get("q")?.trim()) void completeBeansTask("search");
+        if (!keepPartial && response.ok && new URLSearchParams(queryString).get("q")?.trim()) void completeBeansTask("search");
+        if (partial && !retrying) {
+          retry = setTimeout(() => void loadLiveCatalog(true, true), 1200);
+        }
         setFetched(payload);
         setFetchStatus("ok");
       } catch (error) {
-        if (cancelled || controller.signal.aborted) return;
+        if (keepPartial || cancelled || controller.signal.aborted) return;
         void error;
         setFetchStatus("error");
       }
@@ -107,6 +117,7 @@ export function AkceCatalogLive({
     void loadLiveCatalog();
     return () => {
       cancelled = true;
+      clearTimeout(retry);
       controller.abort();
     };
   }, [queryString]);
