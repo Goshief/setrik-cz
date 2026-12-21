@@ -29,7 +29,8 @@ export async function GET(request: Request) {
   if (limited) return limited;
 
   try {
-    const result = await loadDemoAkceOffersPage(filters);
+    let partial = false;
+    const result = await loadDemoAkceOffersPage(filters, undefined, () => { partial = true; });
     const productCardsByOfferId = buildAkceProductCards(result);
     const publicResult = {
       ...result,
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
       productCardsByOfferId,
       unavailable: false,
     };
-    const cacheControl =
+    const cacheControl = partial ? "no-store" :
       result.offers.length === 0
         ? "public, max-age=0, s-maxage=10"
         : "public, max-age=0, s-maxage=60, stale-while-revalidate=300";
@@ -55,7 +56,7 @@ export async function GET(request: Request) {
     };
     return NextResponse.json(body, {
       status: 503,
-      headers: { "Cache-Control": "public, max-age=0, s-maxage=10" },
+      headers: { "Cache-Control": "no-store" },
     });
   }
 }

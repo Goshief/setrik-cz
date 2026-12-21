@@ -19,7 +19,7 @@ export function toPin(v:Evidence,today:string):PageOffer|null{
     price:Number(v.price_sale),card:false,until:v.ends,box,others:[]};
 }
 
-export async function readEvidence(doc?:string):Promise<Evidence[]>{
+export async function readEvidence(doc?:string, onFailure?:()=>void):Promise<Evidence[]>{
   try {
     const db=getSupabaseAdmin();
     const result:Evidence[]=[];
@@ -33,6 +33,7 @@ export async function readEvidence(doc?:string):Promise<Evidence[]>{
       if(data.length<500)return result;
     }
   } catch {
+    onFailure?.();
     console.warn("Catalog evidence unavailable");
     return [];
   }

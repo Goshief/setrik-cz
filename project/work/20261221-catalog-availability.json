@@ -1,0 +1,10 @@
+{
+  "task": "Bound Akce reads, omit expired rows, isolate failed sources and prevent partial caching",
+  "paths": [
+    "src/lib/akceLeafletOnly.ts",
+    "src/lib/catalogEvidence.ts",
+    "src/app/api/akce/offers/route.ts"
+  ],
+  "approval": "User requested production repairs for slow and failing Akce.",
+  "verification": "Mocked Node 24 loader passed pagination, raw failure, evidence failure and both sources unavailable. Production /api/akce/offers previously returned HTTP 503."
+}
