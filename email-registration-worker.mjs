@@ -2,6 +2,9 @@ import { EmailMessage } from "cloudflare:email";
 import { Buffer } from "node:buffer";
 import app from "./.open-next/worker.js";
 
+import { prepareDefaultCatalog } from "./src/lib/akceSnapshot.ts";
+export { AkcePages } from "./src/lib/akceSnapshot.ts";
+
 const sender = "registrace@oznameni.setrik.cz";
 const recipient = "klarka.konecna01@gmail.com";
 const formatDate = new Intl.DateTimeFormat("cs-CZ", {
@@ -63,7 +66,10 @@ async function sendRegistrationEmails(env) {
 export default {
   fetch: app.fetch.bind(app),
   async scheduled(_event, env) {
-    await sendRegistrationEmails(env);
+    await Promise.all([
+      sendRegistrationEmails(env),
+      prepareDefaultCatalog(env).catch(() => console.warn("[akce] background refresh failed")),
+    ]);
   },
 };
 export * from "./.open-next/worker.js";

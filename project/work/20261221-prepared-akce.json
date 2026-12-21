@@ -1,0 +1,13 @@
+{
+  "task": "Prepare public default Akce page every five minutes via existing Worker cron and private SQLite Durable Object",
+  "paths": [
+    "wrangler.jsonc",
+    "src/lib/akceSnapshot.ts",
+    "email-registration-worker.mjs",
+    "src/app/api/akce/offers/route.ts",
+    "src/lib/akceSnapshot.test.ts",
+    "package.json"
+  ],
+  "approval": "User requests automatic background catalog preparation on the live site. Keep verified access and existing registration schedule.",
+  "verification": "src/lib/akceSnapshot.test.ts covers no second query, DTO redaction, partial results, expiry, midnight and stop flag. Cloudflare build includes dry run before deployment."
+}

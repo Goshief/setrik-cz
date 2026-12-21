@@ -30,6 +30,14 @@ export async function GET(request: Request) {
 
   // Only the unfiltered public response is shared. Middleware and budgets run on every hit.
   const url = new URL(request.url);
+  if (!url.search) {
+    try {
+      const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+      const { readDefaultCatalog } = await import("@/lib/akceSnapshot");
+      const snapshot = await readDefaultCatalog(getCloudflareContext().env as Parameters<typeof readDefaultCatalog>[0]);
+      if (snapshot) return new NextResponse(snapshot.body, { headers: snapshot.headers });
+    } catch { /* Missing binding or storage outage: use the existing read path. */ }
+  }
   const edge = !url.search && typeof caches !== "undefined"
     ? (caches as unknown as { default?: Cache }).default : undefined;
   const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date());
