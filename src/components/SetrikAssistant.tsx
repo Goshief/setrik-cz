@@ -2,8 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { answerSetrikAssistant } from "@/lib/setrikAssistant";
-import { parseShoppingAssistantLiveQuery } from "@/lib/shoppingAssistant";
 import styles from "./SetrikAssistant.module.css";
 
 type LiveOffer = {
@@ -58,30 +56,36 @@ export function SetrikAssistant() {
     const clean = value.trim();
     if (!clean || pending) return;
 
-    const liveQuery = parseShoppingAssistantLiveQuery(clean);
     setMessages((current) => [
       ...current,
       { id: current.length + 1, role: "user", text: clean },
     ]);
     setInput("");
 
-    if (!liveQuery) {
-      const reply = answerSetrikAssistant(clean);
-      setMessages((current) => [
-        ...current,
-        {
-          id: current.length + 1,
-          role: "assistant",
-          text: reply.text,
-          href: reply.href,
-          linkLabel: reply.linkLabel,
-        },
-      ]);
-      return;
-    }
-
+    let fallbackSearch = clean;
     setPending(true);
     try {
+      const [{ parseShoppingAssistantLiveQuery }, { answerSetrikAssistant }] = await Promise.all([
+        import("@/lib/shoppingAssistant"),
+        import("@/lib/setrikAssistant"),
+      ]);
+      const liveQuery = parseShoppingAssistantLiveQuery(clean);
+      if (!liveQuery) {
+        const reply = answerSetrikAssistant(clean);
+        setMessages((current) => [
+          ...current,
+          {
+            id: current.length + 1,
+            role: "assistant",
+            text: reply.text,
+            href: reply.href,
+            linkLabel: reply.linkLabel,
+          },
+        ]);
+        return;
+      }
+
+      fallbackSearch = liveQuery.search;
       const response = await fetch(
         `/api/assistant/offers?q=${encodeURIComponent(clean)}`,
         { cache: "no-store" },
@@ -127,7 +131,7 @@ export function SetrikAssistant() {
           id: current.length + 1,
           role: "assistant",
           text: "Aktuální nabídky se teď nepodařilo načíst. Můžete pokračovat v běžném hledání Šetříku.",
-          href: `/hledani?q=${encodeURIComponent(liveQuery.search)}`,
+          href: `/hledani?q=${encodeURIComponent(fallbackSearch)}`,
           linkLabel: "Otevřít hledání",
         },
       ]);

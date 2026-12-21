@@ -1,0 +1,12 @@
+{
+  "task": "Stream Akce assets during catalog lookup, defer assistant code, report opt-in local timings on #mereni.",
+  "paths": [
+    "email-registration-worker.mjs",
+    "src/app/akce/AkceCatalogLive.tsx",
+    "src/lib/akceDocument.ts",
+    "src/lib/akceDocument.test.ts",
+    "src/components/SetrikAssistant.tsx"
+  ],
+  "approval": "User asks to reduce first load of 6.85s and repeat loads.",
+  "verification": "src/lib/akceDocument.test.ts exercises missing and ready data. Production measurement at https://setrik.cz/akce#mereni. No default layout changes."
+}

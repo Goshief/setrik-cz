@@ -131,6 +131,28 @@ export function AkceCatalogLive({
     };
   }, [queryString]);
 
+  useEffect(() => {
+    if (location.hash !== "#mereni" || !fetched?.result || queryString) return;
+    const frame = requestAnimationFrame(() => {
+      const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      if (!nav) return;
+      const label = document.createElement("output");
+      const server = nav.serverTiming?.find(item => item.name === "verifiedPage");
+      label.id = "akce-timing";
+      label.textContent = [
+        "První bajt " + Math.round(nav.responseStart) + " ms",
+        "Stránka s ověřením " + (server ? Math.round(server.duration) + " ms" : "bez údaje"),
+        "Nabídky " + Math.round(performance.now()) + " ms",
+        document.getElementById("akce-prepared") ? "vložený katalog" : "samostatný dotaz",
+      ].join(" · ");
+      document.body.prepend(label);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      document.getElementById("akce-timing")?.remove();
+    };
+  }, [fetched, queryString]);
+
   const filters = useMemo(
     () => akceFiltersFromQueryString(queryString),
     [queryString],
