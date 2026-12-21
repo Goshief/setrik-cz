@@ -1,4 +1,4 @@
-import { checkPublicCatalogBudget, type PublicCatalogBudgetBindings, type PublicCatalogBudgetKind } from "./catalogBudgetCore";
+import { budgetUnavailableResponse, checkPublicCatalogBudget, type PublicCatalogBudgetBindings, type PublicCatalogBudgetKind } from "./catalogBudgetCore";
 export * from "./catalogBudgetCore";
 
 /**

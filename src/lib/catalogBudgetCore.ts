@@ -35,7 +35,7 @@ function rateLimitedResponse(): Response {
   });
 }
 
-function budgetUnavailableResponse(): Response {
+export function budgetUnavailableResponse(): Response {
   return Response.json(
     { error: "Ochrana veřejného katalogu není dostupná.", unavailable: true, offers: [] },
     {
