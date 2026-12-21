@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { canEmbedCatalog, catalogScript } from "./akceDocument";
+import { canEmbedCatalog, catalogScript, appendPreparedCatalog } from "./akceDocument";
 import { parsePreparedCatalog } from "./akceOffersLive";
 
 it("requires a verified full HTML response even if the request supplies a marker", () => {
@@ -27,4 +27,15 @@ it("round-trips markup as data and rejects expired or invalid pages", () => {
   expect(parsePreparedCatalog(text, now + 60_000)).toBeNull();
   expect(parsePreparedCatalog(text, now + 600_000)).toBeNull();
   expect(parsePreparedCatalog("bad", now)).toBeNull();
+});
+
+it("inserts only ready data at the end of the streamed head and tolerates a failed read", async () => {
+  const values: string[] = [];
+  const tag = { before: (value: string) => values.push(value) };
+  await appendPreparedCatalog(Promise.reject(new Error("offline")))(tag);
+  await appendPreparedCatalog(Promise.resolve(null))(tag);
+  expect(values).toEqual([]);
+  const data = catalogScript("{}");
+  await appendPreparedCatalog(Promise.resolve(data))(tag);
+  expect(values).toEqual([data]);
 });

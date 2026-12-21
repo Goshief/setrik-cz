@@ -6,7 +6,7 @@ import { prepareDefaultCatalog, readDefaultCatalog } from "./src/lib/akceSnapsho
 export { AkcePages } from "./src/lib/akceSnapshot.ts";
 
 import { checkPublicCatalogBudget } from "./src/lib/catalogBudgetCore.ts";
-import { canEmbedCatalog, catalogScript } from "./src/lib/akceDocument.ts";
+import { canEmbedCatalog, catalogScript, appendPreparedCatalog } from "./src/lib/akceDocument.ts";
 
 const sender = "registrace@oznameni.setrik.cz";
 const recipient = "klarka.konecna01@gmail.com";
@@ -68,16 +68,23 @@ async function sendRegistrationEmails(env) {
 
 export default {
   async fetch(request, env, ctx) {
+    const start = Date.now();
     const response = await app.fetch(request, env, ctx);
+    const pageMs = Date.now() - start;
     if (!canEmbedCatalog(request, response)) return response;
     try {
-      if (await checkPublicCatalogBudget(request, "discovery", env)) return response;
-      const snapshot = await readDefaultCatalog(env);
-      if (!snapshot) return response;
-      const markup = catalogScript(await snapshot.text());
+      // Send styles and script tags while the protected catalog read runs.
+      const markup = (async () => {
+        if (await checkPublicCatalogBudget(request, "discovery", env)) return null;
+        const snapshot = await readDefaultCatalog(env);
+        return snapshot ? catalogScript(await snapshot.text()) : null;
+      })().catch(() => null);
       const page = new HTMLRewriter().on("head", {
-        element(head) { head.append(markup, { html: true }); },
+        element(head) {
+          head.onEndTag(appendPreparedCatalog(markup));
+        },
       }).transform(response);
+      page.headers.append("Server-Timing", "verifiedPage;dur=" + pageMs);
       page.headers.set("Cache-Control", "private, no-store");
       page.headers.delete("ETag");
       page.headers.delete("Content-Length");

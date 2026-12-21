@@ -10,3 +10,10 @@ export function catalogScript(json: string) {
   return '<script type="application/json" id="akce-prepared">' +
     json.replace(/</g, "\\u003c") + "</script>";
 }
+
+export function appendPreparedCatalog(markup: Promise<string | null>) {
+  return async (tag: { before(value: string, options: { html: boolean }): unknown }) => {
+    const html = await markup.catch(() => null);
+    if (html) tag.before(html, { html: true });
+  };
+}
