@@ -104,6 +104,26 @@ describe("resolveOfferImageDecision", () => {
     );
   });
 
+  it.each(["banan", "jablko", "mandarinka", "maslo", "mleko", "Croissant"])(
+    "upřednostní existující WebP i u schválené přímé PNG URL: %s",
+    (name) => {
+      const prefix = "https://storage.example.test/storage/v1/object/public/product-types/";
+      const decision = resolveOfferImageDecision(
+        offer({ approved_image_key: `${name}.png`, image_url: `${prefix}${name}.png` }),
+      );
+      expect(decision.displayUrl).toBe(`${prefix}${name}.webp`);
+      expect(decision.candidateUrl).toBe(decision.displayUrl);
+    },
+  );
+
+  it("nepřepisuje přímé PNG odkazy na neověřené vlastní assety", () => {
+    const url = "https://storage.example.test/storage/v1/object/public/product-types/brand-123.png";
+    const decision = resolveOfferImageDecision(
+      offer({ approved_image_key: "brand-123.png", image_url: url }),
+    );
+    expect(decision.displayUrl).toBe(url);
+  });
+
   it("ponechá zdrojový ořez a kandidáta jen jako auditní kandidáty", () => {
     const leaflet = resolveOfferImageDecision(
       offer({ image_url: "https://cdn.example.test/offer-362.jpg" }),
