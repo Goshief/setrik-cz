@@ -160,7 +160,7 @@ export function AkceCatalogLive({
           >
             <h2>Nabídky se nepodařilo načíst</h2>
             <p>Zkuste stránku načíst znovu. Chyba není prezentována jako prázdný seznam.</p>
-            <Link href="/akce">Zkusit znovu</Link>
+            <Link prefetch={false} href="/akce">Zkusit znovu</Link>
           </section>
         ) : (
           <section
@@ -294,7 +294,7 @@ export function AkceCatalogLive({
 
         <div className={styles.filterActions}>
           <button type="submit">Použít filtry</button>
-          <Link href="/akce">Vymazat</Link>
+          <Link prefetch={false} href="/akce">Vymazat</Link>
         </div>
       </form>
 
@@ -316,7 +316,7 @@ export function AkceCatalogLive({
         >
           <h2>Nabídky se nepodařilo načíst</h2>
           <p>Zkuste stránku načíst znovu. Chyba není prezentována jako prázdný seznam.</p>
-          <Link href="/akce">Zkusit znovu</Link>
+          <Link prefetch={false} href="/akce">Zkusit znovu</Link>
         </section>
       ) : (
         <>
@@ -353,13 +353,13 @@ export function AkceCatalogLive({
           {result.totalPages > 1 ? (
             <nav className={styles.pagination} aria-label="Stránkování nabídek">
               {result.page > 1 ? (
-                <Link href={buildAkceHref(filters, result.page - 1)}>Předchozí</Link>
+                <Link prefetch={false} href={buildAkceHref(filters, result.page - 1)}>Předchozí</Link>
               ) : (
                 <span aria-disabled="true">Předchozí</span>
               )}
               <div>
                 {pageNumbers(result.page, result.totalPages).map((page) => (
-                  <Link
+                  <Link prefetch={false}
                     href={buildAkceHref(filters, page)}
                     aria-current={page === result.page ? "page" : undefined}
                     key={page}
@@ -369,7 +369,7 @@ export function AkceCatalogLive({
                 ))}
               </div>
               {result.page < result.totalPages ? (
-                <Link href={buildAkceHref(filters, result.page + 1)}>Další</Link>
+                <Link prefetch={false} href={buildAkceHref(filters, result.page + 1)}>Další</Link>
               ) : (
                 <span aria-disabled="true">Další</span>
               )}

@@ -37,7 +37,7 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
   return (
     <header className={styles.wrap}>
       <div className={styles.topRow}>
-        <Link href="/" className={`${styles.brand} ${styles.brandWrap}`} aria-label="Šetřík – domů">
+        <Link prefetch={false} href="/" className={`${styles.brand} ${styles.brandWrap}`} aria-label="Šetřík – domů">
           <img className={styles.brandLogo} src="/setrik-logo.svg" alt="" width="44" height="44" />
           <span className={styles.brandText}><strong>Šetřík</strong><small>Chytré nákupy. Větší úspory.</small></span>
         </Link>
@@ -46,15 +46,15 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
           <input className={styles.searchInput} id="global-offer-search" name="q" type="search" placeholder="Hledejte produkty, kategorie nebo obchody…" />
           <button className={styles.searchButton} type="submit" aria-label="Hledat"><Search size={19} aria-hidden="true" /></button>
         </form>
-        <Link href="/poloha" className={isAppNavItemActive(pathname, "/poloha") ? styles.locationActive : styles.location} aria-current={isAppNavItemActive(pathname, "/poloha") ? "page" : undefined}>
+        <Link prefetch={false} href="/poloha" className={isAppNavItemActive(pathname, "/poloha") ? styles.locationActive : styles.location} aria-current={isAppNavItemActive(pathname, "/poloha") ? "page" : undefined}>
           <span className={styles.locationDot} aria-hidden="true"><MapPin size={19} /></span>
           <span><strong>Poloha</strong><small>Nastavit polohu</small></span>
         </Link>
         <div className={styles.trailing} suppressHydrationWarning>
           {shoppingPage ? (
             <div className={styles.shoppingQuickLinks} aria-label="Rychlé odkazy">
-              <Link href="/zrnka">♡ Oblíbené</Link>
-              <Link href="/muj-nakupni-seznam">☷ Seznamy</Link>
+              <Link prefetch={false} href="/zrnka">♡ Oblíbené</Link>
+              <Link prefetch={false} href="/muj-nakupni-seznam">☷ Seznamy</Link>
             </div>
           ) : null}
           <SocialLinks compact />
@@ -64,7 +64,7 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
       <nav className={styles.nav} aria-label="Hlavní navigace">
         {visibleItems.map(({ href, label }) => {
           const active = isAppNavItemActive(pathname, href);
-          return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={active ? styles.itemActive : styles.item}>{label}</Link>;
+          return <Link prefetch={false} key={href} href={href} aria-current={active ? "page" : undefined} className={active ? styles.itemActive : styles.item}>{label}</Link>;
         })}
         <AdminNavLink className={pathname === "/admin" || pathname.startsWith("/admin/") ? styles.itemActive : styles.item} />
       </nav>    </header>
