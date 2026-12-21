@@ -1,0 +1,13 @@
+{
+  "task": "Step 4: gated root import reuse of explicitly approved exact GTIN photos; admin approval API for existing own WebP.",
+  "paths": [
+    "src/lib/approvedPhotoReuse.ts",
+    "src/lib/approvedPhotoReuse.test.ts",
+    "src/app/api/admin/images/approved-product/route.ts",
+    "src/app/api/admin/images/approved-product/route.test.ts",
+    "src/lib/importOffers.ts",
+    "docs/product-photo-workflow.md"
+  ],
+  "approval": "User explicitly requested completing acquisition, approval, storage and automatic reuse; no production writes or deployments authorized in this task.",
+  "verification": "Read-only database audit; focused mocked smoke passes. Vitest workflow test added. Feature disabled by default; parser and authentic staging verification pending. No UI change."
+}
