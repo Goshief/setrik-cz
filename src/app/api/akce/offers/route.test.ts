@@ -88,3 +88,24 @@ describe("GET /api/akce/offers", () => {
     expect(response.headers.get("Cache-Control")).toContain("s-maxage=10");
   });
 });
+
+it("isolates incomplete Akce responses and reuses only complete default pages", async () => {
+  const { GET } = await import("./route");
+  const rows = { offers: [{ id: "42", extracted_name: "Máslo", source_type: "leaflet" }], total: 1 };
+  let saved: Response | undefined;
+  const put = vi.fn(async (_key: string, value: Response) => { saved = value; });
+  vi.stubGlobal("caches", { default: { match: async () => saved?.clone(), put } });
+  try {
+    loadDemoAkceOffersPage.mockReset().mockResolvedValueOnce({ ...rows, partial: true }).mockResolvedValue(rows);
+    const request = new Request("https://setrik.cz/api/akce/offers");
+    const partial = await GET(request);
+    expect(partial.headers.get("X-Akce-Partial")).toBe("1");
+    expect(put).not.toHaveBeenCalled();
+    const full = await GET(request);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(await (await GET(request)).json()).toEqual(await full.json());
+    expect(loadDemoAkceOffersPage).toHaveBeenCalledTimes(2);
+    await GET(new Request(request.url + "?store=lidl"));
+    expect(loadDemoAkceOffersPage).toHaveBeenCalledTimes(3);
+  } finally { vi.unstubAllGlobals(); }
+});
