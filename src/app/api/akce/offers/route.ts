@@ -29,8 +29,7 @@ export async function GET(request: Request) {
   if (limited) return limited;
 
   try {
-    let partial = false;
-    const result = await loadDemoAkceOffersPage(filters, undefined, () => { partial = true; });
+    const { partial, ...result } = await loadDemoAkceOffersPage(filters);
     const productCardsByOfferId = buildAkceProductCards(result);
     const publicResult = {
       ...result,
@@ -56,7 +55,7 @@ export async function GET(request: Request) {
     };
     return NextResponse.json(body, {
       status: 503,
-      headers: { "Cache-Control": "no-store" },
+      headers: { "Cache-Control": "public, max-age=0, s-maxage=10" },
     });
   }
 }

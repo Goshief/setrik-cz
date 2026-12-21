@@ -133,8 +133,7 @@ export async function loadLeafletAkceOffersPage(
 export async function loadDemoAkceOffersPage(
   filters: AkceFilters,
   todayYmd = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Prague"}).format(new Date()),
-  onPartial?: () => void,
-): Promise<AkceOffersPageResult> {
+): Promise<AkceOffersPageResult & { partial?: boolean }> {
   const supabaseUrl = getSupabaseUrlFromEnv();
   const serviceRoleKey = getSupabaseServiceRoleKeyFromEnv();
   if (!supabaseUrl || !serviceRoleKey) {
@@ -188,7 +187,6 @@ export async function loadDemoAkceOffersPage(
     clearTimeout(timeout);
   }
   const rows = await evidence;
-  if (rawFailed || evidenceFailed) onPartial?.();
   // Legacy accepts review_status=ok test fixtures; QA-blocked records, internal
   // E2E fixtures, invalid prices and expired deals remain excluded.
   const prepared = prepareAkcePublicOffers(raw, todayYmd, "legacy");
@@ -202,6 +200,7 @@ export async function loadDemoAkceOffersPage(
   );
   return {
     ...result,
+    ...(rawFailed || evidenceFailed ? { partial: true } : {}),
     offers: enrichOffersWithCardImageUrls(result.offers),
   };
 }
