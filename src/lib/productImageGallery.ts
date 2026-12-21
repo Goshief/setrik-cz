@@ -62,6 +62,17 @@ function tokenSet(value: unknown): Set<string> {
   return new Set(norm(value).split(" ").filter((token) => token.length > 1));
 }
 
+/** Only collapse verified sibling files; never assume that a missing WebP exists. */
+export function preferredProductImageObjectNames(objects: readonly { name: string }[]): string[] {
+  const names = [...new Set(objects.map((object) => text(object.name))
+    .filter((name) => /\.(png|jpe?g|webp)$/i.test(name)))];
+  const present = new Set(names);
+  return names.filter((name) => !(
+    /\.png$/i.test(name) &&
+    present.has(name.replace(/\.png$/i, ".webp"))
+  ));
+}
+
 function keyBase(value: string): string {
   return czechStorageBaseFromKey(value).replace(/\.(png|jpg|jpeg|webp)$/i, "");
 }
@@ -347,13 +358,12 @@ export async function loadProductImageCandidates(
     if (item) candidates.set(item.id, item);
   }
 
-  const { data } = await supabase.storage
+  const { data, error } = await supabase.storage
     .from(PRODUCT_TYPES_BUCKET)
     .list("", { limit: 1000, sortBy: { column: "name", order: "asc" } });
+  if (error) throw new Error("Product image storage listing failed");
 
-  for (const object of data ?? []) {
-    const name = text(object.name);
-    if (!name || !/\.(png|jpg|jpeg|webp)$/i.test(name)) continue;
+  for (const name of preferredProductImageObjectNames(data ?? [])) {
     const url = getProductTypeImageUrl(name);
     if (!url) continue;
     const score = scoreStorageKey(name, context);
