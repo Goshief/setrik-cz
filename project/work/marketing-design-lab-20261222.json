@@ -1,0 +1,13 @@
+{
+  "task": "Isolated marketing-oriented visual proposal; no implemented production UI",
+  "paths": [
+    "docs/visual-proposal/index.html",
+    "docs/visual-proposal/README.md"
+  ],
+  "preview": "https://github.com/Goshief/setrik-cz/blob/preview/marketing-design-lab-20261222/docs/visual-proposal/index.html",
+  "approval": "User requested proposal on GitHub; integration approval pending.",
+  "verification": "HTML content read back from GitHub and compared exactly; embedded JavaScript passed node --check. Browser rendering blocked by missing executable.",
+  "desktop": "Not verified: Chromium executable missing in workspace.",
+  "mobile": "Not verified: Chromium executable missing in workspace.",
+  "deployment": "No live deployment: isolated GitHub branch only; no matching accessible Vercel project. Production unchanged."
+}
