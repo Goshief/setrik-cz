@@ -37,7 +37,8 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
     const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date());
     // Never mix edition-only links with moderated positions on the same page.
     const moderated=new Set((positions??[]).map(p=>Number(p.page_no)));
-    const extra=reviewedPage(id,today,all?"all":page).filter(row=>!moderated.has(row.page??1));
+    const reviewed=reviewedPage(id,today,all?"all":page);
+    const extra=reviewed.filter(row=>!moderated.has(row.page??1));
     const byId=new Map(extra.map(row=>[row.id,row]));
     for(const v of await evidence){
       if((!all && v.page_no!==page)||moderated.has(v.page_no))continue;
@@ -95,6 +96,12 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
       return {...price,photo,page:pages.get(String(row.id)),storeId:String(row.store_id),id:String(row.id),name:row.extracted_name!.trim(),pack:packKey(row),
         box:boxes.get(String(row.id)) ?? null,others:[...stores.values()].sort((a,b)=>a.price-b.price)};
     });
-    return NextResponse.json([...extra, ...offers]);
+    // Preserve existing OCR navigation targets on partially moderated pages.
+    // Never restore a price from a static target on a moderated page.
+    const navigation=reviewed.filter(row=>moderated.has(row.page??1) && row.hint && row.box &&
+      !offers.some(offer=>offer.page===row.page && offer.box &&
+        Math.min(offer.box[2],row.box![2])>Math.max(offer.box[0],row.box![0]) &&
+        Math.min(offer.box[3],row.box![3])>Math.max(offer.box[1],row.box![1])));
+    return NextResponse.json([...extra, ...offers, ...navigation]);
   } catch { return unavailable(); }
 }
