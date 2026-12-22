@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ADMIN_LEAFLET_RETAILERS } from "@/lib/adminLeafletInput";
 import { prepareLeafletCover } from "@/lib/browserLeafletPdf";
 import styles from "./leafletAdmin.module.css";
+import { LeafletProcessingOverview, LeafletCandidateList, ProcessingBadge, type ProcessingDocument } from "./LeafletProcessingOverview";
 
 type Visibility = "live" | "upcoming" | "expired";
 
@@ -40,16 +41,26 @@ export function LeafletAdmin() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [processing, setProcessing] = useState<ProcessingDocument[] | null>(null);
+  const [today,setToday] = useState("");
+  const [retailerFilter,setRetailerFilter] = useState<string | null>(null);
+  const [detailId,setDetailId] = useState<string | null>(null);
 
   async function reload() {
-    const response = await fetch("/api/admin/letaky", { credentials: "same-origin" });
-    const payload = await response.json().catch(() => null) as { leaflets?: LeafletRow[]; error?: string } | null;
+    setError(null);
+    let response:Response;
+    try { response = await fetch("/api/admin/letaky", { credentials: "same-origin", cache:"no-store" }); }
+    catch { setProcessing(null); setError("Letáky se nepodařilo načíst."); return; }
+    const payload = await response.json().catch(() => null) as { leaflets?: LeafletRow[]; processing?: ProcessingDocument[] | null; today?:string; error?: string } | null;
     if (!response.ok || !payload?.leaflets) {
       setError(payload?.error ?? "Letáky se nepodařilo načíst.");
+      setProcessing(null);
       setLoaded(true);
       return;
     }
     setLeaflets(payload.leaflets);
+    setProcessing(payload.processing ?? null);
+    setToday(payload.today ?? "");
     setLoaded(true);
   }
 
@@ -57,7 +68,7 @@ export function LeafletAdmin() {
     let cancelled = false;
     fetch("/api/admin/letaky", { credentials: "same-origin" })
       .then(async (response) => {
-        const payload = await response.json().catch(() => null) as { leaflets?: LeafletRow[]; error?: string } | null;
+        const payload = await response.json().catch(() => null) as { leaflets?: LeafletRow[]; processing?: ProcessingDocument[] | null; today?:string; error?: string } | null;
         if (cancelled) return;
         if (!response.ok || !payload?.leaflets) {
           setError(payload?.error ?? "Letáky se nepodařilo načíst.");
@@ -65,6 +76,8 @@ export function LeafletAdmin() {
           return;
         }
         setLeaflets(payload.leaflets);
+        setProcessing(payload.processing ?? null);
+        setToday(payload.today ?? "");
         setLoaded(true);
       })
       .catch(() => {
@@ -137,10 +150,12 @@ export function LeafletAdmin() {
     await reload();
   }
 
-  const visible = leaflets.filter((row) => filter === "all" || row.visibility === filter);
+  const visible = leaflets.filter((row) => (filter === "all" || row.visibility === filter) && (!retailerFilter || row.retailerId === retailerFilter));
+  const processingById = new Map((processing ?? []).map(row=>[row.id,row]));
 
   return (
     <div className={styles.desk}>
+      <LeafletProcessingOverview documents={processing} today={today} loaded={loaded} reload={reload} selected={retailerFilter} onSelect={id=>{setRetailerFilter(id);setFilter("live");setDetailId(null);}}/>
       <p className={styles.intro}>
         Tady spravuješ letáky, které vidí lidé na <Link href="/letaky">/letaky</Link>. Vyber obchod, napiš název, nastav platnost a nahraj PDF, nebo vlož přímý odkaz na PDF z Albertu, Lidlu, Kauflandu, Billy nebo Tety. Mimo zadané dny se leták na webu neukáže.
       </p>
@@ -186,7 +201,8 @@ export function LeafletAdmin() {
         </section>
 
         <section className={styles.list}>
-          <h2>Všechny letáky</h2>
+          <h2>Letáky{retailerFilter ? ` – ${retailerLabel(retailerFilter)}` : ""}</h2>
+          {retailerFilter ? <button className={styles.ghost} type="button" onClick={()=>setRetailerFilter(null)}>Všechny obchody</button> : null}
           <div className={styles.filters}>
             {(["all", "live", "upcoming", "expired"] as const).map((item) => (
               <button key={item} type="button" className={filter === item ? styles.active : undefined} onClick={() => setFilter(item)}>
@@ -204,12 +220,15 @@ export function LeafletAdmin() {
                   <span className={`${styles.badge} ${styles[row.visibility]}`}>{VISIBILITY_LABEL[row.visibility]}</span>
                   <p>{row.title}</p>
                   <p>{row.validFrom} – {row.validTo}{row.hasCover ? " · titulka" : ""}{row.hasPdfFile ? " · PDF" : ""}</p>
+                  {processingById.has(row.id)?<ProcessingBadge document={processingById.get(row.id)!}/>:null}
                 </div>
                 <div className={styles.actions}>
                   {row.visibility === "live" ? <Link href={`/letaky/${row.id}`}>Otevřít</Link> : null}
+                  {processingById.has(row.id)?<button type="button" aria-expanded={detailId===row.id} onClick={()=>setDetailId(detailId===row.id?null:row.id)}>{detailId===row.id?"Skrýt položky":"Rozpoznané položky"}</button>:null}
                   <button type="button" disabled={busy} onClick={() => { setEditing(row); setMessage(null); setError(null); }}>Upravit</button>
                   <button type="button" disabled={busy} onClick={() => void remove(row)}>Smazat</button>
                 </div>
+                {detailId===row.id?<LeafletCandidateList key={row.id} documentId={row.id}/>:null}
               </article>
             ))}
           </div>
