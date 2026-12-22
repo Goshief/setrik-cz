@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin-guard";
 import { ADMIN_LEAFLET_UPLOAD_BYTES, parseAdminLeafletInput } from "@/lib/adminLeafletInput";
 import { isLeafletDocumentId } from "@/lib/activeLeaflet";
+import {safeSourceIssue} from "@/lib/adminLeafletProcessing";
 import { todayYmdInPrague } from "@/lib/pragueDate";
 
 export const runtime = "nodejs";
@@ -88,6 +89,12 @@ export async function GET(request: Request) {
       sourceUrl: typeof item.source_url === "string" ? item.source_url : null,
     }];
   });
+  const activeDocs=(processingResult.data??[]).filter(row=>dayText(row.valid_from)<=today&&dayText(row.valid_to)>=today);
+  const activeIds=activeDocs.map(row=>String(row.id));
+  const approvedResult=activeIds.length?await guard.supabase.from("leaflet_item_candidates").select("leaflet_id,item_valid_from,item_valid_to,leaflet_valid_from,leaflet_valid_to",{count:"exact"}).eq("status","approved").in("leaflet_id",activeIds).limit(1000):null;
+  const approvedComplete=approvedResult!==null&&!approvedResult.error&&approvedResult.count!==null&&approvedResult.data?.length===approvedResult.count;
+  const activeApprovedById=new Map<string,number>();
+  if(approvedComplete){for(const c of approvedResult!.data??[]){const d=activeDocs.find(x=>String(x.id)===String(c.leaflet_id));if(!d)continue;const from=dayText(c.item_valid_from??c.leaflet_valid_from??d.valid_from),to=dayText(c.item_valid_to??c.leaflet_valid_to??d.valid_to);if(from&&to&&from<=today&&to>=today)activeApprovedById.set(String(c.leaflet_id),(activeApprovedById.get(String(c.leaflet_id))??0)+1);}}
   const processing = processingResult.error || !processingResult.data || processingResult.data.length >= 1000 ? null : processingResult.data.map(row => ({
     id: String(row.id), retailerId: String(row.retailer_id), title: String(row.filename??"Leták"),
     validFrom: dayText(row.valid_from), validTo: dayText(row.valid_to),
@@ -95,7 +102,8 @@ export async function GET(request: Request) {
     candidates: Number(row.candidate_count??0), approved: Number(row.approved_count??0),
     unreviewed: Number(row.unreviewed_count??0), quarantine: Number(row.quarantine_count??0),
     rejected: Number(row.rejected_count??0), status: String(row.processing_status??"unknown"),
-    hasError: Boolean(row.processing_error),
+    hasError: Boolean(row.processing_error), sourceIssue:safeSourceIssue(row.processing_error),
+    activeApproved: approvedComplete&&activeIds.includes(String(row.id))?(activeApprovedById.get(String(row.id))??0):null,
   }));
   return NextResponse.json({ leaflets, today, processing },{headers:{"Cache-Control":"private, no-store"}});
 }
