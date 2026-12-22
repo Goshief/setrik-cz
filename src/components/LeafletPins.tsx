@@ -119,7 +119,8 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,panel}:{panel?:S
     window.history.replaceState(window.history.state,"",url);
   }
   useEffect(()=>{
-    if(cache?.get(page) || (page===1 && panel?.firstOffers?.length))return;
+    // Server-rendered cover is a preview, not a loaded API response.
+    if(cache?.get(page))return;
     const controller=new AbortController();
     fetch("/api/letaky/"+encodeURIComponent(id)+"/offers?page="+page,{signal:controller.signal})
       .then(async response=>{

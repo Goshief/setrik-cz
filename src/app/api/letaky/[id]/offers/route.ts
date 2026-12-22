@@ -8,7 +8,7 @@ import { filterPublicOffers } from "@/lib/offerInternalTestFilter";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 import { resolveOfferPrice } from "@/domain/offers/priceModel";
 import type { OfferRow } from "@/lib/offerDisplay";
-import { cardRequired, matchKey, packKey, pdfBox, type PageOffer, type PagePrice } from "@/lib/leafletPins";
+import { cardRequired, matchKey, matchesModeratedPin, packKey, pdfBox, type PageOffer, type PagePrice } from "@/lib/leafletPins";
 
 export const dynamic = "force-dynamic";
 const columns = "approved_image_key,id,store_id,extracted_name,normalized_name,brand,pack_qty,pack_unit,pack_unit_qty,multipack_count,comparable_group_key,price_total,price_corrected_total,price_standard,price_after_sale,price_with_loyalty_card,has_loyalty_card_price,price_public_blocked,price_anomaly_flag,price_anomaly_severity,promo_type,valid_from,valid_to,is_active_today,is_future,source_type,review_status,review_reason";
@@ -24,7 +24,7 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
     const db=getSupabaseAdmin();
     const evidence=readEvidence(id);
     const query=db.from("leaflet_item_candidates")
-      .select("approved_offer_id,source_bbox,page_no").eq("leaflet_id",id)
+      .select("id,approved_offer_id,source_bbox,page_no,product_name").eq("leaflet_id",id)
       .eq("status","approved").not("approved_offer_id","is",null).order("page_no");
     const {data:positions,error}=await (all?query.limit(1000):query.eq("page_no",page).limit(100));
     if (error) return unavailable();
@@ -35,14 +35,19 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
       if(!boxes.has(key)){boxes.set(key,pdfBox(pos.source_bbox));pages.set(key,pos.page_no);}
     }
     const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date());
-    // Never mix edition-only links with moderated positions on the same page.
-    const moderated=new Set((positions??[]).map(p=>Number(p.page_no)));
-    const extra=reviewedPage(id,today,all?"all":page).filter(row=>!moderated.has(row.page??1));
+    // A moderated product supersedes only its own historical target. Leave
+    // unrelated navigation targets intact, including on partly reviewed pages.
+    const moderated=(positions??[]).map(p=>({page:Number(p.page_no),name:String(p.product_name??""),box:pdfBox(p.source_bbox)}));
+    const moderatedIds=new Set((positions??[]).map(p=>String(p.id)));
+    const moderatedPages=new Set(moderated.map(p=>p.page));
+    const extra=reviewedPage(id,today,all?"all":page)
+      .filter(row=>!matchesModeratedPin(row,moderated))
+      .map(row=>moderatedPages.has(row.page??1)?{...row,price:0,standard:undefined,card:false,others:[],hint:true}:row);
     const byId=new Map(extra.map(row=>[row.id,row]));
     for(const v of await evidence){
-      if((!all && v.page_no!==page)||moderated.has(v.page_no))continue;
+      if((!all && v.page_no!==page)||moderatedIds.has(v.id))continue;
       const pin=toPin(v,today);
-      if(!pin)continue;
+      if(!pin||matchesModeratedPin(pin,moderated))continue;
       const prior=byId.get(pin.id);
       if(prior?.hint)Object.assign(prior,{price:pin.price,pack:pin.pack,until:pin.until,hint:false});
       else if(!prior){extra.push(pin);byId.set(pin.id,pin);}

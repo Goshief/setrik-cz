@@ -150,3 +150,21 @@ export function productPinStyles(items: Pick<PageOffer,"box"|"pricePoint">[], vi
   }
   return styles;
 }
+
+/** Moderation supersedes a matching product, not every product on its page. */
+export type ModeratedPosition = {page:number; name:string; box:number[]|null};
+export function matchesModeratedPin(pin:Pick<PageOffer,"page"|"name"|"box">, positions:ModeratedPosition[]) {
+  const clean=(s:string)=>s.normalize("NFC").toLowerCase().replace(/\s+/g," ").trim();
+  return positions.some(pos=>{
+    if((pin.page??1)!==pos.page)return false;
+    const sameName=!!clean(pos.name)&&clean(pos.name)===clean(pin.name);
+    const a=pin.box,b=pos.box;
+    if(!a||!b)return sameName;
+    const areaA=(a[2]-a[0])*(a[3]-a[1]),areaB=(b[2]-b[0])*(b[3]-b[1]);
+    if(!(areaA>0&&areaB>0))return false;
+    const overlap=Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*
+      Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
+    return (sameName&&overlap/Math.min(areaA,areaB)>=0.25) ||
+      (overlap/Math.min(areaA,areaB)>=0.9&&overlap/Math.max(areaA,areaB)>=0.6);
+  });
+}
