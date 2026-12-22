@@ -39,11 +39,34 @@ function dayText(value: unknown): string {
 export async function GET(request: Request) {
   const guard = await requireAdminApi("/api/admin/letaky", request);
   if (!guard.ok) return guard.response;
-  const { data, error } = await guard.supabase.rpc("admin_list_leaflet_documents");
+  const params = new URL(request.url).searchParams;
+  const candidateLeaflet = params.get("kontrola");
+  if (candidateLeaflet !== null) {
+    if (!isLeafletDocumentId(candidateLeaflet)) return NextResponse.json({error:"Neplatný leták."},{status:400});
+    const page = Number(params.get("strana") ?? "1");
+    if (!Number.isSafeInteger(page) || page < 1 || page > 10000) return NextResponse.json({error:"Neplatná strana seznamu."},{status:400});
+    const status = params.get("stav") ?? "all";
+    if (!["all","unreviewed","quarantine","needs_reread","approved","rejected"].includes(status)) return NextResponse.json({error:"Neplatný stav."},{status:400});
+    const size = 50;
+    let query = guard.supabase.from("leaflet_item_candidates")
+      .select("id,page_no,product_name,price_sale,price_loyalty,item_valid_from,item_valid_to,leaflet_valid_from,leaflet_valid_to,status,review_reason",{count:"exact"})
+      .eq("leaflet_id",candidateLeaflet);
+    if(status !== "all") query = query.eq("status",status);
+    const {data:items,count,error} = await query.order("page_no").order("id").range((page-1)*size,page*size-1);
+    if (error || count === null) return NextResponse.json({error:"Položky se nepodařilo načíst."},{status:503});
+    return NextResponse.json({items:items??[],count,page,size},{headers:{"Cache-Control":"private, no-store"}});
+  }
+  const today = todayYmdInPrague();
+  const [listResult, processingResult] = await Promise.all([
+    guard.supabase.rpc("admin_list_leaflet_documents"),
+    guard.supabase.from("leaflet_documents")
+      .select("id,retailer_id,filename,valid_from,valid_to,page_count,processed_pages,candidate_count,approved_count,unreviewed_count,quarantine_count,rejected_count,processing_status,processing_error")
+      .gte("valid_to",today).order("retailer_id").order("id").limit(1000),
+  ]);
+  const {data,error} = listResult;
   if (error || !Array.isArray(data)) {
     return NextResponse.json({ error: "Letáky se nepodařilo načíst." }, { status: 503 });
   }
-  const today = todayYmdInPrague();
   const leaflets = data.flatMap((row) => {
     if (!row || typeof row !== "object") return [];
     const item = row as Record<string, unknown>;
@@ -65,7 +88,16 @@ export async function GET(request: Request) {
       sourceUrl: typeof item.source_url === "string" ? item.source_url : null,
     }];
   });
-  return NextResponse.json({ leaflets, today });
+  const processing = processingResult.error || !processingResult.data || processingResult.data.length >= 1000 ? null : processingResult.data.map(row => ({
+    id: String(row.id), retailerId: String(row.retailer_id), title: String(row.filename??"Leták"),
+    validFrom: dayText(row.valid_from), validTo: dayText(row.valid_to),
+    pageCount: row.page_count == null ? null : Number(row.page_count), processedPages: Number(row.processed_pages??0),
+    candidates: Number(row.candidate_count??0), approved: Number(row.approved_count??0),
+    unreviewed: Number(row.unreviewed_count??0), quarantine: Number(row.quarantine_count??0),
+    rejected: Number(row.rejected_count??0), status: String(row.processing_status??"unknown"),
+    hasError: Boolean(row.processing_error),
+  }));
+  return NextResponse.json({ leaflets, today, processing },{headers:{"Cache-Control":"private, no-store"}});
 }
 
 export async function POST(request: Request) {
