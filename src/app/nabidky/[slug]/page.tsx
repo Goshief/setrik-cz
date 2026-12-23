@@ -1,7 +1,7 @@
 import { BeansTaskMarker } from "@/components/BeansTaskMarker";
 import { cache } from "react";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import {
   type OfferDetailLoadResult,
   loadOfferDetailById,
@@ -57,7 +57,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (result.kind === "not_found" || result.kind === "unavailable") notFound();
 
   const vm = result.viewModel;
-  if (slug !== vm.identity.canonicalSlug) redirect(vm.identity.canonicalPath);
+  if (slug !== vm.identity.canonicalSlug) permanentRedirect(vm.identity.canonicalPath);
   return buildOfferDetailMetadata(vm, result.kind === "expired");
 }
 
@@ -72,7 +72,7 @@ export default async function NabidkyDetailPage({ params }: PageProps) {
   if (result.kind === "not_found" || result.kind === "unavailable") notFound();
 
   const vm = result.viewModel;
-  if (slug !== vm.identity.canonicalSlug) redirect(vm.identity.canonicalPath);
+  if (slug !== vm.identity.canonicalSlug) permanentRedirect(vm.identity.canonicalPath);
 
   const expired = result.kind === "expired";
   const [comparableOffers, alternatives] = expired
