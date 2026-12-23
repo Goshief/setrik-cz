@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildOfferSlug } from "@/lib/offerSlug";
 import { DEFAULT_AKCE_FILTERS } from "@/lib/akceOffersQuery";
 import { resolveOfferPrice } from "@/domain/offers/priceModel";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
@@ -24,7 +25,7 @@ export default async function PublicOffersPage() {
         <ul className="my-6 grid gap-4 sm:grid-cols-2">
           {offers.map(({ o, price }) => (
             <li key={String(o.id)} className="rounded-xl border p-4">
-              <h2 className="font-semibold">{o.extracted_name || o.normalized_name}</h2>
+              <h2 className="font-semibold"><a href={"/nabidky/verejne/" + encodeURIComponent(buildOfferSlug(o))}>{o.extracted_name || o.normalized_name}</a></h2>
               <p>{formatStoreDisplayName(o.store_id)}</p>
               <p>{[o.pack_qty, o.pack_unit].filter(v => v != null).join(" ")}</p>
               <p className="font-bold">{new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK" }).format(price.effectivePrice!)}{price.requiresLoyaltyCard ? " s věrnostní kartou" : ""}</p>
