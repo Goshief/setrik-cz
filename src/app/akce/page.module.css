@@ -296,3 +296,13 @@
     grid-column: 2;
   }
 }
+
+
+@media (max-width: 760px) {
+  .filters input:not([type="checkbox"]), .filters select { min-height: 44px; font-size: 16px; }
+  .filterActions { flex-wrap: wrap; }
+  .filterActions button, .filterActions a { min-height: 44px; }
+  .filterActions a { display: inline-flex; align-items: center; }
+  .pagination > div { flex-wrap: wrap; }
+  .pagination a, .pagination span { min-width: 44px; min-height: 44px; }
+}
