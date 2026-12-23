@@ -29,10 +29,10 @@ export const loadSeoCatalog = cache(async () => {
   }
   const rows = offers.flatMap(o => {
     const link = mappings.get(String(o.id));
-    if (!link || link.storeId !== String(o.store_id)) return [];
+    const productId = link && link.storeId === String(o.store_id) ? link.productId : null;
     const price = resolveOfferPrice(o, "display", today);
     if (!price.isPubliclyUsable || price.validityState !== "active" || price.effectivePrice == null || !Number.isFinite(price.effectivePrice) || price.effectivePrice <= 0) return [];
-    return [{ id: String(o.id), productId: link.productId, storeSlug: seoSegment(link.storeId),
+    return [{ id: String(o.id), productId, storeSlug: seoSegment(String(o.store_id)),
       name: String(o.extracted_name || o.normalized_name || ""), store: formatStoreDisplayName(o.store_id),
       price: price.effectivePrice, loyalty: price.requiresLoyaltyCard,
       pack: [o.pack_qty, o.pack_unit].filter(v => v != null).join(" "),
@@ -44,5 +44,5 @@ export const loadSeoCatalog = cache(async () => {
 export async function loadSeoPageOffers(page: SeoPage) {
   const { rows } = await loadSeoCatalog();
   const ids = new Set(page.productIds);
-  return rows.filter(row => ids.has(row.productId) && (!page.storeSlug || page.storeSlug === row.storeSlug));
+  return rows.filter(row => row.productId !== null && ids.has(row.productId) && (!page.storeSlug || page.storeSlug === row.storeSlug));
 }
