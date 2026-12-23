@@ -32,7 +32,7 @@ export function formatDiffAmountLabel(amountKc: number): string {
 export const HOME_SEO = {
   title: "Porovnání letákových nabídek a orientační rozdíly | Šetřík",
   description:
-    "Vyhledejte položku a zjistěte orientační rozdíly v letákových nabídkách. Šetřík porovnává dostupná data a pomáhá se zorientovat v cenách.",
+    "Procházejte akční letáky, porovnávejte dostupné ceny produktů a plánujte nákup se Šetříkem. Cenové údaje vycházejí z dostupných letákových dat.",
 } as const;
 
 /** Patička feedu — shodné s L1 (`LEGAL_L1_GLOBAL_NOTICE`). */
