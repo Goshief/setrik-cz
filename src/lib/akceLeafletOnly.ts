@@ -130,10 +130,7 @@ export async function loadLeafletAkceOffersPage(
  * Reads offers_raw rather than the leaflet-only RPC; never rewrites source_type,
  * approval state, or validity in the database.
  */
-export async function loadDemoAkceOffersPage(
-  filters: AkceFilters,
-  todayYmd = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Prague"}).format(new Date()),
-): Promise<AkceOffersPageResult & { partial?: boolean }> {
+async function loadDemoCatalogSource(todayYmd: string) {
   const supabaseUrl = getSupabaseUrlFromEnv();
   const serviceRoleKey = getSupabaseServiceRoleKeyFromEnv();
   if (!supabaseUrl || !serviceRoleKey) {
@@ -195,12 +192,38 @@ export async function loadDemoAkceOffersPage(
   if ((rawFailed || evidenceFailed) && !known.length && !additions.length) {
     throw new Error("Catalog sources unavailable");
   }
+  return {
+    offers: [...known, ...additions],
+    dataAsOfYmd: prepared.dataAsOfYmd,
+    partial: rawFailed || evidenceFailed,
+  };
+}
+
+// Share only concurrent reads within the same Worker isolate and Prague date.
+// Never retain completed results: new requests still see catalog updates.
+const catalogReads = new Map<string, ReturnType<typeof loadDemoCatalogSource>>();
+
+function loadSharedDemoCatalogSource(todayYmd: string) {
+  const existing = catalogReads.get(todayYmd);
+  if (existing) return existing;
+  const pending = loadDemoCatalogSource(todayYmd).finally(() => {
+    catalogReads.delete(todayYmd);
+  });
+  catalogReads.set(todayYmd, pending);
+  return pending;
+}
+
+export async function loadDemoAkceOffersPage(
+  filters: AkceFilters,
+  todayYmd = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Prague"}).format(new Date()),
+): Promise<AkceOffersPageResult & { partial?: boolean }> {
+  const source = await loadSharedDemoCatalogSource(todayYmd);
   const result = filterAndPaginateAkceOffers(
-    [...known,...additions], filters, todayYmd, prepared.dataAsOfYmd,
+    [...source.offers], filters, todayYmd, source.dataAsOfYmd,
   );
   return {
     ...result,
-    ...(rawFailed || evidenceFailed ? { partial: true } : {}),
+    ...(source.partial ? { partial: true } : {}),
     offers: enrichOffersWithCardImageUrls(result.offers),
   };
 }
