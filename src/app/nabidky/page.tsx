@@ -22,7 +22,7 @@ export default async function PublicOffersPage() {
       <a className="font-semibold underline" href="/prihlaseni?registrace=1">Vytvořit účet v Šetříku</a>
       {offers.length === 0 ? <p className="my-6">Momentálně nejsou k dispozici ověřené nabídky.</p> :
         <ul className="my-6 grid gap-4 sm:grid-cols-2">
-          {offers.map(o => (
+          {offers.map(({ o, price }) => (
             <li key={String(o.id)} className="rounded-xl border p-4">
               <h2 className="font-semibold">{o.extracted_name || o.normalized_name}</h2>
               <p>{formatStoreDisplayName(o.store_id)}</p>
