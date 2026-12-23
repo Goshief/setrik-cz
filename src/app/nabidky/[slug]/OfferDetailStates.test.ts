@@ -25,7 +25,7 @@ describe("offer detail route states", () => {
     expect(page).toContain("parseOfferIdFromSlugParam(slug)");
     expect(page).toContain("loadCachedOfferDetail(offerId, todayYmd)");
     expect(page).toContain("slug !== vm.identity.canonicalSlug");
-    expect(page).toContain("redirect(vm.identity.canonicalPath)");
+    expect(page).toContain("permanentRedirect(vm.identity.canonicalPath)");
   });
 
   it("veřejný detail neblokuje Cloudflare stream čtením session cookies", () => {
