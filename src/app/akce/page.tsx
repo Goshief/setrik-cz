@@ -18,7 +18,7 @@ export const dynamic = "force-static";
 export const metadata: Metadata = {
   title: { absolute: "Aktivní akce a nabídky | Šetřík" },
   description:
-    "Testovací katalog nabídek Šetříku s vyhledáváním a filtry. Ceny nejsou ověřenými akcemi obchodů.",
+    "Vyhledávejte produkty a filtrujte letákové nabídky podle svých potřeb v testovacím katalogu Šetříku. Ceny nejsou ověřenými akcemi obchodů.",
   alternates: { canonical: "/akce" },
   openGraph: {
     type: "website",
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     url: "/akce",
     title: "Aktivní akce a nabídky | Šetřík",
     description:
-      "Testovací katalog Šetříku s vyhledáváním a filtry.",
+      "Vyhledávejte produkty a filtrujte letákové nabídky podle svých potřeb v testovacím katalogu Šetříku. Ceny nejsou ověřenými akcemi obchodů.",
   },
 };
 

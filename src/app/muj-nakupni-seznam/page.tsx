@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     absolute: "Můj nákupní seznam | Šetřík",
   },
   description:
-    "Spravujte nákupní seznam, sdílejte ho a přímo na jednom místě spočítejte nejlevnější variantu nákupu pro jeden nebo dva obchody.",
+    "Vytvořte si nákupní seznam, ukládejte produkty, sdílejte položky a porovnávejte orientační náklady na plánovaný nákup v jednom nebo dvou obchodech.",
   alternates: {
     canonical: "/muj-nakupni-seznam",
   },

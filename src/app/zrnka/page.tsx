@@ -4,7 +4,7 @@ import { BeansGameClient } from "./BeansGameClient";
 
 export const metadata: Metadata = {
   title: "Tvoje zrnka | Šetřík",
-  description: "Přehled nasbíraných zrnek, denní série a připravovaných odměn.",
+  description: "Sledujte nasbíraná zrnka ve Šetříku, denní sérii návštěv a připravované odměny. Zrnka získáváte za návštěvy a ukládání produktů.",
 };
 
 export default function ZrnkaPage() {
