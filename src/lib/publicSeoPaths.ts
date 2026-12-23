@@ -28,3 +28,11 @@ export function publicProductPath(product: PublicSeoIdentity): string {
 export function publicStoreProductPath(store: PublicSeoIdentity, product: PublicSeoIdentity): string {
   return "/nabidky/obchody/" + segment(store.slug) + "/" + segment(product.slug);
 }
+
+export function publicFamilyPath(family: PublicSeoIdentity): string {
+  return "/nabidky/skupiny/" + segment(family.slug);
+}
+
+export function publicStoreFamilyPath(store: PublicSeoIdentity, family: PublicSeoIdentity): string {
+  return "/nabidky/obchody/" + segment(store.slug) + "/skupiny/" + segment(family.slug);
+}
