@@ -65,7 +65,19 @@ export function computeOffersRawDerivedFields(
 
   const normalizedNameCanonical = canonicalizeNormalizedName(normalizedName);
   const brandCanonicalVal = brandCanonical(row.brand);
-  const categoryCanonicalVal = categoryCanonical(row.category);
+  const subcategory = computeSubcategory(normalizedName);
+  // Only infer from established, specific subcategory rules; never guess unknown products.
+  const inferredCategories: Record<string, string> = {
+    "Máslo": "Mléčné výrobky",
+    "Jogurty": "Mléčné výrobky",
+    "Kolové nápoje": "Nápoje",
+    "Pečivo": "Pečivo",
+    "Uzeniny": "Maso a uzeniny",
+    "Drůbeží maso": "Maso a uzeniny",
+  };
+  const categoryCanonicalVal = categoryCanonical(row.category) ??
+    categoryCanonical(row.category_canonical) ??
+    categoryCanonical(subcategory ? inferredCategories[subcategory] : null);
 
   const review = computeReviewFields({
     pack_qty: row.pack_qty as number | string | null | undefined,
@@ -79,7 +91,6 @@ export function computeOffersRawDerivedFields(
     pack_unit_qty: row.pack_unit_qty as number | string | null | undefined,
   });
 
-  const subcategory = computeSubcategory(normalizedName);
   const subcategoryCanonicalVal = subcategoryCanonical(subcategory);
 
   const brandType = computeBrandType(
