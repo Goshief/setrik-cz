@@ -130,10 +130,7 @@ export async function loadLeafletAkceOffersPage(
  * Reads offers_raw rather than the leaflet-only RPC; never rewrites source_type,
  * approval state, or validity in the database.
  */
-export async function loadDemoAkceOffersPage(
-  filters: AkceFilters,
-  todayYmd = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Prague"}).format(new Date()),
-): Promise<AkceOffersPageResult & { partial?: boolean }> {
+async function loadDemoCatalogSource(todayYmd: string) {
   const supabaseUrl = getSupabaseUrlFromEnv();
   const serviceRoleKey = getSupabaseServiceRoleKeyFromEnv();
   if (!supabaseUrl || !serviceRoleKey) {
@@ -195,12 +192,32 @@ export async function loadDemoAkceOffersPage(
   if ((rawFailed || evidenceFailed) && !known.length && !additions.length) {
     throw new Error("Catalog sources unavailable");
   }
-  const result = filterAndPaginateAkceOffers(
-    [...known,...additions], filters, todayYmd, prepared.dataAsOfYmd,
-  );
+  return { rows: [...known, ...additions], dataAsOfYmd: prepared.dataAsOfYmd, partial: rawFailed || evidenceFailed };
+}
+
+export async function loadDemoAkceOffersPage(
+  filters: AkceFilters,
+  todayYmd = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Prague"}).format(new Date()),
+): Promise<AkceOffersPageResult & { partial?: boolean }> {
+  const source = await loadDemoCatalogSource(todayYmd);
+  const result = filterAndPaginateAkceOffers(source.rows, filters, todayYmd, source.dataAsOfYmd);
   return {
     ...result,
-    ...(rawFailed || evidenceFailed ? { partial: true } : {}),
+    ...(source.partial ? { partial: true } : {}),
     offers: enrichOffersWithCardImageUrls(result.offers),
   };
+}
+
+/** One source read, all eligible catalog pages, without image enrichment. */
+export async function loadAllDemoSeoOffers(todayYmd: string): Promise<OfferRow[]> {
+  const source = await loadDemoCatalogSource(todayYmd);
+  if (source.partial) throw new Error("Incomplete SEO catalog source");
+  const filters: AkceFilters = { q: "", store: "", category: "", validity: "", promo: "", loyaltyOnly: false, minPrice: null, maxPrice: null, sort: "recommended", page: 1 };
+  const first = filterAndPaginateAkceOffers(source.rows, filters, todayYmd, source.dataAsOfYmd);
+  const offers = [...first.offers];
+  for (let page = 2; page <= first.totalPages; page++) {
+    offers.push(...filterAndPaginateAkceOffers(source.rows, { ...filters, page }, todayYmd, source.dataAsOfYmd).offers);
+  }
+  if (offers.length !== first.total) throw new Error("Incomplete SEO catalog pagination");
+  return offers;
 }

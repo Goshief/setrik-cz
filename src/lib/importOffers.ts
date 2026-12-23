@@ -7,6 +7,7 @@ import {
 } from "./importClassify";
 import { parseImportPrice } from "./parseImportPrice";
 import { parseImportId, type ImportId } from "./offerId";
+import { decideSeoIdentity } from "./publicSeoImportPolicy";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type {
@@ -24,6 +25,7 @@ export type ImportBatchResult = {
   importId: ImportId;
   insertedRaw: number;
   insertedQuarantine: number;
+  seoIdentityPreview?: { existing: number; review: number; unavailable: boolean };
 };
 
 /**
@@ -180,9 +182,31 @@ export async function runImportBatch(
     }
   }
 
+  // Opt-in, read-only batch preview. Never create identities from unverified imports.
+  let seoIdentityPreview: ImportBatchResult["seoIdentityPreview"];
+  if (process.env.SETRIK_SEO_IDENTITY_PREVIEW === "true") {
+    seoIdentityPreview = { existing: 0, review: 0, unavailable: false };
+    try {
+      const { data, error } = await supabase.from("offers_raw")
+        .select("id,store_products(product_id,is_active,products(id,is_active))")
+        .eq("import_id", importId).limit(1001);
+      if (error || !data || data.length !== insertedRaw || data.length > 1000) throw new Error("SEO preview incomplete");
+      for (const raw of data) {
+        const row = raw as unknown as { store_products: { product_id: string; is_active: boolean; products: { id: string; is_active: boolean } | null } | null };
+        const mapping = row.store_products;
+        const confirmed = mapping?.is_active && mapping.products?.is_active && mapping.product_id === mapping.products.id ? [mapping.product_id] : [];
+        const decision = decideSeoIdentity({ confirmedProductIds: confirmed, possibleProductIds: [], identityKey: null, completeIdentity: false, noveltyVerified: false });
+        if (decision.kind === "existing") seoIdentityPreview.existing++;
+        else seoIdentityPreview.review++;
+      }
+    } catch {
+      seoIdentityPreview = { existing: 0, review: 0, unavailable: true };
+    }
+  }
   return {
     importId,
     insertedRaw,
     insertedQuarantine,
+    ...(seoIdentityPreview ? { seoIdentityPreview } : {}),
   };
 }

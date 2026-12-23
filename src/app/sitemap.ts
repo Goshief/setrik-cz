@@ -1,22 +1,17 @@
 import type { MetadataRoute } from "next";
 import { siteOrigin } from "@/lib/siteUrl";
 
-const PUBLIC_ROUTES = [
-  "/",
-  "/hledani",
-  "/akce",
-  "/prehled",
-  "/mapa",
-  "/plan-nakupu",
-  "/zrnka",
-  "/podminky",
-] as const;
+// Persistent SEO pages remain excluded until content and access checks pass.
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+const PUBLIC_ROUTES = ["/nabidky"] as const;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = siteOrigin();
   return PUBLIC_ROUTES.map((path) => ({
     url: new URL(path, `${origin}/`).toString(),
-    changeFrequency: path === "/" || path === "/akce" ? "daily" : "weekly",
-    priority: path === "/" ? 1 : 0.7,
+    changeFrequency: "daily",
+    priority: 1,
   }));
 }
