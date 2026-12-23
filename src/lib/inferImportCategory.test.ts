@@ -11,6 +11,10 @@ describe("import category inference", () => {
     ["Rajčata cherry oválná", "Ovoce a zelenina"],
     ["Krůtí prsa", "Maso a uzeniny"],
     ["BIOTECHUSA Vánoční balíček", null],
+    ["Kešu natural", "Potraviny"],
+    ["CRANBERRIES", "Potraviny"],
+    ["Arašídy pražené, solené", "Slané snacky"],
+    ["Bánovecká motanička", "Mléčné výrobky"],
     ["", null],
   ])("classifies %s", (name, expected) => {
     expect(inferImportCategory(name)).toBe(expected);
