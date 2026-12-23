@@ -3,7 +3,7 @@ import styles from "./page.module.css";
 import { BeansGameClient } from "./BeansGameClient";
 
 export const metadata: Metadata = {
-  title: "Tvoje zrnka | Šetřík",
+  title: "Tvoje zrnka",
   description: "Přehled nasbíraných zrnek, denní série a připravovaných odměn.",
 };
 
