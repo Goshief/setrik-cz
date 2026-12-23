@@ -15,7 +15,8 @@ export function slugifySegment(raw: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .replace(/-+/g, "-")
-    .slice(0, 96);
+    .slice(0, 96)
+    .replace(/-+$/g, "");
 }
 
 function packBitsForSlug(offer: OfferRow): string {
@@ -42,7 +43,7 @@ export function buildProductSlug(offer: OfferRow): string {
   const name = displayNameFromOffer(offer);
   const pack = packBitsForSlug(offer);
   const base = slugifySegment([name, pack].filter(Boolean).join(" "));
-  return `${base}-${String(offer.id)}`;
+  return `${base || "produkt"}-${String(offer.id)}`;
 }
 
 export function productDetailPath(slug: string): string {
@@ -58,7 +59,7 @@ export function buildOfferSlug(offer: OfferRow): string {
   const store = offer.store_id != null ? String(offer.store_id) : "";
   const base = slugifySegment([name, pack, store].filter(Boolean).join(" "));
   const id = String(offer.id);
-  return `${base}-${id}`;
+  return `${base || "nabidka"}-${id}`;
 }
 
 /** Vytáhne z konce slug parametru číselné id nabídky. */
