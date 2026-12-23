@@ -86,6 +86,7 @@ function ResilientOfferImage({
         className={className}
         loading={loading}
         decoding={decoding}
+        fetchPriority={loading === "eager" ? "high" : "auto"}
         onError={() => {
           setSource((current) =>
             current
