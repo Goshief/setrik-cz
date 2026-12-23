@@ -1,0 +1,39 @@
+name: Dependency repair preview
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve production fixes within declared version ranges
+        run: |
+          npm audit fix --omit=dev --package-lock-only --ignore-scripts --no-fund || true
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --omit=dev --json > audit-production-after.json || true
+          npm audit --json > audit-all-after.json || true
+          node -e 'for(const f of ["audit-production-after.json","audit-all-after.json"]){const a=require("./"+f);if(a.error||!a.metadata)throw Error("Audit unavailable");console.log(f,JSON.stringify(a.metadata.vulnerabilities));} console.log("Next",require("next/package.json").version)'
+          git diff -- package.json package-lock.json > dependency-repair.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-repair-preview
+          path: |
+            package.json
+            package-lock.json
+            dependency-repair.patch
+            audit-*-after.json
+      - name: Reject unresolved high or critical production findings
+        run: npm audit --omit=dev --audit-level=high
+      - run: npm run postinstall
+      - run: npm run lint
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run cf:build
