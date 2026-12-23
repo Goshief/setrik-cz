@@ -22,7 +22,7 @@ function offerDetailTitle(vm: OfferDetailViewModel): string {
 }
 
 function offerDetailDescription(vm: OfferDetailViewModel): string {
-  return `Detail konkrétní nabídky ${vm.identity.name} v obchodě ${vm.identity.storeName}.`;
+  return `Letáková nabídka: ${vm.identity.name}${vm.identity.packaging ? ` ${vm.identity.packaging}` : ""} v obchodě ${vm.identity.storeName}. Prohlédněte si cenu, platnost a podmínky nabídky.`;
 }
 
 export function buildOfferDetailMetadata(
