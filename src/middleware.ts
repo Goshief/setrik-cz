@@ -93,6 +93,9 @@ export async function middleware(request: NextRequest) {
     return maintenanceResponse(request);
   }
   const pathname = request.nextUrl.pathname.replace(/\/$/, "") || "/";
+  if (["/nabidky", "/sitemap.xml", "/robots.txt"].includes(pathname) && ["GET", "HEAD"].includes(request.method)) {
+    return NextResponse.next();
+  }
   if (process.env.SETRIK_REQUIRE_VERIFIED_EMAIL === "true") {
     // The scheduled import authenticates independently with its existing secret.
     if (PUBLIC_ACCESS_PATHS.has(pathname) || (pathname === "/api/import" && request.method === "POST")) {
