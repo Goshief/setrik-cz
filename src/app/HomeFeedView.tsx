@@ -153,7 +153,7 @@ export async function HomeFeedView({
           >
             <div className={landing.homeContentGrid}>
               <div className={landing.homeContentMain}>
-                {showHero ? <HomeHero title={heroTitle} subtitle={heroSubtitle} cta={heroCta} ctaHref={heroCtaHref} highlighted={heroBlock?.highlighted} sponsored={heroBlock?.sponsored} savingsBadge={<HomeHeroSavingsBadgeLive />} /> : null}
+                {showHero ? <HomeHero title={heroTitle} subtitle={heroSubtitle} cta={heroCta} ctaHref={heroCtaHref} highlighted={heroBlock?.highlighted} sponsored={heroBlock?.sponsored} savingsBadge={<HomeHeroSavingsBadgeLive />} /> : <h1 className={styles.srOnly}>Šetřík – porovnání letákových nabídek</h1>}
                 <section className={landing.smartRow} aria-label="Chytré plánování nákupů">
                   <div className={landing.smartCard}>
                     <span className={landing.smartEyebrow}>Šetřík vám usnadní nákup</span>
