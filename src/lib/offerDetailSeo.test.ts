@@ -108,7 +108,7 @@ describe("offer detail SEO", () => {
           "@type": "ListItem",
           position: 2,
           name: "Akce dnes",
-          item: "https://setrik.example/hledani",
+          item: "https://setrik.example/akce",
         },
         {
           "@type": "ListItem",
