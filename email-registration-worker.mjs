@@ -68,8 +68,27 @@ async function sendRegistrationEmails(env) {
 
 export default {
   async fetch(request, env, ctx) {
+    // Serve only the crawl policy, never protected content, without a session.
+    const robotsUrl = new URL(request.url);
+    const indexingDisabled = robotsUrl.origin !== "https://setrik.cz" ||
+      env.SETRIK_REQUIRE_VERIFIED_EMAIL === "true" ||
+      env.SETRIK_ALLOW_INDEXING !== "true" ||
+      ["1", "true", "yes"].includes(String(env.SETRIK_PRODUCTION_TRAFFIC_STOPPED ?? "").trim().toLowerCase());
+    if (robotsUrl.pathname === "/robots.txt" &&
+        (request.method === "GET" || request.method === "HEAD") &&
+        indexingDisabled) {
+      return new Response(request.method === "HEAD" ? null : "User-agent: *\nDisallow: /\n", {
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }
     const start = Date.now();
-    const response = await app.fetch(request, env, ctx);
+    const upstream = await app.fetch(request, env, ctx);
+    const pathname = robotsUrl.pathname.replace(/\/$/, "") || "/";
+    const privateRoute = ["/admin", "/api", "/auth", "/prihlaseni", "/muj-nakupni-seznam", "/zrnka", "/plan-nakupu"]
+      .some(prefix => pathname === prefix || pathname.startsWith(prefix + "/"));
+    const noIndex = indexingDisabled || privateRoute;
+    const response = noIndex && upstream.status !== 101 ? new Response(upstream.body, upstream) : upstream;
+    if (noIndex && upstream.status !== 101) response.headers.set("X-Robots-Tag", "noindex, nofollow");
     const pageMs = Date.now() - start;
     if (!canEmbedCatalog(request, response)) return response;
     try {
