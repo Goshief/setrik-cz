@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { DEFAULT_AKCE_FILTERS } from "@/lib/akceOffersQuery";
-import { loadLeafletAkceOffersPage } from "@/lib/akceLeafletOnly";
+import { resolveOfferPrice } from "@/domain/offers/priceModel";
+import { formatStoreDisplayName } from "@/lib/storeDisplayName";
+import { loadDemoAkceOffersPage } from "@/lib/akceLeafletOnly";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -10,26 +12,22 @@ export const metadata: Metadata = {
 };
 
 export default async function PublicOffersPage() {
-  // Use the verified leaflet loader, never the demo catalog.
-  const result = await loadLeafletAkceOffersPage(DEFAULT_AKCE_FILTERS);
+  const result = await loadDemoAkceOffersPage(DEFAULT_AKCE_FILTERS);
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date());
-  const offers = result.offers.filter(o =>
-    o.source_type === "leaflet" &&
-    o.is_active_today === true &&
-    String(o.valid_from ?? "") <= today &&
-    String(o.valid_to ?? "") >= today &&
-    !o.price_public_blocked && !o.price_anomaly_flag
-  );
+  const offers = result.offers.map(({ o, price }) => ({ o, price: resolveOfferPrice(o, "display", today) })).filter(({ price }) => price.isPubliclyUsable && price.validityState === "active" && price.effectivePrice != null);
   return (
     <section className="mx-auto w-full max-w-5xl px-4 py-10">
       <h1 className="text-3xl font-bold">Aktuální letákové nabídky</h1>
-      <p className="my-4">Přehled vybraných nabídek. Dostupnost a podmínky ověřte u prodejce.</p>
+      <p className="my-4">Testovací katalog Šetříku. Ceny nejsou ověřenými akcemi obchodů. Dostupnost a podmínky ověřte u prodejce.</p>
       <a className="font-semibold underline" href="/prihlaseni?registrace=1">Vytvořit účet v Šetříku</a>
       {offers.length === 0 ? <p className="my-6">Momentálně nejsou k dispozici ověřené nabídky.</p> :
         <ul className="my-6 grid gap-4 sm:grid-cols-2">
           {offers.map(o => (
             <li key={String(o.id)} className="rounded-xl border p-4">
               <h2 className="font-semibold">{o.extracted_name || o.normalized_name}</h2>
+              <p>{formatStoreDisplayName(o.store_id)}</p>
+              <p>{[o.pack_qty, o.pack_unit].filter(v => v != null).join(" ")}</p>
+              <p className="font-bold">{new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK" }).format(price.effectivePrice!)}{price.requiresLoyaltyCard ? " s věrnostní kartou" : ""}</p>
               <p>Platnost: {String(o.valid_from)} – {String(o.valid_to)}</p>
             </li>
           ))}
