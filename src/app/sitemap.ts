@@ -1,11 +1,16 @@
 import type { MetadataRoute } from "next";
 import { siteOrigin } from "@/lib/siteUrl";
 
+import { loadPublicSeoSnapshot } from "@/lib/publicSeoSnapshot";
+
+export const dynamic = "force-dynamic";
+
 const PUBLIC_ROUTES = ["/nabidky"] as const;
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = siteOrigin();
-  return PUBLIC_ROUTES.map((path) => ({
+  const pages = await loadPublicSeoSnapshot();
+  return [...PUBLIC_ROUTES, ...pages.map(page => page.path)].map((path) => ({
     url: new URL(path, `${origin}/`).toString(),
     changeFrequency: "daily",
     priority: 1,
