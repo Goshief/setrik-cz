@@ -123,7 +123,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const productName = `${vm.identity.name}${vm.identity.packaging ? ` ${vm.identity.packaging}` : ""}`;
   const canonical = productDetailPath(canonicalSlug);
   return {
-    title: `${productName} – ceny v obchodech | Šetřík`,
+    title: `${productName} – ceny v obchodech`,
     description: `Porovnání aktuálních cen produktu ${productName} napříč obchody.`,
     alternates: { canonical },
     openGraph: {
