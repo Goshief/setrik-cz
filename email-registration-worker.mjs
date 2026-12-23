@@ -84,7 +84,7 @@ export default {
     const start = Date.now();
     const upstream = await app.fetch(request, env, ctx);
     const pathname = robotsUrl.pathname.replace(/\/$/, "") || "/";
-    const privateRoute = ["/admin", "/api", "/auth", "/prihlaseni", "/muj-nakupni-seznam", "/zrnka", "/plan-nakupu"]
+    const privateRoute = ["/admin", "/api", "/auth", "/prihlaseni", "/muj-ucet", "/muj-nakupni-seznam", "/zrnka", "/plan-nakupu"]
       .some(prefix => pathname === prefix || pathname.startsWith(prefix + "/"));
     const noIndex = indexingDisabled || privateRoute;
     const response = noIndex && upstream.status !== 101 ? new Response(upstream.body, upstream) : upstream;
