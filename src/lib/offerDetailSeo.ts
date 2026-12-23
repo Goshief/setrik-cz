@@ -77,7 +77,7 @@ export function buildOfferDetailStructuredData(
         "@type": "ListItem",
         position: 2,
         name: "Akce dnes",
-        item: absoluteUrl("/hledani"),
+        item: absoluteUrl("/akce"),
       },
       {
         "@type": "ListItem",
