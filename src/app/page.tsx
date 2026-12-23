@@ -41,7 +41,7 @@ export default async function Home({ searchParams }: HomeProps) {
   const params = await awaitSearchParamsSafe(searchParams);
   const legacySearch = firstQueryValue(params.search);
   if (legacySearch.trim()) {
-    redirect(`/hledani?q=${encodeURIComponent(legacySearch.trim())}`);
+    redirect(`/akce?q=${encodeURIComponent(legacySearch.trim())}`);
   }
 
   return (
