@@ -43,7 +43,7 @@ function reportAndThrow(
   throw new Error(`PRODUCT_DETAIL_LOAD_FAILED:${result.error.code}`);
 }
 
-async function loadProduct(slug: string) {
+const loadProductIdentity = cache(async (slug: string) => {
   const offerId = parseOfferIdFromSlugParam(slug);
   if (!offerId) notFound();
   const todayYmd = todayYmdInPrague();
@@ -55,11 +55,21 @@ async function loadProduct(slug: string) {
   const canonicalSlug = buildProductSlug(viewModel.shopping.offer);
   if (slug !== canonicalSlug) redirect(productDetailPath(canonicalSlug));
 
+  return { offerId, todayYmd, viewModel, canonicalSlug };
+});
+
+const loadCanonicalImage = cache((offerId: string) =>
+  fetchPrimaryProductImageForOffer(offerId).catch(() => null),
+);
+
+async function loadProduct(slug: string) {
+  const { offerId, todayYmd, viewModel, canonicalSlug } = await loadProductIdentity(slug);
+
   const [candidates, alternatives, allBranches, canonicalImage] = await Promise.all([
     fetchSameProductOffersForDetail(viewModel.shopping.offer, todayYmd),
     fetchProductAlternatives(viewModel.shopping.offer, todayYmd),
     loadActiveStoreBranches().catch(() => []),
-    fetchPrimaryProductImageForOffer(offerId).catch(() => null),
+    loadCanonicalImage(offerId),
   ]);
   const context = buildOfferDetailContext(
     viewModel.shopping.offer,
@@ -119,7 +129,8 @@ async function loadProduct(slug: string) {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const { viewModel: vm, canonicalSlug, canonicalImage } = await loadProduct(slug);
+  const { viewModel: vm, canonicalSlug, offerId } = await loadProductIdentity(slug);
+  const canonicalImage = await loadCanonicalImage(offerId);
   const productName = `${vm.identity.name}${vm.identity.packaging ? ` ${vm.identity.packaging}` : ""}`;
   const canonical = productDetailPath(canonicalSlug);
   return {
