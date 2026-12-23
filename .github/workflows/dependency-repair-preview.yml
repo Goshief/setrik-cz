@@ -16,6 +16,8 @@ jobs:
       - name: Resolve production fixes within declared version ranges
         run: |
           npm audit fix --omit=dev --package-lock-only --ignore-scripts --no-fund || true
+          npm pkg set 'overrides.ws=^8.23.0'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --ignore-scripts --no-audit --no-fund
           npm audit --omit=dev --json > audit-production-after.json || true
           npm audit --json > audit-all-after.json || true
