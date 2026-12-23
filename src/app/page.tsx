@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { HOME_SEO } from "./homeCopy";
+import { siteOrigin } from "@/lib/siteUrl";
 import { HomeFeedFallback } from "./HomeFeedFallback";
 import { HomeFeedView } from "./HomeFeedView";
 import { awaitSearchParamsSafe } from "@/lib/awaitSearchParamsSafe";
@@ -44,7 +45,36 @@ export default async function Home({ searchParams }: HomeProps) {
     redirect(`/hledani?q=${encodeURIComponent(legacySearch.trim())}`);
   }
 
+  const url = new URL("/", siteOrigin()).href;
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": url + "#website",
+        url,
+        name: "Šetřík",
+        inLanguage: "cs",
+        description: HOME_SEO.description,
+      },
+      {
+        "@type": "WebPage",
+        "@id": url + "#webpage",
+        url,
+        name: HOME_SEO.title,
+        description: HOME_SEO.description,
+        inLanguage: "cs",
+        isPartOf: { "@id": url + "#website" },
+      },
+    ],
+  };
+
   return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+      />
     <Suspense fallback={<HomeFeedFallback />}>
       <HomeFeedView
         search=""
@@ -55,5 +85,6 @@ export default async function Home({ searchParams }: HomeProps) {
         page="home"
       />
     </Suspense>
+    </>
   );
 }
