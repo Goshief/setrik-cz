@@ -8,8 +8,8 @@ import { loadCatalogLeaflets } from "@/lib/loadActiveLeaflets";
 // catalog briefly so every visitor does not trigger another Supabase RPC.
 export const revalidate = 300;
 export const metadata: Metadata = {
-  title: "Aktuální akční letáky | Šetřík",
-  description: "Aktuální celé letáky obchodů na jednom místě.",
+  title: "Aktuální akční letáky obchodů",
+  description: "Prohlédněte si dostupné akční letáky obchodů na jednom místě. Vyberte obchod a zobrazte aktuální nebo připravované letákové nabídky.",
   alternates: { canonical: "/letaky" },
 };
 
