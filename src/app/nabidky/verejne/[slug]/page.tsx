@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PublicOfferDetail({ params }: Props) {
   const offer = await load((await params).slug);
   return <section className="mx-auto w-full max-w-3xl px-4 py-10">
-    <a href="/nabidky">Přehled nabídek</a>
+    <Link href="/nabidky" prefetch={false}>Přehled nabídek</Link>
     <h1 className="my-4 text-3xl font-bold">{offer.name} – {offer.store}</h1>
     <p>{offer.packaging}</p>
     <p className="text-xl font-bold">{new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK" }).format(offer.price)}{offer.loyalty ? " s věrnostní kartou" : ""}</p>
