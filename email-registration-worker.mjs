@@ -69,7 +69,17 @@ async function sendRegistrationEmails(env) {
 export default {
   async fetch(request, env, ctx) {
     const start = Date.now();
-    const response = await app.fetch(request, env, ctx);
+    const upstream = await app.fetch(request, env, ctx);
+    const url = new URL(request.url);
+    const pathname = url.pathname.replace(/\/$/, "") || "/";
+    const privateRoute = ["/admin", "/api", "/auth", "/prihlaseni", "/muj-nakupni-seznam", "/zrnka", "/plan-nakupu"]
+      .some((prefix) => pathname === prefix || pathname.startsWith(prefix + "/"));
+    const noIndex = url.origin !== "https://setrik.cz" ||
+      env.SETRIK_REQUIRE_VERIFIED_EMAIL === "true" ||
+      env.SETRIK_ALLOW_INDEXING !== "true" ||
+      privateRoute;
+    const response = noIndex ? new Response(upstream.body, upstream) : upstream;
+    if (noIndex) response.headers.set("X-Robots-Tag", "noindex, nofollow");
     const pageMs = Date.now() - start;
     if (!canEmbedCatalog(request, response)) return response;
     try {
