@@ -24,7 +24,8 @@ export const loadPublicSeoSnapshot = cache(async () => {
     if (error || !data) throw new Error("SEO snapshot unavailable");
     for (const row of data) {
       if (!Array.isArray(row.stores)) throw new Error("Invalid SEO stores");
-      products.push({ product: identity(row.product), family: identity(row.family), category: identity(row.category), stores: row.stores.map(identity) });
+      if (typeof row.id !== "string") throw new Error("Invalid SEO product ID");
+      products.push({ productId: row.id, product: identity(row.product), family: identity(row.family), category: identity(row.category), stores: row.stores.map(identity) });
     }
     if (data.length === 0) break;
     const next = data[data.length - 1].id;
