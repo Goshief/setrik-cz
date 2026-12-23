@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { OfferRow } from "@/lib/offerDisplay";
 import {
   buildOfferSlug,
+  slugifySegment,
   buildProductSlug,
   offerDetailPath,
   parseOfferIdFromSlugParam,
@@ -118,5 +119,33 @@ describe("canonical product slug", () => {
     expect(slug).toBe("maslo-250-g-330");
     expect(productDetailPath(slug)).toBe("/produkt/maslo-250-g-330");
     expect(parseOfferIdFromSlugParam(slug)).toBe("330");
+  });
+});
+
+
+describe("slug length boundaries", () => {
+  it("removes a separator at the truncation boundary", () => {
+    const segment = slugifySegment("a".repeat(95) + " b");
+    expect(segment).toBe("a".repeat(95));
+    expect(parseOfferIdFromSlugParam(segment + "-330")).toBe("330");
+  });
+
+  it("normalizes unsupported characters without creating separators", () => {
+    expect(slugifySegment("🛒 !!!")).toBe("");
+  });
+});
+
+ describe("promotional slug cleanup", () => {
+  it("removes price basis and purchase limit from both routes", () => {
+    const row = offer({id:"1024", store_id:"lidl", extracted_name:"Český čerstvý kapr půlky · cena za 100 g, max. 5 balení"});
+    expect(buildOfferSlug(row)).toBe("cesky-cerstvy-kapr-pulky-lidl-1024");
+    expect(buildProductSlug(row)).toBe("cesky-cerstvy-kapr-pulky-1024");
+  });
+  it("preserves MAX brand and removes quantity limits", () => {
+    expect(buildOfferSlug(offer({extracted_name:"MAX'S WORLD Tyčinky pro psy"}))).toContain("max-s-world");
+    expect(buildOfferSlug(offer({extracted_name:"Losos obecný · max. 5 balení na nákup"}))).not.toContain("max");
+  });
+  it("removes promotional free-item copy", () => {
+    expect(buildProductSlug(offer({extracted_name:"Oplatky Kolonáda · 1+1 zdarma, 27,45 Kč/ks při koupi 2"}))).not.toContain("zdarma");
   });
 });

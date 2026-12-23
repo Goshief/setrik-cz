@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { loadOfferDetailById, type OfferDetailLoadResult } from "@/lib/loadOfferDetail";
 import {
   buildOfferSlug,
@@ -43,7 +43,7 @@ function reportAndThrow(
   throw new Error(`PRODUCT_DETAIL_LOAD_FAILED:${result.error.code}`);
 }
 
-async function loadProduct(slug: string) {
+const loadProductIdentity = cache(async (slug: string) => {
   const offerId = parseOfferIdFromSlugParam(slug);
   if (!offerId) notFound();
   const todayYmd = todayYmdInPrague();
@@ -53,13 +53,23 @@ async function loadProduct(slug: string) {
 
   const viewModel = result.viewModel;
   const canonicalSlug = buildProductSlug(viewModel.shopping.offer);
-  if (slug !== canonicalSlug) redirect(productDetailPath(canonicalSlug));
+  if (slug !== canonicalSlug) permanentRedirect(productDetailPath(canonicalSlug));
+
+  return { offerId, todayYmd, viewModel, canonicalSlug };
+});
+
+const loadCanonicalImage = cache((offerId: string) =>
+  fetchPrimaryProductImageForOffer(offerId).catch(() => null),
+);
+
+async function loadProduct(slug: string) {
+  const { offerId, todayYmd, viewModel, canonicalSlug } = await loadProductIdentity(slug);
 
   const [candidates, alternatives, allBranches, canonicalImage] = await Promise.all([
     fetchSameProductOffersForDetail(viewModel.shopping.offer, todayYmd),
     fetchProductAlternatives(viewModel.shopping.offer, todayYmd),
     loadActiveStoreBranches().catch(() => []),
-    fetchPrimaryProductImageForOffer(offerId).catch(() => null),
+    loadCanonicalImage(offerId),
   ]);
   const context = buildOfferDetailContext(
     viewModel.shopping.offer,
@@ -119,19 +129,20 @@ async function loadProduct(slug: string) {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const { viewModel: vm, canonicalSlug, canonicalImage } = await loadProduct(slug);
+  const { viewModel: vm, canonicalSlug, offerId } = await loadProductIdentity(slug);
+  const canonicalImage = await loadCanonicalImage(offerId);
   const productName = `${vm.identity.name}${vm.identity.packaging ? ` ${vm.identity.packaging}` : ""}`;
   const canonical = productDetailPath(canonicalSlug);
   return {
-    title: `${productName} – ceny v obchodech | Šetřík`,
-    description: `Porovnání aktuálních cen produktu ${productName} napříč obchody.`,
+    title: `${productName} – ceny v obchodech`,
+    description: `Porovnejte dostupné letákové ceny produktu ${productName} v obchodech. Prohlédněte si nabídky a historii cen, pokud je k dispozici.`,
     alternates: { canonical },
     openGraph: {
       type: "website",
       locale: "cs_CZ",
       url: canonical,
       title: `${productName} – ceny v obchodech`,
-      description: `Porovnání aktuálních cen produktu ${productName} napříč obchody.`,
+      description: `Porovnejte dostupné letákové ceny produktu ${productName} v obchodech. Prohlédněte si nabídky a historii cen, pokud je k dispozici.`,
       images: canonicalImage ? [{ url: canonicalImage.imageUrl }] : undefined,
     },
   };

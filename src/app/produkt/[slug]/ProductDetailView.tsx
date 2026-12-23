@@ -90,6 +90,8 @@ export function ProductDetailView({
               src={canonicalImage.imageUrl}
               alt={canonicalImage.altText ?? vm.identity.name}
               loading="eager"
+              fetchPriority="high"
+              decoding="async"
             />
             {canonicalImage.imageRole === "representative" ? (
               <figcaption className={styles.productImageCaption}>Ilustrační obrázek produktu</figcaption>
@@ -131,7 +133,7 @@ export function ProductDetailView({
                     {offer.referencePriceKc == null && offer.loyaltyPriceKc == null ? "—" : null}
                   </span>
                   <span role="cell">{unitPrice(offer)}</span>
-                  <span role="cell"><Link href={offer.canonicalPath}>Zobrazit nabídku</Link></span>
+                  <span role="cell"><Link href={offer.canonicalPath} prefetch={false}>Zobrazit nabídku</Link></span>
                 </div>
               );
             })}
@@ -197,7 +199,7 @@ export function ProductDetailView({
                     {savingKc > 0.009 ? <small>Ušetříte {kc(savingKc)}{savingPct > 0 ? ` (${savingPct} %)` : ""}</small> : null}
                   </div>
                   <b>{kc(offer.mainPriceKc)}</b>
-                  <Link href={offer.canonicalPath}>Zobrazit</Link>
+                  <Link href={offer.canonicalPath} prefetch={false}>Zobrazit</Link>
                 </li>
               );
             })}

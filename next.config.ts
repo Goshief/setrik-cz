@@ -44,12 +44,12 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/nakupni-seznam",
-        destination: "/mapa",
+        destination: "/muj-nakupni-seznam",
         permanent: true,
       },
       {
         source: "/nabidkova-karta",
-        destination: "/mapa",
+        destination: "/muj-nakupni-seznam",
         permanent: true,
       },
     ];

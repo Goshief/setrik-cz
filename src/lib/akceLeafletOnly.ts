@@ -1,3 +1,4 @@
+import { cache } from "react";
 import {readEvidence,evidenceOffers} from "./catalogEvidence";
 import { verifiedFlyerOffers } from "./verifiedFlyerOffers";
 import type { OfferRow } from "@/lib/offerDisplay";
@@ -130,10 +131,7 @@ export async function loadLeafletAkceOffersPage(
  * Reads offers_raw rather than the leaflet-only RPC; never rewrites source_type,
  * approval state, or validity in the database.
  */
-export async function loadDemoAkceOffersPage(
-  filters: AkceFilters,
-  todayYmd = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Prague"}).format(new Date()),
-): Promise<AkceOffersPageResult & { partial?: boolean }> {
+async function loadDemoCatalogSource(todayYmd: string) {
   const supabaseUrl = getSupabaseUrlFromEnv();
   const serviceRoleKey = getSupabaseServiceRoleKeyFromEnv();
   if (!supabaseUrl || !serviceRoleKey) {
@@ -195,12 +193,28 @@ export async function loadDemoAkceOffersPage(
   if ((rawFailed || evidenceFailed) && !known.length && !additions.length) {
     throw new Error("Catalog sources unavailable");
   }
+  return {
+    offers: [...known, ...additions],
+    dataAsOfYmd: prepared.dataAsOfYmd,
+    partial: rawFailed || evidenceFailed,
+  };
+}
+
+// React cache is scoped to the server render; never share pending Worker I/O
+// across independent requests. Route handlers retain their existing snapshot path.
+const loadSharedDemoCatalogSource = cache(loadDemoCatalogSource);
+
+export async function loadDemoAkceOffersPage(
+  filters: AkceFilters,
+  todayYmd = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Prague"}).format(new Date()),
+): Promise<AkceOffersPageResult & { partial?: boolean }> {
+  const source = await loadSharedDemoCatalogSource(todayYmd);
   const result = filterAndPaginateAkceOffers(
-    [...known,...additions], filters, todayYmd, prepared.dataAsOfYmd,
+    [...source.offers], filters, todayYmd, source.dataAsOfYmd,
   );
   return {
     ...result,
-    ...(rawFailed || evidenceFailed ? { partial: true } : {}),
+    ...(source.partial ? { partial: true } : {}),
     offers: enrichOffersWithCardImageUrls(result.offers),
   };
 }

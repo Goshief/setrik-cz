@@ -24,7 +24,16 @@ export function brandCanonical(brand: unknown): string | null {
 export function categoryCanonical(category: unknown): string | null {
   if (category == null || category === undefined) return null;
   const s = String(category).trim().toLowerCase();
-  return s === "" ? null : s;
+  if (!s || s === "nezařazeno") return null;
+  const key = s.normalize("NFD").replace(/\p{M}/gu, "").replace(/_/g, " ").replace(/\s+/g, " ");
+  const aliases: Record<string, string> = {
+    "maso": "maso a uzeniny", "masne vyrobky": "maso a uzeniny",
+    "mlecne": "mléčné výrobky", "mlecne vyrobky": "mléčné výrobky",
+    "ovoce a zelenina": "ovoce a zelenina", "napoje": "nápoje",
+    "mrazene": "mražené", "trvanlive potraviny": "trvanlivé potraviny",
+    "cukrovinky": "sladkosti",
+  };
+  return aliases[key] ?? s;
 }
 
 /** Z vypočtené subcategory (např. „Máslo“) – kanonický tvar pro klíče / index. */
