@@ -13,12 +13,23 @@ function identity(value: unknown): PublicSeoIdentity {
 
 export const loadPublicSeoSnapshot = cache(async () => {
   if (process.env.SETRIK_PUBLIC_SEO_SNAPSHOT !== "true") return [];
-  const { data, error } = await getSupabaseAdmin().from("public_seo_snapshot")
-    .select("product,family,category,stores").eq("approved", true).order("id").limit(1001);
-  if (error || !data || data.length > 1000) throw new Error("SEO snapshot unavailable or exceeds configured limit");
-  const products: ApprovedSeoProduct[] = data.map(row => {
-    if (!Array.isArray(row.stores)) throw new Error("Invalid SEO stores");
-    return { product: identity(row.product), family: identity(row.family), category: identity(row.category), stores: row.stores.map(identity) };
-  });
+  const products: ApprovedSeoProduct[] = [];
+  const db = getSupabaseAdmin();
+  let cursor: string | undefined;
+  for (;;) {
+    let query = db.from("public_seo_snapshot").select("id,product,family,category,stores")
+      .eq("approved", true).order("id").limit(500);
+    if (cursor) query = query.gt("id", cursor);
+    const { data, error } = await query;
+    if (error || !data) throw new Error("SEO snapshot unavailable");
+    for (const row of data) {
+      if (!Array.isArray(row.stores)) throw new Error("Invalid SEO stores");
+      products.push({ product: identity(row.product), family: identity(row.family), category: identity(row.category), stores: row.stores.map(identity) });
+    }
+    if (data.length === 0) break;
+    const next = data[data.length - 1].id;
+    if (typeof next !== "string" || next === cursor) throw new Error("Invalid SEO pagination cursor");
+    cursor = next;
+  }
   return buildPublicSeoPageIndex(products);
 });
