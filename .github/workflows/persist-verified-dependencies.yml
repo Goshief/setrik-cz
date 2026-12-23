@@ -1,0 +1,39 @@
+name: Persist verified dependencies
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  persist:
+    if: github.event.pull_request.number == 251 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/public-seo'
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/public-seo
+      - uses: actions/download-artifact@v4
+        with:
+          name: dependency-repair-preview
+          run-id: 51446370507
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/verified-dependencies
+      - name: Verify and persist exact tested files
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          cd "$RUNNER_TEMP/verified-dependencies"
+          echo '0d45a7b22c4ae75edcbef8bbdfaed4ec0e124f39a64bd0f9236edc1525dbd3da  package.json' | sha256sum -c -
+          echo 'e425c857be1584d0f39625acfeb933b072408eeb260a517f2e4a9a5c9d5cea6c  package-lock.json' | sha256sum -c -
+          cd "$GITHUB_WORKSPACE"
+          cp "$RUNNER_TEMP/verified-dependencies/package.json" "$RUNNER_TEMP/verified-dependencies/package-lock.json" .
+          git add package.json package-lock.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Persist verified production dependency security fixes'
+          git push origin HEAD:feature/public-seo
