@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { OfferRow } from "@/lib/offerDisplay";
 import {
   buildOfferSlug,
+  slugifySegment,
   buildProductSlug,
   offerDetailPath,
   parseOfferIdFromSlugParam,
@@ -118,5 +119,18 @@ describe("canonical product slug", () => {
     expect(slug).toBe("maslo-250-g-330");
     expect(productDetailPath(slug)).toBe("/produkt/maslo-250-g-330");
     expect(parseOfferIdFromSlugParam(slug)).toBe("330");
+  });
+});
+
+
+describe("slug length boundaries", () => {
+  it("removes a separator at the truncation boundary", () => {
+    const segment = slugifySegment("a".repeat(95) + " b");
+    expect(segment).toBe("a".repeat(95));
+    expect(parseOfferIdFromSlugParam(segment + "-330")).toBe("330");
+  });
+
+  it("normalizes unsupported characters without creating separators", () => {
+    expect(slugifySegment("🛒 !!!")).toBe("");
   });
 });
