@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import { DEFAULT_AKCE_FILTERS } from "@/lib/akceOffersQuery";
+import { loadLeafletAkceOffersPage } from "@/lib/akceLeafletOnly";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "Aktuální letákové nabídky",
+  description: "Přehled aktuálních letákových nabídek na Šetříku.",
+  alternates: { canonical: "/nabidky" },
+};
+
+export default async function PublicOffersPage() {
+  // Use the verified leaflet loader, never the demo catalog.
+  const result = await loadLeafletAkceOffersPage(DEFAULT_AKCE_FILTERS);
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date());
+  const offers = result.offers.filter(o =>
+    o.source_type === "leaflet" &&
+    o.is_active_today === true &&
+    String(o.valid_from ?? "") <= today &&
+    String(o.valid_to ?? "") >= today &&
+    !o.price_public_blocked && !o.price_anomaly_flag
+  );
+  return (
+    <section className="mx-auto w-full max-w-5xl px-4 py-10">
+      <h1 className="text-3xl font-bold">Aktuální letákové nabídky</h1>
+      <p className="my-4">Přehled vybraných nabídek. Dostupnost a podmínky ověřte u prodejce.</p>
+      <a className="font-semibold underline" href="/prihlaseni?registrace=1">Vytvořit účet v Šetříku</a>
+      {offers.length === 0 ? <p className="my-6">Momentálně nejsou k dispozici ověřené nabídky.</p> :
+        <ul className="my-6 grid gap-4 sm:grid-cols-2">
+          {offers.map(o => (
+            <li key={String(o.id)} className="rounded-xl border p-4">
+              <h2 className="font-semibold">{o.extracted_name || o.normalized_name}</h2>
+              <p>Platnost: {String(o.valid_from)} – {String(o.valid_to)}</p>
+            </li>
+          ))}
+        </ul>}
+      <a className="underline" href="/prihlaseni?next=%2Fakce">Přihlásit se a zobrazit kompletní katalog</a>
+    </section>
+  );
+}
