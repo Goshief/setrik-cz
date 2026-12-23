@@ -70,7 +70,7 @@ describe("offer detail SEO", () => {
     expect(metadata).toMatchObject({
       title: "Kuřecí šunka 100 g – Albert",
       description:
-        "Detail konkrétní nabídky Kuřecí šunka v obchodě Albert.",
+        "Letáková nabídka: Kuřecí šunka 100 g v obchodě Albert. Prohlédněte si cenu, platnost a podmínky nabídky.",
       alternates: {
         canonical: "/nabidky/kureci-sunka-100-g-albert-362",
       },
