@@ -9,7 +9,7 @@ import { loadCatalogLeaflets } from "@/lib/loadActiveLeaflets";
 export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Aktuální akční letáky | Šetřík",
-  description: "Aktuální celé letáky obchodů na jednom místě.",
+  description: "Prohlédněte si dostupné akční letáky obchodů na jednom místě. Vyberte obchod a zobrazte aktuální nebo připravované letákové nabídky.",
   alternates: { canonical: "/letaky" },
 };
 
