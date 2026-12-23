@@ -27,7 +27,7 @@ function packBitsForSlug(offer: OfferRow): string {
 // Keep promotional copy out of URLs without changing displayed names or prices.
 function slugIdentity(offer: OfferRow): string {
   const raw = displayNameFromOffer(offer);
-  const marker = /(?:\bcena\s+za\b|\bmax\.?\s*\d+\s*(?:balen[íi]|ks|kus[ůu])\b|\d+\s*\+\s*\d+\s+zdarma\b|při\s+(?:koupi|nákupu)\b|baleno\s+v\s+ochranné\s+atmosféře|(?:sací výkon|točivý moment|příkon|napětí|max\. podtlak|rychlost řetězu)\s*:)/iu;
+  const marker = /(?:\bcena\s+za\b|\bmax\.?\s*\d+\s*(?:balen[íi]|ks|kus[ůu])(?=$|[^\p{L}\p{N}])|\d+\s*\+\s*\d+\s+zdarma\b|při\s+(?:koupi|nákupu)\b|baleno\s+v\s+ochranné\s+atmosféře|(?:sací výkon|točivý moment|příkon|napětí|max\. podtlak|rychlost řetězu)\s*:)/iu;
   const match = marker.exec(raw);
   const name = (match ? raw.slice(0, match.index) : raw).replace(/[\s·|,;:•–—-]+$/gu, "").trim();
   const clean = stripTrailingPackSizeFromName(name) ?? name;
