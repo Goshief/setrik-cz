@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 export default function robots(): MetadataRoute.Robots {
   const indexable =
     isIndexableProductionSite() &&
+    process.env.SETRIK_ALLOW_INDEXING === "true" &&
     process.env.SETRIK_REQUIRE_VERIFIED_EMAIL !== "true" &&
     !isProductionTrafficStopped();
 
@@ -15,7 +16,7 @@ export default function robots(): MetadataRoute.Robots {
   }
 
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/admin/", "/api/", "/auth/", "/prihlaseni"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/admin/", "/api/", "/auth/", "/prihlaseni", "/muj-nakupni-seznam", "/plan-nakupu", "/zrnka"] },
     sitemap: `${siteOrigin()}/sitemap.xml`,
   };
 }
