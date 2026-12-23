@@ -124,14 +124,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const canonical = productDetailPath(canonicalSlug);
   return {
     title: `${productName} – ceny v obchodech | Šetřík`,
-    description: `Porovnání aktuálních cen produktu ${productName} napříč obchody.`,
+    description: `Porovnejte dostupné letákové ceny produktu ${productName} v obchodech. Prohlédněte si nabídky a historii cen, pokud je k dispozici.`,
     alternates: { canonical },
     openGraph: {
       type: "website",
       locale: "cs_CZ",
       url: canonical,
       title: `${productName} – ceny v obchodech`,
-      description: `Porovnání aktuálních cen produktu ${productName} napříč obchody.`,
+      description: `Porovnejte dostupné letákové ceny produktu ${productName} v obchodech. Prohlédněte si nabídky a historii cen, pokud je k dispozici.`,
       images: canonicalImage ? [{ url: canonicalImage.imageUrl }] : undefined,
     },
   };
