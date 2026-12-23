@@ -277,3 +277,15 @@
 .itemActive{background:#dcf8e7;color:#088841}
 @media(max-width:980px){.topRow{padding-inline:18px}.nav{gap:4px;padding-inline:18px}.item,.itemActive{padding-inline:12px}}
 @media(max-width:680px){.nav{padding-inline:12px}.brandLogo{width:38px;height:38px}}
+
+
+/* Keep final preview overrides responsive on narrow touch screens. */
+@media (max-width: 680px) {
+  .topRow { gap: 8px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+  .brandWrap { min-width: 0; }
+  .brandText strong { font-size: 21px; }
+  .searchInput { min-height: 52px; padding-right: 56px; font-size: 16px; }
+  .searchButton { width: 44px; height: 44px; top: 4px; right: 4px; }
+  .locationDot { width: 44px; height: 44px; }
+  .item, .itemActive { min-height: 44px; }
+}
