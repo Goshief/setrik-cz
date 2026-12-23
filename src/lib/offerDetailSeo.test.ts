@@ -129,6 +129,7 @@ describe("offer detail SEO", () => {
       "@context": "https://schema.org",
       "@type": "Product",
       name: "Kuřecí šunka",
+      category: "Maso a uzeniny",
       image: ["https://example.test/kureci-sunka.png"],
       brand: { "@type": "Brand", name: "Albert" },
       offers: {
@@ -144,6 +145,16 @@ describe("offer detail SEO", () => {
     expect(JSON.stringify(product)).not.toContain("availability");
     expect(JSON.stringify(product)).not.toContain("aggregateRating");
     expect(JSON.stringify(product)).not.toContain("location");
+  });
+
+  it.each(["expired", "unknown"] as const)("nevloží cenu nabídky se stavem %s", (status) => {
+    const vm = viewModel({ validity: { ...viewModel().validity, status } });
+    expect(buildOfferDetailStructuredData(vm).product).not.toHaveProperty("offers");
+  });
+
+  it.each([NaN, Infinity, -1, 0])("nevloží neplatnou cenu %s", (mainPriceKc) => {
+    const vm = viewModel({ pricing: { ...viewModel().pricing, mainPriceKc } });
+    expect(buildOfferDetailStructuredData(vm).product).not.toHaveProperty("offers");
   });
 
   it("nevymýšlí obrázek, značku, cenu ani platnost", () => {
