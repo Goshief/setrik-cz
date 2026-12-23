@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 };
 
 export default async function PublicOffersPage() {
-  const result = await loadDemoAkceOffersPage(DEFAULT_AKCE_FILTERS);
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date());
   const source = await loadAllDemoSeoOffers(today);
   const offers = source.map(o => ({ o, price: resolveOfferPrice(o, "display", today) })).filter(({ price }) => price.isPubliclyUsable && price.validityState === "active" && price.effectivePrice != null);
