@@ -70,7 +70,7 @@ describe("offer detail SEO", () => {
     expect(metadata).toMatchObject({
       title: "Kuřecí šunka 100 g – Albert",
       description:
-        "Detail konkrétní nabídky Kuřecí šunka v obchodě Albert.",
+        "Letáková nabídka: Kuřecí šunka 100 g v obchodě Albert. Prohlédněte si cenu, platnost a podmínky nabídky.",
       alternates: {
         canonical: "/nabidky/kureci-sunka-100-g-albert-362",
       },
@@ -108,7 +108,7 @@ describe("offer detail SEO", () => {
           "@type": "ListItem",
           position: 2,
           name: "Akce dnes",
-          item: "https://setrik.example/hledani",
+          item: "https://setrik.example/akce",
         },
         {
           "@type": "ListItem",
@@ -129,6 +129,7 @@ describe("offer detail SEO", () => {
       "@context": "https://schema.org",
       "@type": "Product",
       name: "Kuřecí šunka",
+      category: "Maso a uzeniny",
       image: ["https://example.test/kureci-sunka.png"],
       brand: { "@type": "Brand", name: "Albert" },
       offers: {
@@ -144,6 +145,16 @@ describe("offer detail SEO", () => {
     expect(JSON.stringify(product)).not.toContain("availability");
     expect(JSON.stringify(product)).not.toContain("aggregateRating");
     expect(JSON.stringify(product)).not.toContain("location");
+  });
+
+  it.each(["expired", "unknown"] as const)("nevloží cenu nabídky se stavem %s", (status) => {
+    const vm = viewModel({ validity: { ...viewModel().validity, status } });
+    expect(buildOfferDetailStructuredData(vm).product).not.toHaveProperty("offers");
+  });
+
+  it.each([NaN, Infinity, -1, 0])("nevloží neplatnou cenu %s", (mainPriceKc) => {
+    const vm = viewModel({ pricing: { ...viewModel().pricing, mainPriceKc } });
+    expect(buildOfferDetailStructuredData(vm).product).not.toHaveProperty("offers");
   });
 
   it("nevymýšlí obrázek, značku, cenu ani platnost", () => {
