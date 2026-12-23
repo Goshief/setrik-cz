@@ -1,6 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { loadOfferDetailById, type OfferDetailLoadResult } from "@/lib/loadOfferDetail";
 import {
   buildOfferSlug,
@@ -53,7 +53,7 @@ const loadProductIdentity = cache(async (slug: string) => {
 
   const viewModel = result.viewModel;
   const canonicalSlug = buildProductSlug(viewModel.shopping.offer);
-  if (slug !== canonicalSlug) redirect(productDetailPath(canonicalSlug));
+  if (slug !== canonicalSlug) permanentRedirect(productDetailPath(canonicalSlug));
 
   return { offerId, todayYmd, viewModel, canonicalSlug };
 });
