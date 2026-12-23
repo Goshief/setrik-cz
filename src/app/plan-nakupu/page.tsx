@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     absolute: "Plán nákupu | Šetřík",
   },
   description:
-    "Porovnejte položky v nákupním seznamu a spočítejte nejlevnější variantu nákupu pro jeden nebo dva obchody.",
+    "Naplánujte nákup v jednom nebo dvou obchodech a porovnejte orientační celkové ceny položek podle dostupných nabídek ve Šetříku.",
   alternates: {
     canonical: "/plan-nakupu",
   },
