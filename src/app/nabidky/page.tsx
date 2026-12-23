@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { buildOfferSlug } from "@/lib/offerSlug";
-import { DEFAULT_AKCE_FILTERS } from "@/lib/akceOffersQuery";
 import { resolveOfferPrice } from "@/domain/offers/priceModel";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
-import { loadDemoAkceOffersPage } from "@/lib/akceLeafletOnly";
+import { loadAllDemoSeoOffers } from "@/lib/akceLeafletOnly";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -15,10 +14,12 @@ export const metadata: Metadata = {
 export default async function PublicOffersPage() {
   const result = await loadDemoAkceOffersPage(DEFAULT_AKCE_FILTERS);
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date());
-  const offers = result.offers.map(({ o, price }) => ({ o, price: resolveOfferPrice(o, "display", today) })).filter(({ price }) => price.isPubliclyUsable && price.validityState === "active" && price.effectivePrice != null);
+  const source = await loadAllDemoSeoOffers(today);
+  const offers = source.map(o => ({ o, price: resolveOfferPrice(o, "display", today) })).filter(({ price }) => price.isPubliclyUsable && price.validityState === "active" && price.effectivePrice != null);
   return (
     <section className="mx-auto w-full max-w-5xl px-4 py-10">
       <h1 className="text-3xl font-bold">Aktuální letákové nabídky</h1>
+      <p>Celkem {offers.length} aktuálních nabídek.</p>
       <p className="my-4">Testovací katalog Šetříku. Ceny nejsou ověřenými akcemi obchodů. Dostupnost a podmínky ověřte u prodejce.</p>
       <a className="font-semibold underline" href="/prihlaseni?registrace=1">Vytvořit účet v Šetříku</a>
       {offers.length === 0 ? <p className="my-6">Momentálně nejsou k dispozici ověřené nabídky.</p> :
