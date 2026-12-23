@@ -16,7 +16,7 @@ export default function robots(): MetadataRoute.Robots {
   }
 
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/admin/", "/api/", "/auth/", "/prihlaseni", "/muj-nakupni-seznam", "/plan-nakupu", "/zrnka"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/admin/", "/api/", "/auth/", "/prihlaseni", "/muj-ucet", "/muj-nakupni-seznam", "/plan-nakupu", "/zrnka"] },
     sitemap: `${siteOrigin()}/sitemap.xml`,
   };
 }
