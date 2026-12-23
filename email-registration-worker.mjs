@@ -68,6 +68,16 @@ async function sendRegistrationEmails(env) {
 
 export default {
   async fetch(request, env, ctx) {
+    // Serve only the crawl policy, never protected content, without a session.
+    const robotsUrl = new URL(request.url);
+    if (robotsUrl.pathname === "/robots.txt" &&
+        (request.method === "GET" || request.method === "HEAD") &&
+        (env.SETRIK_REQUIRE_VERIFIED_EMAIL === "true" ||
+         ["1", "true", "yes"].includes(String(env.SETRIK_PRODUCTION_TRAFFIC_STOPPED ?? "").trim().toLowerCase()))) {
+      return new Response(request.method === "HEAD" ? null : "User-agent: *\nDisallow: /\n", {
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }
     const start = Date.now();
     const response = await app.fetch(request, env, ctx);
     const pageMs = Date.now() - start;
