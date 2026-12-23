@@ -65,7 +65,7 @@ export function OfferDetailHero({ viewModel: vm, expired }: Props) {
       <nav className={styles.breadcrumb} aria-label="Drobečková navigace">
         <Link href="/">Domů</Link>
         <span aria-hidden="true">›</span>
-        <Link href="/hledani">Akce dnes</Link>
+        <Link href="/akce">Akce dnes</Link>
         <span aria-hidden="true">›</span>
         <span>{vm.identity.storeName}</span>
         <span aria-hidden="true">›</span>
