@@ -1,3 +1,4 @@
+import { inferImportCategory } from "./inferImportCategory";
 import {
   brandCanonical,
   canonicalizeNormalizedName,
@@ -77,6 +78,7 @@ export function computeOffersRawDerivedFields(
   };
   const categoryCanonicalVal = categoryCanonical(row.category) ??
     categoryCanonical(row.category_canonical) ??
+    categoryCanonical(inferImportCategory(row.extracted_name)) ??
     categoryCanonical(subcategory ? inferredCategories[subcategory] : null);
 
   const review = computeReviewFields({
