@@ -92,20 +92,24 @@ export function buildOfferDetailStructuredData(
     "@context": "https://schema.org",
     "@type": "Product",
     name: vm.identity.name,
+    ...(vm.identity.category ? { category: vm.identity.category } : {}),
     ...(vm.identity.imageUrl && vm.identity.imageConfidence === "exact"
       ? { image: [vm.identity.imageUrl] }
       : {}),
     ...(vm.identity.brand
       ? { brand: { "@type": "Brand", name: vm.identity.brand } }
       : {}),
-    ...(vm.pricing.mainPriceKc != null
+    ...(vm.validity.status === "active" &&
+    vm.pricing.mainPriceKc != null &&
+    Number.isFinite(vm.pricing.mainPriceKc) &&
+    vm.pricing.mainPriceKc > 0
       ? {
           offers: {
             "@type": "Offer",
             url: canonicalUrl,
             price: vm.pricing.mainPriceKc.toFixed(2),
             priceCurrency: "CZK",
-            ...(vm.validity.status === "active" && vm.validity.validTo
+            ...(vm.validity.validTo
               ? { priceValidUntil: vm.validity.validTo }
               : {}),
           },
