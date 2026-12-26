@@ -21,7 +21,12 @@ describe("Cloudflare critical-route CPU guard", () => {
     expect(packageJson.scripts["cf:build"]).toContain("publish-cloudflare-static-routes.mjs");
     const config = JSON.parse(wrangler);
     expect(config.assets.run_worker_first).toEqual(expect.arrayContaining(["/*", "!/_next/static/*"]));
-    expect(wrangler).toContain('"html_handling": "auto-trailing-slash"');
+    // OpenNext >= 1.20.16 requires exact asset paths in worker-first mode.
+    // Preserve the gate even for explicit HTML filenames; exercise it in Worker smoke.
+    expect(config.assets.html_handling).toBe("none");
+    expect(config.assets.not_found_handling).toBe("none");
+    expect(config.vars.SETRIK_REQUIRE_VERIFIED_EMAIL).toBe("true");
+    expect(config.assets.run_worker_first).not.toContain("!/*.html");
     for (const route of ["index", "prihlaseni", "slevy", "poloha", "akce", "zrnka", "podminky"]) {
       expect(publisher).toContain(`["${route}.html", "${route}.html"]`);
     }

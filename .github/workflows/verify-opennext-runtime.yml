@@ -69,6 +69,11 @@ jobs:
           expect /letaky 401
           expect /akce 401
           expect /api/letaky 401
+          expect /index.html 401
+          expect /akce.html 401
+          expect /slevy.html 401
+          expect /poloha.html 401
+          expect /zrnka.html 401
           if [[ -n "$SUPABASE_SERVICE_ROLE_KEY" ]]; then
             expect /nabidky 200
             grep -q 'Aktuální letákové nabídky' /tmp/smoke-body

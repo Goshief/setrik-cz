@@ -4,8 +4,9 @@
     "wrangler.jsonc",
     "package.json",
     "package-lock.json",
-    ".github/workflows/verify-opennext-runtime.yml"
+    ".github/workflows/verify-opennext-runtime.yml",
+    "src/app/cloudflareStaticCriticalRoutes.test.ts"
   ],
   "approval": "Owner explicitly authorized repair, verification and deployment only after successful checks in the 26 Dec 2026 task.",
-  "verification": "Cloudflare production observability events show Unexpected loadManifest(/.next/server/preview-props.json); upstream https://github.com/opennextjs/opennextjs-cloudflare/releases/tag/%40opennextjs/cloudflare%401.21.2 and https://github.com/opennextjs/opennextjs-cloudflare/pull/1477; branch-only verification https://github.com/Goshief/setrik-cz/actions/workflows/verify-opennext-runtime.yml. Production is not verified by this record."
+  "verification": "Cloudflare production observability events show Unexpected loadManifest(/.next/server/preview-props.json); upstream https://github.com/opennextjs/opennextjs-cloudflare/releases/tag/%40opennextjs/cloudflare%401.21.2 and https://github.com/opennextjs/opennextjs-cloudflare/pull/1477; branch-only verification https://github.com/Goshief/setrik-cz/actions/workflows/verify-opennext-runtime.yml. Production is not verified by this record. Prior run https://github.com/Goshief/setrik-cz/actions/runs/51946402465 passed 961 tests; its sole failure asserted the obsolete auto-trailing-slash configuration. New assertions preserve worker-first access and add direct HTML runtime checks."
 }
