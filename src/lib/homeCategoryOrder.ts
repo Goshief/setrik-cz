@@ -48,8 +48,8 @@ function priority(offer: OfferRow): number {
 }
 
 
-export function categoryGroups(offers: OfferRow[]): OfferRow[][] {
+export function categoryGroups(offers: OfferRow[], includeHidden = false): OfferRow[][] {
   const groups: OfferRow[][] = [[], [], []];
-  for (const offer of offers) if (!hiddenRetailOffer(offer)) groups[priority(offer)].push(offer);
+  for (const offer of offers) if (includeHidden || !hiddenRetailOffer(offer)) groups[priority(offer)].push(offer);
   return groups;
 }
