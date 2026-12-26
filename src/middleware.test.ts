@@ -64,35 +64,43 @@ describe("verified email gate", () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  it.each(["/", "/letaky", "/nabidky/banan", "/leaflet-covers/example.jpg"])("covers %s without Supabase calls for guests", async (path) => {
+  it.each(["/muj-ucet", "/muj-nakupni-seznam", "/zrnka", "/plan-nakupu", "/admin", "/nabidky/banan", "/index.html", "/zrnka.html"])("covers %s without Supabase calls for guests", async (path) => {
     const response = await middleware(new NextRequest("https://setrik.cz" + path));
     expect(response.status).toBe(401);
     expect(response.headers.get("cache-control")).toContain("no-store");
-    expect(await response.text()).toContain("Šetřík je dočasně uzamčený");
+    expect(await response.text()).toContain("Tato funkce vyžaduje přihlášení");
     expect(auth.getUser).not.toHaveBeenCalled();
   });
 
-  it.each(["GET", "HEAD"])("allows a public product document and redirects legacy offer for %s", async method => {
-    const publicPage = await middleware(new NextRequest("https://setrik.cz/nabidky/produkty/kania-tatarska-omacka-premium-380-ml", { method }));
-    expect(publicPage.headers.get("x-middleware-next")).toBe("1");
-    const family = await middleware(new NextRequest("https://setrik.cz/nabidky/skupiny/tatarska-omacka", { method }));
-    expect(family.headers.get("x-middleware-next")).toBe("1");
-    const legacy = await middleware(new NextRequest("https://setrik.cz/nabidky/kania-tatarska-omacka-premium-380-ml-lidl-1565", { method }));
-    expect(legacy.status).toBe(307);
-    expect(legacy.headers.get("location")).toBe("https://setrik.cz/nabidky/verejne/kania-tatarska-omacka-premium-380-ml-lidl-1565");
+  it.each(["GET", "HEAD"])("opens only public read routes for %s", async method => {
+    const id = "28feed81-1d11-41ee-b1b5-ea3778a558c7";
+    const paths = ["/", "/akce", "/hledani", "/letaky", "/slevy", "/slevy/mleko", "/obchody", "/obchody/lidl",
+      "/letaky/" + id, "/api/letaky/" + id + "/file", "/api/letaky/" + id + "/page?n=2",
+      "/api/letaky/" + id + "/offers?page=all", "/api/letaky/" + id + "/cover",
+      "/api/letaky", "/api/letaky/pobocky", "/api/home/offers", "/api/akce/offers", "/api/search/suggestions",
+      "/api/assistant/offers", "/produkt/tatarska-omacka-1565", "/nabidky/tatarska-omacka-lidl-1565",
+      "/nabidky/produkty/kania-tatarska-omacka-premium-380-ml", "/nabidky/skupiny/tatarska-omacka",
+      "/nabidky/verejne/tatarska-omacka-lidl-1565", "/nabidky", "/sitemap.xml", "/robots.txt",
+      "/pdfjs/pdf.worker.min.mjs", "/store-logos/custom-lidl.svg", "/category-images/dairy.webp",
+      "/podminky", "/soukromi", "/cookies"];
+    for (const path of paths) {
+      expect((await middleware(new NextRequest("https://setrik.cz" + path, { method }))).headers.get("x-middleware-next"), path).toBe("1");
+    }
     expect(auth.getUser).not.toHaveBeenCalled();
   });
 
   it("does not unlock private paths or non-document methods", async () => {
-    for (const path of ["/admin", "/api/akce/offers", "/nabidky/obchody/lidl/kania", "/nabidky/produkty/kania/private", "/nabidky/skupiny/kania/private"]) {
+    for (const path of ["/admin", "/api/admin", "/api/offers/export", "/api/shopping-list/offers", "/api/plan-nakupu/offers", "/api/letaky/28feed81-1d11-41ee-b1b5-ea3778a558c7/import", "/nabidky/obchody/lidl/kania", "/nabidky/produkty/kania/private", "/nabidky/skupiny/kania/private"]) {
       expect((await middleware(new NextRequest("https://setrik.cz" + path))).status).toBe(401);
     }
-    expect((await middleware(new NextRequest("https://setrik.cz/nabidky/produkty/kania", { method: "POST" }))).status).toBe(401);
+    for (const path of ["/", "/akce", "/api/akce/offers", "/api/letaky", "/nabidky/produkty/kania"]) {
+      for (const method of ["POST", "PUT", "DELETE", "PATCH"]) expect((await middleware(new NextRequest("https://setrik.cz" + path, { method }))).status).toBe(401);
+    }
     auth.getUser.mockResolvedValue({ data: { user: { email: "test@example.com", email_confirmed_at: "2026-12-10" } }, error: null });
-    expect((await middleware(signedRequest("/nabidky/kania-lidl-1565"))).headers.get("x-middleware-next")).toBe("1");
+    expect((await middleware(signedRequest("/muj-ucet"))).headers.get("x-middleware-next")).toBe("1");
   });
 
-  it.each(["/api", "/api/home/offers", "/api/letaky/example/file"])("rejects unauthenticated data access at %s", async (path) => {
+  it.each(["/api", "/api/shopping-list/offers", "/api/letaky/example/file"])("rejects unauthenticated data access at %s", async (path) => {
     const response = await middleware(new NextRequest("https://setrik.cz" + path));
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: "Vyžaduje se účet s ověřeným e-mailem." });
@@ -105,19 +113,21 @@ describe("verified email gate", () => {
 
   it.each([[null, 401], ["2026-12-10T00:00:00Z", 200]])("checks email confirmation (%s)", async (confirmation, status) => {
     auth.getUser.mockResolvedValue({ data: { user: { email: "test@example.com", email_confirmed_at: confirmation } }, error: null });
-    const response = await middleware(new NextRequest("https://setrik.cz/", { headers: { cookie: "sb-test-auth-token=test" } }));
+    const response = await middleware(new NextRequest("https://setrik.cz/muj-ucet", { headers: { cookie: "sb-test-auth-token=test" } }));
     expect(response.status).toBe(status);
     expect(response.headers.get("cache-control")).toContain("no-store");
   });
 
-  it.each([null, "2026-12-10T00:00:00Z"])("only marks confirmed Akce documents (%s)", async confirmation => {
-    auth.getUser.mockResolvedValue({ data: { user: { email: "test@example.com", email_confirmed_at: confirmation } }, error: null });
-    const res = await middleware(signedRequest("/akce"));
-    expect(res.headers.get("X-Akce-Verified-Document")).toBe(confirmation ? "1" : null);
-    expect(auth.getUser).toHaveBeenCalledTimes(1);
+  it("marks every public default Akce document without touching auth", async () => {
+    for (const request of [new NextRequest("https://setrik.cz/akce"), signedRequest("/akce")]) {
+      const response = await middleware(request);
+      expect(response.headers.get("X-Akce-Public-Document")).toBe("1");
+    }
+    expect((await middleware(new NextRequest("https://setrik.cz/akce?q=maslo"))).headers.get("X-Akce-Public-Document")).toBeNull();
+    expect(auth.getUser).not.toHaveBeenCalled();
   });
 
-  function signedRequest(path = "/letaky") {
+  function signedRequest(path = "/muj-ucet") {
     return new NextRequest("https://setrik.cz" + path, { headers: { cookie: "sb-test-auth-token.0=test" } });
   }
 
