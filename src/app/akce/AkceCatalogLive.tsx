@@ -250,7 +250,9 @@ export function AkceCatalogLive({
         <label>
           <span>Platnost</span>
           <select name="validity" defaultValue={filters.validity}>
-            <option value="">Aktivní nyní</option>
+            <option value="">Aktuální i nadcházející</option>
+            <option value="active">Aktivní nyní</option>
+            <option value="future">Nadcházející</option>
             <option value="ends_today">Končí dnes</option>
             <option value="ends_soon">Končí do 7 dnů</option>
           </select>
