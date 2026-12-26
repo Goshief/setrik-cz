@@ -24,16 +24,12 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
     const db=getSupabaseAdmin();
     const evidence=readEvidence(id);
     const query=db.from("leaflet_item_candidates")
-      .select("id,approved_offer_id,source_bbox,page_no,product_name").eq("leaflet_id",id)
+      .select("id,approved_offer_id,source_bbox,page_no,product_name,pack_text,promo_condition,minimum_quantity").eq("leaflet_id",id)
       .eq("status","approved").not("approved_offer_id","is",null).order("page_no");
     const {data:positions,error}=await (all?query.limit(1000):query.eq("page_no",page).limit(100));
     if (error) return unavailable();
-    const boxes=new Map<string,number[]|null>();
-    const pages=new Map<string,number>();
-    for(const pos of positions??[]){
-      const key=String(pos.approved_offer_id);
-      if(!boxes.has(key)){boxes.set(key,pdfBox(pos.source_bbox));pages.set(key,pos.page_no);}
-    }
+    const approvedPositions=positions??[];
+    const ids=[...new Set(approvedPositions.map(pos=>String(pos.approved_offer_id)))];
     const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date());
     // A moderated product supersedes only its own historical target. Leave
     // unrelated navigation targets intact, including on partly reviewed pages.
@@ -52,42 +48,45 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
       if(prior?.hint)Object.assign(prior,{price:pin.price,pack:pin.pack,until:pin.until,hint:false});
       else if(!prior){extra.push(pin);byId.set(pin.id,pin);}
     }
-    if (!boxes.size) return NextResponse.json(extra);
+    if (!ids.length) return NextResponse.json(extra);
     // The approved page positions supply the document link. The public view
     // enforces moderation and excludes test data. Its projection omits leaflet_id.
-    const active=()=>db.from("offers_visible").select(columns)
-      .eq("source_type","leaflet").eq("is_active_today",true);
+    const accessible=()=>db.from("offers_visible").select(columns)
+      .eq("source_type","leaflet").or("is_active_today.eq.true,is_future.eq.true");
     function visible(data:unknown) {
       return (filterPublicOffers(data as Record<string,unknown>[]) as unknown as OfferRow[])
         .flatMap(row=>{
           const p=resolveOfferPrice(row,"shopping",today);
-          if (row.source_type!=="leaflet" || !["approved","ok","published","live"].includes(row.review_status ?? "") || !p.isPubliclyUsable || p.validityState!=="active" || !p.effectivePrice ||
+          if (row.source_type!=="leaflet" || !["approved","ok","published","live"].includes(row.review_status ?? "") || !p.isPubliclyUsable || (p.validityState!=="active" && p.validityState!=="future") || !p.effectivePrice ||
             !row.store_id || !row.extracted_name?.trim() || !row.valid_to) return [];
           const price:PagePrice={storeId:String(row.store_id),standard:Number(row.price_standard)||undefined,store:formatStoreDisplayName(row.store_id),price:p.effectivePrice,
-            card:cardRequired(p.effectivePrice,p.requiresLoyaltyCard,row.price_with_loyalty_card,row.has_loyalty_card_price),until:String(row.valid_to).slice(0,10)};
+            card:cardRequired(p.effectivePrice,p.requiresLoyaltyCard,row.price_with_loyalty_card,row.has_loyalty_card_price),until:String(row.valid_to).slice(0,10),note:p.validityState==="future"?`Platí od ${String(row.valid_from).slice(0,10).split("-").reverse().join(". ")}`:undefined};
           return [{row,price,key:matchKey(row)}];
         });
     }
-    const ids=[...boxes.keys()];
     const items:ReturnType<typeof visible>=[];
     for(let i=0;i<ids.length;i+=100){
-      const primary=await active().in("id",ids.slice(i,i+100));
+      const primary=await accessible().in("id",ids.slice(i,i+100));
       if(primary.error) return unavailable();
       items.push(...visible(primary.data??[]));
     }
     const keys=[...new Set(items.filter(v=>v.key && v.row.comparable_group_key && v.row.normalized_name).map(v=>v.row.comparable_group_key!))];
     let comparison:ReturnType<typeof visible>=[];
     if (!all && keys.length) {
-      const other=await active().in("comparable_group_key",keys).limit(300);
+      const other=await accessible().in("comparable_group_key",keys).limit(300);
       if (!other.error) comparison=visible(other.data ?? []);
     }
     const names=[...new Set(items.filter(v=>v.key && (!v.row.comparable_group_key || !v.row.normalized_name))
       .map(v=>v.row.extracted_name!).filter(n=>n.length<=120 && !/["\\]/.test(n)))].slice(0,20);
     if (!all && names.length) {
-      const exact=await active().in("extracted_name",names).limit(300);
+      const exact=await accessible().in("extracted_name",names).limit(300);
       if (!exact.error) comparison.push(...visible(exact.data ?? []));
     }
-    const offers:PageOffer[]=items.map(({row,price,key})=>{
+    const itemById=new Map(items.map(item=>[String(item.row.id),item]));
+    const offers:PageOffer[]=approvedPositions.flatMap(pos=>{
+      const item=itemById.get(String(pos.approved_offer_id));
+      if(!item)return [];
+      const {row,price,key}=item;
       const stores=new Map<string,PagePrice>();
       for (const candidate of comparison) {
         const p=candidate.price;
@@ -97,8 +96,11 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
       const decision=all?null:resolveOfferImageDecision(row as OfferRow);
       const photo=decision?.source==="approved_product_asset" && decision.confidence==="exact"
         ? decision.displayUrl??undefined : undefined;
-      return {...price,photo,page:pages.get(String(row.id)),storeId:String(row.store_id),id:String(row.id),name:row.extracted_name!.trim(),pack:packKey(row),
-        box:boxes.get(String(row.id)) ?? null,others:[...stores.values()].sort((a,b)=>a.price-b.price)};
+      const condition=typeof pos.promo_condition==="string"?pos.promo_condition.trim().slice(0,300):"";
+      const minimum=Number(pos.minimum_quantity);
+      const note=[price.note,minimum>1?`Akce při nákupu nejméně ${minimum} kusů/balení.`:"",condition].filter(Boolean).join(" · ")||undefined;
+      return [{...price,note,photo,page:Number(pos.page_no),storeId:String(row.store_id),id:String(row.id),name:row.extracted_name!.trim(),pack:packKey(row)||String(pos.pack_text??"").slice(0,120),
+        box:pdfBox(pos.source_bbox),others:[...stores.values()].sort((a,b)=>a.price-b.price)}];
     });
     return NextResponse.json([...extra, ...offers]);
   } catch { return unavailable(); }
