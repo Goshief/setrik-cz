@@ -1,0 +1,11 @@
+{
+  "task": "Restore production Worker runtime compatibility without changing application authentication or catalog data",
+  "paths": [
+    "wrangler.jsonc",
+    "package.json",
+    "package-lock.json",
+    ".github/workflows/verify-opennext-runtime.yml"
+  ],
+  "approval": "Owner explicitly authorized repair, verification and deployment only after successful checks in the 26 Dec 2026 task.",
+  "verification": "Cloudflare production observability events show Unexpected loadManifest(/.next/server/preview-props.json); upstream https://github.com/opennextjs/opennextjs-cloudflare/releases/tag/%40opennextjs/cloudflare%401.21.2 and https://github.com/opennextjs/opennextjs-cloudflare/pull/1477; branch-only verification https://github.com/Goshief/setrik-cz/actions/workflows/verify-opennext-runtime.yml. Production is not verified by this record."
+}

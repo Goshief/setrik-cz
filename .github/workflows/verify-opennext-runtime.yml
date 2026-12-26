@@ -1,0 +1,86 @@
+name: Verify OpenNext runtime and lockfile
+on:
+  push:
+    branches: [fix/opennext-preview-manifest]
+permissions:
+  contents: write
+jobs:
+  verify:
+    if: github.repository == 'Goshief/setrik-cz' && github.ref == 'refs/heads/fix/opennext-preview-manifest'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Load public build settings
+        run: |
+          node -e 'const j=JSON.parse(require("fs").readFileSync("wrangler.jsonc","utf8")); for(const k of ["NEXT_PUBLIC_SUPABASE_URL","NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY","NEXT_PUBLIC_SITE_URL"]) console.log(k+"="+j.vars[k])' >> "$GITHUB_ENV"
+      - name: Resolve lockfile with pinned adapters
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --no-audit --no-fund
+          npm ls next @opennextjs/cloudflare wrangler
+      - name: Verify project rules
+        run: |
+          node --test scripts/project-context.test.mjs
+          node scripts/project-context.mjs check d6762ca90ba48b9cba58fe3dc70eaed999f77c37 HEAD
+      - run: npm run lint
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run cf:build
+      - name: Worker runtime smoke (local, no writes)
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          printf 'MAPY_API_KEY=local-smoke-unused\n' > .dev.vars
+          if [[ -n "$SUPABASE_SERVICE_ROLE_KEY" ]]; then printf 'SUPABASE_SERVICE_ROLE_KEY=%s\n' "$SUPABASE_SERVICE_ROLE_KEY" >> .dev.vars; fi
+          npx wrangler dev --local --ip 127.0.0.1 --port 8787 > /tmp/worker-smoke.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; rm -f .dev.vars' EXIT
+          for i in $(seq 1 75); do if curl -sS --max-time 2 http://127.0.0.1:8787/robots.txt -o /tmp/robots 2>/dev/null; then break; fi; sleep 2; done
+          expect() {
+            local path="$1" expected="$2" got
+            got=$(curl -sS --max-time 45 -o /tmp/smoke-body -w '%{http_code}' "http://127.0.0.1:8787$path")
+            echo "$path HTTP $got"
+            [[ "$got" == "$expected" ]]
+          }
+          expect /sitemap.xml 200
+          grep -q 'https://setrik.cz/nabidky' /tmp/smoke-body
+          expect /robots.txt 200
+          grep -q 'Sitemap: https://setrik.cz/sitemap.xml' /tmp/smoke-body
+          expect /prihlaseni 200
+          expect / 401
+          expect /admin 401
+          expect /letaky 401
+          expect /akce 401
+          expect /api/letaky 401
+          if [[ -n "$SUPABASE_SERVICE_ROLE_KEY" ]]; then
+            expect /nabidky 200
+            grep -q 'Aktuální letákové nabídky' /tmp/smoke-body
+          else
+            echo '::warning::No catalog secret in CI; full public catalog must be verified with a production-equivalent preview before deployment.'
+          fi
+          if grep -Fq 'Unexpected loadManifest' /tmp/worker-smoke.log; then echo '::error::Worker still has manifest failure'; exit 1; fi
+      - name: Persist tested lockfile on repair branch only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- package-lock.json; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "Pin verified Cloudflare runtime dependency lockfile"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/fix/opennext-preview-manifest
