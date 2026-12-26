@@ -1,7 +1,6 @@
 import type { MetadataRoute } from "next";
-import { siteOrigin } from "@/lib/siteUrl";
-
-// Persistent SEO pages remain excluded until content and access checks pass.
+import { isIndexableProductionSite, siteOrigin } from "@/lib/siteUrl";
+import { loadPublicSeoSnapshot } from "@/lib/publicSeoSnapshot";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +8,9 @@ const PUBLIC_ROUTES = ["/nabidky"] as const;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = siteOrigin();
-  return PUBLIC_ROUTES.map((path) => ({
+  const pages = isIndexableProductionSite() ? await loadPublicSeoSnapshot() : [];
+  const paths = [...PUBLIC_ROUTES, ...pages.filter(p => p.kind === "product").map(p => p.path)];
+  return paths.map((path) => ({
     url: new URL(path, `${origin}/`).toString(),
     changeFrequency: "daily",
     priority: 1,

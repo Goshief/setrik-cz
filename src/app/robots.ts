@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
 
   return {
     rules: indexable
-      ? { userAgent: "*", allow: ["/nabidky$", "/nabidky/verejne/", "/robots.txt$", "/sitemap.xml$", "/_next/static/"], disallow: "/" }
+      ? { userAgent: "*", allow: ["/nabidky$", "/nabidky/verejne/", "/nabidky/produkty/", "/nabidky/*-*$", "/robots.txt$", "/sitemap.xml$", "/_next/static/"], disallow: "/" }
       : { userAgent: "*", disallow: "/" },
     sitemap: `${origin}/sitemap.xml`,
     host: indexable ? origin : undefined,

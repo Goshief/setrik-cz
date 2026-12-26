@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { loadSeoPageOffers } from "@/lib/publicSeoCatalog";
+import { loadSeoPageOffers, loadStableSeoProductOffers } from "@/lib/publicSeoCatalog";
 import { loadPublicSeoSnapshot } from "@/lib/publicSeoSnapshot";
+import { isIndexableProductionSite } from "@/lib/siteUrl";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ seoSegments: string[] }> };
@@ -19,12 +20,38 @@ async function resolvePage(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = await resolvePage(params);
-  // Preview only: no indexable page until real offer/history content is connected.
-  return { title: page.title, alternates: { canonical: page.path }, robots: { index: false, follow: false } };
+  const indexable = page.kind === "product" && page.productIds.length === 1 && isIndexableProductionSite();
+  const title = page.kind === "product" ? page.title.replace(/ v akci$/, "") + " – ceny a nabídky" : page.title;
+  return { title, description: title + " na Šetříku. Letákové nabídky, platnost a historie cen.", alternates: { canonical: page.path }, robots: { index: indexable, follow: indexable } };
 }
 
 export default async function SeoPage({ params }: Props) {
   const page = await resolvePage(params);
+  if (page.kind === "product" && page.productIds.length === 1) {
+    const offers = await loadStableSeoProductOffers(page.productIds[0]!);
+    const current = offers.filter(o => o.state !== "expired");
+    const history = offers.filter(o => o.state === "expired").slice(0, 10);
+    const currency = new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK" });
+    const name = page.title.replace(/ v akci$/, "");
+    return <main className="mx-auto max-w-3xl p-6">
+      <Link href="/nabidky" prefetch={false}>Katalog produktů</Link>
+      <h1 className="my-4 text-2xl font-bold">{name} – ceny a nabídky</h1>
+      <p>Testovací katalog Šetříku. Orientační letákové ceny a dostupnost ověřte u prodejce.</p>
+      <h2 className="mt-6 text-xl font-semibold">Aktuální a nadcházející nabídky</h2>
+      {current.length === 0 ? <p>Momentálně nejsou k dispozici další platné nabídky. Stránka produktu zůstává k dispozici.</p> :
+        <ul className="my-4 grid gap-4 sm:grid-cols-2">{current.map(o => <li key={o.id} className="rounded-xl border p-4">
+          <h3 className="font-semibold">{o.store} · {o.pack}</h3>
+          <p>{o.state === "future" ? "Nadcházející nabídka" : "Aktuální nabídka"}</p>
+          <p className="font-bold">{currency.format(o.price)}{o.loyalty ? " s věrnostní kartou" : ""}</p>
+          <p>Platnost: {o.validFrom} – {o.validTo}</p>
+        </li>)}</ul>}
+      {history.length > 0 && <section className="my-6">
+        <h2 className="text-xl font-semibold">Dřívější letákové ceny (již neplatí)</h2>
+        <ul>{history.map(o => <li key={o.id}>{o.store} · {o.pack} · {currency.format(o.price)}{o.loyalty ? " s věrnostní kartou" : ""} · {o.validFrom} – {o.validTo}</li>)}</ul>
+      </section>}
+      <a className="my-4 inline-block font-semibold underline" href="/prihlaseni?registrace=1">Vytvořit účet v Šetříku a porovnávat ceny</a>
+    </main>;
+  }
   const offers = await loadSeoPageOffers(page);
   const pages = await loadPublicSeoSnapshot();
   const ids = new Set(page.productIds);

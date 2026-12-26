@@ -37,7 +37,8 @@
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY": "sb_publishable_d392UrVAYOMnDM62ZAU9jw_APyU3OJj",
     "ALLOW_DEV_ADMIN_BYPASS": "false",
     "SETRIK_PRODUCTION_TRAFFIC_STOPPED": "false",
-    "SETRIK_REQUIRE_VERIFIED_EMAIL": "true"
+    "SETRIK_REQUIRE_VERIFIED_EMAIL": "true",
+    "SETRIK_PUBLIC_SEO_SNAPSHOT": "true"
   },
   "workers_dev": true,
   "routes": [

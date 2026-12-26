@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { buildPublicSeoPageIndex, type ApprovedSeoProduct } from "./publicSeoPageIndex";
-import type { PublicSeoIdentity } from "./publicSeoPaths";
+import { publicProductPath, type PublicSeoIdentity } from "./publicSeoPaths";
 
 function identity(value: unknown): PublicSeoIdentity {
   if (!value || typeof value !== "object") throw new Error("Invalid SEO identity");
@@ -34,3 +34,20 @@ export const loadPublicSeoSnapshot = cache(async () => {
   }
   return buildPublicSeoPageIndex(products);
 });
+
+/** Stable destination for an approved canonical product; no private data is returned. */
+export async function resolveApprovedPublicProductPathForOffer(id: string): Promise<string | null> {
+  if (process.env.SETRIK_PUBLIC_SEO_SNAPSHOT !== "true" || !/^[1-9][0-9]*$/.test(id)) return null;
+  const db = getSupabaseAdmin();
+  const { data: row, error } = await db.from("offers_raw").select("store_id,store_products(product_id,store_id,is_active)").eq("id", id).maybeSingle();
+  if (error) throw new Error("SEO offer link unavailable");
+  if (!row) return null;
+  const relation: unknown = row.store_products;
+  const item = Array.isArray(relation) && relation.length === 1 ? relation[0] : relation;
+  if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+  const link = item as Record<string, unknown>;
+  if (link.is_active !== true || link.store_id !== row.store_id || typeof link.product_id !== "string") return null;
+  const { data: approved, error: snapshotError } = await db.from("public_seo_snapshot").select("product").eq("id", link.product_id).eq("approved", true).maybeSingle();
+  if (snapshotError) throw new Error("SEO product link unavailable");
+  return approved ? publicProductPath(identity(approved.product)) : null;
+}

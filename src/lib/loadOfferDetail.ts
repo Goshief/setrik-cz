@@ -124,6 +124,7 @@ function unsafeResolvedPrice(offer: OfferRow, todayYmd: string): boolean {
 export async function loadOfferDetailById(
   id: string,
   todayYmd = todayYmdInPrague(),
+  includeFuture = false,
 ): Promise<OfferDetailLoadResult> {
   let offerId: string;
   try {
@@ -183,6 +184,7 @@ export async function loadOfferDetailById(
       normalized,
       todayYmd,
       getOfferPipelineMode(),
+      includeFuture,
     );
     const [offer] = enrichOffersWithCardImageUrls([normalized]);
     if (!offer) {

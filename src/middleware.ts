@@ -93,7 +93,7 @@ export async function middleware(request: NextRequest) {
     return maintenanceResponse(request);
   }
   const pathname = request.nextUrl.pathname.replace(/\/$/, "") || "/";
-  if ((["/nabidky", "/sitemap.xml", "/robots.txt"].includes(pathname) || /^\/nabidky\/verejne\/[a-z0-9]+(?:-[a-z0-9]+)*-\d+$/.test(pathname)) && ["GET", "HEAD"].includes(request.method)) {
+  if ((["/nabidky", "/sitemap.xml", "/robots.txt"].includes(pathname) || /^\/nabidky\/verejne\/[a-z0-9]+(?:-[a-z0-9]+)*-\d+$/.test(pathname) || /^\/nabidky\/produkty\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname)) && ["GET", "HEAD"].includes(request.method)) {
     return NextResponse.next();
   }
   if (process.env.SETRIK_REQUIRE_VERIFIED_EMAIL === "true") {
@@ -108,6 +108,17 @@ export async function middleware(request: NextRequest) {
         response.headers.set("X-Akce-Verified-Document", "1");
       }
       return response;
+    }
+    // Only the signed-out document route redirects; authenticated offer UX and APIs remain protected.
+    if (!unavailable && !request.headers.has("rsc") && ["GET", "HEAD"].includes(request.method) &&
+      /^\/nabidky\/[a-z0-9]+(?:-[a-z0-9]+)*-\d+$/.test(pathname)) {
+      const destination = request.nextUrl.clone();
+      destination.pathname = pathname.replace("/nabidky/", "/nabidky/verejne/");
+      destination.search = "";
+      const redirect = NextResponse.redirect(destination, 307);
+      redirect.headers.set("cache-control", "private, no-store");
+      for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+      return redirect;
     }
     const locked = lockedResponse(request, unavailable);
     for (const cookie of response.cookies.getAll()) locked.cookies.set(cookie);

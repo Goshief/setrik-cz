@@ -121,4 +121,14 @@ jobs:
               fail "Direct public Supabase read exposed an array ($path)"
             fi
           done
-          echo "P0 containment smoke passed"
+          # Anonymous readers and search crawlers get the same verified public product document.
+          PRODUCT="/nabidky/produkty/kania-tatarska-omacka-premium-380-ml"
+          code=$(curl --silent --show-error --max-time 30 --output /tmp/seo-product --write-out '%{http_code}' "https://setrik.cz$PRODUCT")
+          [[ "$code" == "200" ]] || fail "Public product returned HTTP $code"
+          grep -q 'KANIA Tatarská omáčka Premium 380 ml' /tmp/seo-product || fail "Public product text missing"
+          if grep -Eq 'name="robots"[^>]*noindex' /tmp/seo-product; then fail "Public product has noindex"; fi
+          code=$(curl --silent --show-error --location --max-time 30 --output /tmp/seo-legacy --write-out '%{http_code}' "https://setrik.cz/nabidky/kania-tatarska-omacka-premium-380-ml-lidl-1565")
+          [[ "$code" == "200" ]] || fail "Guest legacy product returned HTTP $code"
+          grep -q 'KANIA Tatarská omáčka Premium 380 ml' /tmp/seo-legacy || fail "Legacy SEO redirect content missing"
+          curl --silent --show-error --fail --max-time 30 "https://setrik.cz/sitemap.xml" | grep -q "$PRODUCT" || fail "Public product missing from sitemap"
+          echo "Anonymous SEO product and P0 containment smoke passed"
