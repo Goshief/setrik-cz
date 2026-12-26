@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { loadSeoPageOffers, loadStableSeoProductOffers } from "@/lib/publicSeoCatalog";
+import { loadSeoPageOffers, loadStableSeoProductOffers, loadStableSeoOffersForProducts } from "@/lib/publicSeoCatalog";
 import { loadPublicSeoSnapshot } from "@/lib/publicSeoSnapshot";
+import { isPublicSeoIndexPage } from "@/lib/publicSeoPageIndex";
 import { isIndexableProductionSite } from "@/lib/siteUrl";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +21,8 @@ async function resolvePage(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = await resolvePage(params);
-  const indexable = page.kind === "product" && page.productIds.length === 1 && isIndexableProductionSite();
-  const title = page.kind === "product" ? page.title.replace(/ v akci$/, "") + " – ceny a nabídky" : page.title;
+  const indexable = isPublicSeoIndexPage(page, await loadPublicSeoSnapshot()) && isIndexableProductionSite();
+  const title = page.kind === "product" || page.kind === "family" ? page.title.replace(/ v akci$/, "") + " – ceny a nabídky" : page.title;
   return { title, description: title + " na Šetříku. Letákové nabídky, platnost a historie cen.", alternates: { canonical: page.path }, robots: { index: indexable, follow: indexable } };
 }
 
@@ -48,6 +49,38 @@ export default async function SeoPage({ params }: Props) {
       {history.length > 0 && <section className="my-6">
         <h2 className="text-xl font-semibold">Dřívější letákové ceny (již neplatí)</h2>
         <ul>{history.map(o => <li key={o.id}>{o.store} · {o.pack} · {currency.format(o.price)}{o.loyalty ? " s věrnostní kartou" : ""} · {o.validFrom} – {o.validTo}</li>)}</ul>
+      </section>}
+      <a className="my-4 inline-block font-semibold underline" href="/prihlaseni?registrace=1">Vytvořit účet v Šetříku a porovnávat ceny</a>
+    </main>;
+  }
+  if (page.kind === "family") {
+    const pages = await loadPublicSeoSnapshot();
+    if (!isPublicSeoIndexPage(page, pages)) notFound();
+    const ids = new Set(page.productIds);
+    const variants = pages.filter(p => p.kind === "product" && p.productIds.some(id => ids.has(id)));
+    const offers = await loadStableSeoOffersForProducts(page.productIds);
+    const current = offers.filter(o => o.state !== "expired");
+    const history = offers.filter(o => o.state === "expired").slice(0, 20);
+    const currency = new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK" });
+    const name = page.title.replace(/ v akci$/, "");
+    return <main className="mx-auto max-w-3xl p-6">
+      <Link href="/nabidky" prefetch={false}>Katalog produktů</Link>
+      <h1 className="my-4 text-2xl font-bold">{name} – ceny a nabídky</h1>
+      {name === "Tatarská omáčka" && <p>Tatarská omáčka (tatarka) – přehled různých značek a balení.</p>}
+      <p>Testovací katalog Šetříku. Orientační letákové ceny a dostupnost ověřte u prodejce.</p>
+      <h2 className="mt-6 text-xl font-semibold">Produkty a varianty</h2>
+      <ul>{variants.map(p => <li key={p.path}><Link href={p.path} prefetch={false}>{p.title.replace(/ v akci$/, "")}</Link></li>)}</ul>
+      <h2 className="mt-6 text-xl font-semibold">Aktuální a nadcházející nabídky</h2>
+      {current.length === 0 ? <p>Momentálně nejsou k dispozici další platné nabídky.</p> :
+        <ul className="my-4 grid gap-4 sm:grid-cols-2">{current.map(o => <li key={o.id} className="rounded-xl border p-4">
+          <h3 className="font-semibold">{o.name}</h3>
+          <p>{o.store} · {o.pack} · {o.state === "future" ? "Nadcházející nabídka" : "Aktuální nabídka"}</p>
+          <p className="font-bold">{currency.format(o.price)}{o.loyalty ? " s věrnostní kartou" : ""}</p>
+          <p>Platnost: {o.validFrom} – {o.validTo}</p>
+        </li>)}</ul>}
+      {history.length > 0 && <section className="my-6">
+        <h2 className="text-xl font-semibold">Dřívější letákové ceny (již neplatí)</h2>
+        <ul>{history.map(o => <li key={o.id}>{o.name} · {o.store} · {o.pack} · {currency.format(o.price)}{o.loyalty ? " s věrnostní kartou" : ""} · {o.validFrom} – {o.validTo}</li>)}</ul>
       </section>}
       <a className="my-4 inline-block font-semibold underline" href="/prihlaseni?registrace=1">Vytvořit účet v Šetříku a porovnávat ceny</a>
     </main>;
