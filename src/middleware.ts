@@ -93,7 +93,7 @@ export async function middleware(request: NextRequest) {
     return maintenanceResponse(request);
   }
   const pathname = request.nextUrl.pathname.replace(/\/$/, "") || "/";
-  if ((["/nabidky", "/sitemap.xml", "/robots.txt"].includes(pathname) || /^\/nabidky\/verejne\/[a-z0-9]+(?:-[a-z0-9]+)*-\d+$/.test(pathname) || /^\/nabidky\/produkty\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname)) && ["GET", "HEAD"].includes(request.method)) {
+  if ((["/nabidky", "/sitemap.xml", "/robots.txt"].includes(pathname) || /^\/nabidky\/verejne\/[a-z0-9]+(?:-[a-z0-9]+)*-\d+$/.test(pathname) || /^\/nabidky\/(?:produkty|skupiny)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname)) && ["GET", "HEAD"].includes(request.method)) {
     return NextResponse.next();
   }
   if (process.env.SETRIK_REQUIRE_VERIFIED_EMAIL === "true") {
