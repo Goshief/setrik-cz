@@ -1,0 +1,82 @@
+name: Verify inactive Cloudflare version with existing bindings
+on:
+  push:
+    branches: [verify/opennext-production-bindings]
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.repository == 'Goshief/setrik-cz' && github.ref == 'refs/heads/verify/opennext-production-bindings'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HOMEPAGE_ALLOW_EMPTY_STATIC_BUILD: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 66b36a89653dc7c7cbe26082595f40d5bc3b6b0b
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Load public build settings
+        run: |
+          node -e 'const j=JSON.parse(require("fs").readFileSync("wrangler.jsonc","utf8")); for(const k of ["NEXT_PUBLIC_SUPABASE_URL","NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY","NEXT_PUBLIC_SITE_URL"]) console.log(k+"="+j.vars[k])' >> "$GITHUB_ENV"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run cf:build
+      - name: Upload inactive version only (never deploy or change live traffic)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: a3ade7c4621e226f23fe0d3dae611ef6
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          npx wrangler secret list --name setrik-cz --format json > /tmp/worker-secret-names.json
+          jq -e 'any(.[]; .name == "SUPABASE_SERVICE_ROLE_KEY")' /tmp/worker-secret-names.json >/dev/null
+          npx wrangler versions upload --keep-vars --strict --preview-alias seo-runtime-check --message "Inactive verification of tested commit 66b36a89653dc7c7cbe26082595f40d5bc3b6b0b" | tee /tmp/version-upload.txt
+          grep -Eo 'https://[-a-z0-9]+\.klarka-konecna01\.workers\.dev' /tmp/version-upload.txt | grep 'seo-runtime-check' | head -1 > /tmp/version-url
+          test -s /tmp/version-url
+      - name: Read-only public catalog and access test
+        run: |
+          set -euo pipefail
+          url=$(cat /tmp/version-url)
+          echo "Inactive version URL: $url"
+          get() {
+            local path="$1" expected="$2" agent="$3" output="$4" status
+            status=$(curl --silent --show-error --max-time 40 --user-agent "$agent" --output "$output" --write-out '%{http_code}' "$url$path")
+            echo "$path HTTP $status"
+            [[ "$status" == "$expected" ]]
+          }
+          get /nabidky 200 "Mozilla/5.0" /tmp/catalog-human.html
+          get /nabidky 200 "Googlebot" /tmp/catalog-google.html
+          get /sitemap.xml 200 "Mozilla/5.0" /tmp/sitemap.xml
+          get /robots.txt 200 "Googlebot" /tmp/robots.txt
+          grep -q 'https://setrik.cz/nabidky' /tmp/sitemap.xml
+          grep -q 'Sitemap: https://setrik.cz/sitemap.xml' /tmp/robots.txt
+          python - <<'PY'
+          import re
+          from html.parser import HTMLParser
+          class Content(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.tag=None;self.headings=[];self.counts=[];self.canonical=None
+              def handle_starttag(self,tag,attrs):
+                  if tag in ("h1","h2"): self.tag=tag
+                  if tag=="link" and dict(attrs).get("rel")=="canonical":self.canonical=dict(attrs).get("href")
+              def handle_endtag(self,tag):
+                  if tag==self.tag:self.tag=None
+              def handle_data(self,data):
+                  if self.tag:self.headings.append(data.strip())
+          pages=[]
+          for fn in ("/tmp/catalog-human.html","/tmp/catalog-google.html"):
+              text=open(fn).read();p=Content();p.feed(text)
+              assert "Aktuální letákové nabídky" in p.headings
+              assert p.canonical=="https://setrik.cz/nabidky"
+              assert "Testovací katalog Šetříku" in text
+              match=re.search(r"Celkem\s*(?:<!--.*?-->\s*)?(\d+)",text)
+              assert match, "Missing catalog count"
+              pages.append((p.headings,match.group(1)))
+          assert pages[0]==pages[1],"Different visible catalog for browser and Googlebot"
+          print("Matching visible catalog; offer count:",pages[0][1])
+          PY
+          for p in / /akce /letaky /admin /api/letaky /index.html /akce.html; do get "$p" 401 "Mozilla/5.0" /tmp/locked; done
+          echo "Read-only inactive version verified; production deployment has not been changed."
