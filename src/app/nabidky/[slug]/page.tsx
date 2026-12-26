@@ -1,7 +1,7 @@
 import { BeansTaskMarker } from "@/components/BeansTaskMarker";
 import { cache } from "react";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import {
   type OfferDetailLoadResult,
   loadOfferDetailById,
@@ -16,6 +16,7 @@ import {
 } from "@/lib/offerPriceHistory";
 import { buildOfferPriceInsight } from "@/lib/offerPriceInsight";
 import { buildOfferDetailMetadata } from "@/lib/offerDetailSeo";
+import { resolveApprovedPublicProductPathForOffer } from "@/lib/publicSeoSnapshot";
 import { todayYmdInPrague } from "@/lib/pragueDate";
 import { PriceAlertControl } from "@/app/produkt/[slug]/PriceAlertControl";
 import { OfferDetailHero } from "./OfferDetailHero";
@@ -54,11 +55,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const result = await loadCachedOfferDetail(offerId, todayYmdInPrague());
   if (result.kind === "error") reportAndThrow(result);
-  if (result.kind === "not_found" || result.kind === "unavailable") notFound();
+  if (result.kind === "not_found" || result.kind === "unavailable" || result.kind === "expired") {
+    const stable = await resolveApprovedPublicProductPathForOffer(offerId).catch(() => null);
+    if (stable) permanentRedirect(stable);
+    if (result.kind === "unavailable" && result.reason === "future") redirect("/nabidky/verejne/" + encodeURIComponent(slug));
+    if (result.kind !== "expired") notFound();
+  }
 
   const vm = result.viewModel;
   if (slug !== vm.identity.canonicalSlug) redirect(vm.identity.canonicalPath);
-  return buildOfferDetailMetadata(vm, result.kind === "expired");
+  const meta = buildOfferDetailMetadata(vm, result.kind === "expired");
+  const stable = await resolveApprovedPublicProductPathForOffer(offerId).catch(() => null);
+  return stable ? { ...meta, alternates: { canonical: stable } } : meta;
 }
 
 export default async function NabidkyDetailPage({ params }: PageProps) {
@@ -69,7 +77,12 @@ export default async function NabidkyDetailPage({ params }: PageProps) {
   const todayYmd = todayYmdInPrague();
   const result = await loadCachedOfferDetail(offerId, todayYmd);
   if (result.kind === "error") reportAndThrow(result);
-  if (result.kind === "not_found" || result.kind === "unavailable") notFound();
+  if (result.kind === "not_found" || result.kind === "unavailable" || result.kind === "expired") {
+    const stable = await resolveApprovedPublicProductPathForOffer(offerId).catch(() => null);
+    if (stable) permanentRedirect(stable);
+    if (result.kind === "unavailable" && result.reason === "future") redirect("/nabidky/verejne/" + encodeURIComponent(slug));
+    if (result.kind !== "expired") notFound();
+  }
 
   const vm = result.viewModel;
   if (slug !== vm.identity.canonicalSlug) redirect(vm.identity.canonicalPath);
