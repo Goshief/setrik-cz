@@ -36,3 +36,12 @@ export function buildPublicSeoPageIndex(products: readonly ApprovedSeoProduct[])
   }
   return [...pages.values()].sort((a, b) => a.path.localeCompare(b.path));
 }
+
+/** Only canonical products and real, distinct generic families are indexable. */
+export function isPublicSeoIndexPage(page: SeoPage, pages: readonly SeoPage[]): boolean {
+  if (page.kind === "product") return page.productIds.length === 1;
+  if (page.kind !== "family" || !page.productIds.length) return false;
+  const slug = page.path.split("/").pop();
+  const ids = new Set(page.productIds);
+  return pages.some(p => p.kind === "product" && p.productIds.some(id => ids.has(id)) && p.path.split("/").pop() !== slug);
+}
