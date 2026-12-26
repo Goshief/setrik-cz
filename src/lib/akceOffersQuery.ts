@@ -10,7 +10,7 @@ export const AKCE_SORTS = [
 ] as const;
 
 export type AkceSort = (typeof AKCE_SORTS)[number];
-export type AkceValidity = "" | "ends_today" | "ends_soon";
+export type AkceValidity = "" | "active" | "future" | "ends_today" | "ends_soon";
 
 export type AkceFilters = {
   q: string;
@@ -56,7 +56,7 @@ function parsePositivePage(value: string): number {
 }
 
 function parseValidity(value: string): AkceValidity {
-  return value === "ends_today" || value === "ends_soon" ? value : "";
+  return value === "active" || value === "future" || value === "ends_today" || value === "ends_soon" ? value : "";
 }
 
 export function parseAkceFilters(

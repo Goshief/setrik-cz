@@ -86,6 +86,7 @@ type AkceOfferMetrics = {
   savingsPercent: number;
   unitPrice: number | null;
   validTo: string;
+  validityState: "active" | "future";
   storeLabel: string;
 };
 
@@ -111,7 +112,7 @@ function metricsForOffer(
   const resolved = resolveOfferPrice(offer, "shopping", todayYmd);
   if (
     !resolved.isPubliclyUsable ||
-    resolved.validityState !== "active" ||
+    (resolved.validityState !== "active" && resolved.validityState !== "future") ||
     resolved.effectivePrice == null
   ) {
     return null;
@@ -133,6 +134,7 @@ function metricsForOffer(
     savingsPercent,
     unitPrice: comparableUnitPriceForPrice(offer, resolved.effectivePrice).value,
     validTo: parseOfferDateYmd(offer.valid_to) ?? "9999-12-31",
+    validityState: resolved.validityState,
     storeLabel: formatStoreDisplayName(offer.store_id),
   };
 }
@@ -225,7 +227,8 @@ export function filterAndPaginateAkceOffers(
   const promos = new Set<string>();
 
   for (const offer of activeOffers) {
-    if (hiddenRetailOffer(offer)) continue;
+    // Include genuine leaflet catalog rows (also non-food); retain the legacy exclusion for unlinked rows.
+    if (hiddenRetailOffer(offer) && !(offer.source_type === "leaflet" && offer.leaflet_id)) continue;
     const offerMetrics = metricsForOffer(offer, todayYmd);
     if (!offerMetrics) continue;
 
@@ -267,6 +270,9 @@ export function filterAndPaginateAkceOffers(
       return false;
     }
     const validTo = offerMetrics.validTo;
+    if (filters.validity === "active" && offerMetrics.validityState !== "active") return false;
+    if (filters.validity === "future" && offerMetrics.validityState !== "future") return false;
+    if ((filters.validity === "ends_today" || filters.validity === "ends_soon") && offerMetrics.validityState !== "active") return false;
     if (filters.validity === "ends_today" && validTo !== todayYmd) {
       return false;
     }
@@ -286,7 +292,7 @@ export function filterAndPaginateAkceOffers(
   });
 
   const sorted = sortOffers(filtered, filters.sort, metrics);
-  const ordered = filters.sort === "recommended" ? categoryGroups(sorted).flat() : sorted;
+  const ordered = filters.sort === "recommended" ? categoryGroups(sorted, true).flat() : sorted;
   const total = ordered.length;
   const totalPages = Math.max(1, Math.ceil(total / AKCE_PAGE_SIZE));
   const page = Math.min(Math.max(1, filters.page), totalPages);
@@ -325,9 +331,18 @@ export function prepareAkcePublicOffers(
     publicRows,
     todayYmd,
     pipelineMode,
+    true,
   );
+  // Do not collapse a forthcoming flyer into a current loyalty offer (or vice versa).
+  const periods = new Map<string, OfferRow[]>();
+  for (const offer of pipeline.offers) {
+    const period = `${parseOfferDateYmd(offer.valid_from) ?? ""}|${parseOfferDateYmd(offer.valid_to) ?? ""}`;
+    const rows = periods.get(period) ?? [];
+    rows.push(offer);
+    periods.set(period, rows);
+  }
   return {
-    offers: preferLoyaltyRowWhenFlyerPairExists(pipeline.offers),
+    offers: [...periods.values()].flatMap(preferLoyaltyRowWhenFlyerPairExists),
     dataAsOfYmd: pipeline.dataAsOfYmd,
   };
 }
@@ -342,7 +357,7 @@ async function fetchAllVisibleOffers(signal: AbortSignal): Promise<OfferRow[]> {
   assertSupabaseServiceRoleJwt(serviceRoleKey);
   const endpoint = new URL("/rest/v1/offers_visible", supabaseUrl);
   endpoint.searchParams.set("select", AKCE_VISIBLE_SELECT);
-  endpoint.searchParams.set("is_active_today", "eq.true");
+  endpoint.searchParams.set("or", "(is_active_today.eq.true,is_future.eq.true)");
   endpoint.searchParams.set("limit", String(READ_CHUNK_SIZE));
 
   const response = await fetch(endpoint, {

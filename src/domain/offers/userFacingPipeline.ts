@@ -21,6 +21,7 @@ export function runUserFacingOfferPipeline(
   raw: OfferRow[],
   todayYmd: string,
   pipelineMode: OfferPipelineMode = getOfferPipelineMode(),
+  includeFuture = false,
 ): {
   offers: OfferRow[];
   metrics: UserFacingMetrics;
@@ -32,6 +33,7 @@ export function runUserFacingOfferPipeline(
     raw,
     todayYmd,
     pipelineMode,
+    includeFuture,
   );
   const { merged, duplicateDropped } = dedupeOffers(ok, {
     includeNearDuplicateHints: false,
@@ -41,7 +43,7 @@ export function runUserFacingOfferPipeline(
   let maxFrom = "";
   for (const o of merged) {
     const f = parseOfferDateYmd(o.valid_from);
-    if (f && f > maxFrom) maxFrom = f;
+    if (f && f <= todayYmd && f > maxFrom) maxFrom = f;
   }
   if (maxFrom) dataAsOfYmd = maxFrom;
 

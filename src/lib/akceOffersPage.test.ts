@@ -357,6 +357,41 @@ describe("akce offers page", () => {
     expect(prepared.offers.map((row) => row.id)).toEqual(["1"]);
   });
 
+  it("includes genuine upcoming leaflet offers with original dates and filters current and future separately", () => {
+    const today = "2026-07-27";
+    const upcoming = { valid_from: "2026-07-28", valid_to: "2026-08-03" };
+    const rows = [
+      offer(1),
+      offer(2, upcoming),
+      offer(3, { ...upcoming, price_public_blocked: true }),
+      offer(4, { ...upcoming, review_status: "review" }),
+      offer(5, { ...upcoming, valid_to: "2026-07-26" }),
+      offer(6, { ...upcoming, extracted_name: "PARKSIDE Vrtačka", normalized_name: "PARKSIDE Vrtačka", source_type: "leaflet", leaflet_id: "verified-edition" }),
+      offer(7, { ...upcoming, extracted_name: "PARKSIDE Nářadí", normalized_name: "PARKSIDE Nářadí" }),
+      offer(8, { valid_from: "2026-06-01", valid_to: "2026-06-30" }),
+    ];
+    const prepared = prepareAkcePublicOffers(rows, today, "legacy");
+    const result = filterAndPaginateAkceOffers(prepared.offers, filters(), today);
+    expect(result.offers.map(row => row.id).sort()).toEqual(["1", "2", "6"]);
+    expect(prepared.dataAsOfYmd).toBe("2026-07-01");
+    expect(filterAndPaginateAkceOffers(prepared.offers, filters({ validity: "active" }), today).offers.map(row => row.id)).toEqual(["1"]);
+    expect(filterAndPaginateAkceOffers(prepared.offers, filters({ validity: "future" }), today).offers.map(row => row.id).sort()).toEqual(["2", "6"]);
+    expect(filterAndPaginateAkceOffers(prepared.offers, filters({ validity: "ends_soon" }), today).offers.map(row => row.id)).toEqual(["1"]);
+    const card = mapOfferRowToProductCard(rows[1]!, 0, today);
+    expect(card.status).toBe("wait");
+    expect(parseAkceFilters({ validity: "future" }).validity).toBe("future");
+    expect(buildAkceHref(filters({ validity: "active" }))).toContain("validity=active");
+  });
+
+  it("keeps a current card price and a distinct future flyer price", () => {
+    const rows = [
+      offer(1, { extracted_name: "Máslo", normalized_name: "Máslo", promo_type: "loyalty_card" }),
+      offer(3, { extracted_name: "Máslo", normalized_name: "Máslo", promo_type: "flyer", valid_from: "2026-07-28", valid_to: "2026-08-03" }),
+    ];
+    const prepared = prepareAkcePublicOffers(rows, "2026-07-27", "legacy");
+    expect(prepared.offers.map(row => row.id).sort()).toEqual(["1", "3"]);
+  });
+
   it("filtruje končící nabídky a řadí jednotkovou cenu s ID tie-breakerem", () => {
     const rows = [
       offer(1, {

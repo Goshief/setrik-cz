@@ -51,6 +51,7 @@ export function guardUserFacingOffer(
   offer: OfferRow,
   todayYmd: string,
   pipelineMode: OfferPipelineMode,
+  includeFuture = false,
 ): { ok: true } | { ok: false; reason: OfferBlockReason } {
   if (!hasValidDateRange(offer)) {
     return { ok: false, reason: "invalid_dates" };
@@ -61,7 +62,7 @@ export function guardUserFacingOffer(
   if (!hasValidPublicIdentity(offer)) {
     return { ok: false, reason: "invalid_identity" };
   }
-  if (isOfferFutureOnDate(offer, todayYmd)) {
+  if (!includeFuture && isOfferFutureOnDate(offer, todayYmd)) {
     return { ok: false, reason: "future" };
   }
   if (isOfferExpiredOnDate(offer, todayYmd)) {
@@ -78,6 +79,7 @@ export function filterUserFacingOffers(
   offers: OfferRow[],
   todayYmd: string,
   pipelineMode: OfferPipelineMode,
+  includeFuture = false,
 ): { ok: OfferRow[]; blocked: number; byReason: Record<OfferBlockReason, number> } {
   const ok: OfferRow[] = [];
   let blocked = 0;
@@ -91,7 +93,7 @@ export function filterUserFacingOffers(
   };
 
   for (const o of offers) {
-    const g = guardUserFacingOffer(o, todayYmd, pipelineMode);
+    const g = guardUserFacingOffer(o, todayYmd, pipelineMode, includeFuture);
     if (g.ok) {
       ok.push(o);
     } else {

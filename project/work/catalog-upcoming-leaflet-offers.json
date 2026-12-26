@@ -1,0 +1,16 @@
+{
+  "task": "SETRIK catalog: show current and upcoming leaflet offers; keep existing reader, price and shopping guards",
+  "paths": [
+    "src/domain/offers/guards.ts",
+    "src/domain/offers/userFacingPipeline.ts",
+    "src/lib/offerDisplay.ts",
+    "src/lib/homeCategoryOrder.ts",
+    "src/lib/akceOffersQuery.ts",
+    "src/lib/akceOffersPage.ts",
+    "src/lib/akceLeafletOnly.ts",
+    "src/app/akce/AkceCatalogLive.tsx",
+    "src/lib/akceOffersPage.test.ts"
+  ],
+  "approval": "Owner requested all accessible future and current offers and explicitly confirmed step 1 (26 December 2026). Only validity options change, no layout redesign.",
+  "verification": "Regression tests in src/lib/akceOffersPage.test.ts; CI and signed-in production verification required before completion."
+}
