@@ -148,7 +148,7 @@ async function loadDemoCatalogSource(todayYmd: string) {
     .filter((column) => !computedColumns.has(column))
     .join(",");
   const endpoint = new URL("/rest/v1/offers_raw", supabaseUrl);
-  endpoint.searchParams.set("select", rawSelect);
+  endpoint.searchParams.set("select", rawSelect + ",leaflet_id");
   endpoint.searchParams.set("valid_to", "gte." + todayYmd);
   endpoint.searchParams.set("source_type", "eq.leaflet");
   endpoint.searchParams.set("order", "id.asc");
