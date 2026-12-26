@@ -1,3 +1,4 @@
+import { publicLeafletAccess } from "@/lib/publicLeafletAccess";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { isLeafletDocumentId } from "@/lib/activeLeaflet";
 import { loadLeafletDocumentForDelivery } from "@/lib/leafletDocumentRead";
@@ -6,6 +7,8 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
   const {id}=await params;
   const n=Number(new URL(request.url).searchParams.get("n"));
   if(!isLeafletDocumentId(id)||!Number.isInteger(n)||n<1||n>250)return new Response(null,{status:400});
+  const access = await publicLeafletAccess(id);
+  if (access) return access;
   const db=getSupabaseAdmin();
   const doc=await loadLeafletDocumentForDelivery(db,id);
   const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date());
