@@ -72,11 +72,12 @@ export function projectVerifiedSeoOffer(row: OfferRow, today: string) {
     state: expired ? "expired" as const : validFrom > today ? "future" as const : "active" as const };
 }
 
-export const loadStableSeoProductOffers = cache(async (productId: string) => {
+export const loadStableSeoOffersForProducts = cache(async (productIds: readonly string[]) => {
+  if (!productIds.length) return [];
   const db = getSupabaseAdmin();
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date());
   const { data: links, error: linkError } = await db.from("store_products").select("id,store_id")
-    .eq("product_id", productId).eq("is_active", true).limit(100);
+    .in("product_id", [...productIds]).eq("is_active", true).limit(100);
   if (linkError || !links) throw new Error("SEO product stores unavailable");
   if (!links.length) return [];
   const storeByLink = new Map(links.map(l => [String(l.id), String(l.store_id)]));
@@ -97,3 +98,5 @@ export const loadStableSeoProductOffers = cache(async (productId: string) => {
     return projected ? [projected] : [];
   });
 });
+
+export const loadStableSeoProductOffers = cache((productId: string) => loadStableSeoOffersForProducts([productId]));

@@ -3,6 +3,7 @@ import { buildOfferSlug } from "@/lib/offerSlug";
 import { resolveOfferPrice } from "@/domain/offers/priceModel";
 import { formatStoreDisplayName } from "@/lib/storeDisplayName";
 import { loadAllDemoSeoOffers } from "@/lib/akceLeafletOnly";
+import { isPublicSeoIndexPage } from "@/lib/publicSeoPageIndex";
 import { loadPublicSeoSnapshot } from "@/lib/publicSeoSnapshot";
 import { formatOfferPackaging } from "@/lib/offerPackaging";
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 export default async function PublicOffersPage() {
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date());
   const [source, pages] = await Promise.all([loadAllDemoSeoOffers(today), loadPublicSeoSnapshot()]);
-  const products = pages.filter(p => p.kind === "product");
+  const products = pages.filter(p => isPublicSeoIndexPage(p, pages));
   const offers = source.map(o => ({ o, price: resolveOfferPrice(o, "display", today) })).filter(({ price }) => price.isPubliclyUsable && (price.validityState === "active" || price.validityState === "future") && price.effectivePrice != null);
   return (
     <section className="mx-auto w-full max-w-5xl px-4 py-10">

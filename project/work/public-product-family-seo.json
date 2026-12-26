@@ -1,0 +1,16 @@
+{
+  "task": "SETRIK-SEO-02: expose distinct generic product families with current, future and historical public offers",
+  "paths": [
+    "src/lib/publicSeoPageIndex.ts",
+    "src/middleware.ts",
+    "src/app/robots.ts",
+    "src/app/sitemap.ts",
+    "src/lib/publicSeoCatalog.ts",
+    "src/app/nabidky/[...seoSegments]/page.tsx",
+    "src/app/nabidky/page.tsx",
+    "src/middleware.test.ts",
+    "src/lib/publicSeoPageIndex.test.ts"
+  ],
+  "approval": "Owner requested public generic product type pages, explicitly Tatarská omáčka/tatarka, with brand distinguished and historical products retained, on 27 December 2026. Preserve private app, existing layout and leaflet reader.",
+  "verification": "Focused middleware and SEO index tests, CI full tests/build. Production release only after checks; Google live test required for generic family."
+}
