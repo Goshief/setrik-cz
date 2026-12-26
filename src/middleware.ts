@@ -6,6 +6,33 @@ import {
 } from "@/lib/productionTrafficStop";
 import { checkSession } from "@/lib/supabase/middleware";
 
+const PUBLIC_BROWSE_PAGES = new Set([
+  "/", "/akce", "/hledani", "/letaky", "/nabidky", "/slevy", "/obchody",
+  "/podminky", "/soukromi", "/cookies", "/sitemap.xml", "/robots.txt",
+]);
+const PUBLIC_BROWSE_APIS = new Set([
+  "/api/home/offers", "/api/akce/offers", "/api/letaky", "/api/letaky/pobocky",
+  "/api/search/suggestions", "/api/assistant/offers",
+]);
+const SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*";
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const PUBLIC_READ_PATTERNS = [
+  new RegExp("^/letaky/" + UUID + "$", "i"),
+  new RegExp("^/api/letaky/" + UUID + "/(?:cover|file|page|offers)$", "i"),
+  new RegExp("^/(?:nabidky|produkt)/" + SLUG + "-[0-9]+$"),
+  new RegExp("^/nabidky/verejne/" + SLUG + "-[0-9]+$"),
+  new RegExp("^/nabidky/(?:produkty|skupiny)/" + SLUG + "$"),
+  /^\/slevy\/[a-z0-9_-]+$/,
+  /^\/obchody\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)?$/i,
+  /^\/(?:leaflet-covers|store-logos|category-images|product-types|icons)\/[a-z0-9_/-]+\.(?:webp|png|jpe?g|svg|ico)$/i,
+  /^\/pdfjs\/pdf\.worker\.min\.mjs$/,
+  /^\/_next\/image$/,
+];
+function isPublicBrowsePath(pathname: string) {
+  return PUBLIC_BROWSE_PAGES.has(pathname) || PUBLIC_BROWSE_APIS.has(pathname) ||
+    PUBLIC_READ_PATTERNS.some(pattern => pattern.test(pathname));
+}
+
 const PUBLIC_ACCESS_PATHS = new Set([
   "/prihlaseni", "/auth/callback", "/api/auth/login",
   "/favicon.ico", "/setrik-logo.svg", "/setrik-pwa-logo.svg",
@@ -31,7 +58,7 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#edf7f
 main{box-sizing:border-box;width:min(92%,33rem);padding:2rem;background:#fff;border:1px solid #c9e4d4;border-radius:20px;box-shadow:0 14px 40px #133f2514}
 img{width:48px;height:48px}h1{font-size:clamp(1.6rem,5vw,2.2rem);line-height:1.2}p{line-height:1.5}
 nav{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.5rem}a{border:1px solid #11743f;border-radius:10px;padding:.65rem 1rem;color:#0d5e34;font-weight:700;text-decoration:none}a:first-child{background:#11743f;color:white}a:focus-visible{outline:3px solid #16854a;outline-offset:3px}
-</style></head><body><main><img src="/setrik-logo.svg" alt="Šetřík">${unavailable ? `<h1>${message}</h1><p>Zkus stránku za chvíli načíst znovu.</p><nav><a href="">Zkusit znovu</a></nav>` : `<h1>Šetřík je dočasně uzamčený</h1><p>Pro vstup se přihlas účtem s ověřeným e-mailem.</p><nav><a href="${login}">Přihlásit se</a><a href="${registration}">Vytvořit účet</a></nav>`}</main></body></html>`, {
+</style></head><body><main><img src="/setrik-logo.svg" alt="Šetřík">${unavailable ? `<h1>${message}</h1><p>Zkus stránku za chvíli načíst znovu.</p><nav><a href="">Zkusit znovu</a></nav>` : `<h1>Tato funkce vyžaduje přihlášení</h1><p>Pro využití osobních funkcí se přihlas účtem s ověřeným e-mailem.</p><nav><a href="${login}">Přihlásit se</a><a href="${registration}">Vytvořit účet</a></nav>`}</main></body></html>`, {
     status,
     headers: { ...headers, "content-type": "text/html; charset=utf-8" },
   });
@@ -93,8 +120,12 @@ export async function middleware(request: NextRequest) {
     return maintenanceResponse(request);
   }
   const pathname = request.nextUrl.pathname.replace(/\/$/, "") || "/";
-  if ((["/nabidky", "/sitemap.xml", "/robots.txt"].includes(pathname) || /^\/nabidky\/verejne\/[a-z0-9]+(?:-[a-z0-9]+)*-\d+$/.test(pathname) || /^\/nabidky\/(?:produkty|skupiny)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pathname)) && ["GET", "HEAD"].includes(request.method)) {
-    return NextResponse.next();
+  if (["GET", "HEAD"].includes(request.method) && isPublicBrowsePath(pathname)) {
+    const response = NextResponse.next();
+    if (pathname === "/akce" && request.method === "GET" && !request.nextUrl.search) {
+      response.headers.set("X-Akce-Public-Document", "1");
+    }
+    return response;
   }
   if (process.env.SETRIK_REQUIRE_VERIFIED_EMAIL === "true") {
     // The scheduled import authenticates independently with its existing secret.
@@ -104,21 +135,7 @@ export async function middleware(request: NextRequest) {
     const { response, verified, unavailable } = await checkSession(request, true);
     if (verified) {
       response.headers.set("cache-control", "private, no-store");
-      if (pathname === "/akce" && request.method === "GET" && !request.nextUrl.search) {
-        response.headers.set("X-Akce-Verified-Document", "1");
-      }
       return response;
-    }
-    // Only the signed-out document route redirects; authenticated offer UX and APIs remain protected.
-    if (!unavailable && !request.headers.has("rsc") && ["GET", "HEAD"].includes(request.method) &&
-      /^\/nabidky\/[a-z0-9]+(?:-[a-z0-9]+)*-\d+$/.test(pathname)) {
-      const destination = request.nextUrl.clone();
-      destination.pathname = pathname.replace("/nabidky/", "/nabidky/verejne/");
-      destination.search = "";
-      const redirect = NextResponse.redirect(destination, 307);
-      redirect.headers.set("cache-control", "private, no-store");
-      for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
-      return redirect;
     }
     const locked = lockedResponse(request, unavailable);
     for (const cookie of response.cookies.getAll()) locked.cookies.set(cookie);
