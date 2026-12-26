@@ -89,6 +89,7 @@ export type OfferRow = {
   card_image_reason?: string | null;
   source_table?: string | null;
   source_type?: string | null;
+  leaflet_id?: string | null;
   review_status: string | null;
   review_reason: string | null;
 };
