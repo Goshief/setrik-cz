@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { toPublicOffers } from "@/lib/publicOfferApi";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HomeOfferCarousel } from "@/app/HomeOfferCarousel";
@@ -89,7 +90,7 @@ export default async function SlevyCategoryPage({ params, searchParams }: PagePr
         <p role="status">Nabídky v této kategorii se teď nepodařilo načíst. Zkuste to znovu za chvíli.</p>
       ) : result.offers.length ? (
         <HomeOfferCarousel
-          offers={result.offers}
+          offers={toPublicOffers(result.offers, result.offers.length)}
           statusDateYmd={todayYmd}
           productCardsByOfferId={cardsByOfferId}
           maxCards={48}
