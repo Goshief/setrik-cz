@@ -75,6 +75,8 @@ describe("verified email gate", () => {
   it.each(["GET", "HEAD"])("allows a public product document and redirects legacy offer for %s", async method => {
     const publicPage = await middleware(new NextRequest("https://setrik.cz/nabidky/produkty/kania-tatarska-omacka-premium-380-ml", { method }));
     expect(publicPage.headers.get("x-middleware-next")).toBe("1");
+    const family = await middleware(new NextRequest("https://setrik.cz/nabidky/skupiny/tatarska-omacka", { method }));
+    expect(family.headers.get("x-middleware-next")).toBe("1");
     const legacy = await middleware(new NextRequest("https://setrik.cz/nabidky/kania-tatarska-omacka-premium-380-ml-lidl-1565", { method }));
     expect(legacy.status).toBe(307);
     expect(legacy.headers.get("location")).toBe("https://setrik.cz/nabidky/verejne/kania-tatarska-omacka-premium-380-ml-lidl-1565");
@@ -82,7 +84,7 @@ describe("verified email gate", () => {
   });
 
   it("does not unlock private paths or non-document methods", async () => {
-    for (const path of ["/admin", "/api/akce/offers", "/nabidky/obchody/lidl/kania", "/nabidky/produkty/kania/private"]) {
+    for (const path of ["/admin", "/api/akce/offers", "/nabidky/obchody/lidl/kania", "/nabidky/produkty/kania/private", "/nabidky/skupiny/kania/private"]) {
       expect((await middleware(new NextRequest("https://setrik.cz" + path))).status).toBe(401);
     }
     expect((await middleware(new NextRequest("https://setrik.cz/nabidky/produkty/kania", { method: "POST" }))).status).toBe(401);
