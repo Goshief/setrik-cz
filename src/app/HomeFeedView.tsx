@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { toPublicOffers } from "@/lib/publicOfferApi";
 import { aggregateProductSavingsKc } from "@/lib/shoppingListOfferBestPrice";
 import { loadHomeOffersFeed } from "@/lib/loadHomeOffersFeed";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
@@ -146,7 +147,7 @@ export async function HomeFeedView({
 
         {isLandingHome ? (
           <HomeLandingLiveProvider
-            initialOffers={offers}
+            initialOffers={toPublicOffers(offers, offers.length)}
             initialUnavailable={feedUnavailable}
             initialProductCardsByOfferId={productCardsByOfferId}
             initialStatusDateYmd={statusDate}
@@ -173,7 +174,7 @@ export async function HomeFeedView({
                   feedLead={showFeedSection ? feedLead : HOME_SEARCH_RESULTS.lead}
                   showImageDebug={process.env.NODE_ENV === "development"}
                 />
-                {errorMessage ? <div className={styles.error}><p>{errorMessage}</p>{errorDetail ? <pre className={styles.errorDetail}>{errorDetail}</pre> : null}</div> : null}
+                {errorMessage ? <div className={styles.error}><p>{errorMessage}</p>{process.env.NODE_ENV === "development" && errorDetail ? <pre className={styles.errorDetail}>{errorDetail}</pre> : null}</div> : null}
                 <HomePremiumFeedCta />
                 <HomeEsterkaPremiumStrip />
                 <HomeTrustStrip />
@@ -199,14 +200,14 @@ export async function HomeFeedView({
                     {process.env.NODE_ENV === "development" && feedMetrics ? <>{" "}· pipeline: vstup {feedMetrics.inputCount}, po filtru {feedMetrics.outputCount}, expirováno {feedMetrics.blockedByReason.expired}, duplicity −{feedMetrics.duplicateDropped}, režim <code>{feedMetrics.pipelineMode}</code></> : null}
                   </p>
                 )}
-                {hledaniFullChrome ? <><HledaniResultsDeck offers={offers} statusDateYmd={statusDate} cardFilter={cardFilter} timingFilter={timingFilter} detailBaseHref={hledaniBaseHref} productCardsByOfferId={productCardsByOfferId} /><HledaniPremiumUpsell /></> : <HledaniOfferCards offers={offers} statusDateYmd={statusDate} detailBaseHref={hledaniBaseHref} />}
-                {page === "hledani" && detailOffer ? <HledaniDetailDrawer offer={detailOffer} statusDateYmd={statusDate} closeHref={hledaniBaseHref} productCard={detailProductCard} /> : null}
-                {errorMessage ? <div className={styles.error}><p>{errorMessage}</p>{errorDetail ? <pre className={styles.errorDetail}>{errorDetail}</pre> : null}</div> : null}
+                {hledaniFullChrome ? <><HledaniResultsDeck offers={toPublicOffers(offers, offers.length)} statusDateYmd={statusDate} cardFilter={cardFilter} timingFilter={timingFilter} detailBaseHref={hledaniBaseHref} productCardsByOfferId={productCardsByOfferId} /><HledaniPremiumUpsell /></> : <HledaniOfferCards offers={toPublicOffers(offers, offers.length)} statusDateYmd={statusDate} detailBaseHref={hledaniBaseHref} />}
+                {page === "hledani" && detailOffer ? <HledaniDetailDrawer offer={toPublicOffers([detailOffer], 1)[0]!} statusDateYmd={statusDate} closeHref={hledaniBaseHref} productCard={detailProductCard} /> : null}
+                {errorMessage ? <div className={styles.error}><p>{errorMessage}</p>{process.env.NODE_ENV === "development" && errorDetail ? <pre className={styles.errorDetail}>{errorDetail}</pre> : null}</div> : null}
                 {!errorMessage && offers.length === 0 ? <div className={styles.empty}>{missingDbConfig ? "Bez databáze feed nenabereme — zkontrolujte připojení." : search.trim() ? "Pro tohle hledání nemáme v datech žádnou nabídku — zkuste jiný dotaz nebo počkejte na další letáky." : "Zadejte výraz výše — uvidíte orientační porovnání, kde dává smysl nabídku řešit a kde ne."}</div> : null}
               </div>
             </div>
             <HomeEsterkaPreview />
-            {!errorMessage ? <HomeNabidkovaKartaPreview offers={offers} /> : null}
+            {!errorMessage ? <HomeNabidkovaKartaPreview offers={toPublicOffers(offers, offers.length)} /> : null}
             <HomeHowItWorks />
           </>
         )}

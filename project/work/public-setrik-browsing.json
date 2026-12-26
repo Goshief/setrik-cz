@@ -1,0 +1,28 @@
+{
+  "task": "SETRIK-SEO-03: public read-only browsing, preserve verified personal/admin access and existing leaflet reader",
+  "paths": [
+    "src/middleware.ts",
+    "src/lib/akceDocument.ts",
+    "src/lib/akceDocument.test.ts",
+    "src/app/robots.ts",
+    "src/app/sitemap.ts",
+    "src/app/akce/page.tsx",
+    "src/app/HomeFeedView.tsx",
+    "src/app/slevy/[category]/page.tsx",
+    "src/app/nabidky/[slug]/page.tsx",
+    "src/lib/loadActiveLeaflets.ts",
+    "src/app/api/letaky/[id]/file/route.ts",
+    "src/app/api/letaky/[id]/page/route.ts",
+    "src/app/api/letaky/[id]/cover/route.ts",
+    "src/app/api/letaky/[id]/offers/route.ts",
+    "src/app/api/letaky/route.ts",
+    "src/app/api/letaky/[id]/offers/route.test.ts",
+    "src/middleware.test.ts",
+    ".github/workflows/ci.yml",
+    "project/ledger.json",
+    "src/lib/publicLeafletAccess.ts",
+    "src/lib/publicLeafletAccess.test.ts"
+  ],
+  "approval": "Owner explicitly approved public home, products, offers, interactive leaflets, search and comparisons; personal functions and administration remain protected; requested implementation on 27 December 2026.",
+  "verification": "Focused middleware, public leaflet delivery, and snapshot document tests; full CI/typecheck/lint/Cloudflare build; deployed GET smoke and unauthenticated P0 private endpoint denial checks; direct database grants unchanged."
+}

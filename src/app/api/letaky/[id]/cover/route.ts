@@ -1,3 +1,4 @@
+import { publicLeafletAccess } from "@/lib/publicLeafletAccess";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { preparedLeafletCover } from "@/lib/leafletCoverAssets";
 import { NextResponse } from "next/server";
@@ -72,6 +73,8 @@ export async function GET(request: Request, { params }: Props) {
         // Non-Cloudflare development and a missing asset can use the existing source.
       }
     }
+    const access = await publicLeafletAccess(id);
+    if (access) return access;
     const admin = getSupabaseAdmin();
     const row = await loadLeafletDocumentForDelivery(admin, id);
 

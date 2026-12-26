@@ -1,3 +1,4 @@
+import { publicLeafletAccess } from "@/lib/publicLeafletAccess";
 import { officialPdfResponse } from "@/lib/leafletPdfDelivery";
 import { NextResponse } from "next/server";
 import { isLeafletDocumentId } from "@/lib/activeLeaflet";
@@ -14,6 +15,8 @@ export async function GET(request: Request, { params }: Props) {
   const { id } = await params;
   if (!isLeafletDocumentId(id)) return NextResponse.json({ error: "invalid_leaflet_id" }, { status: 400 });
 
+  const access = await publicLeafletAccess(id);
+  if (access) return access;
   try {
     const admin = getSupabaseAdmin();
     const row = await loadLeafletDocumentForDelivery(admin, id);

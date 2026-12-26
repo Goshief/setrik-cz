@@ -18,6 +18,7 @@ vi.mock("@/lib/supabaseAdmin",()=>({getSupabaseAdmin:()=>({
     };return q;
   }
 })}));
+vi.mock("@/lib/publicLeafletAccess",()=>({publicLeafletAccess:async()=>null}));
 vi.mock("@/lib/catalogEvidence",()=>({readEvidence:async()=>[],toPin:()=>null}));
 vi.mock("@/lib/reviewedLeafletPage",()=>({reviewedPage:()=>[]}));
 vi.mock("@/lib/offerImageTrust",()=>({resolveOfferImageDecision:()=>null}));

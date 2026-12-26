@@ -5,7 +5,7 @@ import { loadPublicSeoSnapshot } from "@/lib/publicSeoSnapshot";
 
 export const dynamic = "force-dynamic";
 
-const PUBLIC_ROUTES = ["/nabidky"] as const;
+const PUBLIC_ROUTES = ["/", "/akce", "/letaky", "/slevy", "/obchody", "/nabidky"] as const;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = siteOrigin();

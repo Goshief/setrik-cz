@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { toPublicOffers } from "@/lib/publicOfferApi";
 import {
   DEFAULT_AKCE_FILTERS,
   buildAkceProductCards,
@@ -51,7 +52,7 @@ export default async function AkcePage() {
       </header>
 
       <AkceCatalogLive
-        initialResult={initialResult}
+        initialResult={initialResult ? { ...initialResult, offers: toPublicOffers(initialResult.offers, initialResult.offers.length) } : null}
         initialProductCardsByOfferId={
           initialResult ? buildAkceProductCards(initialResult) : {}
         }

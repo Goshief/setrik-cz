@@ -31,6 +31,10 @@
     {
       "topic": "Leaflet performance and missing targets",
       "reference": "docs/leaflet-map.md — check exact edition ID, ready.json and page count before investigating UI."
+    },
+    {
+      "topic": "Public storefront with protected accounts",
+      "decision": "Owner approved public read-only home, offers, products, comparison, search and interactive published leaflets. Keep verified-email gate for personal and admin routes, mutations and bulk export; do not broaden Supabase direct access. Preserve published leaflet reader and existing public DTOs."
     }
   ],
   "failures": [

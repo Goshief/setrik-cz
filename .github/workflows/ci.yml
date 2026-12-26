@@ -100,14 +100,32 @@ jobs:
             if [[ "$path" == /api/* ]]; then
               jq -e 'has("error") and (has("offers") | not)' /tmp/p0-lock >/dev/null || fail "$path leaked catalog data"
             else
-              grep -q 'Šetřík je dočasně uzamčený' /tmp/p0-lock || fail "$path did not show the lock screen"
+              grep -q 'Tato funkce vyžaduje přihlášení' /tmp/p0-lock || fail "$path did not show the lock screen"
             fi
           }
-          expect_locked "/"
-          expect_locked "/letaky"
-          expect_locked "/api/letaky"
-          expect_locked "/api/akce/offers"
-          expect_locked "/api/home/offers"
+          expect_locked "/muj-ucet"
+          expect_locked "/muj-nakupni-seznam"
+          expect_locked "/zrnka"
+          expect_locked "/admin"
+          expect_locked "/api/admin"
+          expect_locked "/index.html"
+
+          expect_public() {
+            local path="$1" code
+            code=$(curl --silent --show-error --max-time 30 --output /tmp/p0-public --write-out '%{http_code}' "$WORKER$path")
+            [[ "$code" == "200" ]] || fail "$path returned HTTP $code, expected public HTTP 200"
+            if grep -q 'Tato funkce vyžaduje přihlášení' /tmp/p0-public; then fail "$path returned a lock screen"; fi
+          }
+          for path in "/" "/akce" "/letaky" "/slevy" "/nabidky" "/api/home/offers" "/api/akce/offers" "/api/letaky"; do
+            expect_public "$path"
+          done
+          jq -e '(.leaflets | type) == "array"' /tmp/p0-public >/dev/null || fail "Public leaflets returned an invalid response"
+          LEAFLET=$(jq -r '.leaflets[0].id // empty' /tmp/p0-public)
+          if [[ -n "$LEAFLET" ]]; then
+            expect_public "/letaky/$LEAFLET"
+            expect_public "/api/letaky/$LEAFLET/offers?page=all"
+            jq -e 'type == "array"' /tmp/p0-public >/dev/null || fail "Public leaflet offers returned an invalid response"
+          fi
           expect_locked "/api/offers/export"
           expect_locked "/api/shopping-list/offers"
           expect_locked "/api/plan-nakupu/offers"
@@ -129,6 +147,6 @@ jobs:
           if grep -Eq 'name="robots"[^>]*noindex' /tmp/seo-product; then fail "Public product has noindex"; fi
           code=$(curl --silent --show-error --location --max-time 30 --output /tmp/seo-legacy --write-out '%{http_code}' "https://setrik.cz/nabidky/kania-tatarska-omacka-premium-380-ml-lidl-1565")
           [[ "$code" == "200" ]] || fail "Guest legacy product returned HTTP $code"
-          grep -q 'KANIA Tatarská omáčka Premium 380 ml' /tmp/seo-legacy || fail "Legacy SEO redirect content missing"
+          grep -q 'KANIA Tatarská omáčka Premium' /tmp/seo-legacy || fail "Legacy SEO product content missing"
           curl --silent --show-error --fail --max-time 30 "https://setrik.cz/sitemap.xml" | grep -q "$PRODUCT" || fail "Public product missing from sitemap"
           echo "Anonymous SEO product and P0 containment smoke passed"

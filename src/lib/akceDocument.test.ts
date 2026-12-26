@@ -2,8 +2,8 @@ import { expect, it } from "vitest";
 import { canEmbedCatalog, catalogScript, appendPreparedCatalog } from "./akceDocument";
 import { parsePreparedCatalog } from "./akceOffersLive";
 
-it("requires a verified full HTML response even if the request supplies a marker", () => {
-  const headers = { "X-Akce-Verified-Document": "1", "Content-Type": "text/html" };
+it("requires a public full HTML response even if the request supplies a marker", () => {
+  const headers = { "X-Akce-Public-Document": "1", "Content-Type": "text/html" };
   const path = "https://setrik.cz/akce";
   const request = new Request(path, { headers });
   const html = new Response("", { headers });

@@ -1,3 +1,5 @@
+import { enforcePublicCatalogBudget } from "@/lib/publicCatalogBudget";
+import { publicLeafletAccess } from "@/lib/publicLeafletAccess";
 import {readEvidence,toPin} from "@/lib/catalogEvidence";
 import { reviewedPage } from "@/lib/reviewedLeafletPage";
 import { resolveOfferImageDecision } from "@/lib/offerImageTrust";
@@ -19,6 +21,10 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
   const page=all?1:Number(new URL(request.url).searchParams.get("page"));
   if (!isLeafletDocumentId(id) || !Number.isInteger(page) || page<1 || page>1000)
     return NextResponse.json({error:"invalid_page"},{status:400});
+  const limited = await enforcePublicCatalogBudget(request, "home");
+  if (limited) return limited;
+  const access = await publicLeafletAccess(id);
+  if (access) return access;
   const unavailable=()=>NextResponse.json({error:"offers_unavailable"},{status:503});
   try {
     const db=getSupabaseAdmin();
