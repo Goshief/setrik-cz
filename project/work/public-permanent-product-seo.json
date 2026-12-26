@@ -1,0 +1,20 @@
+{
+  "task": "SETRIK-SEO-01: authorized public persistent product pages, anonymous legacy redirect, unchanged protected app",
+  "paths": [
+    "src/middleware.ts",
+    "src/middleware.test.ts",
+    "src/app/robots.ts",
+    "src/app/sitemap.ts",
+    "src/lib/publicSeoSnapshot.ts",
+    "src/lib/loadOfferDetail.ts",
+    "src/app/nabidky/verejne/[slug]/page.tsx",
+    "src/app/nabidky/page.tsx",
+    "wrangler.jsonc",
+    "src/lib/publicSeoCatalog.ts",
+    "src/app/nabidky/[...seoSegments]/page.tsx",
+    "src/lib/publicSeoStableOffers.test.ts",
+    ".github/workflows/ci.yml"
+  ],
+  "approval": "Owner requested permanent indexable product URLs without registration, specifically KANIA offer 1565, on 26 December 2026; existing deployment approval after checks.",
+  "verification": "Focused middleware and stable history tests, CI full tests/build and anonymous production smoke for KANIA, sitemap, and private endpoints."
+}

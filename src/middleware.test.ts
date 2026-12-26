@@ -72,6 +72,24 @@ describe("verified email gate", () => {
     expect(auth.getUser).not.toHaveBeenCalled();
   });
 
+  it.each(["GET", "HEAD"])("allows a public product document and redirects legacy offer for %s", async method => {
+    const publicPage = await middleware(new NextRequest("https://setrik.cz/nabidky/produkty/kania-tatarska-omacka-premium-380-ml", { method }));
+    expect(publicPage.headers.get("x-middleware-next")).toBe("1");
+    const legacy = await middleware(new NextRequest("https://setrik.cz/nabidky/kania-tatarska-omacka-premium-380-ml-lidl-1565", { method }));
+    expect(legacy.status).toBe(307);
+    expect(legacy.headers.get("location")).toBe("https://setrik.cz/nabidky/verejne/kania-tatarska-omacka-premium-380-ml-lidl-1565");
+    expect(auth.getUser).not.toHaveBeenCalled();
+  });
+
+  it("does not unlock private paths or non-document methods", async () => {
+    for (const path of ["/admin", "/api/akce/offers", "/nabidky/obchody/lidl/kania", "/nabidky/produkty/kania/private"]) {
+      expect((await middleware(new NextRequest("https://setrik.cz" + path))).status).toBe(401);
+    }
+    expect((await middleware(new NextRequest("https://setrik.cz/nabidky/produkty/kania", { method: "POST" }))).status).toBe(401);
+    auth.getUser.mockResolvedValue({ data: { user: { email: "test@example.com", email_confirmed_at: "2026-12-10" } }, error: null });
+    expect((await middleware(signedRequest("/nabidky/kania-lidl-1565"))).headers.get("x-middleware-next")).toBe("1");
+  });
+
   it.each(["/api", "/api/home/offers", "/api/letaky/example/file"])("rejects unauthenticated data access at %s", async (path) => {
     const response = await middleware(new NextRequest("https://setrik.cz" + path));
     expect(response.status).toBe(401);

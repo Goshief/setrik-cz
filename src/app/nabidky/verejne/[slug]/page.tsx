@@ -6,19 +6,22 @@ import { loadOfferDetailById } from "@/lib/loadOfferDetail";
 import { parseOfferIdFromSlugParam } from "@/lib/offerSlug";
 import { resolveOfferPrice } from "@/domain/offers/priceModel";
 import { todayYmdInPrague } from "@/lib/pragueDate";
+import { resolveApprovedPublicProductPathForOffer } from "@/lib/publicSeoSnapshot";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
 const load = cache(async (slug: string) => {
   const id = parseOfferIdFromSlugParam(slug);
   if (!id) notFound();
+  const stablePath = await resolveApprovedPublicProductPathForOffer(id);
+  if (stablePath) permanentRedirect(stablePath);
   const today = todayYmdInPrague();
-  const result = await loadOfferDetailById(id, today);
+  const result = await loadOfferDetailById(id, today, true);
   if (result.kind === "error") throw new Error("PUBLIC_OFFER_LOAD_FAILED");
   if (result.kind !== "found") notFound();
   const vm = result.viewModel;
   const price = resolveOfferPrice(vm.shopping.offer, "display", today);
-  if (!price.isPubliclyUsable || price.validityState !== "active" || price.effectivePrice == null) notFound();
+  if (!price.isPubliclyUsable || (price.validityState !== "active" && price.validityState !== "future") || price.effectivePrice == null) notFound();
   const canonical = "/nabidky/verejne/" + encodeURIComponent(vm.identity.canonicalSlug);
   if (slug !== vm.identity.canonicalSlug) permanentRedirect(canonical);
   return { name: vm.identity.name, store: vm.identity.storeName, packaging: vm.identity.packaging, from: vm.validity.validFrom, to: vm.validity.validTo, price: price.effectivePrice, loyalty: price.requiresLoyaltyCard, canonical };
@@ -35,7 +38,7 @@ export default async function PublicOfferDetail({ params }: Props) {
     <p>{offer.packaging}</p>
     <p className="text-xl font-bold">{new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK" }).format(offer.price)}{offer.loyalty ? " s věrnostní kartou" : ""}</p>
     <p>Platnost: {offer.from} – {offer.to}</p>
-    <p className="my-4">Orientační letáková cena. Dostupnost a podmínky ověřte u prodejce.</p>
+    <p className="my-4">Testovací katalog Šetříku. Orientační letáková cena. Dostupnost a podmínky ověřte u prodejce.</p>
     <a href="/prihlaseni?next=%2Fakce">Přihlásit se do Šetříku</a>
   </section>;
 }
