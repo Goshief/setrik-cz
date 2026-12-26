@@ -27,6 +27,10 @@ jobs:
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --no-audit --no-fund
           npm ls next @opennextjs/cloudflare wrangler
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then git commit -m "Pin verified Cloudflare runtime dependency lockfile"; fi
       - name: Verify project rules
         run: |
           node --test scripts/project-context.test.mjs
@@ -77,10 +81,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if git diff --quiet -- package-lock.json; then exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "Pin verified Cloudflare runtime dependency lockfile"
+          if [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]; then exit 0; fi
           gh auth setup-git
           git push origin HEAD:refs/heads/fix/opennext-preview-manifest
