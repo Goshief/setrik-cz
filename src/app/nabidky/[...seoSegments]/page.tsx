@@ -5,6 +5,8 @@ import { loadSeoPageOffers, loadStableSeoProductOffers, loadStableSeoOffersForPr
 import { loadPublicSeoSnapshot } from "@/lib/publicSeoSnapshot";
 import { isPublicSeoIndexPage } from "@/lib/publicSeoPageIndex";
 import { isIndexableProductionSite } from "@/lib/siteUrl";
+import { loadPublicSeoAliases } from "@/lib/publicSeoAliases";
+import { aliasKey } from "@/lib/seoAliasRules";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ seoSegments: string[] }> };
@@ -29,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SeoPage({ params }: Props) {
   const page = await resolvePage(params);
   if (page.kind === "product" && page.productIds.length === 1) {
-    const offers = await loadStableSeoProductOffers(page.productIds[0]!);
+    const [offers,aliases] = await Promise.all([loadStableSeoProductOffers(page.productIds[0]!),loadPublicSeoAliases("product",page.path.split("/").pop()!)]);
     const current = offers.filter(o => o.state !== "expired");
     const history = offers.filter(o => o.state === "expired").slice(0, 10);
     const currency = new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK" });
@@ -37,6 +39,7 @@ export default async function SeoPage({ params }: Props) {
     return <main className="mx-auto max-w-3xl p-6">
       <Link href="/nabidky" prefetch={false}>Katalog produktů</Link>
       <h1 className="my-4 text-2xl font-bold">{name} – ceny a nabídky</h1>
+      {aliases.length > 0 && <p>Další názvy: {aliases.join(", ")}.</p>}
       <p>Testovací katalog Šetříku. Orientační letákové ceny a dostupnost ověřte u prodejce.</p>
       <h2 className="mt-6 text-xl font-semibold">Aktuální a nadcházející nabídky</h2>
       {current.length === 0 ? <p>Momentálně nejsou k dispozici další platné nabídky. Stránka produktu zůstává k dispozici.</p> :
@@ -58,7 +61,7 @@ export default async function SeoPage({ params }: Props) {
     if (!isPublicSeoIndexPage(page, pages)) notFound();
     const ids = new Set(page.productIds);
     const variants = pages.filter(p => p.kind === "product" && p.productIds.some(id => ids.has(id)));
-    const offers = await loadStableSeoOffersForProducts(page.productIds);
+    const [offers,aliases] = await Promise.all([loadStableSeoOffersForProducts(page.productIds),loadPublicSeoAliases("family",page.path.split("/").pop()!)]);
     const current = offers.filter(o => o.state !== "expired");
     const history = offers.filter(o => o.state === "expired").slice(0, 20);
     const currency = new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK" });
@@ -66,7 +69,8 @@ export default async function SeoPage({ params }: Props) {
     return <main className="mx-auto max-w-3xl p-6">
       <Link href="/nabidky" prefetch={false}>Katalog produktů</Link>
       <h1 className="my-4 text-2xl font-bold">{name} – ceny a nabídky</h1>
-      {name === "Tatarská omáčka" && <p>Tatarská omáčka (tatarka) – přehled různých značek a balení.</p>}
+      {aliases.length > 0 && <p>Další názvy: {aliases.join(", ")}.</p>}
+      {name === "Tatarská omáčka" && !aliases.some(a=>aliasKey(a)==="tatarka") && <p>Tatarská omáčka (tatarka) – přehled různých značek a balení.</p>}
       <p>Testovací katalog Šetříku. Orientační letákové ceny a dostupnost ověřte u prodejce.</p>
       <h2 className="mt-6 text-xl font-semibold">Produkty a varianty</h2>
       <ul>{variants.map(p => <li key={p.path}><Link href={p.path} prefetch={false}>{p.title.replace(/ v akci$/, "")}</Link></li>)}</ul>
