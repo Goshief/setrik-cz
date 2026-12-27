@@ -18,12 +18,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.public_seo_snapshot WHERE id=fixture AND approved) THEN RAISE EXCEPTION 'New product not automatically registered'; END IF;
   IF has_function_privilege('anon','public.refresh_public_seo_library()','execute') OR has_function_privilege('authenticated','public.refresh_public_seo_library()','execute')
   THEN RAISE EXCEPTION 'SEO refresh exposed to public roles'; END IF;
-  IF EXISTS (SELECT 1 FROM public.public_seo_snapshot WHERE approved AND family->>'slug' ~ '^[0-9]+(-[0-9]+)?-(kg|g|ml|l|ks)->>'slug' HAVING count(distinct family->>'name')>1)
-      OR EXISTS (SELECT 1 FROM public.public_seo_snapshot WHERE approved GROUP BY category->>'slug' HAVING count(distinct category->>'name')>1)
-  THEN RAISE EXCEPTION 'Conflicting page identifiers'; END IF;
-END $$;
-ROLLBACK;
-) THEN RAISE EXCEPTION 'Size-only family'; END IF;
+  IF EXISTS (SELECT 1 FROM public.public_seo_snapshot WHERE approved AND family->>'slug' ~ '^[0-9]+(-[0-9]+)?-(kg|g|ml|l|ks)$') THEN RAISE EXCEPTION 'Size-only family'; END IF;
   IF EXISTS (SELECT 1 FROM public.public_seo_snapshot WHERE approved GROUP BY family->>'slug' HAVING count(distinct family->>'name')>1)
       OR EXISTS (SELECT 1 FROM public.public_seo_snapshot WHERE approved GROUP BY category->>'slug' HAVING count(distinct category->>'name')>1)
   THEN RAISE EXCEPTION 'Conflicting page identifiers'; END IF;
