@@ -4,8 +4,10 @@
     "scripts/public-seo-library-sync.sql",
     "scripts/public-seo-library-sync-regression.sql",
     "project/work/public-seo-library-sync.json",
-    "scripts/public-seo-library-family-size-guard.sql"
+    "scripts/public-seo-library-family-size-guard.sql",
+    "scripts/public-seo-approved-leaflet-linking.sql",
+    "scripts/public-seo-exact-multipacks.sql"
   ],
   "approval": "Owner requested automatic publication of existing historical and future product identities and external variants on 27 December 2026; no changes to price data, leaflet reader or public DB permissions.",
-  "verification": "Supabase rollback regression passed (idempotence, new product fixture, stable published slugs and public role denial); migration public_seo_library_sync applied, read-only verification 227 approved identities, 26 tartar sauce variants, 999 unchanged offers, active cron every 30 minutes. External seed is a finite identity-only pilot; automatic third-party feed acquisition remains blocked pending usable source. Production browser displayed all 26 linked variants and the new Hellmann's 405 ml permanent detail; sitemap contained 227 product URLs. Size-only groups detected in live sitemap repaired (0 remaining), no product URL changed. Existing offers unchanged."
+  "verification": "Supabase rollback regression passed (idempotence, new product fixture, stable published slugs and public role denial); migration public_seo_library_sync applied, read-only verification 227 approved identities, 26 tartar sauce variants, 999 unchanged offers, active cron every 30 minutes. External seed is a finite identity-only pilot; automatic third-party feed acquisition remains blocked pending usable source. Production browser displayed all 26 linked variants and the new Hellmann's 405 ml permanent detail; sitemap contained 227 product URLs. Size-only groups detected in live sitemap repaired (0 remaining), no product URL changed. Existing offers unchanged. Approved leaflet candidate identity linking reused existing matcher, exact single-pack and multipack agreements only. Rollback tests showed no existing link changes, no non-link offer field changes, idempotence; 410 approved SEO identities after multipack, 0 numeric-only groups. Both migrations applied to production. No full external catalog acquisition; no Google index guarantee."
 }
