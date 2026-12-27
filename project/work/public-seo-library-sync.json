@@ -1,0 +1,10 @@
+{
+  "task": "SETRIK-SEO-02: synchronize permanent SEO registry with current canonical product catalog",
+  "paths": [
+    "scripts/public-seo-library-sync.sql",
+    "scripts/public-seo-library-sync-regression.sql",
+    "project/work/public-seo-library-sync.json"
+  ],
+  "approval": "Owner requested automatic publication of existing historical and future product identities and external variants on 27 December 2026; no changes to price data, leaflet reader or public DB permissions.",
+  "verification": "Supabase rollback regression passed (idempotence, new product fixture, stable published slugs and public role denial); migration public_seo_library_sync applied, read-only verification 227 approved identities, 26 tartar sauce variants, 999 unchanged offers, active cron every 30 minutes. External seed is a finite identity-only pilot; automatic third-party feed acquisition remains blocked pending usable source."
+}
