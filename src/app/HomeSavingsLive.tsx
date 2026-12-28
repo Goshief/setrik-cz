@@ -24,7 +24,7 @@ export function HomeHeroSavingsBadgeLive() {
       <span>Potenciální úspora</span>
       <strong>{savings.savingsKc > 0 ? (savings.percent != null ? `−${savings.percent} %` : `${kc.format(savings.savingsKc)} Kč`) : "Podle vašeho seznamu"}</strong>
       <small>{savings.savingsKc > 0 ? `${kc.format(savings.savingsKc)} Kč u ${savings.discountedEntryCount} doložených akčních položek z ${savings.entryCount} v seznamu` : savings.entryCount === 0 ? "Přidejte nabídky do nákupního seznamu" : "Z dostupných nabídek zatím nelze doložit úsporu."}</small>
-      <Link href="/jak-pocitame-usporu">Jak počítáme úsporu →</Link>
+      <Link href="/jak-pocitame-usporu" prefetch={false}>Jak počítáme úsporu →</Link>
     </div>
   );
 }
@@ -38,8 +38,8 @@ export function HomeSavingsCardLive() {
       <p>{savings.savingsKc > 0
         ? `Orientační rozdíl u ${savings.discountedEntryCount} doložených akčních položek z ${savings.entryCount} v seznamu; ostatní nejsou do úspory započteny.`
         : "Přidejte akční produkty do nákupního seznamu a uvidíte orientační rozdíl v cenách."}</p>
-      <Link href="/muj-nakupni-seznam">Můj nákupní seznam →</Link>
-      <Link href="/jak-pocitame-usporu">Metodika výpočtu →</Link>
+      <Link href="/muj-nakupni-seznam" prefetch={false}>Můj nákupní seznam →</Link>
+      <Link href="/jak-pocitame-usporu" prefetch={false}>Metodika výpočtu →</Link>
     </div>
   );
 }
