@@ -1,3 +1,15 @@
+# NEXT_TASK – Automatická čtečka všech řetězců
+
+Priorita dle výslovného zadání uživatele: dokončit společnou automatizaci, nikoli ručně publikovat jednotlivé produkty nebo letáky. Platí MASTER_PLAN.md a AGENTS.md.
+
+1. V leaflet-review-app využít existující parser, procesor a uložené kandidáty; zachovat funkční Lidl. Implementovat společnou frontu všech aktivních a nových letáků s adaptéry podle formátu, automatickým pokračováním, deduplikací a omezenými opakovanými pokusy.
+2. Dokončit příkaz npm run leaflets:all a pravidelné spouštění v existující infrastruktuře bez nových placených služeb. Zpracovat všechny stránky, automaticky rozpoznat produktové bloky, názvy, ceny, gramáže a souřadnice. Neopakovat již dokončené kroky bez změny vstupu nebo parseru.
+3. Automaticky publikovat pouze validované kandidáty přes existující schvalovací mechanismus; zachovat ruční opravy a schválené záznamy. Nejasné položky automaticky izolovat a evidovat příčinu; neopravovat je jednotlivě v chatu.
+4. Integrovat klikatelnost, Supabase, katalog, cenové porovnání a SEO. Automatické regresní testy všech podporovaných řetězců, včetně nového vydání, opakovaného běhu a obnovení po chybě. Měřit pokrytí i přesnost, nezaměňovat kandidáty za publikované nabídky.
+5. Ověřit produkci a aktualizovat IMPLEMENTATION_STATUS.md a tento soubor skutečnými výsledky. Zadání není hotové, dokud nový leták neprojde bez zásahu uživatele.
+
+## Předchozí diagnostika Penny (podklady k automatickým regresím, nikoli samostatný ruční úkol)
+
 # NEXT_TASK – Penny: správné produktové bloky a publikování
 Začni tímto souborem, nikoli opakovaným pročítáním obou repozitářů. Platí MASTER_PLAN.md a AGENTS.md.
 
