@@ -15,6 +15,8 @@ type Props = {
   decoding?: "async" | "auto" | "sync";
   placeholder: ReactNode;
   illustrativeLabel?: string;
+  width?: number;
+  height?: number;
 };
 
 export function normalizeOfferImageSource(
@@ -60,12 +62,16 @@ function ResilientOfferImage({
   decoding,
   placeholder,
   illustrativeLabel,
+  width,
+  height,
 }: Required<Pick<Props, "alt" | "loading" | "decoding" | "placeholder">> & {
   primary: string | null;
   fallback: string | null;
   lastResort: string | null;
   className?: string;
   illustrativeLabel?: string;
+  width?: number;
+  height?: number;
 }) {
   const [source, setSource] = useState<string | null>(primary ?? fallback ?? lastResort);
 
@@ -84,6 +90,8 @@ function ResilientOfferImage({
             : alt
         }
         className={className}
+        width={width}
+        height={height}
         loading={loading}
         decoding={decoding}
         onError={() => {
@@ -117,6 +125,8 @@ export function OfferCardImageWithFallback({
   decoding = "async",
   placeholder,
   illustrativeLabel,
+  width,
+  height,
 }: Props) {
   const pastry = bakeryIllustration(alt);
   const original = normalizeOfferImageSource(primary);
@@ -133,6 +143,8 @@ export function OfferCardImageWithFallback({
       lastResort={r}
       alt={alt}
       className={className}
+      width={width}
+      height={height}
       loading={loading}
       decoding={decoding}
       placeholder={placeholder}

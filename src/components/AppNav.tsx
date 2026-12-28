@@ -46,7 +46,7 @@ export function AppNav({ dbConfigured, navItems = PUBLIC_NAV_ITEMS }: Props) {
           <input className={styles.searchInput} id="global-offer-search" name="q" type="search" placeholder="Hledejte produkty, kategorie nebo obchody…" />
           <button className={styles.searchButton} type="submit" aria-label="Hledat"><Search size={19} aria-hidden="true" /></button>
         </form>
-        <Link prefetch={false} href="/poloha" className={isAppNavItemActive(pathname, "/poloha") ? styles.locationActive : styles.location} aria-current={isAppNavItemActive(pathname, "/poloha") ? "page" : undefined}>
+        <Link prefetch={false} href="/poloha" aria-label="Nastavit polohu" className={isAppNavItemActive(pathname, "/poloha") ? styles.locationActive : styles.location} aria-current={isAppNavItemActive(pathname, "/poloha") ? "page" : undefined}>
           <span className={styles.locationDot} aria-hidden="true"><MapPin size={19} /></span>
           <span><strong>Poloha</strong><small>Nastavit polohu</small></span>
         </Link>
