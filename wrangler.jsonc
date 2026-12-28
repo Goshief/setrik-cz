@@ -28,6 +28,7 @@
       "service": "setrik-cz"
     }
   ],
+  "ai": { "binding": "SEO_ALIAS_AI" },
   "images": {
     "binding": "IMAGES"
   },

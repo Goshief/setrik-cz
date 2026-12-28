@@ -1,0 +1,20 @@
+{
+  "task": "SETRIK-SEO-03: Admin SEO library, manual aliases and reviewed AI suggestions",
+  "paths": [
+    "sql/20261227_public_seo_aliases.sql",
+    "src/lib/seoAliasRules.ts",
+    "src/lib/seoAliasRules.test.ts",
+    "src/app/api/admin/seo-library/route.ts",
+    "src/app/api/admin/seo-library/route.test.ts",
+    "src/components/admin/AdminSeoLibrary.tsx",
+    "src/lib/publicSeoAliases.ts",
+    "src/components/admin/AdminCmsPanel.tsx",
+    "src/app/nabidky/[...seoSegments]/page.tsx",
+    "wrangler.jsonc",
+    "project/work/admin-seo-alias-library.json",
+    "next.config.ts"
+  ],
+  "approval": "Owner explicitly approved the proposed SEO administration interface and creation on 27 December 2026.",
+  "preview": "Approved chat proposal (AI instruction, editable draft, explicit database save and manual alias field).",
+  "verification": "Cloudflare Workers Free plan verified in account before adding Workers AI binding; no paid upgrade. SQL rollback checks for RLS, duplicate alias and audit trigger passed on the initial schema; final migration regression and CI requested. Local checkout and authenticated browser became unavailable during implementation; desktop/mobile and signed-in production flow remain unverified. Initial standard CI completed lint, test, typecheck, Next and Cloudflare build (run 52092956771). Repair preview build lacked CLOUDFLARE_API_TOKEN due to local remote proxy initialization; corrected Next config to initialize only during development. Awaiting current CI."
+}
