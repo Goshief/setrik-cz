@@ -81,8 +81,9 @@ export async function HomeFeedView({
   timingFilter = "",
   detailSlug = "",
 }: Props) {
-  const homeBundle = page === "home"
-    ? await resolveContentEntriesWithStatus([
+  const [homeBundle, loadedFeed] = await Promise.all([
+    page === "home"
+    ? resolveContentEntriesWithStatus([
         "home.landing.hero_title",
         "home.landing.hero_subtitle",
         "home.landing.hero_cta",
@@ -91,7 +92,9 @@ export async function HomeFeedView({
         "home.landing.footer_note",
         CMS_HOME_BLOCKS_KEY,
       ])
-    : null;
+    : Promise.resolve(null),
+    loadHomeOffersFeed(search, feedSort, page),
+  ]);
   const homeContent = homeBundle?.entries ?? null;
   const homeBlocks = homeBundle
     ? enabledHomeBlocks(
@@ -110,7 +113,7 @@ export async function HomeFeedView({
   const feedLead = feedBlock?.subtitle ?? homeContent?.["home.landing.feed_lead"]?.value ?? HOME_LANDING.feedSectionLead;
   const showHero = homeBundle?.unavailable ? true : heroBlock == null ? true : heroBlock.enabled;
   const showFeedSection = homeBundle?.unavailable ? true : feedBlock == null ? true : feedBlock.enabled;
-  const { offers: loadedOffers, feedMetrics, errorMessage, errorDetail, unavailable: feedUnavailable } = await loadHomeOffersFeed(search, feedSort, page);
+  const { offers: loadedOffers, feedMetrics, errorMessage, errorDetail, unavailable: feedUnavailable } = loadedFeed;
   const offers = loadedOffers;
   const missingDbConfig = !isSupabaseConfigured();
   const statusDate = new Date().toISOString().slice(0, 10);
