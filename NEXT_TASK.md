@@ -5,7 +5,7 @@ Začni tímto souborem, nikoli opakovaným pročítáním obou repozitářů. Pl
 - Dokument Supabase `3a543930-40c8-4c95-afeb-9b461e301b1e`, 27.–31.12.2026.
 - PDF: https://files.rewe.co.at/PennyIntLeaflet/CZ/27_12_2026_silvestr_qpalym/files/assets/common/downloads/27_12_2026.pdf
 - Veřejný leták: https://setrik.cz/letaky/3a543930-40c8-4c95-afeb-9b461e301b1e
-- 35/35 stran a 402 kandidátů. 267 karanténa, 135 čeká, 0 schváleno.
+- 35/35 stran a 402 kandidátů. 266 karanténa, 135 čeká, 1 schváleno.
 - Strana 23 je vizuálně ověřená reklama, žádná jednotlivá cena. Neopakovat stejnou slepou extrakci. Obrázky 35/35 jsou v Supabase.
 
 ## Relevantní soubory (leaflet-review-app)
@@ -24,4 +24,8 @@ Začni tímto souborem, nikoli opakovaným pročítáním obou repozitářů. Pl
 4. Porovnat skutečné výrobky proti originálu. Automaticky schválit jen důkazně ověřené ceny, podmínky, názvy a boxy.
 5. Ověřit stejný produkt v Supabase, katalogu a kliknutím v produkčním letáku. Uvést skutečný počet a přesnost, až poté pokračovat dalším řetězcem.
 
-Předchozí pokus o OCR/opakování nevyřešil 267 chyb názvu. Příklad z DB: Bageta francouzská 125 g, 4,90 Kč, ale blok obsahuje i text sousedního listového těsta a sektu; cenu nepublikovat bez přesného přiřazení. Nezahajovat placenou službu.
+## Nejnovější ověřený výsledek
+- [Parser #53](https://github.com/Goshief/leaflet-review-app/pull/53), head 0f1d293e5d602e7ecfeae8038411a93e8fc5e3fc. Skutečné PDF SHA-256 b87991e2523435bbf14d4766631d44fca2a6e165ab6b83677c56d65bd65759f0; stránka 1, 290 slov, 20 kandidátů, 1 přesná oprava. 13 regresních kontrol; finální preview ještě nutno ověřit.
+- Produkt Bageta francouzská, 125 g, 4,90 Kč, jednotková 3,92 Kč/100 g, původní 7,90 Kč; vizuálně ověřen na originálu, page hash shodný s DB. Kandidát 8c8bbae6-041e-4fd7-84b6-94780599dab2, nabídka 2149, schváleno stávajícím RPC (dry run would_approve). Živý klik prokázán, detail 125 g/4,90 Kč. Další produkty nepublikovat naslepo.
+- Příčina další chyby: DB safety guard vrací 4+ kandidátů názvu do karantény. Při důkazném rozlišení jediného názvu uchovávat původní návrhy v auditu a zaznamenat přesný výsledek, neobcházet trigger. Kanonická jednotka `100g` bez mezery je nezbytná pro schvalovací RPC.
+- Další konkrétní krok: po zeleném preview sloučit #53; rozšířit skutečnou geometrii na bezpečné víceřádkové názvy a rozdělené gramáže (Penny strana 1: Král sýrů Hermelín 120 g 29,90 Kč, Milkeria tradiční pomazánkové 200 g 19,90 Kč, Sedlácká/Venkovská šunka 80 g 27,90 Kč), ověřit každou variantu proti obrázku, žádné záměny. Opravit recovery existujících pouze neověřených kandidátů, zachovat 2149 i Lidl. Nezahajovat placenou službu.
