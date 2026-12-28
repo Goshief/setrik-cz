@@ -1,0 +1,13 @@
+{
+  "task": "Restore published official leaflet PDF availability independently of incomplete OCR; retain all approval gates",
+  "paths": [
+    "supabase/migrations/20261228152459_publish_official_leaflets_with_partial_ocr.sql"
+  ],
+  "approval": "Owner requested restoration of all leaflet documents and preservation of approved prices in this conversation, 2026-12-28.",
+  "verification": {
+    "migration": "20261228152459_publish_official_leaflets_with_partial_ocr",
+    "production": "https://setrik.cz/letaky",
+    "previous404": "https://setrik.cz/letaky/536ca186-439d-4239-85aa-983399a04387",
+    "observed": "Live public list 16 instead of 8, Albert opens and page navigation 2/35 works. All eight failed OCR statuses unchanged; no offers approved or written."
+  }
+}
