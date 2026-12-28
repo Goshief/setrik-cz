@@ -129,7 +129,7 @@
 .location small,
 .locationActive small {
   margin-top: 2px;
-  color: #98a2b3;
+  color: #475467;
   font-size: 12px;
 }
 
@@ -265,7 +265,7 @@
 .brandWrap{min-width:208px;gap:7px}
 .brandLogo{height:46px;width:46px;object-fit:contain;filter:drop-shadow(0 3px 7px rgba(22,163,74,.12))}
 .brandText strong{font-size:25px;letter-spacing:-.055em;color:#14263b}
-.brandText small{font-size:11px;color:#698177}
+.brandText small{font-size:11px;color:#475e53}
 .search{max-width:560px}
 .searchInput{border-radius:15px;background:#fff;box-shadow:0 3px 14px rgba(13,43,67,.04);border-color:#e2eaf0}
 .searchInput:focus{outline:3px solid #bbf7d0;border-color:#22c55e}
@@ -274,6 +274,6 @@
 .nav{max-width:1440px;margin:auto;gap:9px;padding:5px 30px 9px;min-height:48px;border-top:none}
 .item,.itemActive{min-height:39px;padding:0 16px;border:0;border-radius:999px;font-weight:750;font-size:13px;transition:background .16s,color .16s}
 .item:hover{background:#effbf3;color:#087d40}
-.itemActive{background:#dcf8e7;color:#088841}
+.itemActive{background:#dcf8e7;color:#086b36}
 @media(max-width:980px){.topRow{padding-inline:18px}.nav{gap:4px;padding-inline:18px}.item,.itemActive{padding-inline:12px}}
 @media(max-width:680px){.nav{padding-inline:12px}.brandLogo{width:38px;height:38px}}
