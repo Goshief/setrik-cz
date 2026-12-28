@@ -25,7 +25,7 @@ export function HomeCategoriesBlock({ embedded = false }: { embedded?: boolean }
       <div className={styles.categoryRail}>
         {categories.map(([label, thumb, query]) => {
           const approvedImage = approvedCategoryImages[thumb];
-          return <Link key={label} href={`/hledani?q=${encodeURIComponent(query)}`} className={styles.categoryCard}><span className={styles.categoryVisual} aria-hidden="true">{approvedImage ? <img src={approvedImage} alt="" className={styles.categoryThumb} loading="lazy" /> : <svg className={styles.categoryThumb} viewBox="0 0 120 88" focusable="false"><use href={`/category-thumbnails.svg#${thumb}`} /></svg>}</span><span className={styles.categoryLabel}>{label}</span></Link>;
+          return <Link key={label} href={`/hledani?q=${encodeURIComponent(query)}`} prefetch={false} className={styles.categoryCard}><span className={styles.categoryVisual} aria-hidden="true">{approvedImage ? <img src={approvedImage} alt="" className={styles.categoryThumb} width={120} height={88} loading="lazy" decoding="async" /> : <svg className={styles.categoryThumb} viewBox="0 0 120 88" focusable="false"><use href={`/category-thumbnails.svg#${thumb}`} /></svg>}</span><span className={styles.categoryLabel}>{label}</span></Link>;
         })}
       </div>
     </section>
