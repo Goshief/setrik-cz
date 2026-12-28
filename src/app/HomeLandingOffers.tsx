@@ -147,7 +147,6 @@ export function HomeLandingOffers({ feedTitle, feedLead, showImageDebug = false 
     <>
       {view.snapshotAsOf ? <p role="status" className={landing.snapshotNotice}>Záložní přehled z databáze k {view.snapshotAsOf.split("-").reverse().join(".")}. Živá aktualizace cen je dočasně nedostupná; platnost každé nabídky se kontroluje zvlášť.</p> : null}
       {hasOffers ? <HomeRecommendedProductsBlock offers={view.offers} productCardsByOfferId={view.productCardsByOfferId} statusDateYmd={view.statusDateYmd} unavailable={view.unavailable} loading={loading} /> : null}
-      {!loading && !view.unavailable ? <HomePriceDropsLive offers={view.offers} /> : null}
       {hasOffers ? <section className={styles.resultsBlock} aria-labelledby="home-results-heading"><h2 id="home-results-heading" className={styles.resultsHeading}>{feedTitle}</h2><p className={styles.resultsLead}>{feedLead}</p></section> : null}
       <div hidden={loading} className={styles.resultCount} role="status" data-home-feed-state={feedState}>
         {loading ? null : view.phase === "unavailable" ? <>
@@ -157,6 +156,7 @@ export function HomeLandingOffers({ feedTitle, feedLead, showImageDebug = false 
       </div>
       {hasOffers ? <HomeOfferCarousel offers={currentOffers} statusDateYmd={view.statusDateYmd} productCardsByOfferId={view.productCardsByOfferId} maxCards={25} grid unavailable={view.unavailable} loading={loading} showImageDebug={showImageDebug} ariaLabel="Aktuální nabídky" /> : null}
       {hasOffers ? <p className={landing.feedAdFormatsNote}>{HOME_LANDING.feedAdFormatsNote}</p> : null}
+      {!loading && !view.unavailable ? <HomePriceDropsLive offers={view.offers} /> : null}
     </>
   );
 }

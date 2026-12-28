@@ -67,7 +67,7 @@ export function HomeCartStrip({ offerSavingsById }: Props) {
           ) : null}
         </div>
       </div>
-      <Link href="/muj-nakupni-seznam" className={landing.cartCta}>
+      <Link href="/muj-nakupni-seznam" prefetch={false} className={landing.cartCta}>
         {HOME_LANDING.cartCta}
       </Link>
     </section>

@@ -208,7 +208,7 @@ export function HomeShoppingListPanelView({
           </ul>
 
           {entries.length > MAX_VISIBLE_ITEMS ? (
-            <Link href="/muj-nakupni-seznam" className={styles.showAll}>
+            <Link href="/muj-nakupni-seznam" prefetch={false} className={styles.showAll}>
               Zobrazit všechny ({entries.length})
             </Link>
           ) : null}
@@ -218,7 +218,7 @@ export function HomeShoppingListPanelView({
             <strong>{hasKnownPrice ? formatKc(totalPrice) : "—"}</strong>
           </div>
 
-          <Link href="/muj-nakupni-seznam" className={styles.primaryCta}>
+          <Link href="/muj-nakupni-seznam" prefetch={false} className={styles.primaryCta}>
             Přejít do nákupního seznamu
           </Link>
         </>
