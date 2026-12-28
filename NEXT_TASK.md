@@ -31,3 +31,10 @@ Začni tímto souborem, nikoli opakovaným pročítáním obou repozitářů. Pl
 - Další konkrétní krok: ověřit produkční nasazení #53; rozšířit skutečnou geometrii na bezpečné víceřádkové názvy a rozdělené gramáže (Penny strana 1: Král sýrů Hermelín 120 g 29,90 Kč, Milkeria tradiční pomazánkové 200 g 19,90 Kč, Sedlácká/Venkovská šunka 80 g 27,90 Kč), ověřit každou variantu proti obrázku, žádné záměny. Opravit recovery existujících pouze neověřených kandidátů, zachovat 2149 i Lidl. Nezahajovat placenou službu.
 
 - Pro úsporu dalšího stahování: [uložený geometrický fixture první strany](project/fixtures/penny-20261227-page1.json) obsahuje všech 290 skutečných PDF slov, souřadnice zaokrouhlené na 0,1 pt. Nejde o nové katalogové údaje ani publikované nabídky; kontroluj proti původnímu PDF při změně vydání.
+
+
+## 28.12.2026 – hromadný průchod Penny
+- Skutečný PDF audit: 35/35 stran, 34 shodných textových hashů (23 reklama), 218 nalezených bloků se shodou jednotkové ceny; jeden log nešel kompletně načíst. 154 existujících neověřených kandidátů má nyní `extraction_payload.penny_aligned_block_v1` včetně přesných polí a důkazu, bez změny statusu; 96 bez varování a 58 s varováním. Ostatní bloky chybějí v kandidátech nebo mají jinou kotvu. Nepouštět hromadné schválení bez kontroly variant, podmínek a pozice.
+- 6 dalších vizuálně ověřených nabídek publikováno RPC: 2150–2155; celkem 7 schválených, bageta 2149 zachována. Žádné mazání dat ani změna Lidl.
+- Parser branch `fix/penny-product-block-batch` commit abbd5204746b776d2c396a9cfd9507c1d983ea3c, pouze audit a pomocná funkce, bez integrace do automatického importu; první preview error TypeScript opraven, výsledný build ještě ověřit. Produkce parseru nezměněna.
+- DALŠÍ: využij již uložených 154 důkazů, nečti PDF znovu. Rozdělit varianty/podmínky, automaticky ověřovat vizuální pozice a chybějící kotvy, testy a dávkové publikování. Není hotovo.

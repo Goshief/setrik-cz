@@ -34,3 +34,10 @@ Počty nejsou důkazem přesnosti cen ani klikatelnosti. Tesco nemá v tomto okn
 
 ## Rozhodnutí
 Kanonická dokumentace je v setrik-cz; skutečné parserové změny v leaflet-review-app. Nemazat produkty, neoznačovat kandidáty za publikované, nevymýšlet ceny. Nulové nové placené služby. Po každé etapě aktualizovat tento soubor a NEXT_TASK.md.
+
+
+## 28.12.2026 – hromadný průchod Penny
+- Skutečný PDF audit: 35/35 stran, 34 shodných textových hashů (23 reklama), 218 nalezených bloků se shodou jednotkové ceny; jeden log nešel kompletně načíst. 154 existujících neověřených kandidátů má nyní `extraction_payload.penny_aligned_block_v1` včetně přesných polí a důkazu, bez změny statusu; 96 bez varování a 58 s varováním. Ostatní bloky chybějí v kandidátech nebo mají jinou kotvu. Nepouštět hromadné schválení bez kontroly variant, podmínek a pozice.
+- 6 dalších vizuálně ověřených nabídek publikováno RPC: 2150–2155; celkem 7 schválených, bageta 2149 zachována. Žádné mazání dat ani změna Lidl.
+- Parser branch `fix/penny-product-block-batch` commit abbd5204746b776d2c396a9cfd9507c1d983ea3c, pouze audit a pomocná funkce, bez integrace do automatického importu; první preview error TypeScript opraven, výsledný build ještě ověřit. Produkce parseru nezměněna.
+- DALŠÍ: využij již uložených 154 důkazů, nečti PDF znovu. Rozdělit varianty/podmínky, automaticky ověřovat vizuální pozice a chybějící kotvy, testy a dávkové publikování. Není hotovo.
