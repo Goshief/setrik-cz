@@ -57,12 +57,12 @@ export function HomeHero({
       <div className={landing.heroVisual}>
         <div className={landing.heroGroceryVisual} aria-hidden="true">
           <div className={landing.heroGroceries}>
-            <img src="/category-images/produce.webp" alt="" />
-            <img src="/category-images/bakery.webp" alt="" />
-            <img src="/category-images/dairy.webp" alt="" />
+            <img src="/category-images/produce.webp" alt="" width={104} height={104} decoding="async" />
+            <img src="/category-images/bakery.webp" alt="" width={104} height={104} decoding="async" />
+            <img src="/category-images/dairy.webp" alt="" width={104} height={104} decoding="async" />
           </div>
           <div className={landing.heroPaperBag}>
-            <img src="/setrik-logo.svg" alt="" />
+            <img src="/setrik-logo.svg" alt="" width={56} height={56} decoding="async" />
             <span>Chytřejší<br />nákupy</span>
           </div>
         </div>
