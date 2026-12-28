@@ -114,7 +114,7 @@
   margin: 0.85rem 0 0;
   font-size: 0.72rem;
   line-height: 1.45;
-  color: #94a3b8;
+  color: #526174;
 }
 
 .heroVisual {
@@ -831,7 +831,7 @@
   background:linear-gradient(135deg,#effdf4,#f8fffb);
 }
 .savingLabel{font-size:11px;color:#607b6b;font-weight:750}
-.savingCard strong{font-size:clamp(19px,2vw,27px);line-height:1.12;letter-spacing:-.04em;color:#0b9345}
+.savingCard strong{font-size:clamp(19px,2vw,27px);line-height:1.12;letter-spacing:-.04em;color:#08743a}
 .savingCard p{margin:0;font-size:11px;line-height:1.5;color:#607164}
 .savingCard a{color:#087f3f;font-size:12px;font-weight:850;text-decoration:none}
 .savingCard a:hover{text-decoration:underline}
@@ -855,7 +855,7 @@
 .heroPaperBag span{font-size:clamp(16px,1.7vw,24px);line-height:1.07;text-align:center;font-style:italic;font-weight:850;letter-spacing:-.03em}
 .heroSavingsBadge{position:absolute;z-index:3;right:-8px;bottom:20px;width:min(190px,65%);display:flex;flex-direction:column;gap:5px;padding:12px 14px;border:1px solid #e6eee9;border-radius:18px;background:#fff;color:#64766b;box-shadow:0 10px 25px rgba(8,37,28,.18)}
 .heroSavingsBadge span{font-size:11px}
-.heroSavingsBadge strong{font-size:clamp(16px,2vw,23px);color:#0b9145;line-height:1.12}
+.heroSavingsBadge strong{font-size:clamp(16px,2vw,23px);color:#08743a;line-height:1.12}
 .heroSavingsBadge small{font-size:10px;line-height:1.4;color:#5f7180}
 @media(max-width:760px){
   .heroVisual{display:flex;min-height:215px;height:215px;margin-top:2px}
