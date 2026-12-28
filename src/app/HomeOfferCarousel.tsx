@@ -214,6 +214,8 @@ export function HomeOfferCarousel({
                   lastResort={offerCategoryIllustration(offer)}
                   alt={card.name}
                   className={landing.cardImage}
+                  width={320}
+                  height={240}
                   loading="lazy"
                   illustrativeLabel="Ilustrační foto"
                   placeholder={
