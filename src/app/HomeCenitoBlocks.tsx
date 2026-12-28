@@ -45,7 +45,7 @@ export function HomeLeafletsBlock({ leaflets, unavailable = false, loading = fal
         {state === "live" ? visibleLeaflets.map((leaflet) => (
           <Link key={leaflet.id} href={leaflet.href} prefetch={false} className={styles.leafletCard} aria-label={`${leaflet.retailerName}, ${leaflet.validLabel}`}>
             <div className={styles.leafletVisual}>
-              <LeafletCover id={leaflet.id} coverHref={leaflet.coverHref} retailerName={leaflet.retailerName} imageClassName={styles.leafletImage} />
+              <LeafletCover id={leaflet.id} coverHref={leaflet.coverHref} retailerName={leaflet.retailerName} imageClassName={styles.leafletImage} width={240} height={270} />
             </div>
             <div className={styles.leafletBody}><strong>{leaflet.retailerName}</strong><b>{leaflet.validLabel}</b></div>
           </Link>
