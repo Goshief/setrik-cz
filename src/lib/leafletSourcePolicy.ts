@@ -20,11 +20,14 @@ export const COVER_SOURCE_HOSTS = new Set([
 ]);
 
 export function allowedPdfSource(value: unknown): URL | null {
-  const penny="https://files.rewe.co.at/PennyIntLeaflet/CZ/16_12_2026_vc";
-  if(value===penny||value===penny+"/")return new URL(penny+"/files/assets/common/downloads/16_12_2026.pdf");
   if (typeof value !== "string") return null;
   try {
     const url = new URL(value);
+    // Only the official date-named Penny viewer, not arbitrary REWE paths.
+    if (url.origin === "https://files.rewe.co.at" && !url.username && !url.password) {
+      const match = /^\/PennyIntLeaflet\/CZ\/(\d{2}_\d{2}_20\d{2})_[a-z0-9]+(?:[_-][a-z0-9]+)*\/?$/i.exec(url.pathname);
+      if (match) return new URL(url.origin + url.pathname.replace(/\/$/, "") + "/files/assets/common/downloads/" + match[1] + ".pdf");
+    }
     return url.protocol === "https:" && !url.username && !url.password && !url.port &&
       PDF_SOURCE_HOSTS.has(url.hostname.toLowerCase()) &&
       (url.pathname.toLowerCase().endsWith(".pdf") ||
