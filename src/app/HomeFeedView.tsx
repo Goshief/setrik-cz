@@ -164,7 +164,7 @@ export async function HomeFeedView({
                     <h2>Chytrý nákupní plán</h2>
                     <p>Propojte svůj nákupní seznam s aktuálními letákovými nabídkami a porovnejte orientační ceny na jednom místě.</p>
                     <div className={landing.smartActions}>
-                      <Link href="/plan-nakupu" className={landing.smartPrimary}>Vytvořit plán →</Link>
+                      <Link href="/plan-nakupu" prefetch={false} className={landing.smartPrimary}>Vytvořit plán →</Link>
                       <Link href="/akce" className={landing.smartSecondary}>Prohlédnout nabídky</Link>
                     </div>
                   </div>
