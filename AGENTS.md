@@ -1,78 +1,57 @@
-# AGENTS.md
+# AGENTS.md — Šetřík
 
-## Scope
+Tento soubor definuje pevná pravidla, mapu repozitářů a omezení pro všechny AI agenty (ChatGPT, Gemini, Cursor apod.).
+Aktuální stav úkolů, čísla a priority udržuj v `STATUS.md`. Kompletní seznam plánovaných úkolů je v `TODO.md`.
 
-This repository is the deployed setrik.cz web application (Šetřík). Keep changes focused, preserve unrelated user work, and do not treat ignored experimental workspaces as production source.
+---
 
-Local ports: Šetřík runs on **http://localhost:3000** (`npm run dev` in this root). The ignored `parser/leaflet-review-app` is a separate Next app (typically port **3001**) and is outside this repository’s deployable scope—do not treat it as part of setrik.cz unless the user explicitly asks.
+## 1. Mapa repozitářů (kde co je)
 
-## Project map
+| Repozitář | Účel | Vercel projekt / produkce |
+| --- | --- | --- |
+| **`setrik-cz`** | Hlavní veřejný web (`setrik.cz`), katalog produktů, SEO, API pro letáky (`/api/letaky/<id>/offers`), chytré produkty a porovnávání. | `setrik-cz` → `https://setrik.cz` |
+| **`leaflet-review-app`** | Zpracování letáků, OCR / parsery, crony (`/api/cron/*`), Gemini/OpenAI vision extrakce a úklid úložiště. | `leaflet-review-app` → `https://leaflet-review-app.vercel.app` |
+| **Supabase (`Setrik`)** | Sdílená PostgreSQL databáze a Storage (`product-types`, `leaflet-intake`). | Nano instance |
 
-- `src/app/` - Next.js App Router pages and API routes.
-- `src/components/` - reusable UI and administration components.
-- `src/lib/` - data access, Supabase integration, offer normalization, editorial logic, ranking, and domain services.
-- `src/domain/` - domain-specific models and calculations.
-- `sql/` - ordered Supabase/PostgreSQL schema and policy changes.
-- `scripts/` - development, build, import, verification, and backfill utilities.
-- `public/` and `product-types/` - public and product image assets.
-- `docs/` - architecture, operations, rollout, and manual test notes.
-- `parser/` - ignored separate experimental workspaces; not deployed with this app.
+### Důležité cesty a moduly
+- **PENNY parser a dávkování (`leaflet-review-app`):** `lib/leaflet-review/printed-validation.ts` (B1.1: max. 5 dokončených stránek na jednotlivou edici letáku za běh, render max. 3200 px, `page.cleanup()` v `finally`).
+- **Gemini vision integrace (`leaflet-review-app`):**
+  - `lib/leaflet-review/vision-segmentation.ts`
+  - `lib/leaflet/extract-page-vision.ts`
+  - `app/api/parse-lidl-page/route.ts`
+  - `lib/gemini/vision-extract.ts`
+- **Párování a chytré produkty (existující infrastruktura):** `canonical_products`, `generic_products`, `generic_product_members`, `matcher.ts`, `repository.ts`, `smart-products.ts`.
+- **SEO tok:** `offers_raw → store_products → products → public_seo_snapshot → sitemap.xml`.
 
-## Project context and evidence
+---
 
-At the start of every Šetřík task, read this file and `project/ledger.json` once. With a checkout, run `node scripts/project-context.mjs find <route-or-path>` before opening implementation files. Use `changed <base> [head]` to isolate revisions and local edits, then inspect only relevant diffs and dependencies. Use `map` for the whole-project summary. Its full index is generated under Git's local metadata, never committed. With GitHub-only access, use the latest CI index artifact when retrievable, then narrowly scoped code search and file diffs. State if the checkout or artifact is unavailable.
+## 2. Pevná pravidla (co MUSÍŠ dodržovat)
 
-Check recorded failures before retrying. Change the failure mechanism or stop with the blocker. Update `project/ledger.json` only for lasting project decisions or reusable failure lessons. Git revisions, PRs and CI runs are the completion history. For a UI or protected change, add an immutable `project/work/<task>.json` record with `task` and exact changed `paths`. Use `approval` and `verification` for protected paths. For UI include `preview`, `approval`, `desktop` and `mobile` evidence references to the rendered implementation for the applicable states. Use real references, never placeholders. Check the deployed result when authorized and record the deployment/verification reference or state the blocker.
+1. **Šetři tokeny a kontext:** Neprocházej celý repozitář (`src` má >100k řádků). Čti a upravuj jen cílené soubory potřebné pro daný úkol.
+2. **Žádné duplicitní systémy:** Vždy nejprve prověř existující tabulky, crony a moduly. Nevytvářej paralelní mechanismy.
+3. **Nejprve diagnostika, pak změna:** U databáze a Storage vždy dělej nejdřív read-only audit (SQL `SELECT`, dry-run). Teprve po potvrzení maž nebo přepisuj.
+4. **Minimální diff a ověření:** Po každé úpravě vrať jen stručný diff, výsledek testů/buildu a commit SHA.
+5. **Reálná data především:** U cen, gramáží, dostupnosti a AI funkcí se nikdy nevymýšlí hodnoty — vše musí pocházet ze skutečné DB.
+6. **Jeden úkol na konverzaci:** Řeš pouze zadanou položku z `TODO.md`. Bez výslovného zadání nerozšiřuj rozsah práce.
+7. **Průběžná aktualizace stavu:** Po dokončení úkolu aktualizuj příslušnou položku v `STATUS.md`. Vždy jasně rozlišuj změnu kódu, úspěšné testy, nasazení a skutečné ověření v produkci.
 
-Run `node scripts/project-context.mjs check <base> <head>` on a committed diff before merge. CI runs the same check. A successful build alone does not establish visual agreement or an authenticated production flow.
+---
 
-## Commands
+## 3. Přísná omezení a bezpečnost (na co NESAHAT)
 
-Use Node.js 20+ and install exactly from the lockfile:
+- **Nikdy nezveřejňuj tajné údaje:** Do kódu, logů, PR ani odpovědí nevkládej API klíče, `service_role` klíče, `CRON_SECRET` ani přihlašovací údaje.
+- **Nespouštěj těžké crony souběžně** (riziko HTTP 502/503 a vyčerpání Disk IO budgetu na Supabase Nano). Vždy počkej, až předchozí běh doběhne.
+- **Neměň pravidla schvalování v5**, soubor `approval-policy.ts` ani fungující **Lidl** pipeline.
+- **Nerozbij staré URL a produktové slugy** v `public_seo_snapshot` a `sitemap.xml`.
+- **Gemini model `gemini-helium` a jeho parametry** (včetně odstraněné `temperature`) jsou zatím neověřené živým API — neměnit bez ověření reálným voláním.
+- **Nerestartuj Supabase ani neměň tarif**, dokud není potvrzená příčina (nejprve zkontroluj Billing, Disk IO a Storage).
+- **Nemaž `.png` v `product-types`**, dokud není SQL dotazem ověřeno, že pro každý soubor existuje `.webp` protějšek a DB odkazy jsou přepsané.
 
-```powershell
-npm ci
-npm run dev
-npm run build
-npm run lint
-npm test
-```
+---
 
-Run a focused test while iterating:
+## 4. Rychlý tahák pro časté akce
 
-```powershell
-npx vitest run path/to/file.test.ts
-```
-
-Use `npm run verify:classify` for read-only import classification checks. Backfill and import commands can write to Supabase; prefer `--dry-run` and never run a write without explicit authorization.
-
-## Testing expectations
-
-- Add or update a focused Vitest test for behavior changes.
-- Run the focused test first, then `npm run lint`, `npm test`, and `npm run build` when risk and time permit.
-- Report pre-existing failures separately; do not perform unrelated cleanup merely to make a check green.
-- Database changes require a read-only verification query or an isolated test environment where possible.
-
-## Safe-change rules
-
-- Never read secret values into chat, logs, commits, snapshots, or test fixtures.
-- Never commit `.env*` except the sanitized `.env.example`.
-- Keep service-role credentials server-only. Never move them into `NEXT_PUBLIC_*` variables.
-- Preserve RLS and authorization boundaries. Authentication is not authorization.
-- Do not overwrite unrelated work in a dirty worktree.
-- Use targeted staging; inspect `git diff --cached` and scan staged content before committing.
-- Do not commit logs, caches, `.next/`, `node_modules/`, coverage, editor state, Vercel linkage, database dumps, private keys, or certificates.
-- Avoid destructive Git commands and force pushes.
-
-## Protected areas
-
-Do not change these without an explicit request and proportionate verification:
-
-- Existing files in `sql/`, especially RLS, Auth, admin, trigger, and storage policies.
-- `src/lib/admin-guard.ts`, Supabase service-role setup, authentication callbacks, and authorization checks.
-- Import, normalization, price-history, and backfill behavior in `scripts/`, `src/lib/`, and import API routes.
-- Production deployment configuration, domain redirects, and Vercel/Supabase project linkage.
-- Product image catalogs and large generated/media assets.
-- The ignored `parser/` workspaces or any nested repository.
-
-When a schema change is required, add a new ordered migration instead of rewriting an already-applied migration unless the user explicitly requests otherwise.
+- **Cron PENNY (dávkovaný B1.1):** `/api/cron/verify-printed-catalog/penny` (pouze 1× `Run`, počkat na HTTP 200).
+- **Veřejná kontrola letáku:** `GET https://setrik.cz/api/letaky/<id>/offers?page=all`
+- **Úložiště (potenciál k auditu):** `.png` v bucketu `product-types` (195,21 MB / 120 souborů vs. 121 `.webp` / 16,58 MB podle výpisu z 29. 12. 2026). Nejedná se o potvrzený bezpečný prostor k odstranění.
+- **Odkazované commity:** `905166c` (B1.1), `fe521b1` (B6 SEO), `af1c088` (B4 Gemini), `5ff6fab` (gramáže).
