@@ -4,7 +4,8 @@ import Link from "next/link";
 import { loadSeoPageOffers, loadStableSeoProductOffers, loadStableSeoOffersForProducts } from "@/lib/publicSeoCatalog";
 import { loadPublicSeoSnapshot } from "@/lib/publicSeoSnapshot";
 import { isPublicSeoIndexPage } from "@/lib/publicSeoPageIndex";
-import { isIndexableProductionSite } from "@/lib/siteUrl";
+import { isIndexableProductionSite, siteOrigin } from "@/lib/siteUrl";
+import { serializeJsonLd } from "@/lib/offerDetailSeo";
 import { loadPublicSeoAliases } from "@/lib/publicSeoAliases";
 import { aliasKey } from "@/lib/seoAliasRules";
 
@@ -28,6 +29,38 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title, description: title + " na Šetříku. Letákové nabídky, platnost a historie cen.", alternates: { canonical: page.path }, robots: { index: indexable, follow: indexable } };
 }
 
+function SeoStructuredData({ name, path, current }: { name: string; path: string; current: readonly { price: number }[] }) {
+  const origin = siteOrigin();
+  const url = new URL(path, origin).href;
+  const prices = current.map(o => o.price).filter(price => Number.isFinite(price) && price > 0);
+  const breadcrumbs = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Domů", item: new URL("/", origin).href },
+      { "@type": "ListItem", position: 2, name: "Katalog produktů", item: new URL("/nabidky", origin).href },
+      { "@type": "ListItem", position: 3, name, item: url },
+    ],
+  };
+  const product = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name,
+    url,
+    offers: {
+      "@type": "AggregateOffer",
+      lowPrice: Math.min(...prices),
+      highPrice: Math.max(...prices),
+      offerCount: prices.length,
+      priceCurrency: "CZK",
+    },
+  };
+  return <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbs) }} />
+    {prices.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(product) }} />}
+  </>;
+}
+
 export default async function SeoPage({ params }: Props) {
   const page = await resolvePage(params);
   if (page.kind === "product" && page.productIds.length === 1) {
@@ -37,10 +70,11 @@ export default async function SeoPage({ params }: Props) {
     const currency = new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK" });
     const name = page.title.replace(/ v akci$/, "");
     return <main className="mx-auto max-w-3xl p-6">
+      <SeoStructuredData name={name} path={page.path} current={current} />
       <Link href="/nabidky" prefetch={false}>Katalog produktů</Link>
       <h1 className="my-4 text-2xl font-bold">{name} – ceny a nabídky</h1>
       {aliases.length > 0 && <p>Další názvy: {aliases.join(", ")}.</p>}
-      <p>Testovací katalog Šetříku. Orientační letákové ceny a dostupnost ověřte u prodejce.</p>
+      <p>Katalog nabídek Šetříku. Orientační letákové ceny a dostupnost ověřte u prodejce.</p>
       <h2 className="mt-6 text-xl font-semibold">Aktuální a nadcházející nabídky</h2>
       {current.length === 0 ? <p>Momentálně nejsou k dispozici další platné nabídky. Stránka produktu zůstává k dispozici.</p> :
         <ul className="my-4 grid gap-4 sm:grid-cols-2">{current.map(o => <li key={o.id} className="rounded-xl border p-4">
@@ -67,11 +101,12 @@ export default async function SeoPage({ params }: Props) {
     const currency = new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK" });
     const name = page.title.replace(/ v akci$/, "");
     return <main className="mx-auto max-w-3xl p-6">
+      <SeoStructuredData name={name} path={page.path} current={current} />
       <Link href="/nabidky" prefetch={false}>Katalog produktů</Link>
       <h1 className="my-4 text-2xl font-bold">{name} – ceny a nabídky</h1>
       {aliases.length > 0 && <p>Další názvy: {aliases.join(", ")}.</p>}
       {name === "Tatarská omáčka" && !aliases.some(a=>aliasKey(a)==="tatarka") && <p>Tatarská omáčka (tatarka) – přehled různých značek a balení.</p>}
-      <p>Testovací katalog Šetříku. Orientační letákové ceny a dostupnost ověřte u prodejce.</p>
+      <p>Katalog nabídek Šetříku. Orientační letákové ceny a dostupnost ověřte u prodejce.</p>
       <h2 className="mt-6 text-xl font-semibold">Produkty a varianty</h2>
       <ul>{variants.map(p => <li key={p.path}><Link href={p.path} prefetch={false}>{p.title.replace(/ v akci$/, "")}</Link></li>)}</ul>
       <h2 className="mt-6 text-xl font-semibold">Aktuální a nadcházející nabídky</h2>
@@ -96,7 +131,7 @@ export default async function SeoPage({ params }: Props) {
   const currency = new Intl.NumberFormat("cs-CZ", { style: "currency", currency: "CZK" });
   return <main className="mx-auto max-w-3xl p-6">
     <h1 className="text-2xl font-bold">{page.title}</h1>
-    <p>Testovací katalog Šetříku. Ceny a dostupnost ověřte u prodejce.</p>
+    <p>Katalog nabídek Šetříku. Ceny a dostupnost ověřte u prodejce.</p>
     <h2 className="mt-6 text-xl font-semibold">Aktuální a nadcházející nabídky</h2>
     {offers.length === 0 ? <p>Momentálně nejsou k dispozici přiřazené aktuální nabídky.</p> :
       <ul className="my-4 grid gap-4 sm:grid-cols-2">
