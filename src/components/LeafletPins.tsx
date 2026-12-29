@@ -75,7 +75,8 @@ export type SharedPanel={firstOffers?:PageOffer[];cache:ReturnType<typeof import
 export function OfferPanel({active,choose}:SharedPanel){
   if(!active)return <aside className="hidden self-start rounded-2xl bg-white p-5 shadow-sm lg:sticky lg:top-24 lg:block">Klikni na výrobek v letáku a porovnej ceny.</aside>;
   const {item,page}=active;
-  const prices=rankedPrices(item);
+  const preview=item.reviewStatus==="quarantine";
+  const prices=preview?[]:rankedPrices(item);
   function close(){
     const url=new URL(window.location.href);
     url.searchParams.delete("polozka");
@@ -86,8 +87,9 @@ export function OfferPanel({active,choose}:SharedPanel){
     <button type="button" className="float-right rounded-full bg-emerald-50 p-2" aria-label="Zavřít detail" onClick={close}>✕</button>
     <p className="text-xs text-emerald-800">Strana {page}</p>
     {item.photo&&<Image key={item.photo} alt={item.name} src={item.photo} unoptimized width={112} height={112} className="mx-auto h-28 w-28 object-contain" onError={e=>{e.currentTarget.hidden=true;}}/>}
+    {preview&&<p className="mt-2 rounded-lg bg-violet-100 p-2 text-sm font-bold text-violet-900">Karanténa · pouze náhled, neověřená nabídka</p>}
     <h2 className="text-lg font-bold">{item.name}</h2><p>{item.pack}</p>
-    {item.hint?<p className="mt-3 rounded-xl bg-amber-50 p-3">Automaticky načtený název. Cenu a podmínky ověř v letáku.</p>:<>
+    {preview?<p className="mt-3 rounded-xl bg-violet-50 p-3">Cena a balení nejsou ověřené. Položku nelze přidat jako schválenou nabídku.</p>:item.hint?<p className="mt-3 rounded-xl bg-amber-50 p-3">Automaticky načtený název. Cenu a podmínky ověř v letáku.</p>:<>
     <h3 className="my-3 font-semibold">{item.similar?"Podobné nabídky · varianty se liší":"Ceny v obchodech"}</h3>
     {prices.map(p=>{
       const best=!item.similar&&prices.length>1&&p.price===prices[0].price;
@@ -120,15 +122,16 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,panel}:{panel?:S
   }
   useEffect(()=>{
     // Server-rendered cover is a preview, not a loaded API response.
-    if(cache?.get(page))return;
+    const preview=new URLSearchParams(window.location.search).get("include_quarantine")==="preview";
+    if(!preview&&cache?.get(page))return;
     const controller=new AbortController();
-    fetch("/api/letaky/"+encodeURIComponent(id)+"/offers?page="+page,{signal:controller.signal})
+    fetch("/api/letaky/"+encodeURIComponent(id)+"/offers?page="+page+(preview?"&include_quarantine=preview":""),{signal:controller.signal})
       .then(async response=>{
         if (!response.ok) throw new Error();
         const data=await response.json();
         if (!Array.isArray(data)) throw new Error();
         if (!controller.signal.aborted) {
-          cache?.put(page,data);
+          if(!preview)cache?.put(page,data);
           setError(false);
           setOffers(data);
           const query=new URLSearchParams(window.location.search);
@@ -153,17 +156,18 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,panel}:{panel?:S
   if(listOnly && catalog){
     const clean=(s:string)=>s.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
     const matches=catalog.filter(o=>clean(o.name+" "+o.pack).includes(clean(term.trim()))).sort((a,b)=>(a.page??1)-(b.page??1));
-    return <section className="mx-auto max-w-3xl p-4"><input className="mb-3 w-full rounded-xl border bg-white p-3" aria-label="Hledat v letáku" placeholder="Hledat v celém letáku…" value={term} onChange={e=>setTerm(e.target.value)}/><p className="mb-2 text-sm">Nalezeno {matches.length} z {catalog.length}</p>{matches.map(o=><button type="button" className="mb-2 flex w-full items-center justify-between gap-2 rounded-xl bg-white p-3 text-left hover:bg-emerald-50" key={o.id} onClick={()=>{select(o.id);jump(o.page??page,o.id);}}><span><strong>{o.name}</strong> {o.pack}<small className="block text-emerald-800">Strana {o.page} ↗</small></span><strong className="shrink-0 text-emerald-900">{(o.hint?"Ověřit v PDF":money.format(o.price))}{o.card&&<small className="block">S kartou</small>}</strong></button>)}</section>;
+    return <section className="mx-auto max-w-3xl p-4"><input className="mb-3 w-full rounded-xl border bg-white p-3" aria-label="Hledat v letáku" placeholder="Hledat v celém letáku…" value={term} onChange={e=>setTerm(e.target.value)}/><p className="mb-2 text-sm">Nalezeno {matches.length} z {catalog.length}</p>{matches.map(o=><button type="button" className="mb-2 flex w-full items-center justify-between gap-2 rounded-xl bg-white p-3 text-left hover:bg-emerald-50" key={o.id} onClick={()=>{select(o.id);jump(o.page??page,o.id);}}><span><strong>{o.name}</strong> {o.pack}<small className="block text-emerald-800">Strana {o.page} ↗</small></span><strong className="shrink-0 text-emerald-900">{(o.reviewStatus==="quarantine"?"Karanténa · pouze náhled":o.hint?"Ověřit v PDF":money.format(o.price))}{o.card&&<small className="block">S kartou</small>}</strong></button>)}</section>;
   }
   return <>
     {!listOnly && <div style={{aspectRatio: view.width+" / "+view.height}} className="pointer-events-none relative col-start-1 row-start-1 w-full self-start">
     {sorted.map((o,index)=>{
       const style=styles[index];
       return style && <button key={o.id} type="button" aria-pressed={selected===o.id}
-        aria-label={o.name+" "+(o.hint?"Ověřit v PDF":money.format(o.price))+(o.card?" s kartou":"")}
+        aria-label={o.name+" "+(o.reviewStatus==="quarantine"?"Karanténa, pouze náhled":o.hint?"Ověřit v PDF":money.format(o.price))+(o.card?" s kartou":"")}
         onClick={()=>select(o.id)}
         style={style} className={"pointer-events-auto absolute rounded-lg border-2 transition hover:border-white hover:bg-emerald-400/20 focus-visible:outline-4 focus-visible:outline-emerald-700 "+
-          (selected===o.id?"border-white bg-emerald-400/20 ring-2 ring-emerald-700":"border-emerald-500/35")}>
+          (o.reviewStatus==="quarantine"?(selected===o.id?"border-violet-700 bg-violet-400/25 ring-2 ring-violet-600":"border-dashed border-violet-600/80 bg-violet-300/10"):(selected===o.id?"border-white bg-emerald-400/20 ring-2 ring-emerald-700":"border-emerald-500/35"))}>
+        {o.reviewStatus==="quarantine"&&<span className="pointer-events-none absolute left-1 top-1 rounded bg-violet-800 px-1 text-[10px] font-bold text-white">Náhled</span>}
         <span aria-hidden className="pointer-events-none absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-white text-emerald-950 shadow"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg></span>
       </button>;
     })}
@@ -182,11 +186,12 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,panel}:{panel?:S
           <div className="flex items-center gap-3">{current.photo&&<Image src={current.photo} alt={current.name} width={90} height={90} unoptimized/>}<div>
             <h2 className="text-lg font-bold leading-tight">{current.name}</h2>
             <p className="mt-1 text-slate-600">{current.pack}</p></div></div>
-          <h3 className="mb-2 mt-5 font-bold">Ceny v obchodech</h3>
+          {current.reviewStatus==="quarantine"&&<p className="mt-3 rounded-lg bg-violet-100 p-3 font-semibold text-violet-900">Karanténa · neověřený náhled. Cenu a balení ověř v originálním letáku.</p>}
+          {current.reviewStatus!=="quarantine"&&<><h3 className="mb-2 mt-5 font-bold">Ceny v obchodech</h3>
           <div className="rounded-xl bg-emerald-50 px-3"><Price item={current} local={!/pouze online|jen Lidl Outlet/i.test(current.name)}/></div>
           {current.others.length ? current.others.map(p=><Price key={p.store} item={p}/>) :
             <p className="mt-2 text-xs text-slate-600">Další ověřenou cenu stejného balení zatím nemáme.</p>}
-          <Actions key={current.id} item={current} page={page}/>
+          <Actions key={current.id} item={current} page={page}/></>}
         </> : <>
           <h2 className="mb-2 text-lg font-bold">Nabídky na straně {page} · {offers.length}</h2>
           {sorted.map(o=><button type="button" key={o.id} className="block w-full border-t border-slate-100 py-3 text-left hover:bg-emerald-50"
