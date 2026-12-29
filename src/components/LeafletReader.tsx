@@ -133,6 +133,16 @@ function ScrollLeaflet({images,firstOffers,id,coverHref,retailerName,viewerHref,
     })().catch(()=>{if(active)setPdfFailed(true);});
     return ()=>{active=false;close?.();};
   },[viewerHref,useImages]);
+  const [quarantinePreview,setQuarantinePreview]=useState(false);
+  useEffect(()=>{
+    setQuarantinePreview(new URLSearchParams(window.location.search).get("include_quarantine")==="preview");
+  },[]);
+  function toggleQuarantinePreview(){
+    const url=new URL(window.location.href);
+    if(quarantinePreview)url.searchParams.delete("include_quarantine");
+    else url.searchParams.set("include_quarantine","preview");
+    window.location.assign(url.toString());
+  }
   const [search,setSearch]=useState(false);
   const [term,setTerm]=useState("");
   const [catalog,setCatalog]=useState<import("@/lib/leafletPins").PageOffer[]|null>(null);
@@ -172,6 +182,7 @@ function ScrollLeaflet({images,firstOffers,id,coverHref,retailerName,viewerHref,
     <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-t-2xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
       <span>{imagePages} stran · Posouvej dolů</span>
       <button type="button" className="rounded-full bg-emerald-800 px-4 py-2 text-white" onClick={()=>setSearch(!search)}>{search?"Zobrazit leták":"Hledat nabídky"}</button>
+      {retailerName.toLowerCase()==="kaufland"&&<button type="button" aria-pressed={quarantinePreview} className="rounded-full border border-violet-600 px-4 py-2 text-violet-900" onClick={toggleQuarantinePreview}>{quarantinePreview?"Vypnout náhled neověřených položek":"Zobrazit náhled neověřených položek"}</button>}
       <a href={viewerHref} target="_blank" rel="noreferrer" className="underline">Otevřít leták samostatně</a>
     </div>
     {search&&<section className="p-4"><input className="w-full rounded-xl border p-3" aria-label="Hledat v letáku" placeholder="Hledat v celém letáku…" value={term} onChange={e=>setTerm(e.target.value)}/>
