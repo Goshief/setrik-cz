@@ -141,8 +141,17 @@ jobs:
           done
           # Anonymous readers and search crawlers get the same verified public product document.
           PRODUCT="/nabidky/produkty/kania-tatarska-omacka-premium-380-ml"
-          code=$(curl --silent --show-error --max-time 30 --output /tmp/seo-product --write-out '%{http_code}' "https://setrik.cz$PRODUCT")
-          [[ "$code" == "200" ]] || fail "Public product returned HTTP $code"
+          # Distinguish application failures from domain-level Cloudflare blocks.
+          worker_code=$(curl --silent --show-error --max-time 30 --dump-header /tmp/seo-worker-headers --output /tmp/seo-worker --write-out '%{http_code}' "$WORKER$PRODUCT")
+          code=$(curl --silent --show-error --max-time 30 --dump-header /tmp/seo-product-headers --output /tmp/seo-product --write-out '%{http_code}' "https://setrik.cz$PRODUCT")
+          if [[ "$code" != "200" ]]; then
+            echo "::error::Public product returned HTTP $code; direct Worker returned HTTP $worker_code"
+            echo "::group::Public product response diagnostics (no response body)"
+            grep -iE '^(server|cf-ray|cf-cache-status|content-type|location|x-robots-tag|cache-control|HTTP/)' /tmp/seo-product-headers || true
+            echo "::endgroup::"
+            fail "Canonical public product must return HTTP 200; investigate Cloudflare WAF/access rules if Worker is 200 and domain is 403"
+          fi
+          [[ "$worker_code" == "200" ]] || fail "Direct Worker product returned HTTP $worker_code"
           grep -q 'KANIA Tatarská omáčka Premium 380 ml' /tmp/seo-product || fail "Public product text missing"
           if grep -Eq 'name="robots"[^>]*noindex' /tmp/seo-product; then fail "Public product has noindex"; fi
           code=$(curl --silent --show-error --location --max-time 30 --output /tmp/seo-legacy --write-out '%{http_code}' "https://setrik.cz/nabidky/kania-tatarska-omacka-premium-380-ml-lidl-1565")
