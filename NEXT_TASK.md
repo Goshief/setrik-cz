@@ -17,7 +17,7 @@ Začni tímto souborem, nikoli opakovaným pročítáním obou repozitářů. Pl
 - Dokument Supabase `3a543930-40c8-4c95-afeb-9b461e301b1e`, 27.–31.12.2026.
 - PDF: https://files.rewe.co.at/PennyIntLeaflet/CZ/27_12_2026_silvestr_qpalym/files/assets/common/downloads/27_12_2026.pdf
 - Veřejný leták: https://setrik.cz/letaky/3a543930-40c8-4c95-afeb-9b461e301b1e
-- 35/35 stran a 402 kandidátů. 267 karanténa, 135 čeká, 0 schváleno.
+- 35/35 stran a 402 kandidátů. 266 karanténa, 135 čeká, 1 schváleno.
 - Strana 23 je vizuálně ověřená reklama, žádná jednotlivá cena. Neopakovat stejnou slepou extrakci. Obrázky 35/35 jsou v Supabase.
 
 ## Relevantní soubory (leaflet-review-app)
@@ -36,4 +36,17 @@ Začni tímto souborem, nikoli opakovaným pročítáním obou repozitářů. Pl
 4. Porovnat skutečné výrobky proti originálu. Automaticky schválit jen důkazně ověřené ceny, podmínky, názvy a boxy.
 5. Ověřit stejný produkt v Supabase, katalogu a kliknutím v produkčním letáku. Uvést skutečný počet a přesnost, až poté pokračovat dalším řetězcem.
 
-Předchozí pokus o OCR/opakování nevyřešil 267 chyb názvu. Příklad z DB: Bageta francouzská 125 g, 4,90 Kč, ale blok obsahuje i text sousedního listového těsta a sektu; cenu nepublikovat bez přesného přiřazení. Nezahajovat placenou službu.
+## Nejnovější ověřený výsledek
+- [Parser #53](https://github.com/Goshief/leaflet-review-app/pull/53), head 0f1d293e5d602e7ecfeae8038411a93e8fc5e3fc. Skutečné PDF SHA-256 b87991e2523435bbf14d4766631d44fca2a6e165ab6b83677c56d65bd65759f0; stránka 1, 290 slov, 20 kandidátů, 1 přesná oprava. 13 regresních kontrol; finální preview READY, sloučeno 118ab24934e5160b341553cb7c1ddb7c8dc24c51, ověřit produkční alias.
+- Produkt Bageta francouzská, 125 g, 4,90 Kč, jednotková 3,92 Kč/100 g, původní 7,90 Kč; vizuálně ověřen na originálu, page hash shodný s DB. Kandidát 8c8bbae6-041e-4fd7-84b6-94780599dab2, nabídka 2149, schváleno stávajícím RPC (dry run would_approve). Živý klik prokázán, detail 125 g/4,90 Kč. Další produkty nepublikovat naslepo.
+- Příčina další chyby: DB safety guard vrací 4+ kandidátů názvu do karantény. Při důkazném rozlišení jediného názvu uchovávat původní návrhy v auditu a zaznamenat přesný výsledek, neobcházet trigger. Kanonická jednotka `100g` bez mezery je nezbytná pro schvalovací RPC.
+- Další konkrétní krok: ověřit produkční nasazení #53; rozšířit skutečnou geometrii na bezpečné víceřádkové názvy a rozdělené gramáže (Penny strana 1: Král sýrů Hermelín 120 g 29,90 Kč, Milkeria tradiční pomazánkové 200 g 19,90 Kč, Sedlácká/Venkovská šunka 80 g 27,90 Kč), ověřit každou variantu proti obrázku, žádné záměny. Opravit recovery existujících pouze neověřených kandidátů, zachovat 2149 i Lidl. Nezahajovat placenou službu.
+
+- Pro úsporu dalšího stahování: [uložený geometrický fixture první strany](project/fixtures/penny-20261227-page1.json) obsahuje všech 290 skutečných PDF slov, souřadnice zaokrouhlené na 0,1 pt. Nejde o nové katalogové údaje ani publikované nabídky; kontroluj proti původnímu PDF při změně vydání.
+
+
+## 28.12.2026 – hromadný průchod Penny
+- Skutečný PDF audit: 35/35 stran, 34 shodných textových hashů (23 reklama), 218 nalezených bloků se shodou jednotkové ceny; jeden log nešel kompletně načíst. 154 existujících neověřených kandidátů má nyní `extraction_payload.penny_aligned_block_v1` včetně přesných polí a důkazu, bez změny statusu; 96 bez varování a 58 s varováním. Ostatní bloky chybějí v kandidátech nebo mají jinou kotvu. Nepouštět hromadné schválení bez kontroly variant, podmínek a pozice.
+- 6 dalších vizuálně ověřených nabídek publikováno RPC: 2150–2155; celkem 7 schválených, bageta 2149 zachována. Žádné mazání dat ani změna Lidl.
+- Parser branch `fix/penny-product-block-batch` commit abbd5204746b776d2c396a9cfd9507c1d983ea3c, pouze audit a pomocná funkce, bez integrace do automatického importu; první preview error TypeScript opraven, výsledný build ještě ověřit. Produkce parseru nezměněna.
+- DALŠÍ: využij již uložených 154 důkazů, nečti PDF znovu. Rozdělit varianty/podmínky, automaticky ověřovat vizuální pozice a chybějící kotvy, testy a dávkové publikování. Není hotovo.
