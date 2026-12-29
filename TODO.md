@@ -61,14 +61,17 @@
 ## C. Priorita 2 — Úklid a rozdělení kódu (`setrik-cz`, šetří limity AI)
 
 - [ ] **M1. Smazat nepoužívaný CSS soubor** *(nejrychlejší, 1 soubor)*
-  - `src/app/nabidky/[slug]/OfferDetail.module.css` (916 ř., 0 importů). Nejdřív ověřit `grep` + build.
+  - `src/app/nabidky/[slug]/OfferDetail.module.css` (916 ř., 0 importů). Existující PR #269; ověřit aktuální stav, `grep`, build a lint před sloučením.
 
-- [ ] **M2. Uklidit ploché `src/lib/` (367 souborů na plocho) — SEO a letáky**
-  - Přesunout `*Seo*` do `src/lib/seo/` a `*Leaflet*` do `src/lib/leaflets/` bez změny logiky. Upravit importy a spustit testy.
-
-- [ ] **M3. Rozdělit nákupní seznam / košík**
+- [ ] **M2. Rozdělit nákupní seznam / košík**
+  - Existující PR #270: částečné rozdělení hooku; před sloučením ověřit testy a aktuální stav.
   - `src/hooks/useShoppingList.ts` (1 166 ř.) → `src/hooks/shopping-list/{types,storage,sync,actions}.ts`.
   - `src/app/nabidkova-karta/ShoppingListClient.tsx` (782 ř.) + CSS (3 023 ř.) → `Header`, `ItemRow`, `StoreSummary`, `CartBar`.
+
+- [ ] **M3. Uklidit ploché `src/lib/` (367 souborů na plocho) — SEO a letáky**
+  - Přesunout `*Seo*` do `src/lib/seo/` a `*Leaflet*` do `src/lib/leaflets/` bez změny logiky. Upravit importy a spustit testy.
+
+  - M3.1: nejvýše 2–3 související SEO moduly (publicSeoPaths.ts, publicSeoPageIndex.ts; další až po ověření názvu), zachovat kompatibilní reexporty a testy.
 
 - [ ] **M4. Rozdělit homepage**
   - `src/lib/loadHomepagePageData.ts` (975 ř.) → `src/lib/homepage/{queries,grouping,viewModel}.ts`.
@@ -91,3 +94,21 @@
 - [ ] **D4. Globus mimo Brno** (dnes v `catalog-queue.ts:69` omezen na regionální Brno).
 - [ ] **D5. Skenování / nahrávání účtenek** (zatím v kódu chybí — třetí zdroj cen jako u Cenito; nejdřív návrh bez ukládání osobních údajů).
 - [ ] **D6. Finální produkční audit po řetězcích:** pro každý řetězec doložit získané nabídky, schválené nabídky, napojené produkty a URL v `sitemap.xml`.
+
+---
+
+## E. Inteligentní nákupní asistent a vyhledávání (po stabilizaci letáků a SEO)
+
+- [ ] **E1. Společný serverový Gemini klient** — `src/lib/ai/geminiClient.ts`. Ověřit dostupný model a podporované parametry. Nastavit `GEMINI_API_KEY` také ve Vercel projektu `setrik-cz`, pouze serverově, nikdy NEXT_PUBLIC.
+- [ ] **E2. Chatbot s kontextem konverzace** — `src/app/api/assistant/chat/route.ts`. Využít existující setrikAssistant a shoppingAssistant, omezit historii a vracet ověřené nabídky s odkazy.
+- [ ] **E3. Otevírací okno asistenta** — `src/components/assistant/SetrikChatDrawer.tsx`. Nezasahovat do LeafletReader ani nákupního seznamu.
+- [ ] **E4. Sémantické vyhledávání** — `src/lib/search/semanticMatch.ts`. Využít existující queryIntent a search integrity, zachovat přesné gramáže a varianty.
+- [ ] **E5. Vyhledávání podle fotografie** — `src/app/api/search/visual/route.ts`. Rozpoznat značku, název a balení; vracet pouze skutečné shody z DB. Omezit velikost a typ souborů.
+- [ ] **E6. Inteligentní porovnávání** — `src/components/search/SmartCompareBar.tsx`. Porovnat 2–4 produkty podle jednotkových cen, platnosti a podmínek online i letákových nabídek.
+- [ ] **E7. Propojení asistenta s existujícím nákupním seznamem** — změny seznamu pouze na základě uživatelského potvrzení.
+- [ ] **E8. Regresní testy, zabezpečení a limity API** — ověřit autentizaci dle potřeby, rate limiting, ochranu soukromí, validaci vstupů a fallback bez Gemini.
+
+### Pravidla sekce E
+- AI pouze rozpoznává záměr a pomáhá s formulací odpovědi. Ceny, dostupnost, platnost, odkazy a výpočty košíku pocházejí výhradně z ověřeného kódu a DB.
+- Běžné vyhledávání musí fungovat i bez Gemini. Nikdy nevymýšlet ceny ani produkty.
+- Jeden úkol na jeden malý PR; ověřit testy před sloučením. Klíče nikdy nevypisovat ani neukládat do GitHubu.
