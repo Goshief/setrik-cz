@@ -24,7 +24,9 @@ export function allowedPdfSource(value: unknown): URL | null {
   try {
     const url = new URL(value);
     // Only the official date-named Penny viewer, not arbitrary REWE paths.
-    if (url.origin === "https://files.rewe.co.at" && !url.username && !url.password) {
+    if (url.origin === "https://files.rewe.co.at" && !url.username && !url.password && !url.port && !url.search && !url.hash) {
+      const direct = /^\/PennyIntLeaflet\/CZ\/(\d{2}_\d{2}_20\d{2})_[a-z0-9]+(?:[_-][a-z0-9]+)*\/files\/assets\/common\/downloads\/(\d{2}_\d{2}_20\d{2})\.pdf$/i.exec(url.pathname);
+      if (direct && direct[1]!.slice(0, 6) === direct[2]!.slice(0, 6) && Math.abs(Number(direct[1]!.slice(6)) - Number(direct[2]!.slice(6))) <= 1) return url;
       const match = /^\/PennyIntLeaflet\/CZ\/(\d{2}_\d{2}_20\d{2})_[a-z0-9]+(?:[_-][a-z0-9]+)*\/?$/i.exec(url.pathname);
       if (match) return new URL(url.origin + url.pathname.replace(/\/$/, "") + "/files/assets/common/downloads/" + match[1] + ".pdf");
     }
