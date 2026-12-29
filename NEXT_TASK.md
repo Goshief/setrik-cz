@@ -7,7 +7,7 @@ Parser PR #54 sloučen (e6e6ff9d9d1cff383d3c08056ec040939ae9b9ec). V datech: Lid
 1. Produkční deployment READY, crony zaregistrovány a ručně spuštěny: automaticky přidaly 5 Penny a 2 Kaufland. Neopakovat stejnou dávku; napravit konkrétní důvod nízkého pokrytí zbývajících produktů. Izolovaný experiment vypočtené jednotkové ceny 42cb319254e61123e37aabfd79d90ae563dcba9a v Albert/Billa nepřidal ověřený produkt, nenasazen.
 2. Albert/Billa/Penny/Kaufland/Rossmann: zbývající produktové bloky rozpoznat z originálů a jejich geometrie (přesnost názvu, cena, podmínky, balení). Neopakovat stejnou přísnou extrakci, která už dala nízké pokrytí; řešit strukturální příčinu, zachovat Lidl.
 3. Globus: oficiální regionální zdroj není dostupný z build runtime, vyřešit skutečnou dostupnost a regionální platnost ve stávající čtečce; žádná celostátní cena z regionální nabídky.
-4. Penny budoucí vydání: 404 vyřešena (oficiální vydavatel pojmenoval 2027 PDF jako 2026), 32/32 stran, 447 kandidátů, 14 automaticky schválených. PR #55 a #56 produkce READY; přímý PDF zůstává zachován po sync. Dokončit ověření WebP čtečky a zbývající produktové bloky. Tesco a Teta: aktuální zdroj z existujícího watcheru.
+4. Penny budoucí vydání: 404 vyřešena (oficiální vydavatel pojmenoval 2027 PDF jako 2026), 32/32 stran, 447 kandidátů, 14 automaticky schválených. PR #55 a #56 produkce READY; přímý PDF zůstává zachován po sync. WebP 32/32 a funkční klikání budoucího chleba živě ověřeno; dokončit zbývající produktové bloky a ostatní řetězce. Tesco a Teta: aktuální zdroj z existujícího watcheru.
 5. Ověřit všechny stránky včetně prázdných, ceny a propojení offers_raw, budoucí platnost i nové vydání bez manuálního zásahu.
 
 ## Pouze relevantní soubory v leaflet-review-app

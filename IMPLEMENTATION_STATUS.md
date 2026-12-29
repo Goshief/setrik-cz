@@ -58,3 +58,5 @@ Kanonická dokumentace je v setrik-cz; skutečné parserové změny v leaflet-re
 ### Penny budoucí vydání 2.–5.1.2027
 - Skutečný originál PDF má tiskovou platnost 02.–05.01.2027, ale oficiální název souboru je 02_01_2026.pdf. Ověřen v oficiálním vieweru, 32 stran. PR #55 (1577c0fe4cb55a5e96e963238000cf5c9afd4c12) bezpečně čte oficiální title při 404, PR #56 (22bbf29665fbf85edde6fb6bce673f56cde0db2f) uchovává ověřený přímý PDF při dalším sync a chystá stránky budoucího Penny. Oba produkční deploymenty READY.
 - Dokument fba0ee80-ccc7-4800-928d-44e0d211c0e1: 32/32 stran, 447 kandidátů, 14 automaticky schválených, 29 stran označených po druhé kontrole. Odkaz na originál opraven v dokumentu, 14 důkazech a 14 raw nabídkách s auditem, žádné ceny ani názvy změněny. Následující sync přímý zdroj zachoval. Vykreslení WebP spuštěno; vizuální výsledek zatím čeká.
+
+- Budoucí Penny: 32/32 WebP a manifest ready.json v Supabase. Živý web ověřen kliknutím na CHLÉB TOUSTOVÝ CELOZRNNÝ CRIP CROP 500 g, 23,90 Kč, platí od 2.1.2027, tlačítko nákupního seznamu: https://setrik.cz/letaky/fba0ee80-ccc7-4800-928d-44e0d211c0e1?strana=2&polozka=2229. Všechny produkty stále nejsou schválené.
