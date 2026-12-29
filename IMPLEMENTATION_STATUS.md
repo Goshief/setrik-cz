@@ -41,3 +41,11 @@ Kanonická dokumentace je v setrik-cz; skutečné parserové změny v leaflet-re
 - 6 dalších vizuálně ověřených nabídek publikováno RPC: 2150–2155; celkem 7 schválených, bageta 2149 zachována. Žádné mazání dat ani změna Lidl.
 - Parser branch `fix/penny-product-block-batch` commit abbd5204746b776d2c396a9cfd9507c1d983ea3c, pouze audit a pomocná funkce, bez integrace do automatického importu; první preview error TypeScript opraven, výsledný build ještě ověřit. Produkce parseru nezměněna.
 - DALŠÍ: využij již uložených 154 důkazů, nečti PDF znovu. Rozdělit varianty/podmínky, automaticky ověřovat vizuální pozice a chybějící kotvy, testy a dávkové publikování. Není hotovo.
+
+## 29.12.2026 – ověřené publikování napříč řetězci
+- Penny: 35/35 stran, 411 kandidátů, 43 schválených pozic, 42 unikátních nabídek. Nové raw ID 2156–2190; existující nabídky zachovány.
+- Kaufland (54stránkové vydání): 54 stran audit dle původního PDF, 33 vizuálně ověřených bloků a shodných hashů stran, 30 publikováno (3 blokované jednotkovým přepočtem). Kliknutí živě ověřeno: https://setrik.cz/letaky/2e14c8ea-82d7-4d88-b0a5-b40fdb046c96?strana=1&polozka=2211
+- Billa: 1 skutečná nabídka Hamé Ďábelské tousty 120 g 29,90 Kč, raw 2191; živý detail: https://setrik.cz/letaky/5048672b-91c3-482a-83ee-a8895e498d0f?strana=19&polozka=2191
+- Albert: 2 PDF 403, další dvě přečtena (35/46 stran) bez průchodu přísným důkazem. Globus: 4 regionální zdroje, fetch selhal. Kaufland druhé 14str. vydání: 0 ověřených bloků. Rossmann: současných 5 schválených zachováno, nových 0. Budoucí Penny: zdroj PDF 404. Tesco/Teta: žádné aktuální vydání v databázi k 29.12.
+- Specializovaný Lidl (253 schválených) beze změny. Supabase migrace printed_offer_future_validity povoluje dosud neplatné nabídky s korektním intervalem; přístup RPC stále postgres/service_role, neplatné a prošlé nabídky blokovány.
+- Parser PR #54 sloučen, commit e6e6ff9d9d1cff383d3c08056ec040939ae9b9ec, preview build a testy prošly, chráněná cron cesta 401 bez autorizace. Přidán omezený druhý průchod do existujícího importu a denní ověřovací cron pro Albert/Billa/Kaufland/Penny/Rossmann/Tesco/Teta. Globus: regionální ochrana zůstává. Produkční běh cronů a úplná pokrytí všech stran ještě NEOVĚŘENY.
