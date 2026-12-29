@@ -39,7 +39,7 @@ export const loadSeoCatalog = cache(async () => {
     return [{ id: String(o.id), productId, storeSlug: seoSegment(String(o.store_id)),
       name: String(o.extracted_name || o.normalized_name || ""), store: formatStoreDisplayName(o.store_id),
       price: price.effectivePrice, loyalty: price.requiresLoyaltyCard,
-      pack: [o.pack_qty, o.pack_unit].filter(v => v != null).join(" "),
+      pack: formatOfferPackaging(o) ?? "",
       validFrom: String(o.valid_from), validTo: String(o.valid_to),
       state: price.validityState }];
   });
