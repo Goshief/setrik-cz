@@ -1,6 +1,7 @@
 "use client";
 
-import { forwardMargin, previewViewport } from "@/lib/leafletPreview";
+import { forwardMargin, geometryFromPdf, verifiedImageGeometry } from "@/lib/leafletPreview";
+import { resolveReaderMode } from "@/lib/leafletReaderMode";
 import { createOfferCache } from "@/lib/leafletOfferCache";
 import { LeafletPins, OfferPanel, type SharedPanel, type Selection } from "./LeafletPins";
 import { linkedPage, type PageViewport } from "@/lib/leafletPins";
@@ -23,9 +24,9 @@ function ScrollPage({image,onBroken,id,page,coverHref,panel,retailerName,jump,ca
   const [view,setView]=useState<PageViewport|null>(null);
   const [failed,setFailed]=useState(false);
   const preview=!image && page===1 && !!coverHref && !view;
-  const early=preview && retailerName.toLowerCase()==="lidl" ? previewViewport(coverRatio,!!panel.firstOffers?.length) : null;
-  const aligned=geometry && Math.abs(geometry.width/geometry.height-coverRatio)<0.002;
-  const overlay:PageViewport|null=image?{width:image.width,height:image.height,convertToViewportRectangle:([x,y,a,b])=>[x,image.height+image.bottom-y,a,image.height+image.bottom-b]}:view ?? (preview && aligned ? geometry : early);
+  const aligned=geometry && coverRatio>0 && Math.abs(geometry.width/geometry.height-coverRatio)<0.002;
+  const imageGeometry=image && geometry ? verifiedImageGeometry(geometry,image.width,image.height) : null;
+  const overlay:PageViewport|null=image ? imageGeometry : view ?? (preview && aligned ? geometry : null);
   useEffect(()=>{
     const node=section.current;
     if(!node)return;
@@ -59,7 +60,7 @@ function ScrollPage({image,onBroken,id,page,coverHref,panel,retailerName,jump,ca
       if(!active||!target)return;
       const initial=item.getViewport({scale:1});
       const viewport=item.getViewport({scale:1500/Math.max(initial.width,initial.height)});
-      if(page===1)setGeometry(viewport);
+      setGeometry(geometryFromPdf(viewport));
       target.width=Math.ceil(viewport.width);target.height=Math.ceil(viewport.height);
       const render=item.render({canvas:target,viewport});
       cancel=()=>{render.cancel();item.cleanup();};
@@ -100,12 +101,12 @@ function ScrollPage({image,onBroken,id,page,coverHref,panel,retailerName,jump,ca
       {!image&&!preview&&(!near||!view)&&!failed&&!pdfFailed&&<div style={{aspectRatio:coverRatio||({albert:0.574,kaufland:0.707,billa:0.621,penny:0.566} as Record<string,number>)[retailerName.toLowerCase()]||0.6}} className="col-start-1 row-start-1 grid place-items-center rounded-lg bg-slate-100 text-sm text-slate-500">Načítám stranu {page}…</div>}
       {(failed||pdfFailed)&&!view&&<p className="p-4">Strana není dostupná. <a className="underline" href={viewerHref+"#page="+page} target="_blank" rel="noreferrer">Otevřít originál PDF</a></p>}
       <canvas ref={canvas} hidden={!near||!view} aria-label={retailerName+", strana "+page} className="col-start-1 row-start-1 h-auto w-full self-start"/>
-      {near&&(!pdfFailed||preview)&&<LeafletPins panel={panel} id={id} page={page} view={overlay} source={canvas} catalog={catalog} jump={jump} listOnly={false}/>}
+      {near&&(!pdfFailed||image||preview)&&<LeafletPins panel={panel} id={id} page={page} view={overlay} source={canvas} catalog={catalog} jump={jump} listOnly={false}/>}
     </div>
   </section>;
 }
 
-function ScrollLeaflet({images,firstOffers,id,coverHref,retailerName,viewerHref,imagePages}:Props & {imagePages:number}) {
+function ScrollLeaflet({images,firstOffers,id,coverHref,retailerName,viewerHref,imagePages}:Props) {
   const [broken,setBroken]=useState(false);
   const useImages=!!images?.length&&!broken;
   const [pdf,setPdf]=useState<PDFDocumentProxy|null>(null);
@@ -113,7 +114,6 @@ function ScrollLeaflet({images,firstOffers,id,coverHref,retailerName,viewerHref,
   useEffect(()=>{
     let active=true;
     let close:(()=>void)|undefined;
-    if(useImages)return;
     void (async()=>{
       if(!active)return;
       for(let attempt=0;attempt<3&&active;attempt++){
@@ -151,14 +151,14 @@ function ScrollLeaflet({images,firstOffers,id,coverHref,retailerName,viewerHref,
   const [cache]=useState(createOfferCache);
   const panel={active,choose,cache,firstOffers};
   useEffect(()=>{
-    const n=linkedPage(window.location.search,imagePages);
+    const n=linkedPage(window.location.search,pdf?.numPages??(useImages?images!.length:0));
     if(n===1)return;
     const frame=requestAnimationFrame(()=>{
 
       document.getElementById("leaflet-page-"+n)?.scrollIntoView({block:"start"});
     });
     return ()=>cancelAnimationFrame(frame);
-  },[imagePages]);
+  },[imagePages,pdf?.numPages,useImages,images]);
   useEffect(()=>{
     if(!search||catalog)return;
     const controller=new AbortController();
@@ -180,7 +180,7 @@ function ScrollLeaflet({images,firstOffers,id,coverHref,retailerName,viewerHref,
   const matches=catalog?.filter(o=>clean(o.name+" "+o.pack).includes(clean(term.trim())));
   return <div className="rounded-2xl border border-emerald-100 bg-white">
     <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-t-2xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
-      <span>{imagePages} stran · Posouvej dolů</span>
+      <span>{pdf?.numPages??(useImages?images!.length:0) ? `${pdf?.numPages??(useImages?images!.length:0)} stran · Posouvej dolů` : "Načítám počet stran…"}</span>
       <button type="button" className="rounded-full bg-emerald-800 px-4 py-2 text-white" onClick={()=>setSearch(!search)}>{search?"Zobrazit leták":"Hledat nabídky"}</button>
       {retailerName.toLowerCase()==="kaufland"&&<button type="button" aria-pressed={quarantinePreview} className="rounded-full border border-violet-600 px-4 py-2 text-violet-900" onClick={toggleQuarantinePreview}>{quarantinePreview?"Vypnout náhled neověřených položek":"Zobrazit náhled neověřených položek"}</button>}
       <a href={viewerHref} target="_blank" rel="noreferrer" className="underline">Otevřít leták samostatně</a>
@@ -188,18 +188,18 @@ function ScrollLeaflet({images,firstOffers,id,coverHref,retailerName,viewerHref,
     {search&&<section className="p-4"><input className="w-full rounded-xl border p-3" aria-label="Hledat v letáku" placeholder="Hledat v celém letáku…" value={term} onChange={e=>setTerm(e.target.value)}/>
       {catalogError?<p>Nabídky se nepodařilo načíst.</p>:!matches?<p>Načítám nabídky…</p>:<><p className="py-2">Nalezeno {matches.length}</p>{matches.map(o=><button type="button" key={o.id} className="block w-full border-t p-3 text-left" onClick={()=>jump(o.page??1,o.id)}>{o.name} {o.pack} · {o.hint?"Ověřit v PDF":o.price.toLocaleString("cs-CZ")+" Kč"} · strana {o.page}</button>)}</>}
     </section>}
-    {pdfFailed&&<div role="alert" className="p-4"><p>Leták se nepodařilo načíst. Zkus to znovu nebo otevři originální PDF.</p><button type="button" className="underline" onClick={()=>window.location.reload()}>Načíst znovu</button></div>}
-    {!search&&!active&&!(pdfFailed&&!coverHref)&&<p className="border-b border-emerald-100 bg-white px-4 py-2 text-center text-sm text-slate-600">Klikni na výrobek v letáku a porovnej ceny.</p>}
-    <div hidden={search||(pdfFailed&&!coverHref)} className={search||(pdfFailed&&!coverHref)?"hidden":active?"grid items-start gap-3 bg-slate-50 p-2 lg:grid-cols-[minmax(0,1fr)_20rem]":"mx-auto w-full max-w-[980px] bg-slate-50 p-2"}>
+    {pdfFailed&&!useImages&&<div role="alert" className="p-4"><p>Leták se nepodařilo načíst. Zkus to znovu nebo otevři originální PDF.</p><button type="button" className="underline" onClick={()=>window.location.reload()}>Načíst znovu</button></div>}
+    {!search&&!active&&!(pdfFailed&&!coverHref&&!useImages)&&<p className="border-b border-emerald-100 bg-white px-4 py-2 text-center text-sm text-slate-600">Klikni na výrobek v letáku a porovnej ceny.</p>}
+    <div hidden={search||(pdfFailed&&!coverHref&&!useImages)} className={search||(pdfFailed&&!coverHref&&!useImages)?"hidden":active?"grid items-start gap-3 bg-slate-50 p-2 lg:grid-cols-[minmax(0,1fr)_20rem]":"mx-auto w-full max-w-[980px] bg-slate-50 p-2"}>
       <div className="space-y-3">
-      {Array.from({length:pdfFailed?1:Math.min(pdf?.numPages??imagePages,250)},(_,i)=><ScrollPage image={useImages?images?.[i]:undefined} onBroken={()=>setBroken(true)} key={i+1} id={id} page={i+1} coverHref={coverHref} panel={panel} retailerName={retailerName} viewerHref={viewerHref} jump={jump} catalog={catalog} pdf={pdf} pdfFailed={pdfFailed}/>)}
+      {Array.from({length:pdfFailed&&!useImages?1:Math.min(pdf?.numPages??(useImages?images!.length:0),250)},(_,i)=><ScrollPage image={useImages?images?.[i]:undefined} onBroken={()=>setBroken(true)} key={i+1} id={id} page={i+1} coverHref={coverHref} panel={panel} retailerName={retailerName} viewerHref={viewerHref} jump={jump} catalog={catalog} pdf={pdf} pdfFailed={pdfFailed}/>)}
       </div>{active&&<OfferPanel {...panel}/>}
     </div>
   </div>;
 }
 
 export function LeafletReader(props:Props) {
-  if(props.imagePages&&props.viewerHref.startsWith("/api/letaky/"))return <ScrollLeaflet key={props.id} {...props} imagePages={props.imagePages}/>;
+  if(resolveReaderMode({embedded:props.viewerHref.startsWith("/api/letaky/"),hasDocument:!!props.viewerHref,pageCount:props.imagePages})==="scroll")return <ScrollLeaflet key={props.id} {...props}/>;
   return <PagedLeafletReader {...props}/>;
 }
 
@@ -208,7 +208,7 @@ function PagedLeafletReader({ id, coverHref, retailerName, viewerHref, imagePage
   const [opened, setOpened] = useState(true);
   const [images,setImages]=useState(!!imagePages);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
-  const total=images?imagePages:pdf?.numPages;
+  const total=pdf?.numPages??(images?imagePages:null);
   const [pageNumber, setPageNumber] = useState(1);
   const [readyPage, setReadyPage] = useState(0);
   const [view,setView] = useState<PageViewport | null>(null);
@@ -260,7 +260,7 @@ function PagedLeafletReader({ id, coverHref, retailerName, viewerHref, imagePage
         target.width=image.naturalWidth;target.height=image.naturalHeight;
         ctx.drawImage(image,0,0);
         const height=target.height;
-        setView({width:target.width,height,convertToViewportRectangle:([x,y,r,t])=>[2*x,height-2*y,2*r,height-2*t]});
+        setView(null); // WebP without verified PDF geometry must not render guessed hotspots.
         setPageNumber(n);setReadyPage(n);
         for (const neighbor of [n + 1, n - 1]) {
           if (neighbor >= 1 && neighbor <= imagePages) {

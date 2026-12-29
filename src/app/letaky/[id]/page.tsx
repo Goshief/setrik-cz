@@ -1,4 +1,5 @@
 import { readerPages } from "@/lib/readerPages";
+import { resolvePageCount } from "@/lib/leafletReaderMode";
 import { editionPages, reviewedPage } from "@/lib/reviewedLeafletPage";
 import { BeansTaskMarker } from "@/components/BeansTaskMarker";
 import { cache } from "react";
@@ -53,7 +54,7 @@ export default async function LeafletDetailPage({ params }: Props) {
       {viewerHref ? (
         <section aria-label={`Celý leták ${leaflet.retailerName}`} style={{ display: "grid", gap: 12 }}>
           <BeansTaskMarker task="leaflet_open" />
-          <LeafletReader images={images} firstOffers={reviewedPage(leaflet.id, new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date()))} key={id} imagePages={images.length||pages||(leaflet.retailerId==="lidl"?leaflet.pageCount:null)} id={leaflet.id} coverHref={leaflet.coverHref} retailerName={leaflet.retailerName} viewerHref={viewerHref} />
+          <LeafletReader images={images} firstOffers={reviewedPage(leaflet.id, new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date()))} key={id} imagePages={resolvePageCount(images.length,pages,leaflet.pageCount)} id={leaflet.id} coverHref={leaflet.coverHref} retailerName={leaflet.retailerName} viewerHref={viewerHref} />
         </section>
       ) : (
         <p>Celý dokument je dočasně nedostupný.</p>

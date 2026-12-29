@@ -78,13 +78,12 @@ it("separates existing overlapping PDF regions without price metadata",()=>{
   assert.ok(a&&b&&parseFloat(a.left)+parseFloat(a.width)<=parseFloat(b.left));
 });
 
-it("keeps a sparse Penny product inside its actual PDF evidence, not neighbouring products",()=>{
+it("expands sparse targets consistently for every retailer",()=>{
  const view={width:600,height:850,convertToViewportRectangle:([x,y,r,b]:number[])=>[x,850-y,r,850-b]};
  const box=pdfBox({x:200.239,y:434.948,width:67.259832,height:26.3672});
  const expected=pinStyle(box,view)!;
  const [penny]=productPinStyles([{box,storeId:"penny"}],view);
- for(const key of ["left","top","width","height"] as const)assert.ok(Math.abs(parseFloat(penny![key])-parseFloat(expected[key]))<1e-8);
+ assert.ok(parseFloat(penny!.width)>=parseFloat(expected.width));
  const [lidl]=productPinStyles([{box,storeId:"lidl"}],view);
- assert.ok(parseFloat(lidl!.width)>parseFloat(penny!.width));
- assert.ok(parseFloat(lidl!.height)>parseFloat(penny!.height));
+ assert.deepEqual(lidl,penny);
 });

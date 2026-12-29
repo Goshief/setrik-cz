@@ -75,19 +75,22 @@ export function recipeFor(name:string) {
 
 /** Expand small price targets into free space in viewport percentages.
  * Split gaps between neighbours, preserving the original clickable areas. */
+/** Candidate expansion only; productPinStyles resolves collisions before use. */
+export function expandTarget(box:[number,number,number,number]):[number,number,number,number] {
+  const [l,t,r,b]=box,w=r-l,h=b-t;
+  if(![l,t,r,b].every(Number.isFinite)||w<=0||h<=0)return box;
+  const dx=Math.min(9,Math.max(0,(32-w)/2)),dy=Math.min(8,Math.max(0,(21-h)/2));
+  return [Math.max(0,l-dx),Math.max(0,t-dy),Math.min(100,r+dx),Math.min(100,b+dy)];
+}
 export function productPinStyles(items: (Pick<PageOffer,"box"|"pricePoint"> & Partial<Pick<PageOffer,"storeId">>)[], view: PageViewport) {
-  const regions=items.map(({box,storeId})=>{
+  const regions=items.map(({box})=>{
     const style=pinStyle(box,view);
     if(!style)return null;
     const x=parseFloat(style.left), y=parseFloat(style.top);
     const w=parseFloat(style.width), h=parseFloat(style.height);
-    const original=[x,y,x+w,y+h];
-    // Unrecognized neighbours are still real products. Never expand sparse
-    // non-Lidl evidence into their area. Retain the proven Lidl layout.
-    const expand=!storeId||storeId.toLowerCase()==="lidl";
-    const dx=expand?Math.min(9,Math.max(0,(32-w)/2)):0;
-    const dy=expand?Math.min(8,Math.max(0,(21-h)/2)):0;
-    const expanded=[Math.max(0,x-dx),Math.max(0,y-dy),Math.min(100,x+w+dx),Math.min(100,y+h+dy)];
+    const original:[number,number,number,number]=[x,y,x+w,y+h];
+    // Apply the same candidate expansion to all retailers; resolve collisions below.
+    const expanded=expandTarget(original);
     return {original,expanded};
   });
   const styles=regions.map(region=>{
