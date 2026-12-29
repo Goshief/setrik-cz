@@ -17,7 +17,9 @@ const columns = "approved_image_key,id,store_id,extracted_name,normalized_name,b
 
 export async function GET(request: Request, { params }: {params: Promise<{id:string}>}) {
   const {id}=await params;
-  const all=new URL(request.url).searchParams.get("page")==="all";
+  const search=new URL(request.url).searchParams;
+  const preview=search.get("include_quarantine")==="preview";
+  const all=search.get("page")==="all";
   const page=all?1:Number(new URL(request.url).searchParams.get("page"));
   if (!isLeafletDocumentId(id) || !Number.isInteger(page) || page<1 || page>1000)
     return NextResponse.json({error:"invalid_page"},{status:400});
@@ -35,6 +37,26 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
     const {data:positions,error}=await (all?query.limit(1000):query.eq("page_no",page).limit(100));
     if (error) return unavailable();
     const approvedPositions=positions??[];
+    let quarantinePreview:PageOffer[]=[];
+    if(preview){
+      const pending=db.from("leaflet_item_candidates")
+        .select("id,page_no,source_bbox,product_name,pack_text,price_sale")
+        .eq("leaflet_id",id).eq("status","quarantine").order("page_no");
+      const {data:unverified,error:previewError}=await (all?pending.limit(1000):pending.eq("page_no",page).limit(100));
+      if(previewError)return unavailable();
+      quarantinePreview=(unverified??[]).flatMap(pos=>{
+        const box=pdfBox(pos.source_bbox);
+        if(!box)return [];
+        const price=Number(pos.price_sale);
+        return [{
+          id:"quarantine-"+String(pos.id),page:Number(pos.page_no),
+          store:"Náhled letáku",storeId:"",name:String(pos.product_name??"").trim()||"Neověřená položka",
+          pack:String(pos.pack_text??"").slice(0,120),box,price:Number.isFinite(price)&&price>0?price:0,
+          card:false,until:"",others:[],hint:true,reviewStatus:"quarantine" as const
+        }];
+      });
+    }
+
     const ids=[...new Set(approvedPositions.map(pos=>String(pos.approved_offer_id)))];
     const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Prague"}).format(new Date());
     // A moderated product supersedes only its own historical target. Leave
@@ -54,7 +76,7 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
       if(prior?.hint)Object.assign(prior,{price:pin.price,pack:pin.pack,until:pin.until,hint:false});
       else if(!prior){extra.push(pin);byId.set(pin.id,pin);}
     }
-    if (!ids.length) return NextResponse.json(extra);
+    if (!ids.length) return NextResponse.json([...extra,...quarantinePreview]);
     // The approved page positions supply the document link. The public view
     // enforces moderation and excludes test data. Its projection omits leaflet_id.
     const accessible=()=>db.from("offers_visible").select(columns)
@@ -108,6 +130,6 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
       return [{...price,note,photo,page:Number(pos.page_no),storeId:String(row.store_id),id:String(row.id),name:row.extracted_name!.trim(),pack:packKey(row)||String(pos.pack_text??"").slice(0,120),
         box:pdfBox(pos.source_bbox),others:[...stores.values()].sort((a,b)=>a.price-b.price)}];
     });
-    return NextResponse.json([...extra, ...offers]);
+    return NextResponse.json([...extra, ...offers, ...quarantinePreview]);
   } catch { return unavailable(); }
 }
