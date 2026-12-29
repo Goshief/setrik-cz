@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardMargin, geometryFromPdf, verifiedImageGeometry } from "@/lib/leafletPreview";
+import { forwardMargin, geometryFromPdf, verifiedImageGeometry, type PageGeometry } from "@/lib/leafletPreview";
 import { resolveReaderMode } from "@/lib/leafletReaderMode";
 import { createOfferCache } from "@/lib/leafletOfferCache";
 import { LeafletPins, OfferPanel, type SharedPanel, type Selection } from "./LeafletPins";
@@ -19,7 +19,7 @@ function ScrollPage({image,onBroken,id,page,coverHref,panel,retailerName,jump,ca
   const canvas=useRef<HTMLCanvasElement>(null);
   const counted=useRef(false);
   const [near,setNear]=useState(false);
-  const [geometry,setGeometry]=useState<PageViewport|null>(null);
+  const [geometry,setGeometry]=useState<PageGeometry|null>(null);
   const [coverRatio,setCoverRatio]=useState(0);
   const [view,setView]=useState<PageViewport|null>(null);
   const [failed,setFailed]=useState(false);
@@ -199,7 +199,7 @@ function ScrollLeaflet({images,firstOffers,id,coverHref,retailerName,viewerHref,
 }
 
 export function LeafletReader(props:Props) {
-  if(resolveReaderMode({embedded:props.viewerHref.startsWith("/api/letaky/"),hasDocument:!!props.viewerHref,pageCount:props.imagePages})==="scroll")return <ScrollLeaflet key={props.id} {...props}/>;
+  if(resolveReaderMode({embedded:props.viewerHref.startsWith("/api/letaky/"),hasDocument:!!props.viewerHref,pageCount:props.imagePages??null})==="scroll")return <ScrollLeaflet key={props.id} {...props}/>;
   return <PagedLeafletReader {...props}/>;
 }
 
