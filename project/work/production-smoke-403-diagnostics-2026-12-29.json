@@ -1,11 +1,11 @@
 {
-  "task": "Document owner authorization for production smoke diagnostic and retain security assertions",
+  "task": "Production smoke 403 diagnostics and project-context evidence",
   "paths": [
     ".github/workflows/ci.yml"
   ],
-  "approval": "Owner requested production CI repair. Diagnostic changes in preceding commit b5273d04 are authorized; do not bypass P0 security checks.",
-  "preview": "No user-facing UI changes.",
-  "verification": "Run #1305 was rejected by project-context protected-path evidence gate. New run must complete and report direct Worker and canonical-domain HTTP status; 403 root cause remains unverified.",
-  "desktop": "Not applicable: workflow-only change.",
-  "mobile": "Not applicable: workflow-only change."
+  "approval": "Owner explicitly authorized repair of CI and 403 diagnostics; preserve HTTP 200 assertions and P0 protections.",
+  "preview": "No UI changes.",
+  "verification": "Run #1305 rejected by protected-path gate; new CI must pass project-context and show Worker versus canonical HTTP codes. No claim that 403 is fixed until verified.",
+  "desktop": "Not applicable (CI only).",
+  "mobile": "Not applicable (CI only)."
 }

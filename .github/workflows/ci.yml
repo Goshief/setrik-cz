@@ -141,7 +141,7 @@ jobs:
           done
           # Anonymous readers and search crawlers get the same verified public product document.
           PRODUCT="/nabidky/produkty/kania-tatarska-omacka-premium-380-ml"
-          # Distinguish application failures from domain-level Cloudflare blocks.
+          # Diagnose canonical-domain 403 without relaxing the P0 security assertion.
           worker_code=$(curl --silent --show-error --max-time 30 --dump-header /tmp/seo-worker-headers --output /tmp/seo-worker --write-out '%{http_code}' "$WORKER$PRODUCT")
           code=$(curl --silent --show-error --max-time 30 --dump-header /tmp/seo-product-headers --output /tmp/seo-product --write-out '%{http_code}' "https://setrik.cz$PRODUCT")
           if [[ "$code" != "200" ]]; then
