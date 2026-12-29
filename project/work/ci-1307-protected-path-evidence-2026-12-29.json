@@ -1,0 +1,11 @@
+{
+  "task": "Repair CI #1307 protected workflow evidence and diagnose canonical-domain HTTP 403",
+  "paths": [
+    ".github/workflows/ci.yml"
+  ],
+  "approval": "Repository owner explicitly requested repair of CI #1307 and production HTTP 403 diagnostics; retain all P0 security assertions.",
+  "preview": "No UI changes; production smoke diagnostics only.",
+  "verification": "Same-revision evidence added for protected workflow path. CI must pass project-context and run build plus production P0 smoke. Inspect Worker/domain statuses and do not claim HTTP 403 fixed without successful smoke.",
+  "desktop": "Not applicable; workflow-only change.",
+  "mobile": "Not applicable; workflow-only change."
+}
