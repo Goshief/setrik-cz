@@ -195,7 +195,7 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,panel}:{panel?:S
         </> : <>
           <h2 className="mb-2 text-lg font-bold">Nabídky na straně {page} · {offers.length}</h2>
           {sorted.map(o=><button type="button" key={o.id} className="block w-full border-t border-slate-100 py-3 text-left hover:bg-emerald-50"
-            onClick={()=>select(o.id)}>{o.name} {o.pack}<strong className="block text-emerald-800">{(o.hint?"Ověřit v PDF":money.format(o.price))}{o.card?" s kartou":""}</strong></button>)}
+            onClick={()=>select(o.id)}>{o.name} {o.pack}<strong className="block text-emerald-800">{(o.reviewStatus==="quarantine"?"Karanténa · pouze náhled":o.hint?"Ověřit v PDF":money.format(o.price))}{o.card?" s kartou":""}</strong></button>)}
         </>}
     </aside>}
   </>;
