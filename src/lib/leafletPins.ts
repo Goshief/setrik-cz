@@ -1,6 +1,6 @@
 export type PagePrice = { href?:string; note?:string; standard?:number; storeId?:string; store: string; price: number; card: boolean; until: string };
 export type PageOffer = PagePrice & {
-  pricePoint?: number[]; id: string; hint?:boolean; similar?:boolean; photo?:string; page?:number; storeId:string; name: string; pack: string; box: number[] | null; others: PagePrice[];
+  pricePoint?: number[]; id: string; reviewStatus?:"quarantine"; hint?:boolean; similar?:boolean; photo?:string; page?:number; storeId:string; name: string; pack: string; box: number[] | null; others: PagePrice[];
 };
 export type PageViewport = {
   width: number; height: number;
