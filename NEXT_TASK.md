@@ -2,9 +2,9 @@
 Začni tímto souborem, respektuj MASTER_PLAN.md a AGENTS.md. Neopakuj hotové audity.
 
 ## Stav 29.12.2026
-Parser PR #54 sloučen (e6e6ff9d9d1cff383d3c08056ec040939ae9b9ec). V datech: Lidl 253, Penny 43, Kaufland 30, Billa 1, Rossmann 5 schválených pozic (aktuální vydání); ostatní nejsou hotové. Není dovoleno vydávat kandidáty za publikované nabídky.
+Parser PR #54 sloučen (e6e6ff9d9d1cff383d3c08056ec040939ae9b9ec). V datech: Lidl 253, Penny 48, Kaufland 32, Billa 1, Rossmann 5 schválených pozic (aktuální vydání); ostatní nejsou hotové. Není dovoleno vydávat kandidáty za publikované nabídky.
 ## Jediný další úkol
-1. Ověřit produkční deployment a spustit stávající cron verify-printed-catalog po řetězcích; potvrdit nové publikované položky a klik v živém letáku.
+1. Produkční deployment READY, crony zaregistrovány a ručně spuštěny: automaticky přidaly 5 Penny a 2 Kaufland. Neopakovat stejnou dávku; napravit konkrétní důvod nízkého pokrytí zbývajících produktů. Izolovaný experiment vypočtené jednotkové ceny 42cb319254e61123e37aabfd79d90ae563dcba9a v Albert/Billa nepřidal ověřený produkt, nenasazen.
 2. Albert/Billa/Penny/Kaufland/Rossmann: zbývající produktové bloky rozpoznat z originálů a jejich geometrie (přesnost názvu, cena, podmínky, balení). Neopakovat stejnou přísnou extrakci, která už dala nízké pokrytí; řešit strukturální příčinu, zachovat Lidl.
 3. Globus: oficiální regionální zdroj není dostupný z build runtime, vyřešit skutečnou dostupnost a regionální platnost ve stávající čtečce; žádná celostátní cena z regionální nabídky.
 4. Penny budoucí vydání: zjistit správný oficiální PDF odkaz (datovaný odhad 404). Tesco a Teta: aktuální zdroj z existujícího watcheru.
