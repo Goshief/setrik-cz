@@ -178,10 +178,11 @@ function ScrollLeaflet({images,firstOffers,id,coverHref,retailerName,viewerHref,
       {catalogError?<p>Nabídky se nepodařilo načíst.</p>:!matches?<p>Načítám nabídky…</p>:<><p className="py-2">Nalezeno {matches.length}</p>{matches.map(o=><button type="button" key={o.id} className="block w-full border-t p-3 text-left" onClick={()=>jump(o.page??1,o.id)}>{o.name} {o.pack} · {o.hint?"Ověřit v PDF":o.price.toLocaleString("cs-CZ")+" Kč"} · strana {o.page}</button>)}</>}
     </section>}
     {pdfFailed&&<div role="alert" className="p-4"><p>Leták se nepodařilo načíst. Zkus to znovu nebo otevři originální PDF.</p><button type="button" className="underline" onClick={()=>window.location.reload()}>Načíst znovu</button></div>}
-    <div hidden={search||(pdfFailed&&!coverHref)} className={search||(pdfFailed&&!coverHref)?"hidden":"grid items-start gap-3 bg-slate-50 p-2 lg:grid-cols-[minmax(0,1fr)_20rem]"}>
+    {!search&&!active&&!(pdfFailed&&!coverHref)&&<p className="border-b border-emerald-100 bg-white px-4 py-2 text-center text-sm text-slate-600">Klikni na výrobek v letáku a porovnej ceny.</p>}
+    <div hidden={search||(pdfFailed&&!coverHref)} className={search||(pdfFailed&&!coverHref)?"hidden":active?"grid items-start gap-3 bg-slate-50 p-2 lg:grid-cols-[minmax(0,1fr)_20rem]":"mx-auto w-full max-w-[980px] bg-slate-50 p-2"}>
       <div className="space-y-3">
       {Array.from({length:pdfFailed?1:Math.min(pdf?.numPages??imagePages,250)},(_,i)=><ScrollPage image={useImages?images?.[i]:undefined} onBroken={()=>setBroken(true)} key={i+1} id={id} page={i+1} coverHref={coverHref} panel={panel} retailerName={retailerName} viewerHref={viewerHref} jump={jump} catalog={catalog} pdf={pdf} pdfFailed={pdfFailed}/>)}
-      </div><OfferPanel {...panel}/>
+      </div>{active&&<OfferPanel {...panel}/>}
     </div>
   </div>;
 }
