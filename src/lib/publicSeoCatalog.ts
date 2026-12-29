@@ -35,12 +35,13 @@ export const loadSeoCatalog = cache(async () => {
     const link = mappings.get(String(o.id));
     const productId = link && link.storeId === String(o.store_id) ? link.productId : null;
     const price = resolveOfferPrice(o, "display", today);
-    if (!price.isPubliclyUsable || price.validityState !== "active" || price.effectivePrice == null || !Number.isFinite(price.effectivePrice) || price.effectivePrice <= 0) return [];
+    if (!price.isPubliclyUsable || (price.validityState !== "active" && price.validityState !== "future") || price.effectivePrice == null || !Number.isFinite(price.effectivePrice) || price.effectivePrice <= 0) return [];
     return [{ id: String(o.id), productId, storeSlug: seoSegment(String(o.store_id)),
       name: String(o.extracted_name || o.normalized_name || ""), store: formatStoreDisplayName(o.store_id),
       price: price.effectivePrice, loyalty: price.requiresLoyaltyCard,
       pack: [o.pack_qty, o.pack_unit].filter(v => v != null).join(" "),
-      validFrom: String(o.valid_from), validTo: String(o.valid_to) }];
+      validFrom: String(o.valid_from), validTo: String(o.valid_to),
+      state: price.validityState }];
   });
   return { total: offers.length, rows };
 });
