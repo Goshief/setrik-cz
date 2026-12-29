@@ -20,7 +20,8 @@ export async function GET(request: Request, { params }: {params: Promise<{id:str
   const search=new URL(request.url).searchParams;
   const preview=search.get("include_quarantine")==="preview";
   const all=search.get("page")==="all";
-  const page=all?1:Number(new URL(request.url).searchParams.get("page"));
+  const pageParam=search.get("page");
+  const page=all?1:pageParam===null?1:Number(pageParam);
   if (!isLeafletDocumentId(id) || !Number.isInteger(page) || page<1 || page>1000)
     return NextResponse.json({error:"invalid_page"},{status:400});
   const limited = await enforcePublicCatalogBudget(request, "home");

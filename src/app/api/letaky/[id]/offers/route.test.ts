@@ -28,6 +28,27 @@ const box={x:10,y:20,width:30,height:40};
 const position=(id:string,raw:string,page:number)=>({id,leaflet_id:doc,status:"approved",approved_offer_id:raw,page_no:page,product_name:"Eidam",source_bbox:box});
 const offer=(id:string,from:string,to:string,active:boolean,future:boolean)=>({id,store_id:"lidl",source_type:"leaflet",review_status:"approved",extracted_name:"Eidam",brand:"Pilos",pack_qty:1,pack_unit:"g",pack_unit_qty:100,price_total:19.9,valid_from:from,valid_to:to,is_active_today:active,is_future:future});
 afterEach(()=>vi.useRealTimers());
+describe("quarantine preview and default page",()=>{
+  it("defaults to page 1 and keeps quarantine hidden without preview",async()=>{
+    fixture.positions=[{...position("q","",1),status:"quarantine",approved_offer_id:null}];
+    fixture.offers=[];
+    const base="https://setrik.cz/api/letaky/"+doc+"/offers";
+    const normal=await GET(new Request(base),{params:Promise.resolve({id:doc})});
+    expect(normal.status).toBe(200);
+    expect(await normal.json()).toEqual([]);
+    const preview=await GET(new Request(base+"?include_quarantine=preview"),{params:Promise.resolve({id:doc})});
+    expect(preview.status).toBe(200);
+    const rows=await preview.json();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({id:"quarantine-q",page:1,box:[10,20,40,60],reviewStatus:"quarantine",hint:true});
+    expect(rows[0].price).toBe(0);
+  });
+  it("rejects invalid explicit pages",async()=>{
+    const result=await GET(new Request("https://setrik.cz/api/letaky/"+doc+"/offers?page=0"),{params:Promise.resolve({id:doc})});
+    expect(result.status).toBe(400);
+  });
+});
+
 describe("leaflet offers: actual and upcoming",()=>{
   it("returns upcoming approved positions on every page, preserves validity, excludes expired and blocked offers",async()=>{
     vi.useFakeTimers();vi.setSystemTime(new Date("2026-12-26T12:00:00Z"));
