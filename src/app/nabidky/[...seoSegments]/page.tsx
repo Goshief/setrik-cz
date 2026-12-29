@@ -97,12 +97,12 @@ export default async function SeoPage({ params }: Props) {
   return <main className="mx-auto max-w-3xl p-6">
     <h1 className="text-2xl font-bold">{page.title}</h1>
     <p>Testovací katalog Šetříku. Ceny a dostupnost ověřte u prodejce.</p>
-    <h2 className="mt-6 text-xl font-semibold">Aktuální nabídky</h2>
+    <h2 className="mt-6 text-xl font-semibold">Aktuální a nadcházející nabídky</h2>
     {offers.length === 0 ? <p>Momentálně nejsou k dispozici přiřazené aktuální nabídky.</p> :
       <ul className="my-4 grid gap-4 sm:grid-cols-2">
         {offers.map(o => <li key={o.id} className="rounded-xl border p-4">
           <h3 className="font-semibold">{o.name}</h3>
-          <p>{o.store} · {o.pack}</p>
+          <p>{o.store} · {o.pack} · {o.state === "future" ? "Nadcházející nabídka" : "Aktuální nabídka"}</p>
           <p className="font-bold">{currency.format(o.price)}{o.loyalty ? " s věrnostní kartou" : ""}</p>
           <p>Platnost: {o.validFrom} – {o.validTo}</p>
         </li>)}
