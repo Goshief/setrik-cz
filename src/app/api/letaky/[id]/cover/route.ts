@@ -116,6 +116,28 @@ export async function GET(request: Request, { params }: Props) {
       return fetchOfficialCover(remote);
     }
 
+    // The intake bucket is private. A short-lived signed URL lets the browser
+    // fetch the image directly from Storage instead of proxying its bytes through
+    // a Cloudflare Worker (which can time out on storage downloads).
+    // Only catalog-authorized, current leaflet IDs reach this branch.
+    try {
+      const { data: signed, error: signError } = await admin.storage
+        .from(row.storage_bucket)
+        .createSignedUrl(coverPath, 300);
+      if (!signError && signed?.signedUrl) {
+        const signedUrl = new URL(signed.signedUrl);
+        const supabaseUrl = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || "");
+        if (signedUrl.protocol === "https:" && signedUrl.origin === supabaseUrl.origin) {
+          return NextResponse.redirect(signedUrl, {
+            status: 307,
+            headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
+          });
+        }
+      }
+    } catch {
+      // Retain the original download path when signing is unavailable.
+    }
+
     const { data: blob, error: downloadError } = await admin.storage
       .from(row.storage_bucket)
       .download(coverPath);
