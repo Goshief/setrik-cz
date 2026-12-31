@@ -154,7 +154,9 @@ async function loadDemoCatalogSource(todayYmd: string) {
   endpoint.searchParams.set("order", "id.asc");
   endpoint.searchParams.set("limit", String(READ_CHUNK_SIZE));
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3500);
+  // Keep the raw catalog budget aligned with the public visible-offers read path.
+  // A 3.5 s deadline can truncate a multi-page leaflet catalog under load.
+  const timeout = setTimeout(() => controller.abort(), PUBLIC_READ_TIMEOUT_MS);
   const raw: OfferRow[] = [];
   let rawFailed = false;
   try {
