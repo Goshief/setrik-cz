@@ -12,5 +12,5 @@ export function getDatedRecoveryLeaflets(todayYmd: string, limit = 8): ActiveLea
     has_stored_document: false,
     coverHref: null,
   }));
-  return resolveActiveLeaflets(rows, todayYmd, limit);
+  return resolveActiveLeaflets(rows, todayYmd, limit).map((leaflet) => ({ ...leaflet, coverHref: null }));
 }

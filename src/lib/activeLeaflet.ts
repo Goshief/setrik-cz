@@ -76,7 +76,7 @@ export function parseActiveLeaflet(raw:unknown, todayYmd:string):ActiveLeafletDo
   const filename = typeof row.filename === "string" && row.filename.trim() ? row.filename.trim() : null;
   const sourceUrl = typeof row.source_url === "string" && /^https?:\/\//i.test(row.source_url) ? row.source_url : null;
   const hasStoredDocument = row.has_stored_document === true && !allowedViewerSource(sourceUrl);
-  const hasCover = typeof row.cover_storage_path === "string" && row.cover_storage_path.trim().length > 0;
+  // Cover metadata may be omitted by a catalog RPC; the authorized cover endpoint\n  // resolves the canonical document row and returns 404 if no cover exists.
   const retailerName = formatStoreDisplayName(retailerId);
   const title = buildTitle(retailerName,filename,sourceUrl,validFrom,validTo);
   // Correct old rows whose dates used publication day instead of offer validity.
@@ -88,7 +88,7 @@ export function parseActiveLeaflet(raw:unknown, todayYmd:string):ActiveLeafletDo
   }
   if (!validYmd(todayYmd) || validFrom > validTo || todayYmd < validFrom || todayYmd > validTo) return null;
   const pageCount = Number.isFinite(Number(row.page_count)) && Number(row.page_count)>0 ? Math.trunc(Number(row.page_count)) : null;
-  return { id, retailerId, retailerName, title, validFrom, validTo, validLabel:`${formatDateCs(validFrom)}–${formatDateCs(validTo)}`, pageCount, coverHref:hasCover?leafletCoverApiPath(id):null, href:leafletDetailPath(id), sourceUrl, mimeKind:mimeKind(filename,sourceUrl), hasStoredDocument, createdAt:typeof row.created_at === "string" ? row.created_at : null };
+  return { id, retailerId, retailerName, title, validFrom, validTo, validLabel:`${formatDateCs(validFrom)}–${formatDateCs(validTo)}`, pageCount, coverHref:leafletCoverApiPath(id), href:leafletDetailPath(id), sourceUrl, mimeKind:mimeKind(filename,sourceUrl), hasStoredDocument, createdAt:typeof row.created_at === "string" ? row.created_at : null };
 }
 
 export function resolveActiveLeaflets(rows:unknown[], todayYmd:string, limit=ACTIVE_LEAFLET_READ_LIMIT):ActiveLeaflet[] {
