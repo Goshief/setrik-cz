@@ -25,6 +25,22 @@ export function pinStyle(box: number[] | null, view: PageViewport) {
     width: w/view.width*100+"%", height: h/view.height*100+"%" };
 }
 
+/** Keep the approved Kaufland cover-page price target compact.
+ * The imported candidate bbox covers a product tile, not just its price.
+ * Anchor toward the right-hand price label; do not alter Lidl targets. */
+export function compactKauflandCoverPin(style: ReturnType<typeof pinStyle>) {
+  if (!style) return null;
+  const left = parseFloat(style.left), top = parseFloat(style.top);
+  const width = parseFloat(style.width), height = parseFloat(style.height);
+  if (![left, top, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return style;
+  const targetWidth = Math.min(width, 10);
+  const targetHeight = Math.min(height, 5);
+  const x = Math.min(100 - targetWidth, left + width * 0.75 - targetWidth / 2);
+  const y = Math.min(100 - targetHeight, top + height / 2 - targetHeight / 2);
+  return { left: Math.max(0, x) + "%", top: Math.max(0, y) + "%",
+    width: targetWidth + "%", height: targetHeight + "%" };
+}
+
 type Identity = {
   extracted_name?: string|null;
   comparable_group_key?: string|null; normalized_name?: string|null; brand?: string|null;
