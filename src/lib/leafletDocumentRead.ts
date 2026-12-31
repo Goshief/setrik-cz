@@ -48,21 +48,28 @@ function rowFromUnknown(value: unknown): LeafletDeliveryRow | null {
 
 async function lookupDocument(admin: unknown, id: string): Promise<LeafletDeliveryRow | null> {
   const reader = admin as LeafletReader;
+  let rpcDocument: LeafletDeliveryRow | null = null;
   try {
-  const rpc = await reader.rpc("admin_get_leaflet_document", { target: id });
-  if (!rpc.error) {
-    const rows = Array.isArray(rpc.data) ? rpc.data : rpc.data ? [rpc.data] : [];
-    return rowFromUnknown(rows[0]);
-  }
-
+    const rpc = await reader.rpc("admin_get_leaflet_document", { target: id });
+    if (!rpc.error) {
+      const rows = Array.isArray(rpc.data) ? rpc.data : rpc.data ? [rpc.data] : [];
+      rpcDocument = rowFromUnknown(rows[0]);
+      if (rpcDocument?.cover_storage_path && rpcDocument.storage_bucket) return rpcDocument;
+    }
   } catch { /* Retry through the direct query after a transient RPC transport failure. */ }
-  const fallback = await reader
-    .from("leaflet_documents")
-    .select("id,storage_bucket,storage_path,cover_storage_path,source_url,valid_from,valid_to")
-    .eq("id", id)
-    .maybeSingle();
-  if (fallback.error) return null;
-  return rowFromUnknown(fallback.data);
+
+  try {
+    const fallback = await reader
+      .from("leaflet_documents")
+      .select("id,storage_bucket,storage_path,cover_storage_path,source_url,valid_from,valid_to")
+      .eq("id", id)
+      .maybeSingle();
+    if (!fallback.error) {
+      const directDocument = rowFromUnknown(fallback.data);
+      if (directDocument) return directDocument;
+    }
+  } catch { /* Preserve usable RPC metadata when the table is unavailable. */ }
+  return rpcDocument;
 }
 
 // Only published public PDF metadata, never signed URLs or streams.
