@@ -52,7 +52,10 @@ async function lookupDocument(admin: unknown, id: string): Promise<LeafletDelive
   const rpc = await reader.rpc("admin_get_leaflet_document", { target: id });
   if (!rpc.error) {
     const rows = Array.isArray(rpc.data) ? rpc.data : rpc.data ? [rpc.data] : [];
-    return rowFromUnknown(rows[0]);
+    const document = rowFromUnknown(rows[0]);
+    // Some deployments expose an older admin RPC that omits cover metadata.
+    // Retry the canonical table when the RPC cannot supply a usable cover.
+    if (document?.cover_storage_path && document.storage_bucket) return document;
   }
 
   } catch { /* Retry through the direct query after a transient RPC transport failure. */ }
