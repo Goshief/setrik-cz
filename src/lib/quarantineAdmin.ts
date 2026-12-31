@@ -16,7 +16,7 @@ export type QuarantineAdminFilters = {
 };
 
 function normalizeReason(row: Record<string, unknown>): string {
-  const reason = row.reason ?? row.quarantine_reason;
+  const reason = row.quarantine_reason;
   return reason == null ? "" : String(reason);
 }
 
@@ -27,6 +27,11 @@ function normalizePayload(value: unknown): Record<string, unknown> | null {
   return null;
 }
 
+function parseLegacyNotes(value: unknown): Record<string, unknown> | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try { return normalizePayload(JSON.parse(value)); } catch { return {notes: value}; }
+}
+
 function mapQuarantineRow(row: Record<string, unknown>): QuarantineAdminRow {
   return {
     id: String(row.id ?? ""),
@@ -34,14 +39,14 @@ function mapQuarantineRow(row: Record<string, unknown>): QuarantineAdminRow {
     reason: normalizeReason(row),
     quarantine_reason:
       row.quarantine_reason == null ? null : String(row.quarantine_reason),
-    payload: normalizePayload(row.payload),
-    created_at: String(row.created_at ?? ""),
+    payload: normalizePayload(row.pipeline_context) ?? parseLegacyNotes(row.notes),
+    created_at: String(row.inserted_at ?? ""),
   };
 }
 
 /**
  * Admin quarantine list for /admin/quarantine.
- * Reads canonical quarantine contract: reason, quarantine_reason, payload, created_at, import_id.
+ * Reads deployed quarantine columns: quarantine_reason, notes, pipeline_context, inserted_at, import_id.
  */
 export async function getAdminQuarantineRows(
   filters: QuarantineAdminFilters = {},
@@ -52,12 +57,12 @@ export async function getAdminQuarantineRows(
 
   let query = supabase
     .from("offers_quarantine")
-    .select("id, import_id, reason, quarantine_reason, payload, created_at")
-    .order("created_at", { ascending: false })
+    .select("id, import_id, quarantine_reason, notes, pipeline_context, inserted_at")
+    .order("inserted_at", { ascending: false })
     .limit(limit);
 
   if (reason) {
-    query = query.or(`reason.eq.${reason},quarantine_reason.eq.${reason}`);
+    query = query.eq("quarantine_reason", reason);
   }
 
   const { data, error } = await query;
