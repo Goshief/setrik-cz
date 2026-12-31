@@ -51,12 +51,41 @@ function price(key:string,r:Target,today:string):PagePrice|null {
   return {store:stores[key],storeId:key==="lidl47"?"lidl":(key==="albert42"||key==="albert55")?"albert":key,price:r[8]/100,
     card:/Kaufland Card|S Lidl Plus|S aplikací/i.test(r[9]??""),until:r[11],note:r[9]};
 }
+// Kaufland cover: independently clickable navigation targets, like the Lidl
+// reviewed cover. These are deliberately NOT approved priced offers: the
+// source screenshot cannot establish all pack sizes and conditions. Each
+// target remains a hint until it has its own moderated catalog record.
+const kauflandCoverId="2e14c8ea-82d7-4d88-b0a5-b40fdb046c96";
+const kauflandCoverHints:readonly [string,string,number,number,number,number][]=[
+  // PDF-space coordinates; small price-label targets avoid covering neighbours.
+  ["rajcata","Rajčata mini Roma",238,282,296,331],
+  ["hrozny","Hrozny bílé bezsemenné",377,282,435,331],
+  ["maslo","BOHEMILK Máslo",238,422,296,467],
+  ["sunka","Baby šunka",377,444,435,490],
+  ["uzene","Uzené vepřové ramínko",516,444,574,490],
+  ["eidam","AGRICOL Eidam 30 %",238,592,296,638],
+  ["pomazanka","Pomazánka česnekovo-sýrová",377,592,435,638],
+  ["chipsy","Lay's Chipsy",516,592,574,638],
+];
+// Coordinates above are top-down on a 595 × 842 PDF page; convert to
+// bottom-up PDF-space rectangles used by PDF.js.
+export function kauflandCoverPage(id:string,today:string,page:number|"all"):PageOffer[]{
+  if(id!==kauflandCoverId || today<"2026-12-28" || today>"2027-01-05" ||
+     (page!==1 && page!=="all"))return [];
+  return kauflandCoverHints.map(([key,name,l,t,r,b])=>({
+    id:"page-note-"+id+"-"+key,store:"Kaufland",storeId:"kaufland",
+    name,page:1,pack:"Ověřit v letáku",price:0,card:false,
+    until:"2027-01-05",others:[],box:[l,842-b,r,842-t],hint:true,
+  }));
+}
+
 export function reviewedPage(id:string,today:string,page:number|"all"=1):PageOffer[]{
+  const coverHints=kauflandCoverPage(id,today,page);
   const key=Object.keys(editions).find(k=>editions[k].id===id);
-  if(!key)return [];
+  if(!key)return coverHints;
   const doc=editions[key];
   if(today<doc.start||today>doc.end)return [];
-  const result=page===1||page==="all"?coverPage(id,today):[];
+  const result=page===1||page==="all"?[...coverPage(id,today),...coverHints]:[];
   const images:Record<string,string>={brambory:"brambory.webp",losos:"losos.webp",vejce:"vejce.webp"};
   for(const item of result)item.photo=getProductTypeImageUrl(images[item.id.split("-").pop()!])??undefined;
   for(const r of doc.rows){
