@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compactKauflandCoverPin, pdfBox, pinStyle, productPinStyles, type PageViewport } from "./leafletPins";
+import { pdfBox, pinStyle, productPinStyles, type PageViewport } from "./leafletPins";
 
 // Kaufland page 1: the only approved candidate is offer 2211.
 // The other 18 candidates remain quarantined and are not public pins.
@@ -41,12 +41,12 @@ describe("Kaufland page 1 approved pin", () => {
       expect(styles).toHaveLength(1);
       const style = styles[0];
       expect(style).not.toBeNull();
-      const compact = compactKauflandCoverPin(style);
-      expect(compact).not.toBeNull();
-      expect(parseFloat(compact!.width)).toBeLessThanOrEqual(10);
-      expect(parseFloat(compact!.height)).toBeLessThanOrEqual(5);
-      expect(parseFloat(compact!.width)).toBeGreaterThan(0);
-      expect(parseFloat(compact!.height)).toBeGreaterThan(0);
+      // A click region must match the PDF bbox, not a 32%-wide search area.
+      for (const key of ["left", "top", "width", "height"] as const) {
+        expect(parseFloat(style![key])).toBeCloseTo(parseFloat(base![key]), 8);
+      }
+      expect(parseFloat(style!.width)).toBeLessThan(20);
+      expect(parseFloat(style!.height)).toBeLessThan(6);
       const left = parseFloat(style!.left);
       const top = parseFloat(style!.top);
       const right = left + parseFloat(style!.width);

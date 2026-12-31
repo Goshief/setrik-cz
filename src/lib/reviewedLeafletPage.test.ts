@@ -58,13 +58,12 @@ it("keeps single-store prices, memberships and Albert issues separate",()=>{
   expect(reviewedPage(next,"2026-12-21").filter(r=>r.storeId==="albert")).toHaveLength(12);
 });
 
-it("expands price labels into free space without covering a neighbour",()=>{
+it("keeps product outlines at their PDF bounds without covering neighbours",()=>{
   const view={width:100,height:100,convertToViewportRectangle:(r:number[])=>r};
   const [a,b]=productPinStyles([{box:[2,30,10,35]},{box:[18,30,26,35]}],view);
-  expect(a?.left).toBe("0%");
-  expect(a?.width).toBe("14%");
-  expect(b?.left).toBe("14%");
-  expect(parseFloat(b!.height)).toBeGreaterThan(5);
+  expect(a).toEqual({left:"2%",top:"30%",width:"8%",height:"5%"});
+  expect(b).toEqual({left:"18%",top:"30%",width:"8%",height:"5%"});
+  expect(parseFloat(a!.left)+parseFloat(a!.width)).toBeLessThan(parseFloat(b!.left));
 });
 it("covers the repeated bottle and keeps the lower Zewa offer separate",()=>{
   const rows=reviewedPage("0785a44e-e087-4872-854b-ab5f55a770ff","2026-12-19",4);

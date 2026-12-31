@@ -106,7 +106,8 @@ export function productPinStyles(items: (Pick<PageOffer,"box"|"pricePoint"> & Pa
     const w=parseFloat(style.width), h=parseFloat(style.height);
     const original:[number,number,number,number]=[x,y,x+w,y+h];
     // Apply the same candidate expansion to all retailers; resolve collisions below.
-    const expanded=expandTarget(original);
+    // Outline the actual product region; do not inflate it into neighbouring offers.
+    const expanded=original;
     return {original,expanded};
   });
   const styles=regions.map(region=>{
