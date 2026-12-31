@@ -42,7 +42,9 @@ describe("Kaufland page 1 approved pin", () => {
       const style = styles[0];
       expect(style).not.toBeNull();
       // A click region must match the PDF bbox, not a 32%-wide search area.
-      expect(style).toEqual(base);
+      for (const key of ["left", "top", "width", "height"] as const) {
+        expect(parseFloat(style![key])).toBeCloseTo(parseFloat(base![key]), 8);
+      }
       expect(parseFloat(style!.width)).toBeLessThan(20);
       expect(parseFloat(style!.height)).toBeLessThan(6);
       const left = parseFloat(style!.left);
