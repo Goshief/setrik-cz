@@ -58,14 +58,14 @@ function price(key:string,r:Target,today:string):PagePrice|null {
 const kauflandCoverId="2e14c8ea-82d7-4d88-b0a5-b40fdb046c96";
 const kauflandCoverHints:readonly [string,string,number,number,number,number][]=[
   // PDF-space coordinates; small price-label targets avoid covering neighbours.
-  ["rajcata","Rajčata mini Roma",237,413,292,453],
-  ["hrozny","Hrozny bílé bezsemenné",376,413,431,453],
-  ["maslo","BOHEMILK Máslo",237,527,293,567],
-  ["sunka","Baby šunka",376,555,431,593],
-  ["uzene","Uzené vepřové ramínko",516,555,571,593],
-  ["eidam","AGRICOL Eidam 30 %",237,697,293,737],
-  ["pomazanka","Pomazánka česnekovo-sýrová",376,697,431,737],
-  ["chipsy","Lay's Chipsy",516,697,571,737],
+  ["rajcata","Rajčata mini Roma",238,282,296,331],
+  ["hrozny","Hrozny bílé bezsemenné",377,282,435,331],
+  ["maslo","BOHEMILK Máslo",238,422,296,467],
+  ["sunka","Baby šunka",377,444,435,490],
+  ["uzene","Uzené vepřové ramínko",516,444,574,490],
+  ["eidam","AGRICOL Eidam 30 %",238,592,296,638],
+  ["pomazanka","Pomazánka česnekovo-sýrová",377,592,435,638],
+  ["chipsy","Lay's Chipsy",516,592,574,638],
 ];
 // Coordinates above are top-down on a 595 × 842 PDF page; convert to
 // bottom-up PDF-space rectangles used by PDF.js.
