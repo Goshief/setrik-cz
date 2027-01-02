@@ -1,5 +1,7 @@
 "use client";
 
+import { Search } from "lucide-react";
+
 import { forwardMargin, geometryFromPdf, verifiedImageGeometry, type PageGeometry } from "@/lib/leafletPreview";
 import { resolveReaderMode } from "@/lib/leafletReaderMode";
 import { createOfferCache } from "@/lib/leafletOfferCache";
@@ -181,7 +183,7 @@ function ScrollLeaflet({images,firstOffers,id,coverHref,retailerName,viewerHref,
   return <div className="rounded-2xl border border-emerald-100 bg-white">
     <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-t-2xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
       <span>{pdf?.numPages??(useImages?images!.length:0) ? `${pdf?.numPages??(useImages?images!.length:0)} stran · Posouvej dolů` : "Načítám počet stran…"}</span>
-      <button type="button" className="rounded-full bg-emerald-800 px-4 py-2 text-white" onClick={()=>setSearch(!search)}>{search?"Zobrazit leták":"Hledat nabídky"}</button>
+      <button type="button" aria-label={search?"Zobrazit celý leták":"Zelená lupa – hledat nabídky v celém letáku"} aria-expanded={search} className="inline-flex items-center gap-2 rounded-full bg-emerald-800 px-4 py-2 text-white shadow-sm hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800" onClick={()=>setSearch(!search)}><Search aria-hidden="true" size={18}/>{search?"Zobrazit leták":"Hledat nabídky v celém letáku"}</button>
       {retailerName.toLowerCase()==="kaufland"&&<button type="button" aria-pressed={quarantinePreview} className="rounded-full border border-violet-600 px-4 py-2 text-violet-900" onClick={toggleQuarantinePreview}>{quarantinePreview?"Vypnout náhled neověřených položek":"Zobrazit náhled neověřených položek"}</button>}
       <a href={viewerHref} target="_blank" rel="noreferrer" className="underline">Otevřít leták samostatně</a>
     </div>
@@ -332,7 +334,7 @@ function PagedLeafletReader({ id, coverHref, retailerName, viewerHref, imagePage
             {opened ? "Načítám leták…" : "Listovat celým letákem"}
           </button>
         ) : <span>{listOnly?"Všechny nabídky":"První strana"}</span>}
-        {interactive && <button type="button" className="rounded-full bg-emerald-800 px-4 py-2 text-white" onClick={()=>setListOnly(!listOnly)}>{listOnly?"Zobrazit leták":catalog?"Nabídky ("+catalog.length+")":"Nabídky na straně"}</button>}
+        {(!!total || !!images) && <button type="button" aria-label={listOnly?"Zobrazit celý leták":"Zelená lupa – hledat nabídky v celém letáku"} aria-expanded={listOnly} className="inline-flex items-center gap-2 rounded-full bg-emerald-800 px-4 py-2 text-white shadow-sm hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800" onClick={()=>setListOnly(!listOnly)}><Search aria-hidden="true" size={18}/>{listOnly?"Zobrazit leták":catalog?"Hledat v celém letáku ("+catalog.length+")":"Hledat v celém letáku"}</button>}
         <a href={viewerHref} target="_blank" rel="noreferrer" className="underline">Otevřít leták samostatně</a>
       </div>
       <div className={interactive && !listOnly ? "grid grid-cols-1 gap-4 bg-slate-50 p-2 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:grid-rows-[auto]" : "bg-slate-50"}>

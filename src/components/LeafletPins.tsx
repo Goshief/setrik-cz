@@ -168,7 +168,7 @@ export function LeafletPins({id,page,view,listOnly,catalog,jump,panel}:{panel?:S
         style={style} className={"pointer-events-auto absolute rounded-lg border-2 transition hover:border-white hover:bg-emerald-400/20 focus-visible:outline-4 focus-visible:outline-emerald-700 "+
           (o.reviewStatus==="quarantine"?(selected===o.id?"border-violet-700 bg-violet-400/25 ring-2 ring-violet-600":"border-dashed border-violet-600/80 bg-violet-300/10"):(selected===o.id?"border-white bg-emerald-400/20 ring-2 ring-emerald-700":"border-emerald-500/35"))}>
         {o.reviewStatus==="quarantine"&&<span className="pointer-events-none absolute left-1 top-1 rounded bg-violet-800 px-1 text-[10px] font-bold text-white">Náhled</span>}
-        <span aria-hidden className="pointer-events-none absolute right-0.5 top-0.5 grid h-3 w-3 place-items-center rounded-full bg-white/90 text-emerald-950 shadow-sm"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg></span>
+        <span aria-hidden className="pointer-events-none absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-white text-emerald-950 shadow"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg></span>
       </button>;
     })}
     </div>}
