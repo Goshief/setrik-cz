@@ -1,5 +1,6 @@
-import { Search } from "lucide-react";
 "use client";
+
+import { Search } from "lucide-react";
 
 import { forwardMargin, geometryFromPdf, verifiedImageGeometry, type PageGeometry } from "@/lib/leafletPreview";
 import { resolveReaderMode } from "@/lib/leafletReaderMode";
